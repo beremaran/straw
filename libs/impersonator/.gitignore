@@ -19,4 +19,6 @@ straw-impersonator
 *.ntvs*
 *.njsproj
 *.sln
-*.sw?
+# Dependencies / Native binaries
+deps/
+
