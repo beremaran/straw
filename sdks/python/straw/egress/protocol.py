@@ -1,10 +1,8 @@
 """Wire-compatible protocol layer for the Python Egress SDK.
 
-Mirrors the Go SDK's public contract (``sdk/egress/types.go``,
-``api/proto/straw/v1/registration_sign.go``): subject construction, safe-token
-validation, Envelope construction, and registration/heartbeat signing. See
-``docs/public/architecture.md`` for the wire protocol this module
-implements.
+Mirrors the Go SDK's public contract: subject construction, safe-token
+validation, envelope construction, and registration/heartbeat assembly. Generated
+messages and signing helpers come from the exact private ``straw-protos`` tag.
 """
 
 from __future__ import annotations
@@ -14,15 +12,14 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from straw.egress import _ed25519
-from straw.proto.straw.v1 import straw_pb2 as pb
+from straw_protos.signing import registration_signing_payload, sign_registration, verify_registration_signature
+from straw_protos.straw.v1 import straw_pb2 as pb
 
 # ProtocolMajor is the worker protocol major version this SDK speaks.
 PROTOCOL_MAJOR = 1
 PROTOCOL_MINOR = 1
 
 _REGISTRATION_NONCE_BYTES = 16
-_REGISTRATION_SIGNING_DOMAIN = b"straw.v1.register\n"
 
 DIRECTION_CONTROL_TO_EXECUTOR = "c2e"
 DIRECTION_EXECUTOR_TO_CONTROL = "e2c"
@@ -113,47 +110,6 @@ class Capabilities:
 
 def _now_unix_ms() -> int:
     return int(time.time() * 1000)
-
-
-def registration_signing_payload(req: "pb.RegisterRequest") -> bytes:
-    """Canonical bytes a worker signs to prove key possession, byte-identical
-    to ``api/proto/straw/v1/registration_sign.go``'s ``RegistrationSigningPayload``.
-    """
-    parts = [
-        _REGISTRATION_SIGNING_DOMAIN,
-        req.worker_id.encode(),
-        b"\n",
-        req.credential_id.encode(),
-        b"\n",
-        req.executor_type.encode(),
-        b"\n",
-        str(req.protocol_major).encode(),
-        b".",
-        str(req.protocol_minor).encode(),
-        b"\n",
-        str(len(req.nonce)).encode(),
-        b":",
-        req.nonce,
-        b"\n",
-        str(req.issued_at_unix_ms).encode(),
-    ]
-    if req.protocol_minor >= 1 and req.supported_fingerprint_profiles:
-        profiles = sorted(set(req.supported_fingerprint_profiles))
-        parts.extend((b"\n", str(len(profiles)).encode()))
-        for profile in profiles:
-            encoded = profile.encode()
-            parts.extend((b"\n", str(len(encoded)).encode(), b":", encoded))
-    return b"".join(parts)
-
-
-def sign_registration(private_key: bytes, req: "pb.RegisterRequest") -> bytes:
-    return _ed25519.sign(private_key, registration_signing_payload(req))
-
-
-def verify_registration_signature(public_key: bytes, req: "pb.RegisterRequest", signed_token: bytes) -> bool:
-    if len(public_key) != 32:
-        return False
-    return _ed25519.verify(public_key, registration_signing_payload(req), signed_token)
 
 
 def build_register_request(identity: Identity, caps: Optional[Capabilities] = None) -> "pb.RegisterRequest":

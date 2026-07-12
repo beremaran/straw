@@ -11,7 +11,7 @@ from straw.egress import Capabilities, Identity, NATSClient  # noqa: E402
 from straw.egress.protocol import DIRECTION_CONTROL_TO_EXECUTOR, DIRECTION_EXECUTOR_TO_CONTROL  # noqa: E402
 from straw.egress.runtime import DecodedRequest, DecodedResponse, Runtime  # noqa: E402
 from straw.egress import protocol  # noqa: E402
-from straw.proto.straw.v1 import straw_pb2 as pb  # noqa: E402
+from straw_protos.straw.v1 import straw_pb2 as pb  # noqa: E402
 
 
 def _identity(worker_id="worker-1") -> Identity:
@@ -109,6 +109,7 @@ class _FakeControl:
                 fields = line.split(b" ")
                 self._append(("UNSUB", fields[1].decode()))
             elif line == b"PING":
+                self._append(("PING", time.monotonic()))
                 self.conn.sendall(b"PONG\r\n")
             elif line in (b"+OK", b"PONG"):
                 continue
@@ -146,6 +147,16 @@ class _FakeControl:
     def sid_for_subject(self, subject, timeout=5.0):
         record = self.wait_for(lambda r: r[0] == "SUB" and r[1] == subject, timeout)
         return record[2]
+
+    def wait_for_flush_after(self, subscription, timeout=5.0):
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            records = self.snapshot()
+            subscription_index = records.index(subscription)
+            if any(record[0] == "PING" for record in records[subscription_index + 1 :]):
+                return
+            time.sleep(0.01)
+        raise AssertionError(f"timed out waiting for flush after {subscription!r}; got {self.snapshot()}")
 
     def send_msg(self, subject, sid, payload, reply_to=""):
         if reply_to:
@@ -213,8 +224,11 @@ class RuntimeAssignmentTests(unittest.TestCase):
                 initial_download_credit_bytes=initial_download_credit_bytes,
             ),
         )
-        assign_sid = self.control.sid_for_subject(protocol.assignment_subject("worker-1", "sess-1"))
-        self.control.send_msg(protocol.assignment_subject("worker-1", "sess-1"), assign_sid, protocol.marshal_envelope(env), reply_to=reply_to)
+        assignment_subject = protocol.assignment_subject("worker-1", "sess-1")
+        assign_record = self.control.wait_for(lambda r: r[0] == "SUB" and r[1] == assignment_subject)
+        self.control.wait_for_flush_after(assign_record)
+        assign_sid = assign_record[2]
+        self.control.send_msg(assignment_subject, assign_sid, protocol.marshal_envelope(env), reply_to=reply_to)
 
         c2e_subject = protocol.stream_subject(request_id, "worker-1", "sess-1", DIRECTION_CONTROL_TO_EXECUTOR)
         e2c_subject = protocol.stream_subject(request_id, "worker-1", "sess-1", DIRECTION_EXECUTOR_TO_CONTROL)

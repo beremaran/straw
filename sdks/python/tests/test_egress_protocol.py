@@ -24,8 +24,8 @@ from straw.egress import (  # noqa: E402
     verify_registration_signature,
     worker_inbox_prefix,
 )
-from straw.egress import _ed25519
-from straw.proto.straw.v1 import straw_pb2 as pb
+from straw_protos import _ed25519
+from straw_protos.straw.v1 import straw_pb2 as pb
 
 
 def _identity(worker_id="worker-1") -> Identity:

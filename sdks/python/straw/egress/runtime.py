@@ -26,7 +26,7 @@ from typing import Callable, Deque, Iterable, List, Optional, Tuple
 
 from straw.egress import protocol
 from straw.egress.natsclient import NATSClient, NATSMessage, NATSProtocolError
-from straw.proto.straw.v1 import straw_pb2 as pb
+from straw_protos.straw.v1 import straw_pb2 as pb
 
 DEFAULT_HEARTBEAT_INTERVAL = 5.0
 REGISTER_TIMEOUT = 5.0
