@@ -1,6 +1,6 @@
 [project]
 name = "straw-sdk"
-version = "0.2.0"
+version = "0.2.1"
 description = "Minimal Python client for Straw's public REST request transport, plus the Python Egress SDK."
 license = "MIT"
 license-files = ["LICENSE"]

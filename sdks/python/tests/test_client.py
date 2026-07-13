@@ -3,7 +3,8 @@ import os
 import sys
 import threading
 import unittest
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -19,7 +20,7 @@ class _Server:
             def log_message(self, *_args):
                 pass
 
-        self.httpd = HTTPServer(("127.0.0.1", 0), _Handler)
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
@@ -43,6 +44,35 @@ class ClientTests(unittest.TestCase):
             "tags": ["premium"], "country": "AU", "region": "ap-southeast-2",
             "ip_type": "residential", "sticky_session_id": "cart-123",
         })
+
+    def test_request_routing_omits_empty_members_but_preserves_object(self):
+        request = Request(method="GET", url="https://example.com", routing=RoutingHints(country="AU"))
+        self.assertEqual(request.to_json()["routing"], {"country": "AU"})
+        self.assertEqual(
+            Request(method="GET", url="https://example.com", routing=RoutingHints()).to_json()["routing"],
+            {},
+        )
+
+    def test_request_replayable_is_omitted_by_default(self):
+        self.assertNotIn("replayable", Request(method="GET", url="https://example.com").to_json())
+        self.assertNotIn(
+            "replayable",
+            Request(method="POST", url="https://example.com").to_json(default_replayable=True),
+        )
+
+    def test_request_replayable_explicit_false_is_preserved(self):
+        request = Request(method="GET", url="https://example.com", replayable=False)
+        self.assertIs(request.to_json()["replayable"], False)
+        request.apply_replayable_default()
+        self.assertIs(request.replayable, False)
+
+    def test_routing_type_errors_are_client_side_only(self):
+        with self.assertRaises(TypeError):
+            RoutingHints(tags="premium")
+        with self.assertRaises(TypeError):
+            RoutingHints(region=123)
+        with self.assertRaises(TypeError):
+            Request(method="GET", url="https://example.com", replayable=0)
 
     def test_receipt_request_and_response_types(self):
         request = Request(method="POST", url="https://example.com", body=RequestBody(
@@ -80,6 +110,60 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(captured["auth"], "Bearer secret")
         self.assertTrue(captured["body"]["replayable"])
         self.assertEqual(response.status, 200)
+
+    def test_safe_method_default_does_not_mutate_shared_request_concurrently(self):
+        captured = []
+        lock = threading.Lock()
+
+        def handler(request):
+            length = int(request.headers.get("Content-Length", 0))
+            body = json.loads(request.rfile.read(length))
+            with lock:
+                captured.append(body)
+            payload = b'{"request_id":"req_1","status":200,"body":{},"timing":{}}'
+            request.send_response(200)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+        request = Request(method="GET", url="https://example.com", replayable=False)
+
+        with ThreadPoolExecutor(max_workers=8) as executor:
+            responses = list(executor.map(lambda _: client.do(request), range(16)))
+
+        self.assertEqual(len(responses), 16)
+        self.assertEqual(len(captured), 16)
+        self.assertTrue(all(body["replayable"] is False for body in captured))
+        self.assertIs(request.replayable, False)
+
+    def test_control_routing_error_is_returned_as_api_error(self):
+        def handler(request):
+            length = int(request.headers.get("Content-Length", 0))
+            payload = json.loads(request.rfile.read(length))
+            self.assertEqual(payload["routing"], {"country": "AUS"})
+            body = json.dumps({
+                "category": "client", "code": "invalid_request",
+                "message": "routing.country must be a two-letter ISO country code",
+                "retryable": False,
+            }).encode()
+            request.send_response(400)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Content-Length", str(len(body)))
+            request.end_headers()
+            request.wfile.write(body)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).do(Request(
+                method="GET", url="https://example.com", routing=RoutingHints(country="AUS")
+            ))
+        self.assertEqual(error.exception.http_status, 400)
+        self.assertEqual(error.exception.response.code, "invalid_request")
 
     def test_api_error(self):
         def handler(request):

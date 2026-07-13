@@ -44,11 +44,24 @@ class RequestBody:
 
 @dataclass
 class RoutingHints:
+    """Optional per-request routing constraints understood by Control.
+
+    The SDK checks only the Python value types. Control remains authoritative
+    for limits, character rules, country-code validity, and routing behavior.
+    """
+
     tags: List[str] = field(default_factory=list)
     country: str = ""
     region: str = ""
     ip_type: str = ""
     sticky_session_id: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.tags, list) or any(not isinstance(tag, str) for tag in self.tags):
+            raise TypeError("routing.tags must be a list of strings")
+        for name in ("country", "region", "ip_type", "sticky_session_id"):
+            if not isinstance(getattr(self, name), str):
+                raise TypeError(f"routing.{name} must be a string")
 
     def to_json(self) -> Dict[str, Any]:
         data: Dict[str, Any] = {}
@@ -70,23 +83,31 @@ class Request:
     routing: Optional[RoutingHints] = None
     fingerprint_profile: str = ""
     timeout_ms: int = 0
-    replayable: bool = False
+    replayable: Optional[bool] = None
     response_body_mode: str = ""
 
+    def __post_init__(self) -> None:
+        if self.replayable is not None and not isinstance(self.replayable, bool):
+            raise TypeError("replayable must be a bool or None")
+
     def apply_replayable_default(self) -> None:
-        if self.method.upper() in _REPLAYABLE_METHODS:
+        if self.replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
             self.replayable = True
 
-    def to_json(self) -> Dict[str, Any]:
-        data: Dict[str, Any] = {"method": self.method, "url": self.url, "replayable": self.replayable}
+    def to_json(self, *, default_replayable: bool = False) -> Dict[str, Any]:
+        replayable = self.replayable
+        if replayable is None and default_replayable and self.method.upper() in _REPLAYABLE_METHODS:
+            replayable = True
+
+        data: Dict[str, Any] = {"method": self.method, "url": self.url}
+        if replayable is not None:
+            data["replayable"] = replayable
         if self.headers:
             data["headers"] = [header.to_json() for header in self.headers]
         if self.body is not None:
             data["body"] = self.body.to_json()
         if self.routing is not None:
-            routing = self.routing.to_json()
-            if routing:
-                data["routing"] = routing
+            data["routing"] = self.routing.to_json()
         if self.fingerprint_profile:
             data["fingerprint_profile"] = self.fingerprint_profile
         if self.timeout_ms:
@@ -206,13 +227,12 @@ class Client:
         self._timeout = timeout
 
     def do(self, request: Request) -> Response:
-        request.apply_replayable_default()
         headers = {"Content-Type": "application/json"}
         if self._token:
             headers["Authorization"] = f"Bearer {self._token}"
         url_request = _URLRequest(
             self._base_url + REQUESTS_PATH,
-            data=json.dumps(request.to_json()).encode("utf-8"),
+            data=json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
             headers=headers,
             method="POST",
         )
