@@ -43,11 +43,31 @@ class RequestBody:
 
 
 @dataclass
+class RoutingHints:
+    tags: List[str] = field(default_factory=list)
+    country: str = ""
+    region: str = ""
+    ip_type: str = ""
+    sticky_session_id: str = ""
+
+    def to_json(self) -> Dict[str, Any]:
+        data: Dict[str, Any] = {}
+        if self.tags:
+            data["tags"] = list(self.tags)
+        for name in ("country", "region", "ip_type", "sticky_session_id"):
+            value = getattr(self, name)
+            if value:
+                data[name] = value
+        return data
+
+
+@dataclass
 class Request:
     method: str
     url: str
     headers: List[Header] = field(default_factory=list)
     body: Optional[RequestBody] = None
+    routing: Optional[RoutingHints] = None
     fingerprint_profile: str = ""
     timeout_ms: int = 0
     replayable: bool = False
@@ -63,6 +83,10 @@ class Request:
             data["headers"] = [header.to_json() for header in self.headers]
         if self.body is not None:
             data["body"] = self.body.to_json()
+        if self.routing is not None:
+            routing = self.routing.to_json()
+            if routing:
+                data["routing"] = routing
         if self.fingerprint_profile:
             data["fingerprint_profile"] = self.fingerprint_profile
         if self.timeout_ms:

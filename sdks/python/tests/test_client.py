@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from straw import APIError, Client, Header, Request, RequestBody, ResponseBody  # noqa: E402
+from straw import APIError, Client, Header, Request, RequestBody, ResponseBody, RoutingHints  # noqa: E402
 
 
 class _Server:
@@ -34,6 +34,16 @@ class _Server:
 
 
 class ClientTests(unittest.TestCase):
+    def test_request_routing_hints(self):
+        request = Request(method="GET", url="https://example.com", routing=RoutingHints(
+            tags=["premium"], country="AU", region="ap-southeast-2",
+            ip_type="residential", sticky_session_id="cart-123",
+        ))
+        self.assertEqual(request.to_json()["routing"], {
+            "tags": ["premium"], "country": "AU", "region": "ap-southeast-2",
+            "ip_type": "residential", "sticky_session_id": "cart-123",
+        })
+
     def test_receipt_request_and_response_types(self):
         request = Request(method="POST", url="https://example.com", body=RequestBody(
             mode="receipt", receipt_id="rcpt_1"), response_body_mode="receipt")
