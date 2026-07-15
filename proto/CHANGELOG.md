@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.3.0 - private pre-release
+## v0.3.0 - pre-1.0 release
 
 - Establish the cleaned deployment-scoped `straw.v1` schema.
 - Reserve removed tenant, permission, quota, rate-limit, and auth-scope concepts.
