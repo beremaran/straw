@@ -2,7 +2,7 @@
 
 Mirrors the Go SDK's public contract: subject construction, safe-token
 validation, envelope construction, and registration/heartbeat assembly. Generated
-messages and signing helpers come from the exact private ``straw-protos`` tag.
+messages and signing helpers come from the exact ``straw-protos`` tag.
 """
 
 from __future__ import annotations

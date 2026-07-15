@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## Unreleased (proposed v0.2.1)
 
 - Align the REST client with straw-oss's restored routing JSON contract for typed tags, country, region, IP type, and
   sticky-session hints.
@@ -11,7 +11,7 @@
 
 - Restore typed per-request routing hints for tags, country, region, IP type, and sticky sessions.
 
-## v0.1.0 - private pre-release
+## v0.1.0 - pre-1.0 release
 
 - Extract the Control REST client and common Python Egress worker machinery with preserved history.
-- Consume exact private `straw-protos v0.3.0` bindings without duplicating generated code.
+- Consume exact `straw-protos v0.3.0` bindings without duplicating generated code.
