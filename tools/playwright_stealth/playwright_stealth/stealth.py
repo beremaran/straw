@@ -34,6 +34,7 @@ SCRIPTS: Dict[str, str] = {
     "navigator_hardware_concurrency": from_file("evasions/navigator.hardwareConcurrency.js"),
     "navigator_languages": from_file("evasions/navigator.languages.js"),
     "navigator_permissions": from_file("evasions/navigator.permissions.js"),
+    "notification_permission": from_file("evasions/notification.permission.js"),
     "navigator_platform": from_file("evasions/navigator.platform.js"),
     "navigator_plugins": from_file("evasions/navigator.plugins.js"),
     "navigator_user_agent": from_file("evasions/navigator.userAgent.js"),
@@ -80,6 +81,7 @@ class Stealth:
         navigator_hardware_concurrency: bool = True,
         navigator_languages: bool = True,
         navigator_permissions: bool = True,
+        notification_permission: bool = True,
         navigator_platform: bool = True,
         navigator_plugins: bool = True,
         navigator_user_agent: bool = True,
@@ -110,6 +112,7 @@ class Stealth:
         self.navigator_hardware_concurrency: int = navigator_hardware_concurrency
         self.navigator_languages: bool = navigator_languages
         self.navigator_permissions: bool = navigator_permissions
+        self.notification_permission: bool = notification_permission
         self.navigator_platform: bool = navigator_platform
         self.navigator_plugins: bool = navigator_plugins
         self.navigator_user_agent: bool = navigator_user_agent
@@ -194,6 +197,12 @@ class Stealth:
             yield SCRIPTS["navigator_languages"]
         if self.navigator_permissions:
             yield SCRIPTS["navigator_permissions"]
+        if self.notification_permission:
+            # yielded after navigator_permissions: overrides its permissions.query
+            # patch so 'notifications' resolves to 'prompt' regardless of the
+            # (also-patched) Notification.permission getter, matching a real,
+            # permission-undecided browser instead of headless's 'denied'.
+            yield SCRIPTS["notification_permission"]
         if self.navigator_platform:
             yield SCRIPTS["navigator_platform"]
         if self.navigator_plugins:
@@ -575,6 +584,7 @@ ALL_EVASIONS_DISABLED_KWARGS = {
     "navigator_hardware_concurrency": False,
     "navigator_languages": False,
     "navigator_permissions": False,
+    "notification_permission": False,
     "navigator_platform": False,
     "navigator_plugins": False,
     "navigator_user_agent": False,
