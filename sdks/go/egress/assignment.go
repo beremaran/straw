@@ -706,9 +706,21 @@ func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawp
 	}
 }
 
+// responseCreditGate is the sender side of download flow control: the executor
+// takes credit before it publishes a data frame, and Control grants credit back
+// as it releases received bytes.
+//
+// The counter is guarded by a mutex rather than being a channel of grants,
+// because grant() runs on the goroutine that also carries Cancel frames and the
+// executor's terminal frames. A grant that blocks stops that goroutine, and the
+// End frame it would have published never reaches Control -- which then waits
+// out its 15s frame idle timeout on a response whose bytes all arrived. wake
+// only signals that credit became available; the balance itself is never
+// carried on the channel, so a grant can always complete.
 type responseCreditGate struct {
+	mu     sync.Mutex
 	credit uint64
-	grants chan uint64
+	wake   chan struct{}
 }
 
 func newResponseCreditGate(initial uint64) *responseCreditGate {
@@ -716,39 +728,57 @@ func newResponseCreditGate(initial uint64) *responseCreditGate {
 		return nil
 	}
 
-	return &responseCreditGate{credit: initial, grants: make(chan uint64, streamFrameChannelBuffer)}
+	return &responseCreditGate{credit: initial, wake: make(chan struct{}, 1)}
 }
 
+// grant adds credit and never blocks. The wake channel holds at most one
+// pending signal: a waiter re-reads the balance under the lock, so collapsing
+// several grants into one signal loses nothing.
 func (g *responseCreditGate) grant(bytes uint64) {
-	if g != nil && bytes != 0 {
-		g.grants <- bytes
+	if g == nil || bytes == 0 {
+		return
+	}
+
+	g.mu.Lock()
+	g.credit += bytes
+	g.mu.Unlock()
+
+	select {
+	case g.wake <- struct{}{}:
+	default:
 	}
 }
 
+// takeAvailable reserves up to limit bytes, blocking while the balance is zero.
+// It returns however much credit is available rather than insisting on the full
+// limit, so a partial balance sends a short frame instead of trickling.
 func (g *responseCreditGate) takeAvailable(ctx context.Context, limit int) (int, bool) {
 	if g == nil {
 		return limit, true
 	}
 
-	for g.credit == 0 {
+	want := uint64FromInt(limit)
+
+	for {
+		g.mu.Lock()
+
+		if g.credit > 0 {
+			taken := min(g.credit, want)
+			g.credit -= taken
+			g.mu.Unlock()
+
+			// taken <= want, which came from limit, so this cannot overflow.
+			return int(taken), true
+		}
+
+		g.mu.Unlock()
+
 		select {
 		case <-ctx.Done():
 			return 0, false
-		case grant := <-g.grants:
-			g.credit += grant
+		case <-g.wake:
 		}
 	}
-
-	limitUint := uint64FromInt(limit)
-	if g.credit < limitUint {
-		g.credit--
-
-		return 1, true
-	}
-
-	g.credit -= limitUint
-
-	return limit, true
 }
 
 func applyCancellation(frames []*strawpb.StreamFrame, reason string) []*strawpb.StreamFrame {

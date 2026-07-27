@@ -523,9 +523,11 @@ $RECYCLE.BIN/
 
 # End of https://www.toptal.com/developers/gitignore/api/linux,macos,windows,jetbrains+all,visualstudiocode,go,python,venv,node,react
 
-# Compiled service binaries
-/control
-/egress
+# No compiled service binaries here: this module has no main package outside
+# examples/. It inherited `/control` and `/egress` from straw-oss, where they
+# are build outputs -- and `/egress` matched this module's egress package
+# directory, so new files in it were silently ignored instead of showing up as
+# untracked.
 
 # Local generated development fixtures
 .dev/
