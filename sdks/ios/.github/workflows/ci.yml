@@ -1,0 +1,19 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Test and release build
+        run: make check
+      - name: Build for iOS
+        run: xcodebuild -scheme straw-sdk-ios -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
