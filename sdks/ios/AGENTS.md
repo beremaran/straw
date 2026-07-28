@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-`Sources/Straw/` contains the public Control REST client and models. `Tests/StrawTests/` contains standalone XCTest coverage. Keep the package independent of `straw-oss` and third-party runtime code. Egress work requires released, exactly pinned Swift protocol bindings.
+`Sources/Straw/` contains the public Control REST client and models. `Sources/StrawEgress/` contains the decoded-HTTP worker runtime and transport boundary. Matching tests live under `Tests/`. Keep the package independent of `straw-oss`; Egress protocol changes require released, exactly pinned Swift bindings.
 
 ## Build and Test
 

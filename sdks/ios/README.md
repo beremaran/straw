@@ -1,6 +1,6 @@
 # Straw Swift SDK
 
-The official Swift client for Straw's public Control REST API. One Swift Package supports both iOS and macOS with no third-party runtime dependencies.
+The official Swift SDK for Straw's public Control REST API and Egress worker protocol. One Swift Package supports both iOS and macOS. The `Straw` Control target remains Foundation-only; the optional `StrawEgress` target uses the versioned Straw Swift protobuf bindings.
 
 ## Requirements
 
@@ -14,11 +14,11 @@ Add the package in Xcode, or declare it in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/beremaran/straw-sdk-ios.git", from: "0.1.0"),
+    .package(url: "https://github.com/beremaran/straw-sdk-ios.git", from: "0.2.0"),
 ]
 ```
 
-Then add `.product(name: "Straw", package: "straw-sdk-ios")` to your target dependencies.
+Add `.product(name: "Straw", package: "straw-sdk-ios")` for the Control client or `.product(name: "StrawEgress", package: "straw-sdk-ios")` for worker support.
 
 ## Usage
 
@@ -69,9 +69,57 @@ try await client.completeReceipt(receiptID: receipt.receiptID)
 
 `downloadReceipt(receiptID:)` returns `Data` and is intended for objects that fit comfortably in memory.
 
+## Egress Workers
+
+`StrawEgress` implements worker protocol 1.2 for decoded HTTP executors. It registers and signs worker identity, maintains heartbeats and session replacement, admits assignments, validates request streams, applies bidirectional credit, streams responses, handles cancellation, and optionally resolves signed HTTP body references.
+
+```swift
+import StrawEgress
+
+struct Executor: EgressExecutor {
+    func execute(
+        _ request: EgressRequest,
+        context: EgressExecutionContext
+    ) async throws -> EgressResponse {
+        try await context.reportOutbound(
+            EgressOutbound(targetHost: "example.com", targetPort: 443)
+        )
+        EgressResponse(
+            status: 200,
+            headers: [EgressHeader(name: "Content-Type", value: "text/plain")],
+            body: Data("handled \(request.start.url)".utf8)
+        )
+    }
+}
+
+let worker = try EgressWorker(
+    transport: connectedNATSTransport,
+    identity: EgressIdentity(
+        workerID: "worker-1",
+        credentialID: "credential-1",
+        executorType: "http",
+        privateKeySeed: privateKeySeed
+    ),
+    capabilities: EgressCapabilities(
+        allowedPools: [EgressPool(deploymentID: "default", poolID: "default")],
+        supportedIngressModes: ["rest", "http_proxy"],
+        maxConcurrency: 32,
+        softwareVersion: "my-worker/1.0"
+    ),
+    executor: Executor(),
+    bodyReferences: EgressHTTPBodyReferenceResolver()
+)
+
+try await worker.run()
+```
+
+Implement `EgressTransport` with a connected Core NATS client. The runtime needs request/reply, publish, subscribe, flush, reply-subject delivery, and automatic subscription restoration supplied by that client. Configure its inbox prefix with `EgressProtocol.workerInboxPrefix(workerID:)` and enforce the deployment's NATS authentication and ACL policy.
+
+Cancel the task running `run()` to drain the session. `setDraining(_:)` rejects new assignments while active work continues. Persistent workers are operationally intended for macOS or server-style processes; iOS suspension can interrupt heartbeats.
+
 ## Scope
 
-This release covers the Control REST API and durable receipts. It does not advertise Egress worker support. A Swift Egress runtime requires released Straw Swift protobuf bindings and a separately tested worker transport.
+Call `reportOutbound(_:)` immediately before the executor starts DNS, connect, or proxy work. The Egress runtime supports decoded HTTP and S3-style signed HTTP body references. Raw tunnels and direct-stream body references are rejected rather than advertised. Destination policy enforcement, TLS/browser fingerprint execution, and upstream proxy credential rendering belong in the executor implementation.
 
 Run the standalone checks with:
 

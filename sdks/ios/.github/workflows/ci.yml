@@ -16,4 +16,4 @@ jobs:
       - name: Test and release build
         run: make check
       - name: Build for iOS
-        run: xcodebuild -scheme straw-sdk-ios -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
+        run: xcodebuild -scheme straw-sdk-ios-Package -destination 'generic/platform=iOS' build CODE_SIGNING_ALLOWED=NO
