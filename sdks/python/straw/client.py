@@ -197,6 +197,7 @@ class ErrorResponse:
     request_id: str = ""
     timeout_type: str = ""
     retry_after_ms: int = 0
+    upstream_status: Optional[int] = None
     details: Dict[str, str] = field(default_factory=dict)
 
     @staticmethod
@@ -209,6 +210,7 @@ class ErrorResponse:
             request_id=data.get("request_id", ""),
             timeout_type=data.get("timeout_type", ""),
             retry_after_ms=data.get("retry_after_ms", 0),
+            upstream_status=data.get("upstream_status"),
             details=data.get("details", {}),
         )
 

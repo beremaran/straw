@@ -2,6 +2,8 @@
 
 ## Unreleased (proposed v0.2.1)
 
+- Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime continues to advertise protocol minor 1.
+- Add presence-preserving `ErrorResponse.upstream_status` support for public REST proxy diagnostics.
 - Align the REST client with straw-oss's restored routing JSON contract for typed tags, country, region, IP type, and
   sticky-session hints.
 - Preserve omitted versus explicit `replayable` values, including safe-method defaults and concurrent client use.

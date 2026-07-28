@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from straw import APIError, Client, Header, Request, RequestBody, ResponseBody, RoutingHints  # noqa: E402
+from straw import APIError, Client, ErrorResponse, Header, Request, RequestBody, ResponseBody, RoutingHints  # noqa: E402
 
 
 class _Server:
@@ -181,6 +181,33 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(APIError) as error:
             Client(server.url, "wrong").do(Request(method="GET", url="https://example.com"))
         self.assertEqual(error.exception.response.code, "auth_failure")
+
+    def test_api_error_preserves_upstream_status_presence(self):
+        def handler(request):
+            length = int(request.headers.get("Content-Length", 0))
+            request.rfile.read(length)
+            payload = json.dumps({
+                "category": "egress",
+                "code": "upstream_proxy_failure",
+                "message": "Upstream proxy rejected CONNECT",
+                "retryable": True,
+                "upstream_status": 407,
+                "details": {"fact": "upstream_proxy_authentication_failed"},
+            }).encode()
+            request.send_response(502)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+        self.assertEqual(error.exception.response.upstream_status, 407)
+
+        absent = ErrorResponse.from_json({"code": "upstream_proxy_failure"})
+        self.assertIsNone(absent.upstream_status)
 
 
 if __name__ == "__main__":
