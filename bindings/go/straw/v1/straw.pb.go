@@ -2648,30 +2648,107 @@ func (x *DirectStreamRef) GetExpiresUnixMs() int64 {
 	return 0
 }
 
+type UpstreamProxyInstruction struct {
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	UpstreamProxyId   string                 `protobuf:"bytes,1,opt,name=upstream_proxy_id,json=upstreamProxyId,proto3" json:"upstream_proxy_id,omitempty"`
+	ProviderSessionId string                 `protobuf:"bytes,2,opt,name=provider_session_id,json=providerSessionId,proto3" json:"provider_session_id,omitempty"`
+	Country           string                 `protobuf:"bytes,3,opt,name=country,proto3" json:"country,omitempty"`
+	Region            string                 `protobuf:"bytes,4,opt,name=region,proto3" json:"region,omitempty"`
+	IpType            string                 `protobuf:"bytes,5,opt,name=ip_type,json=ipType,proto3" json:"ip_type,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *UpstreamProxyInstruction) Reset() {
+	*x = UpstreamProxyInstruction{}
+	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpstreamProxyInstruction) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpstreamProxyInstruction) ProtoMessage() {}
+
+func (x *UpstreamProxyInstruction) ProtoReflect() protoreflect.Message {
+	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpstreamProxyInstruction.ProtoReflect.Descriptor instead.
+func (*UpstreamProxyInstruction) Descriptor() ([]byte, []int) {
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *UpstreamProxyInstruction) GetUpstreamProxyId() string {
+	if x != nil {
+		return x.UpstreamProxyId
+	}
+	return ""
+}
+
+func (x *UpstreamProxyInstruction) GetProviderSessionId() string {
+	if x != nil {
+		return x.ProviderSessionId
+	}
+	return ""
+}
+
+func (x *UpstreamProxyInstruction) GetCountry() string {
+	if x != nil {
+		return x.Country
+	}
+	return ""
+}
+
+func (x *UpstreamProxyInstruction) GetRegion() string {
+	if x != nil {
+		return x.Region
+	}
+	return ""
+}
+
+func (x *UpstreamProxyInstruction) GetIpType() string {
+	if x != nil {
+		return x.IpType
+	}
+	return ""
+}
+
 type RequestStart struct {
-	state                  protoimpl.MessageState `protogen:"open.v1"`
-	Mode                   RequestMode            `protobuf:"varint,1,opt,name=mode,proto3,enum=straw.v1.RequestMode" json:"mode,omitempty"`
-	Method                 string                 `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
-	Url                    string                 `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
-	Headers                []*Header              `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty"`
-	RoutingMetadata        map[string]string      `protobuf:"bytes,5,rep,name=routing_metadata,json=routingMetadata,proto3" json:"routing_metadata,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	SelectedRouteId        string                 `protobuf:"bytes,6,opt,name=selected_route_id,json=selectedRouteId,proto3" json:"selected_route_id,omitempty"`
-	SelectedPoolId         string                 `protobuf:"bytes,7,opt,name=selected_pool_id,json=selectedPoolId,proto3" json:"selected_pool_id,omitempty"`
-	DeadlineUnixMs         int64                  `protobuf:"varint,8,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
-	Replayable             bool                   `protobuf:"varint,9,opt,name=replayable,proto3" json:"replayable,omitempty"`
-	PayloadCaptureDecision string                 `protobuf:"bytes,10,opt,name=payload_capture_decision,json=payloadCaptureDecision,proto3" json:"payload_capture_decision,omitempty"`
-	FingerprintInstruction string                 `protobuf:"bytes,11,opt,name=fingerprint_instruction,json=fingerprintInstruction,proto3" json:"fingerprint_instruction,omitempty"`
-	InjectionOperations    []*InjectionOperation  `protobuf:"bytes,12,rep,name=injection_operations,json=injectionOperations,proto3" json:"injection_operations,omitempty"`
-	RedirectPolicy         RedirectPolicy         `protobuf:"varint,13,opt,name=redirect_policy,json=redirectPolicy,proto3,enum=straw.v1.RedirectPolicy" json:"redirect_policy,omitempty"`
-	DestinationPolicy      *DestinationPolicy     `protobuf:"bytes,14,opt,name=destination_policy,json=destinationPolicy,proto3" json:"destination_policy,omitempty"`
-	PolicyVersion          string                 `protobuf:"bytes,15,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	state                  protoimpl.MessageState    `protogen:"open.v1"`
+	Mode                   RequestMode               `protobuf:"varint,1,opt,name=mode,proto3,enum=straw.v1.RequestMode" json:"mode,omitempty"`
+	Method                 string                    `protobuf:"bytes,2,opt,name=method,proto3" json:"method,omitempty"`
+	Url                    string                    `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	Headers                []*Header                 `protobuf:"bytes,4,rep,name=headers,proto3" json:"headers,omitempty"`
+	RoutingMetadata        map[string]string         `protobuf:"bytes,5,rep,name=routing_metadata,json=routingMetadata,proto3" json:"routing_metadata,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	SelectedRouteId        string                    `protobuf:"bytes,6,opt,name=selected_route_id,json=selectedRouteId,proto3" json:"selected_route_id,omitempty"`
+	SelectedPoolId         string                    `protobuf:"bytes,7,opt,name=selected_pool_id,json=selectedPoolId,proto3" json:"selected_pool_id,omitempty"`
+	DeadlineUnixMs         int64                     `protobuf:"varint,8,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
+	Replayable             bool                      `protobuf:"varint,9,opt,name=replayable,proto3" json:"replayable,omitempty"`
+	PayloadCaptureDecision string                    `protobuf:"bytes,10,opt,name=payload_capture_decision,json=payloadCaptureDecision,proto3" json:"payload_capture_decision,omitempty"`
+	FingerprintInstruction string                    `protobuf:"bytes,11,opt,name=fingerprint_instruction,json=fingerprintInstruction,proto3" json:"fingerprint_instruction,omitempty"`
+	InjectionOperations    []*InjectionOperation     `protobuf:"bytes,12,rep,name=injection_operations,json=injectionOperations,proto3" json:"injection_operations,omitempty"`
+	RedirectPolicy         RedirectPolicy            `protobuf:"varint,13,opt,name=redirect_policy,json=redirectPolicy,proto3,enum=straw.v1.RedirectPolicy" json:"redirect_policy,omitempty"`
+	DestinationPolicy      *DestinationPolicy        `protobuf:"bytes,14,opt,name=destination_policy,json=destinationPolicy,proto3" json:"destination_policy,omitempty"`
+	PolicyVersion          string                    `protobuf:"bytes,15,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	UpstreamProxy          *UpstreamProxyInstruction `protobuf:"bytes,16,opt,name=upstream_proxy,json=upstreamProxy,proto3" json:"upstream_proxy,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
 
 func (x *RequestStart) Reset() {
 	*x = RequestStart{}
-	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	mi := &file_straw_v1_straw_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2683,7 +2760,7 @@ func (x *RequestStart) String() string {
 func (*RequestStart) ProtoMessage() {}
 
 func (x *RequestStart) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	mi := &file_straw_v1_straw_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2696,7 +2773,7 @@ func (x *RequestStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestStart.ProtoReflect.Descriptor instead.
 func (*RequestStart) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{22}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RequestStart) GetMode() RequestMode {
@@ -2804,6 +2881,13 @@ func (x *RequestStart) GetPolicyVersion() string {
 	return ""
 }
 
+func (x *RequestStart) GetUpstreamProxy() *UpstreamProxyInstruction {
+	if x != nil {
+		return x.UpstreamProxy
+	}
+	return nil
+}
+
 type OutboundStartFrame struct {
 	state                      protoimpl.MessageState `protogen:"open.v1"`
 	TargetHost                 string                 `protobuf:"bytes,1,opt,name=target_host,json=targetHost,proto3" json:"target_host,omitempty"`
@@ -2818,7 +2902,7 @@ type OutboundStartFrame struct {
 
 func (x *OutboundStartFrame) Reset() {
 	*x = OutboundStartFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[23]
+	mi := &file_straw_v1_straw_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2830,7 +2914,7 @@ func (x *OutboundStartFrame) String() string {
 func (*OutboundStartFrame) ProtoMessage() {}
 
 func (x *OutboundStartFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[23]
+	mi := &file_straw_v1_straw_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2843,7 +2927,7 @@ func (x *OutboundStartFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OutboundStartFrame.ProtoReflect.Descriptor instead.
 func (*OutboundStartFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{23}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *OutboundStartFrame) GetTargetHost() string {
@@ -2898,7 +2982,7 @@ type ResponseStart struct {
 
 func (x *ResponseStart) Reset() {
 	*x = ResponseStart{}
-	mi := &file_straw_v1_straw_proto_msgTypes[24]
+	mi := &file_straw_v1_straw_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2910,7 +2994,7 @@ func (x *ResponseStart) String() string {
 func (*ResponseStart) ProtoMessage() {}
 
 func (x *ResponseStart) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[24]
+	mi := &file_straw_v1_straw_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2923,7 +3007,7 @@ func (x *ResponseStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResponseStart.ProtoReflect.Descriptor instead.
 func (*ResponseStart) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{24}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ResponseStart) GetStatus() uint32 {
@@ -2957,7 +3041,7 @@ type ErrorResponse struct {
 
 func (x *ErrorResponse) Reset() {
 	*x = ErrorResponse{}
-	mi := &file_straw_v1_straw_proto_msgTypes[25]
+	mi := &file_straw_v1_straw_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2969,7 +3053,7 @@ func (x *ErrorResponse) String() string {
 func (*ErrorResponse) ProtoMessage() {}
 
 func (x *ErrorResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[25]
+	mi := &file_straw_v1_straw_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2982,7 +3066,7 @@ func (x *ErrorResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorResponse.ProtoReflect.Descriptor instead.
 func (*ErrorResponse) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{25}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ErrorResponse) GetCategory() ErrorCategory {
@@ -3049,16 +3133,17 @@ func (x *ErrorResponse) GetDetails() map[string]string {
 }
 
 type RegisterRequest_PoolRef struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	DeploymentId  string                 `protobuf:"bytes,1,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
-	PoolId        string                 `protobuf:"bytes,2,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	DeploymentId    string                 `protobuf:"bytes,1,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
+	PoolId          string                 `protobuf:"bytes,2,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	UpstreamProxyId string                 `protobuf:"bytes,3,opt,name=upstream_proxy_id,json=upstreamProxyId,proto3" json:"upstream_proxy_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *RegisterRequest_PoolRef) Reset() {
 	*x = RegisterRequest_PoolRef{}
-	mi := &file_straw_v1_straw_proto_msgTypes[27]
+	mi := &file_straw_v1_straw_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3070,7 +3155,7 @@ func (x *RegisterRequest_PoolRef) String() string {
 func (*RegisterRequest_PoolRef) ProtoMessage() {}
 
 func (x *RegisterRequest_PoolRef) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[27]
+	mi := &file_straw_v1_straw_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3096,6 +3181,13 @@ func (x *RegisterRequest_PoolRef) GetDeploymentId() string {
 func (x *RegisterRequest_PoolRef) GetPoolId() string {
 	if x != nil {
 		return x.PoolId
+	}
+	return ""
+}
+
+func (x *RegisterRequest_PoolRef) GetUpstreamProxyId() string {
+	if x != nil {
+		return x.UpstreamProxyId
 	}
 	return ""
 }
@@ -3142,7 +3234,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\n" +
 	"ExtraEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd5\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x81\a\n" +
 	"\x0fRegisterRequest\x12\x1b\n" +
 	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12#\n" +
 	"\rexecutor_type\x18\x02 \x01(\tR\fexecutorType\x12#\n" +
@@ -3163,10 +3255,11 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x10initial_draining\x18\x10 \x01(\bR\x0finitialDraining\x12\x14\n" +
 	"\x05nonce\x18\x11 \x01(\fR\x05nonce\x12)\n" +
 	"\x11issued_at_unix_ms\x18\x12 \x01(\x03R\x0eissuedAtUnixMs\x12D\n" +
-	"\x1esupported_fingerprint_profiles\x18\x13 \x03(\tR\x1csupportedFingerprintProfiles\x1aG\n" +
+	"\x1esupported_fingerprint_profiles\x18\x13 \x03(\tR\x1csupportedFingerprintProfiles\x1as\n" +
 	"\aPoolRef\x12#\n" +
 	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12\x17\n" +
-	"\apool_id\x18\x02 \x01(\tR\x06poolId\"R\n" +
+	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12*\n" +
+	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyId\"R\n" +
 	"\vRegisterAck\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x1d\n" +
 	"\n" +
@@ -3297,7 +3390,13 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x0fDirectStreamRef\x12\x1a\n" +
 	"\bendpoint\x18\x01 \x01(\tR\bendpoint\x12\x1b\n" +
 	"\tstream_id\x18\x02 \x01(\tR\bstreamId\x12&\n" +
-	"\x0fexpires_unix_ms\x18\x03 \x01(\x03R\rexpiresUnixMs\"\xc5\x06\n" +
+	"\x0fexpires_unix_ms\x18\x03 \x01(\x03R\rexpiresUnixMs\"\xc1\x01\n" +
+	"\x18UpstreamProxyInstruction\x12*\n" +
+	"\x11upstream_proxy_id\x18\x01 \x01(\tR\x0fupstreamProxyId\x12.\n" +
+	"\x13provider_session_id\x18\x02 \x01(\tR\x11providerSessionId\x12\x18\n" +
+	"\acountry\x18\x03 \x01(\tR\acountry\x12\x16\n" +
+	"\x06region\x18\x04 \x01(\tR\x06region\x12\x17\n" +
+	"\aip_type\x18\x05 \x01(\tR\x06ipType\"\x90\a\n" +
 	"\fRequestStart\x12)\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x15.straw.v1.RequestModeR\x04mode\x12\x16\n" +
 	"\x06method\x18\x02 \x01(\tR\x06method\x12\x10\n" +
@@ -3316,7 +3415,8 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x14injection_operations\x18\f \x03(\v2\x1c.straw.v1.InjectionOperationR\x13injectionOperations\x12A\n" +
 	"\x0fredirect_policy\x18\r \x01(\x0e2\x18.straw.v1.RedirectPolicyR\x0eredirectPolicy\x12J\n" +
 	"\x12destination_policy\x18\x0e \x01(\v2\x1b.straw.v1.DestinationPolicyR\x11destinationPolicy\x12%\n" +
-	"\x0epolicy_version\x18\x0f \x01(\tR\rpolicyVersion\x1aB\n" +
+	"\x0epolicy_version\x18\x0f \x01(\tR\rpolicyVersion\x12I\n" +
+	"\x0eupstream_proxy\x18\x10 \x01(\v2\".straw.v1.UpstreamProxyInstructionR\rupstreamProxy\x1aB\n" +
 	"\x14RoutingMetadataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8e\x02\n" +
@@ -3439,48 +3539,49 @@ func file_straw_v1_straw_proto_rawDescGZIP() []byte {
 }
 
 var file_straw_v1_straw_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
-var file_straw_v1_straw_proto_msgTypes = make([]protoimpl.MessageInfo, 31)
+var file_straw_v1_straw_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_straw_v1_straw_proto_goTypes = []any{
-	(ErrorCode)(0),                  // 0: straw.v1.ErrorCode
-	(ErrorCategory)(0),              // 1: straw.v1.ErrorCategory
-	(TimeoutType)(0),                // 2: straw.v1.TimeoutType
-	(AssignAckCode)(0),              // 3: straw.v1.AssignAckCode
-	(RequestMode)(0),                // 4: straw.v1.RequestMode
-	(WorkerHealth)(0),               // 5: straw.v1.WorkerHealth
-	(SniHostMismatchPolicy)(0),      // 6: straw.v1.SniHostMismatchPolicy
-	(RedirectPolicy)(0),             // 7: straw.v1.RedirectPolicy
-	(DestinationResolutionMode)(0),  // 8: straw.v1.DestinationResolutionMode
-	(*Envelope)(nil),                // 9: straw.v1.Envelope
-	(*LogEvent)(nil),                // 10: straw.v1.LogEvent
-	(*RegisterRequest)(nil),         // 11: straw.v1.RegisterRequest
-	(*RegisterAck)(nil),             // 12: straw.v1.RegisterAck
-	(*HeartbeatRequest)(nil),        // 13: straw.v1.HeartbeatRequest
-	(*HeartbeatAck)(nil),            // 14: straw.v1.HeartbeatAck
-	(*AssignRequest)(nil),           // 15: straw.v1.AssignRequest
-	(*AssignAck)(nil),               // 16: straw.v1.AssignAck
-	(*StreamFrame)(nil),             // 17: straw.v1.StreamFrame
-	(*Header)(nil),                  // 18: straw.v1.Header
-	(*DataFrame)(nil),               // 19: straw.v1.DataFrame
-	(*CreditFrame)(nil),             // 20: straw.v1.CreditFrame
-	(*ErrorFrame)(nil),              // 21: straw.v1.ErrorFrame
-	(*EndFrame)(nil),                // 22: straw.v1.EndFrame
-	(*CancelFrame)(nil),             // 23: straw.v1.CancelFrame
-	(*CancelledFrame)(nil),          // 24: straw.v1.CancelledFrame
-	(*TrailersFrame)(nil),           // 25: straw.v1.TrailersFrame
-	(*InjectionOperation)(nil),      // 26: straw.v1.InjectionOperation
-	(*DestinationPolicy)(nil),       // 27: straw.v1.DestinationPolicy
-	(*BodyRefFrame)(nil),            // 28: straw.v1.BodyRefFrame
-	(*S3BodyRef)(nil),               // 29: straw.v1.S3BodyRef
-	(*DirectStreamRef)(nil),         // 30: straw.v1.DirectStreamRef
-	(*RequestStart)(nil),            // 31: straw.v1.RequestStart
-	(*OutboundStartFrame)(nil),      // 32: straw.v1.OutboundStartFrame
-	(*ResponseStart)(nil),           // 33: straw.v1.ResponseStart
-	(*ErrorResponse)(nil),           // 34: straw.v1.ErrorResponse
-	nil,                             // 35: straw.v1.LogEvent.ExtraEntry
-	(*RegisterRequest_PoolRef)(nil), // 36: straw.v1.RegisterRequest.PoolRef
-	nil,                             // 37: straw.v1.ErrorFrame.DetailsEntry
-	nil,                             // 38: straw.v1.RequestStart.RoutingMetadataEntry
-	nil,                             // 39: straw.v1.ErrorResponse.DetailsEntry
+	(ErrorCode)(0),                   // 0: straw.v1.ErrorCode
+	(ErrorCategory)(0),               // 1: straw.v1.ErrorCategory
+	(TimeoutType)(0),                 // 2: straw.v1.TimeoutType
+	(AssignAckCode)(0),               // 3: straw.v1.AssignAckCode
+	(RequestMode)(0),                 // 4: straw.v1.RequestMode
+	(WorkerHealth)(0),                // 5: straw.v1.WorkerHealth
+	(SniHostMismatchPolicy)(0),       // 6: straw.v1.SniHostMismatchPolicy
+	(RedirectPolicy)(0),              // 7: straw.v1.RedirectPolicy
+	(DestinationResolutionMode)(0),   // 8: straw.v1.DestinationResolutionMode
+	(*Envelope)(nil),                 // 9: straw.v1.Envelope
+	(*LogEvent)(nil),                 // 10: straw.v1.LogEvent
+	(*RegisterRequest)(nil),          // 11: straw.v1.RegisterRequest
+	(*RegisterAck)(nil),              // 12: straw.v1.RegisterAck
+	(*HeartbeatRequest)(nil),         // 13: straw.v1.HeartbeatRequest
+	(*HeartbeatAck)(nil),             // 14: straw.v1.HeartbeatAck
+	(*AssignRequest)(nil),            // 15: straw.v1.AssignRequest
+	(*AssignAck)(nil),                // 16: straw.v1.AssignAck
+	(*StreamFrame)(nil),              // 17: straw.v1.StreamFrame
+	(*Header)(nil),                   // 18: straw.v1.Header
+	(*DataFrame)(nil),                // 19: straw.v1.DataFrame
+	(*CreditFrame)(nil),              // 20: straw.v1.CreditFrame
+	(*ErrorFrame)(nil),               // 21: straw.v1.ErrorFrame
+	(*EndFrame)(nil),                 // 22: straw.v1.EndFrame
+	(*CancelFrame)(nil),              // 23: straw.v1.CancelFrame
+	(*CancelledFrame)(nil),           // 24: straw.v1.CancelledFrame
+	(*TrailersFrame)(nil),            // 25: straw.v1.TrailersFrame
+	(*InjectionOperation)(nil),       // 26: straw.v1.InjectionOperation
+	(*DestinationPolicy)(nil),        // 27: straw.v1.DestinationPolicy
+	(*BodyRefFrame)(nil),             // 28: straw.v1.BodyRefFrame
+	(*S3BodyRef)(nil),                // 29: straw.v1.S3BodyRef
+	(*DirectStreamRef)(nil),          // 30: straw.v1.DirectStreamRef
+	(*UpstreamProxyInstruction)(nil), // 31: straw.v1.UpstreamProxyInstruction
+	(*RequestStart)(nil),             // 32: straw.v1.RequestStart
+	(*OutboundStartFrame)(nil),       // 33: straw.v1.OutboundStartFrame
+	(*ResponseStart)(nil),            // 34: straw.v1.ResponseStart
+	(*ErrorResponse)(nil),            // 35: straw.v1.ErrorResponse
+	nil,                              // 36: straw.v1.LogEvent.ExtraEntry
+	(*RegisterRequest_PoolRef)(nil),  // 37: straw.v1.RegisterRequest.PoolRef
+	nil,                              // 38: straw.v1.ErrorFrame.DetailsEntry
+	nil,                              // 39: straw.v1.RequestStart.RoutingMetadataEntry
+	nil,                              // 40: straw.v1.ErrorResponse.DetailsEntry
 }
 var file_straw_v1_straw_proto_depIdxs = []int32{
 	11, // 0: straw.v1.Envelope.register_request:type_name -> straw.v1.RegisterRequest
@@ -3491,14 +3592,14 @@ var file_straw_v1_straw_proto_depIdxs = []int32{
 	16, // 5: straw.v1.Envelope.assign_ack:type_name -> straw.v1.AssignAck
 	17, // 6: straw.v1.Envelope.stream_frame:type_name -> straw.v1.StreamFrame
 	10, // 7: straw.v1.Envelope.log_event:type_name -> straw.v1.LogEvent
-	35, // 8: straw.v1.LogEvent.extra:type_name -> straw.v1.LogEvent.ExtraEntry
-	36, // 9: straw.v1.RegisterRequest.allowed_pools:type_name -> straw.v1.RegisterRequest.PoolRef
+	36, // 8: straw.v1.LogEvent.extra:type_name -> straw.v1.LogEvent.ExtraEntry
+	37, // 9: straw.v1.RegisterRequest.allowed_pools:type_name -> straw.v1.RegisterRequest.PoolRef
 	5,  // 10: straw.v1.HeartbeatRequest.health:type_name -> straw.v1.WorkerHealth
 	4,  // 11: straw.v1.AssignRequest.mode:type_name -> straw.v1.RequestMode
 	3,  // 12: straw.v1.AssignAck.code:type_name -> straw.v1.AssignAckCode
-	31, // 13: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
-	32, // 14: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
-	33, // 15: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
+	32, // 13: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
+	33, // 14: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
+	34, // 15: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
 	19, // 16: straw.v1.StreamFrame.data:type_name -> straw.v1.DataFrame
 	20, // 17: straw.v1.StreamFrame.credit:type_name -> straw.v1.CreditFrame
 	28, // 18: straw.v1.StreamFrame.body_ref:type_name -> straw.v1.BodyRefFrame
@@ -3510,7 +3611,7 @@ var file_straw_v1_straw_proto_depIdxs = []int32{
 	0,  // 24: straw.v1.ErrorFrame.code:type_name -> straw.v1.ErrorCode
 	1,  // 25: straw.v1.ErrorFrame.category:type_name -> straw.v1.ErrorCategory
 	2,  // 26: straw.v1.ErrorFrame.timeout_type:type_name -> straw.v1.TimeoutType
-	37, // 27: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
+	38, // 27: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
 	18, // 28: straw.v1.TrailersFrame.headers:type_name -> straw.v1.Header
 	6,  // 29: straw.v1.DestinationPolicy.sni_host_mismatch_policy:type_name -> straw.v1.SniHostMismatchPolicy
 	7,  // 30: straw.v1.DestinationPolicy.redirect_policy:type_name -> straw.v1.RedirectPolicy
@@ -3519,20 +3620,21 @@ var file_straw_v1_straw_proto_depIdxs = []int32{
 	30, // 33: straw.v1.BodyRefFrame.direct_stream:type_name -> straw.v1.DirectStreamRef
 	4,  // 34: straw.v1.RequestStart.mode:type_name -> straw.v1.RequestMode
 	18, // 35: straw.v1.RequestStart.headers:type_name -> straw.v1.Header
-	38, // 36: straw.v1.RequestStart.routing_metadata:type_name -> straw.v1.RequestStart.RoutingMetadataEntry
+	39, // 36: straw.v1.RequestStart.routing_metadata:type_name -> straw.v1.RequestStart.RoutingMetadataEntry
 	26, // 37: straw.v1.RequestStart.injection_operations:type_name -> straw.v1.InjectionOperation
 	7,  // 38: straw.v1.RequestStart.redirect_policy:type_name -> straw.v1.RedirectPolicy
 	27, // 39: straw.v1.RequestStart.destination_policy:type_name -> straw.v1.DestinationPolicy
-	18, // 40: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
-	1,  // 41: straw.v1.ErrorResponse.category:type_name -> straw.v1.ErrorCategory
-	0,  // 42: straw.v1.ErrorResponse.code:type_name -> straw.v1.ErrorCode
-	2,  // 43: straw.v1.ErrorResponse.timeout_type:type_name -> straw.v1.TimeoutType
-	39, // 44: straw.v1.ErrorResponse.details:type_name -> straw.v1.ErrorResponse.DetailsEntry
-	45, // [45:45] is the sub-list for method output_type
-	45, // [45:45] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	31, // 40: straw.v1.RequestStart.upstream_proxy:type_name -> straw.v1.UpstreamProxyInstruction
+	18, // 41: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
+	1,  // 42: straw.v1.ErrorResponse.category:type_name -> straw.v1.ErrorCategory
+	0,  // 43: straw.v1.ErrorResponse.code:type_name -> straw.v1.ErrorCode
+	2,  // 44: straw.v1.ErrorResponse.timeout_type:type_name -> straw.v1.TimeoutType
+	40, // 45: straw.v1.ErrorResponse.details:type_name -> straw.v1.ErrorResponse.DetailsEntry
+	46, // [46:46] is the sub-list for method output_type
+	46, // [46:46] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_straw_v1_straw_proto_init() }
@@ -3569,14 +3671,14 @@ func file_straw_v1_straw_proto_init() {
 		(*BodyRefFrame_S3)(nil),
 		(*BodyRefFrame_DirectStream)(nil),
 	}
-	file_straw_v1_straw_proto_msgTypes[25].OneofWrappers = []any{}
+	file_straw_v1_straw_proto_msgTypes[26].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_straw_v1_straw_proto_rawDesc), len(file_straw_v1_straw_proto_rawDesc)),
 			NumEnums:      9,
-			NumMessages:   31,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
