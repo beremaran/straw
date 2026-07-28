@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.4.1 - 2026-07-29
+
+- Match Go's bytewise UTF-8 sorting and deduplication for fingerprint profiles in registration signatures.
+
 ## v0.4.0 - 2026-07-28
 
 - Add public SwiftProtobuf bindings for Straw protocol 1.2.

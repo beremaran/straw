@@ -93,6 +93,18 @@ final class StrawProtosTests: XCTestCase {
             )
         )
     }
+
+    func testRegistrationProfilesUseBytewiseOrderingAndDeduplication() {
+        var request = Straw_V1_RegisterRequest()
+        request.protocolMinor = 2
+        request.supportedFingerprintProfiles = ["é", "e\u{301}", "é"]
+
+        var expected = Data("straw.v1.register\n\n\n\n0.2\n0:\n0\n2\n3:".utf8)
+        expected.append(contentsOf: "e\u{301}".utf8)
+        expected.append(contentsOf: "\n2:".utf8)
+        expected.append(contentsOf: "é".utf8)
+        XCTAssertEqual(StrawRegistrationSigning.payload(for: request), expected)
+    }
 }
 
 extension Data {

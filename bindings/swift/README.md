@@ -12,7 +12,7 @@ Generated Swift bindings for the public Straw worker protocol. This package is g
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/beremaran/straw-protos-swift.git", exact: "0.4.0")
+    .package(url: "https://github.com/beremaran/straw-protos-swift.git", exact: "0.4.1")
 ]
 ```
 
@@ -31,7 +31,7 @@ The generated public names retain SwiftProtobuf's package-derived `Straw_V1_` pr
 
 ## Generation
 
-Release `v0.4.0` is generated from `straw-protos@v0.4.0`. From a sibling canonical source checkout:
+Release `v0.4.1` contains bindings generated from `straw-protos@v0.4.0` plus a bytewise signing-helper correction. From a sibling canonical source checkout:
 
 ```sh
 buf generate ../straw-protos --template buf.gen.yaml

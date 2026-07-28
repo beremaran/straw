@@ -21,7 +21,7 @@ public enum StrawRegistrationSigning {
         result.append(0x0A)
         result.append(contentsOf: "\(request.issuedAtUnixMs)".utf8)
 
-        let profiles = Array(Set(request.supportedFingerprintProfiles)).sorted()
+        let profiles = bytewiseUniqueProfiles(request.supportedFingerprintProfiles)
         if request.protocolMinor >= 1, !profiles.isEmpty {
             result.append(0x0A)
             result.append(contentsOf: "\(profiles.count)".utf8)
@@ -32,6 +32,22 @@ public enum StrawRegistrationSigning {
             }
         }
 
+        return result
+    }
+
+    private static func bytewiseUniqueProfiles(_ profiles: [String]) -> [String] {
+        let sorted = profiles.sorted {
+            $0.utf8.lexicographicallyPrecedes($1.utf8)
+        }
+        var result: [String] = []
+        var previous: Data?
+        for profile in sorted {
+            let bytes = Data(profile.utf8)
+            if bytes != previous {
+                result.append(profile)
+                previous = bytes
+            }
+        }
         return result
     }
 
