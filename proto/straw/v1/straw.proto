@@ -145,6 +145,7 @@ message RegisterRequest {
   message PoolRef {
     string deployment_id = 1;
     string pool_id = 2;
+    string upstream_proxy_id = 3;
   }
 
   string worker_id = 1;
@@ -318,6 +319,14 @@ message DirectStreamRef {
   int64 expires_unix_ms = 3;
 }
 
+message UpstreamProxyInstruction {
+  string upstream_proxy_id = 1;
+  string provider_session_id = 2;
+  string country = 3;
+  string region = 4;
+  string ip_type = 5;
+}
+
 message RequestStart {
   RequestMode mode = 1;
   string method = 2;
@@ -334,6 +343,7 @@ message RequestStart {
   RedirectPolicy redirect_policy = 13;
   DestinationPolicy destination_policy = 14;
   string policy_version = 15;
+  UpstreamProxyInstruction upstream_proxy = 16;
 }
 
 message OutboundStartFrame {
