@@ -135,6 +135,42 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	assertDistinctNonces(t, nonces)
 }
 
+func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
+	t.Parallel()
+
+	conn := &fakeNATSConn{}
+	conn.handler = func(subject string, data []byte) (*strawpb.Envelope, error) {
+		env, err := UnmarshalEnvelope(data)
+		if err != nil {
+			return nil, err
+		}
+		if env.GetProtocolMajor() != ProtocolMajor || env.GetProtocolMinor() != ProtocolMinor {
+			t.Fatalf("envelope protocol = %d.%d, want %d.%d", env.GetProtocolMajor(), env.GetProtocolMinor(), ProtocolMajor, ProtocolMinor)
+		}
+
+		switch subject {
+		case RegistrationSubject():
+			if got := env.GetRegisterRequest().GetProtocolMinor(); got != ProtocolMinor {
+				t.Fatalf("register request minor = %d, want %d", got, ProtocolMinor)
+			}
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_minor"}}}, nil
+		case HeartbeatSubject():
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Ok: true}}}, nil
+		default:
+			return nil, errors.New("unexpected subject")
+		}
+	}
+
+	id := runtimeTestIdentity(t, "minor_worker")
+	sessionID, err := Register(context.Background(), conn, id, Capabilities{MaxConcurrency: 1})
+	if err != nil {
+		t.Fatalf("Register: %v", err)
+	}
+	if err := Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false); err != nil {
+		t.Fatalf("Heartbeat: %v", err)
+	}
+}
+
 func TestRegisterWithRetryStopsOnContextCancel(t *testing.T) {
 	t.Parallel()
 

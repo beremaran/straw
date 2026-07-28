@@ -3,7 +3,7 @@ module github.com/beremaran/straw-sdk-go
 go 1.25.0
 
 require (
-	github.com/beremaran/straw-protos-go v0.3.0
+	github.com/beremaran/straw-protos-go v0.4.0
 	github.com/nats-io/nats.go v1.52.0
 	google.golang.org/protobuf v1.36.10
 )

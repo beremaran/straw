@@ -478,7 +478,7 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 func (s rawTunnelStream) handleData(_ context.Context, data *strawpb.DataFrame) bool {
 	_, err := s.conn.Write(data.GetData())
 	if err != nil {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: err.Error()}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: "upstream_reset_before_headers"}}))
 
 		return true
 	}
@@ -549,7 +549,7 @@ func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFra
 }
 
 func (b *tunnelFrameBuilder) outboundStart(target TunnelTarget) *strawpb.StreamFrame {
-	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, Attempt: b.attempt, WorkerTimestampMs: time.Now().UnixMilli()}}})
+	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, Attempt: b.attempt, WorkerTimestampMs: time.Now().UnixMilli()}}})
 }
 
 func (b *tunnelFrameBuilder) responseStart() *strawpb.StreamFrame {
@@ -808,6 +808,7 @@ func (w *Worker) publish(subject string, env *strawpb.Envelope, frames []*strawp
 			TraceId:        env.GetTraceId(),
 			DeadlineUnixMs: env.GetDeadlineUnixMs(),
 			ProtocolMajor:  ProtocolMajor,
+			ProtocolMinor:  env.GetProtocolMinor(),
 			Attempt:        env.GetAttempt(),
 			Payload:        &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 		}
@@ -834,19 +835,26 @@ func decodeStreamFrame(raw []byte) *strawpb.StreamFrame {
 }
 
 func (w *Worker) reply(msg *nats.Msg, env *strawpb.Envelope, ack *strawpb.AssignAck) {
+	reply := assignmentAckEnvelope(env, ack)
+
+	raw, err := MarshalEnvelope(reply)
+	if err == nil {
+		_ = msg.Respond(raw)
+	}
+}
+
+func assignmentAckEnvelope(env *strawpb.Envelope, ack *strawpb.AssignAck) *strawpb.Envelope {
 	reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_AssignAck{AssignAck: ack}}
 	if env != nil {
 		reply.RequestId = env.GetRequestId()
 		reply.DeploymentId = env.GetDeploymentId()
 		reply.TraceId = env.GetTraceId()
 		reply.DeadlineUnixMs = env.GetDeadlineUnixMs()
+		reply.ProtocolMinor = env.GetProtocolMinor()
 		reply.Attempt = env.GetAttempt()
 	}
 
-	raw, err := MarshalEnvelope(reply)
-	if err == nil {
-		_ = msg.Respond(raw)
-	}
+	return reply
 }
 
 func errorFrame(attempt uint32, errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {

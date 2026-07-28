@@ -29,7 +29,7 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 	req, err := BuildRegisterRequest(
 		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
 		Capabilities{
-			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1}},
+			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: "proxy-1"}},
 			Tags:                  []string{"local"},
 			Countries:             []string{"AU"},
 			Regions:               []string{"wa"},
@@ -52,6 +52,9 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 	}
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
+	}
+	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != "proxy-1" {
+		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
 	}
 
 	otherPub, _, _ := ed25519.GenerateKey(nil)
@@ -81,8 +84,8 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	if got := req.GetSupportedFingerprintProfiles(); !slices.Equal(got, []string{sdkTypesTestChrome120}) {
 		t.Fatalf("supported fingerprint profiles = %v, want copied [chrome_120]", got)
 	}
-	if req.GetProtocolMinor() != 1 {
-		t.Fatalf("protocol minor = %d, want 1 for fingerprint capabilities", req.GetProtocolMinor())
+	if req.GetProtocolMinor() != ProtocolMinor {
+		t.Fatalf("protocol minor = %d, want %d", req.GetProtocolMinor(), ProtocolMinor)
 	}
 }
 

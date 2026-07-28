@@ -28,6 +28,7 @@ type assignmentFakeConn struct {
 	subscribed  []string
 	flushes     int
 	published   []*strawpb.StreamFrame
+	envelopes   []*strawpb.Envelope
 	publishCh   chan *strawpb.StreamFrame
 	subHandlers map[string]nats.MsgHandler
 }
@@ -65,6 +66,7 @@ func (c *assignmentFakeConn) Publish(_ string, raw []byte) error {
 	frame := env.GetStreamFrame()
 	c.mu.Lock()
 	c.published = append(c.published, frame)
+	c.envelopes = append(c.envelopes, env)
 	c.mu.Unlock()
 	c.publishCh <- frame
 
@@ -176,6 +178,28 @@ func TestSDKAssignmentAdmissionAcceptsAndRejects(t *testing.T) {
 
 	if got := EvaluateAssignment(req, Capacity{SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL}}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED {
 		t.Fatalf("unsupported rejection code = %v", got)
+	}
+}
+
+func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
+	t.Parallel()
+
+	conn := newAssignmentFakeConn()
+	worker := &Worker{conn: conn}
+	for _, minor := range []uint32{1, 2} {
+		env := assignmentEnvelope(&strawpb.AssignRequest{Attempt: 1})
+		env.ProtocolMinor = minor
+		worker.publish("e2c", env, []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}})
+
+		conn.mu.Lock()
+		published := conn.envelopes[len(conn.envelopes)-1]
+		conn.mu.Unlock()
+		if got := published.GetProtocolMinor(); got != minor {
+			t.Fatalf("stream envelope minor = %d, want %d", got, minor)
+		}
+		if got := assignmentAckEnvelope(env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED}).GetProtocolMinor(); got != minor {
+			t.Fatalf("assignment ack minor = %d, want %d", got, minor)
+		}
 	}
 }
 
@@ -346,7 +370,7 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 		Conn:      conn,
 		Identity:  Identity{WorkerID: sdkTestWorker},
 		Executor:  &scriptedExecutor{},
-		Tunnels:   fakeTunnelOpener{conn: local, target: TunnelTarget{Host: testTunnelHost, Port: 443}},
+		Tunnels:   fakeTunnelOpener{conn: local, target: TunnelTarget{Host: testTunnelHost, Port: 443, UpstreamProxyID: "proxy-1"}},
 		SessionID: sdkTestSession,
 	})
 	if err != nil {
@@ -366,8 +390,8 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 	}()
 
 	frames <- rawTunnelStartFrame(1)
-	if frame := conn.nextFrame(t); frame.GetOutboundStart().GetTargetHost() != testTunnelHost {
-		t.Fatalf("first frame = %#v, want tunnel OutboundStart", frame)
+	if frame := conn.nextFrame(t); frame.GetOutboundStart().GetTargetHost() != testTunnelHost || frame.GetOutboundStart().GetUpstreamProxyId() != "proxy-1" {
+		t.Fatalf("first frame = %#v, want tunnel OutboundStart with proxy-1", frame)
 	}
 	if frame := conn.nextFrame(t); frame.GetResponseStart().GetStatus() != 200 {
 		t.Fatalf("second frame = %#v, want 200 ResponseStart", frame)
@@ -452,11 +476,37 @@ func TestSDKRawTunnelRuntimeDownloadCreditAndCancellation(t *testing.T) {
 	<-done
 }
 
+func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
+	t.Parallel()
+
+	local, remote := net.Pipe()
+	_ = remote.Close()
+	defer func() { _ = local.Close() }()
+
+	conn := newAssignmentFakeConn()
+	stream := rawTunnelStream{
+		worker:  &Worker{conn: conn},
+		env:     assignmentEnvelope(&strawpb.AssignRequest{Attempt: 1}),
+		subject: "e2c",
+		conn:    local,
+		builder: newTunnelFrameBuilder(1),
+	}
+	if !stream.handleData(context.Background(), &strawpb.DataFrame{Data: []byte("write")}) {
+		t.Fatal("write failure did not terminate the stream")
+	}
+	fact := conn.nextFrame(t).GetError().GetDetails()[errorFactDetailKey]
+	if fact != "upstream_reset_before_headers" {
+		t.Fatalf("error fact = %q, want fixed safe fact", fact)
+	}
+}
+
 func assignmentEnvelope(req *strawpb.AssignRequest) *strawpb.Envelope {
 	return &strawpb.Envelope{
 		RequestId:      "sdk_req",
 		DeploymentId:   "ten_sdk",
 		DeadlineUnixMs: time.Now().Add(time.Second).UnixMilli(),
+		ProtocolMajor:  ProtocolMajor,
+		ProtocolMinor:  ProtocolMinor,
 		Attempt:        req.GetAttempt(),
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: req},
 	}

@@ -103,14 +103,15 @@ type Timing struct {
 
 // ErrorResponse is Straw's public error envelope.
 type ErrorResponse struct {
-	Category     string            `json:"category"`
-	Code         string            `json:"code"`
-	Message      string            `json:"message"`
-	Retryable    bool              `json:"retryable"`
-	RequestID    string            `json:"request_id"`
-	TimeoutType  string            `json:"timeout_type,omitempty"`
-	RetryAfterMs int64             `json:"retry_after_ms,omitempty"`
-	Details      map[string]string `json:"details,omitempty"`
+	Category       string            `json:"category"`
+	Code           string            `json:"code"`
+	Message        string            `json:"message"`
+	Retryable      bool              `json:"retryable"`
+	RequestID      string            `json:"request_id"`
+	TimeoutType    string            `json:"timeout_type,omitempty"`
+	RetryAfterMs   int64             `json:"retry_after_ms,omitempty"`
+	UpstreamStatus *uint32           `json:"upstream_status,omitempty"`
+	Details        map[string]string `json:"details,omitempty"`
 }
 
 // APIError wraps a non-200 Straw API response and its parsed error envelope.

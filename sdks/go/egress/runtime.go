@@ -67,7 +67,7 @@ func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities
 
 	env := &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
+		ProtocolMinor: ProtocolMinor,
 		Payload:       &strawpb.Envelope_RegisterRequest{RegisterRequest: req},
 	}
 
@@ -109,7 +109,7 @@ func Heartbeat(ctx context.Context, conn NATSConn, id Identity, sessionID string
 
 	env := &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
+		ProtocolMinor: ProtocolMinor,
 		Payload:       &strawpb.Envelope_HeartbeatRequest{HeartbeatRequest: hb},
 	}
 

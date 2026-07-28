@@ -23,7 +23,7 @@ const (
 	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
 	// ProtocolMinor is the worker protocol minor version this SDK speaks.
-	ProtocolMinor uint32 = 1
+	ProtocolMinor uint32 = 2
 )
 
 var (
@@ -60,8 +60,9 @@ type TunnelOpener interface {
 
 // TunnelTarget is the already-validated raw tunnel destination.
 type TunnelTarget struct {
-	Host string
-	Port uint32
+	Host            string
+	Port            uint32
+	UpstreamProxyID string
 }
 
 // Identity holds the stable identity a worker registers with.
@@ -111,7 +112,11 @@ const (
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
 	pools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(caps.AllowedPools))
 	for _, p := range caps.AllowedPools {
-		pools = append(pools, &strawpb.RegisterRequest_PoolRef{DeploymentId: p.GetDeploymentId(), PoolId: p.GetPoolId()})
+		pools = append(pools, &strawpb.RegisterRequest_PoolRef{
+			DeploymentId:    p.GetDeploymentId(),
+			PoolId:          p.GetPoolId(),
+			UpstreamProxyId: p.GetUpstreamProxyId(),
+		})
 	}
 
 	nonce := make([]byte, registrationNonceBytes)

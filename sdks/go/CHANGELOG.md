@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (proposed v0.4.0)
+
+- Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
+- Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.
+- Preserve `upstream_proxy_id` pool claims and propagate raw-tunnel proxy identity in `OutboundStartFrame`.
+- Add presence-preserving `ErrorResponse.UpstreamStatus` support and replace raw tunnel write details with a fixed safe reset fact.
+
 ## v0.3.0
 
 - Fix a download stall that lost large decoded-HTTP responses. `grant` published

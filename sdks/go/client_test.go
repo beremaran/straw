@@ -197,13 +197,13 @@ func TestClientDoParsesAPIError(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
-		_, _ = w.Write([]byte(`{"category":"client","code":"auth_failure","message":"Authentication failed","retryable":false,"request_id":"req_error","details":{"field":"routing.country"}}`))
+		_, _ = w.Write([]byte(`{"category":"egress","code":"upstream_proxy_failure","message":"Upstream proxy rejected CONNECT","retryable":true,"request_id":"req_error","upstream_status":407,"details":{"fact":"upstream_proxy_authentication_failed"}}`))
 	}))
 	defer server.Close()
 
 	_, err := NewClient(server.URL, "wrong").Do(context.Background(), Request{Method: http.MethodGet, URL: "https://example.com"})
 	var apiErr *APIError
-	if !errors.As(err, &apiErr) || apiErr.HTTPStatus != http.StatusUnauthorized || apiErr.Response.Code != "auth_failure" || apiErr.Response.RequestID != "req_error" || apiErr.Response.Details["field"] != "routing.country" || apiErr.Error() != "Authentication failed" {
+	if !errors.As(err, &apiErr) || apiErr.HTTPStatus != http.StatusUnauthorized || apiErr.Response.Code != "upstream_proxy_failure" || apiErr.Response.RequestID != "req_error" || apiErr.Response.UpstreamStatus == nil || *apiErr.Response.UpstreamStatus != 407 || apiErr.Response.Details["fact"] != "upstream_proxy_authentication_failed" || apiErr.Error() != "Upstream proxy rejected CONNECT" {
 		t.Fatalf("error = %#v", err)
 	}
 }
