@@ -1,0 +1,422 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Straw Monetization: Build the Router First",
+    "description": "A decision report comparing a hidden managed proxy service with an OpenRouter-style provider router and a staged route to market.",
+    "generatedAt": "2026-07-29T01:40:28+08:00",
+    "charts": [
+      {
+        "id": "path_score_chart",
+        "title": "Weighted decision score by monetization path",
+        "subtitle": "Judgment model on a 1–5 scale; higher is better. BYOK means customers retain their provider accounts.",
+        "type": "bar",
+        "dataset": "path_scores",
+        "sourceId": "decision_path_scores_sql",
+        "valueFormat": "number",
+        "encodings": {
+          "x": {
+            "field": "chart_label",
+            "type": "nominal",
+            "label": "Monetization path"
+          },
+          "y": {
+            "field": "weighted_score",
+            "type": "quantitative",
+            "label": "Weighted score"
+          },
+          "tooltip": [
+            {
+              "field": "path",
+              "type": "nominal",
+              "label": "Full path"
+            },
+            {
+              "field": "architecture_fit",
+              "type": "quantitative",
+              "label": "Architecture fit"
+            },
+            {
+              "field": "credible_mvp_speed",
+              "type": "quantitative",
+              "label": "Credible MVP speed"
+            },
+            {
+              "field": "commercial_abuse_risk",
+              "type": "quantitative",
+              "label": "Commercial and abuse-risk score"
+            },
+            {
+              "field": "commercial_model",
+              "type": "nominal",
+              "label": "Commercial model"
+            }
+          ]
+        }
+      }
+    ],
+    "sources": [
+      {
+        "id": "decision_path_scores_sql",
+        "label": "Monetization-path scoring query"
+      },
+      {
+        "id": "decision_criteria_scores_sql",
+        "label": "Decision-criteria scoring query"
+      },
+      {
+        "id": "decision_model",
+        "label": "Weighted monetization decision model",
+        "path": "metadocs/straw-monetization-decision/decision-model.csv"
+      },
+      {
+        "id": "straw_boundary",
+        "label": "Straw README and declared product boundary",
+        "path": "straw-oss/README.md"
+      },
+      {
+        "id": "straw_assessment",
+        "label": "Straw product and market assessment",
+        "path": "metadocs/straw-product-market-assessment.md"
+      },
+      {
+        "id": "straw_roadmap",
+        "label": "Straw market-readiness roadmap",
+        "path": "metadocs/straw-market-roadmap.md"
+      },
+      {
+        "id": "bright_license",
+        "label": "Bright Data License Agreement",
+        "href": "https://brightdata.com/license"
+      },
+      {
+        "id": "bright_partners",
+        "label": "Bright Data Solution Partner Program",
+        "href": "https://brightdata.com/partners/solution-partner"
+      },
+      {
+        "id": "openrouter_routing",
+        "label": "OpenRouter provider-routing documentation",
+        "href": "https://openrouter.ai/docs/guides/routing/provider-selection"
+      },
+      {
+        "id": "openrouter_pricing",
+        "label": "OpenRouter pricing",
+        "href": "https://openrouter.ai/pricing"
+      },
+      {
+        "id": "oxylabs_pricing",
+        "label": "Oxylabs pricing",
+        "href": "https://oxylabs.io/pricing"
+      },
+      {
+        "id": "zyte_pricing",
+        "label": "Zyte pricing",
+        "href": "https://www.zyte.com/pricing/"
+      },
+      {
+        "id": "scrapedo_costs",
+        "label": "Scrape.do request costs",
+        "href": "https://scrape.do/documentation/request-costs/"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "body": "# Straw Monetization: Build the Router First"
+      },
+      {
+        "id": "executive_summary",
+        "type": "markdown",
+        "body": "## Executive Summary\n\n- **Choose the router direction, but stage it.** Launch a hosted or supported bring-your-own-provider router first; add unified Straw credits and wholesale provider capacity only after usage data and provider agreements justify it.\n- **Do not begin with a hidden managed proxy product.** That path makes Straw accountable for unblock success, retry behavior, browser identity, CAPTCHA handling, provider procurement, abuse operations, and support—areas where the current product is intentionally incomplete.\n- **The moat is normalized evidence, not a longer provider list.** Straw should become best at choosing a route from requested capabilities, verified exit properties, observed target success, latency, and cost.\n- **Preserve the current trust boundary while monetizing.** Start with dedicated hosted deployments or customer-controlled deployments and a platform fee; multi-tenant credits, billing, and shared credentials can follow only when Straw deliberately adopts that operating model."
+      },
+      {
+        "id": "managed_category_change",
+        "type": "markdown",
+        "body": "## A hidden managed service would turn Straw into a different product\n\n**Customers of a proprietary endpoint buy a successful outcome, not routing machinery.** Scrape.do advertises charging only for successful valid content and varies credit cost with residential access and rendering. Zyte bundles proxy choice, retries, browser rendering, sessions, and CAPTCHA handling into site- and complexity-sensitive request pricing. Raw providers such as Oxylabs instead meter residential capacity by bandwidth.\n\nStraw currently occupies the control-plane layer beneath those promises. Its own assessment records that destination `403` and `429` responses are transport successes, browser and cookie state are outside the core, geo is not externally verified, and usage/billing are absent. Hiding providers behind one paid endpoint would not hide those gaps from customers; it would transfer every gap into Straw's support obligation.\n\n**Commercial permission is also a gate, not paperwork to postpone.** Bright Data's standard license prohibits resale without prior written authorization and grants no sublicensing right. A real managed service therefore needs negotiated provider or reseller agreements, use-case review, abuse controls, and economics that survive retries and support."
+      },
+      {
+        "id": "score_explanation",
+        "type": "markdown",
+        "body": "## The staged router has the best risk-adjusted fit\n\n**The decision model favors sequencing over a day-one marketplace.** It weights architectural fit most heavily, then credible time to value, customer value, capital efficiency, defensibility, commercial risk, and go-to-market clarity. The staged route scores highest because it monetizes Straw's existing control-plane strengths without immediately taking custody of all provider spend and abuse risk. The chart is a transparent judgment model, not measured demand."
+      },
+      {
+        "id": "score_chart",
+        "type": "chart",
+        "chartId": "path_score_chart"
+      },
+      {
+        "id": "openrouter_analogy",
+        "type": "markdown",
+        "body": "## The OpenRouter analogy is useful, but proxy products are less fungible\n\n**OpenRouter can route equivalent model endpoints using relatively common units and performance signals.** It exposes provider order, fallbacks, price, latency, throughput, policy filters, and BYOK, while charging a platform fee around underlying inference spend.\n\nProxy and scraping products are harder to normalize. Raw residential proxies may be priced per GiB; managed APIs may charge per successful response, per result, or by credits; rendering and target-specific profiles can multiply cost; geo, session, DNS, browser, and extraction behavior differ by provider. That heterogeneity weakens a simple price-comparison marketplace, but it strengthens a deeper routing product.\n\n**Straw's router should optimize cost per valid outcome, not nominal cost per request or GiB.** The durable asset is a capability and evidence model that distinguishes requested, advertised, selected, effective, verified, and observed outcomes. That is also the direction already identified in Straw's internal market assessment."
+      },
+      {
+        "id": "criteria_explanation",
+        "type": "markdown",
+        "body": "## Why the paths score differently\n\n**The managed path wins on simple customer messaging, but loses on category fit and operating burden.** A full marketplace improves user convenience and long-run defensibility, yet still forces multi-tenant credentials, billing, provider contracts, and abuse operations too early. BYOK routing lets Straw learn which provider combinations, policies, and metrics customers actually value before underwriting supply.\n\nThe model weights architecture fit at 20%; credible MVP speed, customer-value breadth, margin and capital efficiency, and defensibility at 15% each; and commercial risk and go-to-market clarity at 10% each. The complete scores and rationales remain in the report's source data."
+      },
+      {
+        "id": "ninety_day_path",
+        "type": "markdown",
+        "body": "## A practical 90-day monetization path\n\n1. **Sell the control plane before reselling bandwidth.** Recruit 5–10 design partners that already use at least two proxy or scraping providers. Offer a paid dedicated beta with customer-owned provider accounts.\n2. **Support three raw-proxy adapters first.** Start with Bright Data, Oxylabs, and Decodo because their raw proxy controls map most naturally to Straw. Treat Zyte and Scrape.do as managed-API integrations rather than forcing them through a lowest-common-denominator CONNECT adapter.\n3. **Ship the evidence loop.** Measure provider and route success by target class, latency, transferred bytes, retry amplification, verified geo, session health, and estimated cost. Add bounded failover and explicit attempt diagnostics.\n4. **Price the platform, not provider arbitrage.** Test a dedicated-deployment or workspace fee in roughly the hundreds of dollars per month, with a metered control-plane allowance. Provider spend remains directly owned by the customer. This price range is a hypothesis for discovery, not a validated recommendation.\n5. **Earn the right to add Straw Credits.** Only after repeat traffic reveals stable demand should Straw negotiate partner terms, expose provider catalog pricing, and charge a transparent routing fee or markup. Keep BYOK available so the marketplace does not become lock-in."
+      },
+      {
+        "id": "change_recommendation",
+        "type": "markdown",
+        "body": "## What would change this recommendation\n\n- **Choose the proprietary managed service sooner** if interviews show a concentrated target niche willing to pay for guaranteed outcomes, Straw can demonstrate materially better unblock economics there, and provider agreements permit resale.\n- **Delay the marketplace layer** if fewer than three providers are genuinely substitutable for the same workload or customers refuse to centralize credentials and traffic metadata.\n- **Accelerate unified credits** if design partners consistently ask Straw to replace procurement, invoices, and commitments—not merely routing—and provider discounts leave enough room for support, fraud loss, and gross margin.\n- **Remain self-hosted only** if security-sensitive teams value policy and observability but reject any hosted traffic path; monetization can then center on enterprise support, verified adapters, and management tooling."
+      },
+      {
+        "id": "caveats",
+        "type": "markdown",
+        "body": "## Caveats and assumptions\n\nThe recommendation is strategic and provisional. No Straw customer usage, willingness-to-pay, provider discount schedule, retry-cost distribution, support burden, or target-level success benchmark was available. The weighted scores therefore encode explicit judgment rather than forecast revenue. Current provider pricing and terms can change, and each commercial integration requires its own executed agreement. Before committing to multi-tenant hosting, Straw must also close the security and reliability blockers already documented in the repository."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-07-29T01:40:28+08:00",
+    "status": "ready",
+    "datasets": {
+      "path_scores": [
+        {
+          "path": "Hidden managed/resold API",
+          "chart_label": "Managed API",
+          "weighted_score": 2.3,
+          "architecture_fit": 2,
+          "credible_mvp_speed": 2,
+          "customer_value_breadth": 4,
+          "margin_capital_efficiency": 2,
+          "defensibility": 2,
+          "commercial_abuse_risk": 1,
+          "gtm_clarity": 3,
+          "commercial_model": "Straw buys provider capacity and sells an outcome"
+        },
+        {
+          "path": "Full marketplace on day one",
+          "chart_label": "Day-one marketplace",
+          "weighted_score": 3.1,
+          "architecture_fit": 3,
+          "credible_mvp_speed": 2,
+          "customer_value_breadth": 4,
+          "margin_capital_efficiency": 4,
+          "defensibility": 4,
+          "commercial_abuse_risk": 2,
+          "gtm_clarity": 2,
+          "commercial_model": "Unified provider catalog, billing, credentials, and routing"
+        },
+        {
+          "path": "Staged router: BYOK then catalog",
+          "chart_label": "Staged BYOK router",
+          "weighted_score": 4.1,
+          "architecture_fit": 5,
+          "credible_mvp_speed": 4,
+          "customer_value_breadth": 3,
+          "margin_capital_efficiency": 5,
+          "defensibility": 4,
+          "commercial_abuse_risk": 4,
+          "gtm_clarity": 3,
+          "commercial_model": "Platform fee first; optional unified credits after evidence"
+        }
+      ],
+      "criteria_scores": [
+        {
+          "criterion": "Architecture fit",
+          "weight_pct": 20,
+          "managed_score": 2,
+          "marketplace_score": 3,
+          "staged_router_score": 5,
+          "why_it_matters": "Straw is already a self-hosted vendor-neutral egress control plane, not an outcome API or multi-tenant billing platform."
+        },
+        {
+          "criterion": "Credible MVP speed",
+          "weight_pct": 15,
+          "managed_score": 2,
+          "marketplace_score": 2,
+          "staged_router_score": 4,
+          "why_it_matters": "A managed service needs success semantics; a marketplace needs billing and provider contracts; BYOK routing needs adapters and telemetry."
+        },
+        {
+          "criterion": "Customer value breadth",
+          "weight_pct": 15,
+          "managed_score": 4,
+          "marketplace_score": 4,
+          "staged_router_score": 3,
+          "why_it_matters": "One paid endpoint is easy to buy, while BYOK initially serves the narrower segment already using multiple providers."
+        },
+        {
+          "criterion": "Margin and capital efficiency",
+          "weight_pct": 15,
+          "managed_score": 2,
+          "marketplace_score": 4,
+          "staged_router_score": 5,
+          "why_it_matters": "Owning bandwidth and retry cost exposes Straw to working-capital and gross-margin risk; a platform fee is cleaner."
+        },
+        {
+          "criterion": "Defensibility",
+          "weight_pct": 15,
+          "managed_score": 2,
+          "marketplace_score": 4,
+          "staged_router_score": 4,
+          "why_it_matters": "A generic managed proxy API is crowded; cross-provider success, cost, latency, and verification data can compound."
+        },
+        {
+          "criterion": "Commercial and abuse-risk profile",
+          "weight_pct": 10,
+          "managed_score": 1,
+          "marketplace_score": 2,
+          "staged_router_score": 4,
+          "why_it_matters": "Resale authorization, KYC, acceptable-use enforcement, fraud, refunds, and provider suspension become Straw's burden when it owns supply."
+        },
+        {
+          "criterion": "Go-to-market clarity",
+          "weight_pct": 10,
+          "managed_score": 3,
+          "marketplace_score": 2,
+          "staged_router_score": 3,
+          "why_it_matters": "Managed outcomes have clearer messaging; a router needs a focused initial buyer such as teams already spending across two providers."
+        }
+      ]
+    }
+  },
+  "sources": [
+    {
+      "id": "decision_path_scores_sql",
+      "label": "Monetization-path scoring query",
+      "query": {
+        "engine": "sqlite",
+        "language": "sql",
+        "sql": "WITH path_scores(path, chart_label, architecture_fit, credible_mvp_speed, customer_value_breadth, margin_capital_efficiency, defensibility, commercial_abuse_risk, gtm_clarity, commercial_model) AS (\n  VALUES\n    ('Hidden managed/resold API', 'Managed API', 2, 2, 4, 2, 2, 1, 3, 'Straw buys provider capacity and sells an outcome'),\n    ('Full marketplace on day one', 'Day-one marketplace', 3, 2, 4, 4, 4, 2, 2, 'Unified provider catalog, billing, credentials, and routing'),\n    ('Staged router: BYOK then catalog', 'Staged BYOK router', 5, 4, 3, 5, 4, 4, 3, 'Platform fee first; optional unified credits after evidence')\n)\nSELECT\n  path,\n  chart_label,\n  ROUND((architecture_fit * 20 + credible_mvp_speed * 15 + customer_value_breadth * 15 + margin_capital_efficiency * 15 + defensibility * 15 + commercial_abuse_risk * 10 + gtm_clarity * 10) / 100.0, 2) AS weighted_score,\n  architecture_fit,\n  credible_mvp_speed,\n  customer_value_breadth,\n  margin_capital_efficiency,\n  defensibility,\n  commercial_abuse_risk,\n  gtm_clarity,\n  commercial_model\nFROM path_scores\nORDER BY weighted_score;",
+        "description": "Calculates the weighted 1–5 decision score for each monetization path from seven explicit strategic criteria.",
+        "executed_at": "2026-07-29T01:40:28+08:00",
+        "filters": [
+          "Scores use a 1–5 scale where 5 is most favorable.",
+          "Weights sum to 100%.",
+          "Scores are explicit strategic judgments rather than measured demand."
+        ],
+        "metric_definitions": [
+          "Weighted score = sum of criterion score multiplied by criterion weight, divided by 100.",
+          "Commercial and abuse-risk score is directional: a higher value means lower operating and contractual risk."
+        ]
+      }
+    },
+    {
+      "id": "decision_criteria_scores_sql",
+      "label": "Decision-criteria scoring query",
+      "query": {
+        "engine": "sqlite",
+        "language": "sql",
+        "sql": "WITH criteria_scores(criterion, weight_pct, managed_score, marketplace_score, staged_router_score, why_it_matters) AS (\n  VALUES\n    ('Architecture fit', 20, 2, 3, 5, 'Straw is already a self-hosted vendor-neutral egress control plane, not an outcome API or multi-tenant billing platform.'),\n    ('Credible MVP speed', 15, 2, 2, 4, 'A managed service needs success semantics; a marketplace needs billing and provider contracts; BYOK routing needs adapters and telemetry.'),\n    ('Customer value breadth', 15, 4, 4, 3, 'One paid endpoint is easy to buy, while BYOK initially serves the narrower segment already using multiple providers.'),\n    ('Margin and capital efficiency', 15, 2, 4, 5, 'Owning bandwidth and retry cost exposes Straw to working-capital and gross-margin risk; a platform fee is cleaner.'),\n    ('Defensibility', 15, 2, 4, 4, 'A generic managed proxy API is crowded; cross-provider success, cost, latency, and verification data can compound.'),\n    ('Commercial and abuse-risk profile', 10, 1, 2, 4, 'Resale authorization, KYC, acceptable-use enforcement, fraud, refunds, and provider suspension become Straw obligations when it owns supply.'),\n    ('Go-to-market clarity', 10, 3, 2, 3, 'Managed outcomes have clearer messaging; a router needs a focused initial buyer such as teams already spending across two providers.')\n)\nSELECT criterion, weight_pct, managed_score, marketplace_score, staged_router_score, why_it_matters\nFROM criteria_scores\nORDER BY weight_pct DESC, criterion;",
+        "description": "Returns the criterion weights, path scores, and decision relevance used in the monetization model.",
+        "executed_at": "2026-07-29T01:40:28+08:00",
+        "filters": [
+          "Criteria are bounded to factors that can change the monetization choice.",
+          "A higher score is always more favorable."
+        ],
+        "metric_definitions": [
+          "Weight is each criterion's share of the total 100% decision score.",
+          "All path scores use the same 1–5 ordinal judgment scale."
+        ]
+      }
+    },
+    {
+      "id": "decision_model",
+      "label": "Weighted monetization decision model",
+      "path": "metadocs/straw-monetization-decision/decision-model.csv",
+      "query": {
+        "description": "Scores three monetization paths on seven weighted strategic criteria using the current Straw architecture and reviewed market evidence.",
+        "executed_at": "2026-07-29T01:40:28+08:00",
+        "filters": [
+          "Scores use a 1–5 scale where 5 is most favorable.",
+          "Weights sum to 100%.",
+          "Scores are explicit strategic judgments rather than measured demand."
+        ],
+        "metric_definitions": [
+          "Weighted score = sum of criterion score multiplied by criterion weight, divided by 100.",
+          "Commercial and abuse-risk score is directional: a higher value means lower operating and contractual risk."
+        ]
+      }
+    },
+    {
+      "id": "straw_boundary",
+      "label": "Straw README and declared product boundary",
+      "path": "straw-oss/README.md",
+      "query": {
+        "description": "Defines Straw as a self-hosted HTTP/HTTPS egress proxy with one deployment per trust boundary and no tenants, billing, quotas, or analytics database."
+      }
+    },
+    {
+      "id": "straw_assessment",
+      "label": "Straw product and market assessment",
+      "path": "metadocs/straw-product-market-assessment.md",
+      "query": {
+        "description": "Compares Straw with raw proxy networks and managed scraping/unblocking APIs and identifies the self-hosted vendor-neutral control plane as its defensible category."
+      }
+    },
+    {
+      "id": "straw_roadmap",
+      "label": "Straw market-readiness roadmap",
+      "path": "metadocs/straw-market-roadmap.md",
+      "query": {
+        "description": "Recommends verified provider adapters, retry and session intelligence, telemetry, and hosted-service controls only after the self-hosted baseline is reliable."
+      }
+    },
+    {
+      "id": "bright_license",
+      "label": "Bright Data License Agreement",
+      "href": "https://brightdata.com/license",
+      "query": {
+        "description": "States that proxy-service resale requires prior written authorization and that the standard license is non-transferable with no sublicensing right."
+      }
+    },
+    {
+      "id": "bright_partners",
+      "label": "Bright Data Solution Partner Program",
+      "href": "https://brightdata.com/partners/solution-partner",
+      "query": {
+        "description": "Describes approved partner tiers and commercial arrangements for selling, supporting, and managing Bright Data products."
+      }
+    },
+    {
+      "id": "openrouter_routing",
+      "label": "OpenRouter provider-routing documentation",
+      "href": "https://openrouter.ai/docs/guides/routing/provider-selection",
+      "query": {
+        "description": "Documents provider order, fallbacks, price, latency, throughput, policy filters, and BYOK routing controls."
+      }
+    },
+    {
+      "id": "openrouter_pricing",
+      "label": "OpenRouter pricing",
+      "href": "https://openrouter.ai/pricing",
+      "query": {
+        "description": "Documents OpenRouter platform pricing, provider pass-through economics, and BYOK allowances."
+      }
+    },
+    {
+      "id": "oxylabs_pricing",
+      "label": "Oxylabs pricing",
+      "href": "https://oxylabs.io/pricing",
+      "query": {
+        "description": "Shows the raw residential-proxy bandwidth model and distinct result- and plan-based managed products."
+      }
+    },
+    {
+      "id": "zyte_pricing",
+      "label": "Zyte pricing",
+      "href": "https://www.zyte.com/pricing/",
+      "query": {
+        "description": "Shows site- and complexity-sensitive per-request pricing for HTTP responses and browser-rendered outcomes."
+      }
+    },
+    {
+      "id": "scrapedo_costs",
+      "label": "Scrape.do request costs",
+      "href": "https://scrape.do/documentation/request-costs/",
+      "query": {
+        "description": "Shows credit multipliers by proxy and rendering mode and target-specific server-side pricing profiles."
+      }
+    }
+  ]
+}
