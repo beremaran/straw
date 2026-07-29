@@ -277,11 +277,6 @@ final class WorkerController: ObservableObject {
         NSWorkspace.shared.activateFileViewerSelecting([fileStore.workerConfigurationURL])
     }
 
-    func openSettingsWindow() {
-        NSApp.activate(ignoringOtherApps: true)
-        NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
-    }
-
     private func parseServers(_ text: String) -> [String] {
         text
             .components(separatedBy: CharacterSet(charactersIn: ",\n"))

@@ -26,10 +26,11 @@ struct StrawEgressDesktopApp: App {
         }
         .defaultSize(width: 840, height: 560)
 
-        Settings {
+        Window("Straw Egress Settings", id: "settings") {
             SettingsView(controller: controller)
                 .frame(width: 620, height: 590)
         }
+        .windowResizability(.contentSize)
     }
 }
 

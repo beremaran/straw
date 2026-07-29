@@ -111,7 +111,8 @@ struct MenuBarView: View {
                 NSApp.activate(ignoringOtherApps: true)
             }
             menuButton("Settings", systemImage: "slider.horizontal.3") {
-                controller.openSettingsWindow()
+                openWindow(id: "settings")
+                NSApp.activate(ignoringOtherApps: true)
             }
             menuButton("Quit Straw Egress", systemImage: "power") {
                 NSApp.terminate(nil)

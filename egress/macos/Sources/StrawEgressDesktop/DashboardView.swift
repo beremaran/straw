@@ -1,8 +1,10 @@
+import AppKit
 import StrawEgressDesktopCore
 import SwiftUI
 
 struct DashboardView: View {
     @ObservedObject var controller: WorkerController
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         HStack(spacing: 0) {
@@ -73,7 +75,8 @@ struct DashboardView: View {
                     .tint(InterfaceStyle.accent)
                 }
                 Button("Worker settings") {
-                    controller.openSettingsWindow()
+                    openWindow(id: "settings")
+                    NSApp.activate(ignoringOtherApps: true)
                 }
                 .buttonStyle(.borderless)
             }
