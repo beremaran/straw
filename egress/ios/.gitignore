@@ -3,6 +3,9 @@ build/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+*.xcodeproj
+!project.yml
+xcshareddata/
 *.xcscmblueprint
 *.xccheckout
 *.moved-aside
@@ -20,6 +23,9 @@ Package.resolved
 *.pem
 *.mobileprovision
 *.cer
+
+# Vendored helper binaries (build with scripts/fetch-helpers.sh)
+Vendor/
 
 # macOS
 .DS_Store

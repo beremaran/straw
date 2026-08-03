@@ -1,0 +1,80 @@
+name: StrawEgress
+options:
+  bundleIdPrefix: com.beremaran
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    CLANG_ENABLE_MODULES: YES
+    CLANG_ENABLE_OBJC_ARC: YES
+
+targets:
+  StrawEgress:
+    type: application
+    platform: iOS
+    sources:
+      - StrawEgress
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.beremaran.straw-egress-ios
+        PRODUCT_NAME: StrawEgress
+        TARGETED_DEVICE_FAMILY: "2"
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "0.1.0"
+    info:
+      path: StrawEgress/Info.plist
+      properties:
+        CFBundleDisplayName: Straw Egress
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+    preBuildScripts:
+      - name: Embed worker helpers
+        script: |
+          set -euo pipefail
+          readonly ROOT="$SRCROOT/Vendor/Helpers"
+          readonly DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Helpers"
+          mkdir -p "$DEST"
+          if [[ -f "$ROOT/straw-egress-device" ]]; then
+            cp "$ROOT/straw-egress-device" "$DEST/straw-egress-device"
+            chmod 0755 "$DEST/straw-egress-device"
+          fi
+          if [[ -f "$ROOT/straw-egress-simulator" ]]; then
+            cp "$ROOT/straw-egress-simulator" "$DEST/straw-egress-simulator"
+            chmod 0755 "$DEST/straw-egress-simulator"
+          fi
+        basedOnDependencyAnalysis: false
+
+  StrawEgressTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: StrawEgress
+
+schemes:
+  StrawEgress:
+    build:
+      targets:
+        StrawEgress: all
+        StrawEgressTests: [test]
+    test:
+      targets:
+        - StrawEgressTests
