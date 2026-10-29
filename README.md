@@ -15,7 +15,7 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `sdks/python/` | straw-sdk-python | Python client and egress SDK |
 | `sdks/ios/` | straw-sdk-ios | Swift client and egress SDK |
 | `egress/macos/` | straw-egress-macos | macOS egress app |
-| `egress/ios/` | straw-egress-ios | iOS egress app (empty so far) |
+| `egress/ios/` | straw-egress-ios | iPad egress app |
 | `libs/impersonator/` | straw-impersonator | Go wrapper over libcurl-impersonate |
 | `docs/research/` | straw-metadocs | Research notes |
 | `tools/harvester/` | harvester | Browser rendering worker |
