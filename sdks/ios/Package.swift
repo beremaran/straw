@@ -13,17 +13,14 @@ let package = Package(
         .library(name: "StrawEgress", targets: ["StrawEgress"]),
     ],
     dependencies: [
-        .package(
-            url: "https://github.com/beremaran/straw-protos-swift.git",
-            exact: "0.4.1"
-        )
+        .package(path: "../../bindings/swift")
     ],
     targets: [
         .target(name: "Straw"),
         .target(
             name: "StrawEgress",
             dependencies: [
-                .product(name: "StrawProtos", package: "straw-protos-swift")
+                .product(name: "StrawProtos", package: "swift")
             ]
         ),
         .testTarget(name: "StrawTests", dependencies: ["Straw"]),
@@ -31,7 +28,7 @@ let package = Package(
             name: "StrawEgressTests",
             dependencies: [
                 "StrawEgress",
-                .product(name: "StrawProtos", package: "straw-protos-swift"),
+                .product(name: "StrawProtos", package: "swift"),
             ]
         ),
     ]
