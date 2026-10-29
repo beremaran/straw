@@ -1,0 +1,18 @@
+# Changelog
+
+## Unreleased
+
+- Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
+- Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
+  execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct
+  requests must not carry an instruction.
+- Bump the supported protocol minor from 1 to 2. Same-major minors 0 and 1 are accepted as older; minor 3 is
+  rejected. A non-empty pool `upstream_proxy_id` claim requires minor 2.
+- Update envelope, registration-signing, negotiation, and streaming fixtures for minor 2, including one direct and
+  one upstream-proxy `RequestStart` wire example.
+
+## v0.3.0 - pre-1.0 release
+
+- Establish the cleaned deployment-scoped `straw.v1` schema.
+- Reserve removed tenant, permission, quota, rate-limit, and auth-scope concepts.
+- Add language-neutral signing, envelope, negotiation, streaming, cancellation, error, credit, and body-reference fixtures.
