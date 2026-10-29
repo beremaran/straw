@@ -315,14 +315,14 @@ Local runs outside Docker still use an installed Google Chrome by default.
 
 ## Published images
 
-Every push to `main` and every release tag publishes an image to the GitHub
-Container Registry:
+Every push to `main` that touches `tools/harvester/` and every
+`tools/harvester/vX.Y.Z` tag publishes an image to the straw package registry:
 
 ```sh
-docker pull ghcr.io/beremaran/harvester:1.0.0   # a release
-docker pull ghcr.io/beremaran/harvester:1.0     # newest patch of 1.0
-docker pull ghcr.io/beremaran/harvester:1       # newest 1.x
-docker pull ghcr.io/beremaran/harvester:edge    # newest main
+docker pull git.kwilabs.net/straw/harvester:1.5.2   # a release
+docker pull git.kwilabs.net/straw/harvester:1.5     # newest patch of 1.5
+docker pull git.kwilabs.net/straw/harvester:1       # newest 1.x
+docker pull git.kwilabs.net/straw/harvester:edge    # newest main
 ```
 
 Images are also tagged `sha-<short sha>`. Pin a full version in anything you

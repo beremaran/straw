@@ -37,12 +37,12 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/playwright_stealth
     steps:
       - uses: https://github.com/actions/checkout@v4
       - uses: https://github.com/actions/setup-python@v5
         with:
           python-version: '3.13'
-      - uses: https://github.com/psf/black@stable
-        with:
-          use_pyproject: true
-          src: tools/playwright_stealth
+      - run: pip install 'black>=25.9.0' && black --check .

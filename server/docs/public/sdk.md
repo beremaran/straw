@@ -92,10 +92,11 @@ set `ResponseBodyMode: "receipt"`, read `response.Body.ReceiptID`, and close the
 
 ## Python
 
-Install the exact public tag:
+Install the exact release from the straw package index. Its `straw-protos` dependency comes from the same index and
+`protobuf` comes from PyPI:
 
 ```sh
-uv add 'straw-sdk @ git+https://github.com/beremaran/straw-sdk-python.git@v0.2.1'
+uv add straw-sdk==0.2.1 --index straw=https://git.kwilabs.net/api/packages/straw/pypi/simple
 ```
 
 ```python

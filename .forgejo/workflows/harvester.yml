@@ -37,21 +37,39 @@ jobs:
   image:
     runs-on: docker
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: tools/harvester
     steps:
       - uses: https://github.com/actions/checkout@v4
-      - run: docker build -t renderer-worker:ci .
+      - run: scripts/ci/install-docker.sh
+      - run: docker buildx build --load -t renderer-worker:ci-${{ github.run_id }} tools/harvester
       - name: Wait for health
         run: |
-          docker run --detach --name renderer-worker-ci --init --shm-size=1gb -p 8082:8082 renderer-worker:ci
+          name=renderer-worker-ci-${{ github.run_id }}
+          network=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$(hostname)")
+          docker run --detach --name "$name" --network "$network" --init --shm-size=1gb "renderer-worker:ci-${{ github.run_id }}"
           for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8082/health; then exit 0; fi
+            if curl -fsS "http://$name:8082/health"; then exit 0; fi
             sleep 2
           done
           echo "service did not become healthy" >&2
-          docker logs renderer-worker-ci >&2
+          docker logs "$name" >&2
           exit 1
       - if: always()
-        run: docker rm --force renderer-worker-ci
+        run: docker rm --force renderer-worker-ci-${{ github.run_id }}
+
+  edge:
+    needs: [test, image]
+    if: github.event_name == 'push'
+    runs-on: docker
+    timeout-minutes: 90
+    steps:
+      - uses: https://github.com/actions/checkout@v4
+      - run: scripts/ci/install-docker.sh
+      - name: Push edge image
+        env:
+          PACKAGES_USER: ${{ vars.PACKAGES_USER }}
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          echo "$PACKAGES_TOKEN" | docker login git.kwilabs.net -u "$PACKAGES_USER" --password-stdin
+          version=$(node -p "require('./tools/harvester/package.json').version")+${GITHUB_SHA::7}
+          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg "APP_VERSION=$version" \
+            -t git.kwilabs.net/straw/harvester:edge -t "git.kwilabs.net/straw/harvester:sha-${GITHUB_SHA::7}" tools/harvester

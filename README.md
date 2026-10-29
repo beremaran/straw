@@ -67,3 +67,30 @@ when its folders change:
 - `playwright-stealth.yml` covers `tools/playwright_stealth/`.
 
 No runner has macOS, so nothing checks the Swift packages or the macOS app.
+
+## Releases
+
+Push a tag named `<project-path>/v<version>`, such as `server/v0.3.1` or
+`sdks/python/v0.2.2`. `.forgejo/workflows/release.yml` runs
+`scripts/ci/release.sh`, which publishes to the straw package registry at
+https://git.kwilabs.net/straw/-/packages:
+
+| Tag prefix | Publishes |
+| --- | --- |
+| `server/v` | `straw-control` and `straw-egress` images, plus binaries in the generic package `straw` |
+| `tools/harvester/v` | `harvester` image. Pushes to `main` also publish `harvester:edge` |
+| `bindings/go/v`, `sdks/go/v` | Go modules |
+| `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
+| `bindings/swift/v`, `sdks/ios/v` | Swift packages `straw.straw-protos-swift` and `straw.straw-sdk-ios` |
+
+Python and Swift releases fail if the tag disagrees with the version in the
+project's manifest.
+
+To use the registry:
+
+- Go: `GOPROXY=https://git.kwilabs.net/api/packages/straw/go,direct`. Versions
+  that also exist on GitHub match `sum.golang.org`. Newer ones need
+  `GONOSUMDB=github.com/beremaran/*`.
+- Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
+  next to PyPI.
+- Swift: `swift package-registry set https://git.kwilabs.net/api/packages/straw/swift`.

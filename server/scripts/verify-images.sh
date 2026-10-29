@@ -20,7 +20,7 @@ ensure_image() {
 verify_image() {
   local component=$1 image=$2 title=$3 container listing
   [[ $(docker image inspect --format '{{.Config.User}}' "$image") == 65532 ]]
-  [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image") == https://github.com/beremaran/straw-oss ]]
+  [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image") == https://git.kwilabs.net/straw/straw-monorepo ]]
   local expected_licenses=MIT
   [[ $component == egress ]] && expected_licenses='MIT AND BSD-4-Clause'
   [[ $(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.licenses"}}' "$image") == "$expected_licenses" ]]

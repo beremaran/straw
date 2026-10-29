@@ -67,8 +67,8 @@ required_doc_fragments = {
     ],
     "docs/public/installation.md": [
         "SHA256SUMS",
-        "ghcr.io/beremaran/straw-oss-control",
-        "gh attestation verify",
+        "git.kwilabs.net/straw/straw-control",
+        "api/packages/straw/generic/straw",
     ],
     "docs/public/api/admin.md": [
         "## Examples",

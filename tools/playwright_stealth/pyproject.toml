@@ -1,6 +1,6 @@
 [project]
 name = "playwright-stealth"
-version = "2.0.3"
+version = "2.0.3+straw.1"
 description = "Make your playwright instance stealthy"
 authors = [
     { name = "Mattwmaster58", email = "mattwmaster58@gmail.com>" },
