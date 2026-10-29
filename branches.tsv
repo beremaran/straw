@@ -1,0 +1,4 @@
+repo	branch
+harvester	chore/deslop
+harvester	agent/scraper-end-to-end
+playwright_stealth	local-http
