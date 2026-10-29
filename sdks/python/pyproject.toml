@@ -1,0 +1,15 @@
+[project]
+name = "straw-sdk"
+version = "0.2.1"
+description = "Minimal Python client for Straw's public REST request transport, plus the Python Egress SDK."
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.9"
+dependencies = ["straw-protos @ git+https://github.com/beremaran/straw-protos-python.git@v0.4.0"]
+
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["straw*"]
