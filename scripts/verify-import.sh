@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks each import in repos.tsv against its source repo: the imported tree is
-# byte-identical, every commit of the default branch came over, and every tag
+# byte-identical, every commit of the imported branch came over, and every tag
 # exists as <repo>/<tag>.
 set -euo pipefail
 
@@ -11,17 +11,18 @@ trap 'rm -rf "$work"' EXIT
 cd "$root"
 fail=0
 
-while IFS=$'\t' read -r repo path; do
+while IFS=$'\t' read -r repo path branch; do
   git clone --quiet --bare "$source_base/$repo.git" "$work/$repo" </dev/null
   src=$work/$repo
-  merge=$(git log --first-parent --format=%H --grep="^Import $repo into $path\$" HEAD)
+  branch=${branch:-HEAD}
+  merge=$(git log -1 --first-parent --format=%H --grep="^Import $repo into $path\$" HEAD)
   if [ -z "$merge" ]; then
     echo "FAIL $repo: no import commit"; fail=1; continue
   fi
 
-  want_tree=$(git -C "$src" rev-parse 'HEAD^{tree}')
+  want_tree=$(git -C "$src" rev-parse "$branch^{tree}")
   got_tree=$(git rev-parse "$merge:$path")
-  want_commits=$(git -C "$src" rev-list --count HEAD)
+  want_commits=$(git -C "$src" rev-list --count "$branch")
   got_commits=$(git rev-list --count "$merge^2")
   want_tags=$(git -C "$src" tag | wc -l)
   got_tags=$(git tag --list "$repo/*" | wc -l)
