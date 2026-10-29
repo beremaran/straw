@@ -1,0 +1,41 @@
+# Changelog
+
+## Unreleased (proposed v0.4.0)
+
+- Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
+- Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.
+- Preserve `upstream_proxy_id` pool claims and propagate raw-tunnel proxy identity in `OutboundStartFrame`.
+- Add presence-preserving `ErrorResponse.UpstreamStatus` support and replace raw tunnel write details with a fixed safe reset fact.
+
+## v0.3.0
+
+- Fix a download stall that lost large decoded-HTTP responses. `grant` published
+  credit onto a bounded channel that `takeAvailable` only drained while the
+  balance was exactly zero, so an initial grant covering the whole body meant
+  nothing ever drained it. Once the buffer filled, the grant blocked the
+  goroutine that also carries Cancel frames and the executor's terminal frames,
+  so every response byte reached Control but the `End` frame never did and the
+  request died on Control's 15s frame idle timeout. The balance is now a
+  mutex-guarded counter with a separate wake signal, so a grant cannot block.
+  Responses past a few hundred KB failed intermittently and larger ones almost
+  always; the same gate backs raw tunnels, which were affected too.
+- `takeAvailable` now reserves whatever credit is available up to the requested
+  limit. It previously fell back to a single byte per frame whenever the balance
+  was below the limit, turning the tail of a transfer into one byte per
+  round trip.
+- Stop ignoring the `egress/` package directory. `.gitignore` carried straw-oss's
+  `/egress` build-output rule, which matched this module's package directory, so
+  new files in it never showed up as untracked.
+- Preserve the existing `Request.Replayable bool` API while adding an explicit-false `ReplayableOverride` path.
+- Apply GET, HEAD, and OPTIONS replayability defaults during JSON serialization without mutating caller-owned requests.
+- Add serialization, defaulting, explicit-false, concurrency, and API-error coverage for the restored REST contract.
+- Document straw-oss integration and keep the worker protocol and generated protobuf bindings unchanged.
+
+## v0.2.0
+
+- Restore typed per-request routing hints for tags, country, region, IP type, and sticky sessions.
+
+## v0.1.0 - pre-1.0 release
+
+- Extract the Control REST client and common Egress worker machinery from `straw-oss` with preserved history.
+- Consume exact `straw-protos-go v0.3.0` bindings.
