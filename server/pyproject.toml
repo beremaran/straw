@@ -6,3 +6,6 @@ dependencies = ["straw-sdk @ git+https://github.com/beremaran/straw-sdk-python.g
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+straw-sdk = { path = "../sdks/python", editable = true }

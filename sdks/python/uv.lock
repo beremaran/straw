@@ -22,10 +22,13 @@ wheels = [
 [[package]]
 name = "straw-protos"
 version = "0.4.0"
-source = { git = "https://github.com/beremaran/straw-protos-python.git?rev=v0.4.0#167495e66b349ffa4f951fa65c8108afbe031911" }
+source = { editable = "../../bindings/python" }
 dependencies = [
     { name = "protobuf" },
 ]
+
+[package.metadata]
+requires-dist = [{ name = "protobuf", specifier = "==6.33.5" }]
 
 [[package]]
 name = "straw-sdk"
@@ -36,4 +39,4 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "straw-protos", git = "https://github.com/beremaran/straw-protos-python.git?rev=v0.4.0" }]
+requires-dist = [{ name = "straw-protos", editable = "../../bindings/python" }]
