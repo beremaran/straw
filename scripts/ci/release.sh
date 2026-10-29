@@ -45,8 +45,13 @@ publish_server() {
   cp server/THIRD_PARTY_NOTICES.md "$dist/"
   (cd "$dist" && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS SHA256SUMS)
   for file in "$dist"/*; do
-    curl -fsS -u "$PACKAGES_USER:$PACKAGES_TOKEN" --upload-file "$file" \
-      "$registry/generic/straw/$version/$(basename "$file")"
+    status=$(curl -s -o /dev/null -w '%{http_code}' -u "$PACKAGES_USER:$PACKAGES_TOKEN" --upload-file "$file" \
+      "$registry/generic/straw/$version/$(basename "$file")")
+    case "$status" in
+      201) ;;
+      409) echo "$(basename "$file") $version is already published" ;;
+      *) echo "upload of $(basename "$file") failed ($status)" >&2; exit 1 ;;
+    esac
   done
 
   docker_login
