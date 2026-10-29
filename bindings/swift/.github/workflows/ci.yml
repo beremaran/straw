@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Test and release build
+        run: make check
+      - name: Build for iOS
+        run: >-
+          xcodebuild
+          -scheme straw-protos-swift
+          -destination 'generic/platform=iOS'
+          build
+          CODE_SIGNING_ALLOWED=NO

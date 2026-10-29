@@ -1,0 +1,10 @@
+{
+  "source_repository": "https://github.com/beremaran/straw-protos",
+  "source_tag": "v0.4.0",
+  "source_commit": "a4bb437e348027d39526c0c0e8489ff2c8b2aca2",
+  "protocol": "1.2",
+  "buf": "1.71.0",
+  "protoc_gen_swift": "1.29.0",
+  "swift_protobuf": "1.29.0",
+  "generated_file_sha256": "a9aa29d1926c9781c0837fa70a561a88c7008d9de9ceaa13b6ed3ac87af88251"
+}
