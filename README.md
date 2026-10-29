@@ -25,6 +25,10 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 history from it, and `make verify-import` checks every import against its
 source repository.
 
+Unmerged branches listed in `branches.tsv` came over as `<old-repo>/<branch>`,
+with files under the same folder. `scripts/import-branches.sh` brought them
+over and checks them against their source.
+
 ## How the parts connect
 
 Projects use each other from this checkout, not from published releases:
@@ -52,3 +56,14 @@ make check
 
 Each project keeps its own `Makefile` and README. Run its targets from its
 directory. The Swift packages and the macOS app need macOS to build.
+
+## CI
+
+Forgejo Actions runs the workflows in `.forgejo/workflows/`. Each one runs only
+when its folders change:
+
+- `straw.yml` covers `proto/`, the Go and Python bindings and SDKs, and `server/`.
+- `harvester.yml` covers `tools/harvester/`.
+- `playwright-stealth.yml` covers `tools/playwright_stealth/`.
+
+No runner has macOS, so nothing checks the Swift packages or the macOS app.
