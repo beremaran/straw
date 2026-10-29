@@ -15,8 +15,8 @@ git diff --quiet HEAD || { echo "working tree is dirty" >&2; exit 1; }
 while IFS=$'\t' read -r repo path; do
   git clone --quiet --bare "$source_base/$repo.git" "$work/$repo" </dev/null
   branch=$(git -C "$work/$repo" symbolic-ref --short HEAD)
-  git -C "$work/$repo" filter-repo --quiet \
-    --to-subdirectory-filter "$path" --tag-rename ":$repo/"
+  (cd "$work/$repo" && uvx --quiet --from git-filter-repo==2.47.0 git-filter-repo --quiet \
+    --to-subdirectory-filter "$path" --tag-rename ":$repo/")
   head=$(git -C "$work/$repo" rev-parse "$branch")
 
   if git merge-base --is-ancestor "$head" HEAD 2>/dev/null; then
