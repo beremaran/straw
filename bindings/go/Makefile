@@ -1,3 +1,5 @@
+SOURCE_DIR ?= ../../proto
+
 .PHONY: check generate
 
 check:
@@ -5,5 +7,4 @@ check:
 	go test ./...
 
 generate:
-	test -n "$(SOURCE_DIR)"
 	buf generate "$(SOURCE_DIR)" --template buf.gen.yaml
