@@ -28,4 +28,4 @@ Tests use Python’s built-in `unittest` framework. Name files `test_<area>.py`,
 
 ## Commit & Pull Request Guidelines
 
-Use short, imperative commit subjects, consistent with history (for example, `Restore per-request routing hints`). Keep commits focused and reference an issue when applicable. Pull requests should explain the behavior change, identify affected modules, include test evidence (normally `make check`), and call out compatibility or protocol changes. Report vulnerabilities through `SECURITY.md`, never through a public issue.
+Use short, imperative commit subjects, consistent with history (for example, `Restore per-request routing hints`). Keep commits focused and reference an issue when applicable. Pull requests should explain the behavior change, identify affected modules, include test evidence (normally `make check`), and call out compatibility or protocol changes. Report vulnerabilities through the root `SECURITY.md`, never through a public issue.

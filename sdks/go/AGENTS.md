@@ -29,4 +29,4 @@ Write focused `*_test.go` tests next to the code they cover, naming them `Test<T
 
 ## Commit & Pull Request Guidelines
 
-Use a short, imperative commit subject, such as `Restore per-request routing hints` or `Update straw-protos-go to v0.3.1`; include an issue or PR reference when relevant. Pull requests should explain the change and its compatibility impact, identify tests run (normally `make check`), and update public documentation or `CHANGELOG.md` when behavior changes. Keep unrelated refactors out of focused changes. Report vulnerabilities through `SECURITY.md`, not a public issue.
+Use a short, imperative commit subject, such as `Restore per-request routing hints` or `Update straw-protos-go to v0.3.1`; include an issue or PR reference when relevant. Pull requests should explain the change and its compatibility impact, identify tests run (normally `make check`), and update public documentation or `CHANGELOG.md` when behavior changes. Keep unrelated refactors out of focused changes. Report vulnerabilities through the root `SECURITY.md`, not a public issue.
