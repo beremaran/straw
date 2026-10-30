@@ -30,12 +30,13 @@ docker_login() {
   echo "$PACKAGES_TOKEN" | docker login "$host" -u "$PACKAGES_USER" --password-stdin
 }
 
-# Go modules are fetched from the tag itself. Asking the public proxy for the
-# version makes it fetch and cache the module now.
+# Go modules are fetched from the tag itself. git.kwilabs.net has no public DNS
+# record, so the public proxy and checksum database cannot reach it. Fetching
+# the version directly proves the tag resolves as a module.
 publish_go() {
   make -C "$project" check
   scripts/check-published-deps.sh "$project"
-  GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod go list -m "$module_base/$project@v$version"
+  (cd "$(mktemp -d)" && GOPRIVATE=$host GOWORK=off go list -m "$module_base/$project@v$version")
 }
 
 publish_python() {

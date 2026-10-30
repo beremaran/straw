@@ -96,9 +96,11 @@ version that is already tagged.
 
 To install:
 
-- Go: `go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0`. The
-  default proxy works. Versions before v0.5.0 use the old
-  `github.com/beremaran/straw-*` module paths.
+- Go: `GOPRIVATE=git.kwilabs.net go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0`.
+  `git.kwilabs.net` has no public DNS record, so the public Go proxy and
+  checksum database cannot reach it. `GOPRIVATE` makes Go fetch from the forge
+  directly. Versions before v0.5.0 use the old `github.com/beremaran/straw-*`
+  module paths.
 - Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
   next to PyPI.
 - Swift: see [straw-apple](https://git.kwilabs.net/straw/straw-apple).
