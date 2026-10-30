@@ -1,0 +1,17 @@
+name: Documentation review
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  review-dates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - run: make -C server doc-review-check
