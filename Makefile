@@ -1,7 +1,7 @@
 BINDINGS := bindings/go bindings/python
-LINUX_CHECKS := proto bindings/go bindings/python sdks/go sdks/python server
+LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated check
+.PHONY: generate check-generated toolchain-check check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -11,5 +11,14 @@ check-generated: generate
 	test -z "$$(git status --porcelain -- $(BINDINGS))"
 	for p in bindings/go bindings/python server; do diff -r proto/conformance/fixtures $$p/conformance/fixtures || exit 1; done
 
-check: check-generated
-	for p in $(LINUX_CHECKS); do $(MAKE) -C $$p check || exit 1; done
+toolchain-check:
+	scripts/check-toolchain.sh
+
+check-libraries: check-generated toolchain-check
+	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
+
+published-deps-check:
+	scripts/check-published-deps.sh
+
+check: check-libraries
+	$(MAKE) -C server check

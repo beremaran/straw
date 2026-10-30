@@ -42,7 +42,7 @@ make generate
 ```
 
 Check that the bindings and fixture copies match `proto/`, then run the checks
-that work on Linux:
+for `proto/`, the bindings, the SDKs, and `server/`:
 
 ```sh
 make check
@@ -53,12 +53,25 @@ directory.
 
 ## CI
 
-Forgejo Actions runs the workflows in `.forgejo/workflows/`. Each one runs only
-when its folders change:
+Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and
+every pull request. Its first job checks `.tool-versions` and action pins,
+then `scripts/ci/changed.sh` picks the job groups the change touches:
 
-- `straw.yml` covers `proto/`, the Go and Python bindings and SDKs, and `server/`.
-- `harvester.yml` covers `tools/harvester/`.
-- `playwright-stealth.yml` covers `tools/playwright_stealth/`.
+- `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
+  build files. It runs `make check-libraries` and `make -C server check`.
+- `harvester` covers `tools/harvester/`.
+- `playwright` covers `tools/playwright_stealth/`.
+
+Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
+`ok` job always runs and fails if any job failed, so make `CI / ok` the one
+required check.
+
+The `libraries` job also runs `scripts/check-published-deps.sh`. It reports
+without failing the run, because a pull request may change a library and its
+users together before the library is released.
+
+Tool versions live in `.tool-versions` and `.python-version`. CI downloads
+must match `scripts/ci/checksums.txt`.
 
 ## Releases
 
