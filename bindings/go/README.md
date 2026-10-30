@@ -6,8 +6,8 @@ This module provides generated Go bindings and protocol helpers for Straw.
 import strawpb "github.com/beremaran/straw-protos-go/straw/v1"
 ```
 
-Every release matches the same `straw-protos` tag and records exact source and generator provenance in
-`PROVENANCE.json`. Generated files are never edited manually.
+`make generate` from the repository root writes the bindings from `proto/`. Generated files are never edited
+manually.
 
 ```sh
 make check

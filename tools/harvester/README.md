@@ -345,13 +345,12 @@ git push --follow-tags
 
 `npm run release` typechecks and tests, bumps `package.json` and the lockfile,
 moves the Unreleased entries under a dated version heading, commits
-`chore(release): vX.Y.Z`, and creates the matching annotated tag. Nothing is
+`chore(release): tools/harvester/vX.Y.Z`, and creates the matching annotated tag. Nothing is
 pushed for you.
 
-Pushing the tag runs `.github/workflows/release.yml`, which builds the image,
-pushes the version tags above to GHCR, smoke-tests the pushed image against
-`/health`, and opens a GitHub release whose notes are that version's changelog
-section.
+Pushing the `tools/harvester/vX.Y.Z` tag runs the monorepo's
+`.forgejo/workflows/release.yml`, which builds the image and pushes the version
+tags above to the straw registry on git.kwilabs.net.
 
 Useful flags: `--dry-run` (report what would happen and stop), `--skip-checks`
 (skip typecheck and tests), `--allow-empty-changelog`, `--allow-any-branch`.
