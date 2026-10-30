@@ -16,7 +16,7 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Maintained examples | live curl, CLI, Go, and Python calls against a namespaced stack | `make examples-live` | scheduled/release |
 | Documentation contracts | Markdown structure, links, and source-surface coverage | `make docs-check` | CI |
 | Supply chain | Go license inventory and intended image-content assertions | `make license-check image-content-check` | manual |
-| Published artifacts | checksum/attestation/signature plus pull-by-digest request smoke | release procedure | release workflow |
+| Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
 tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by conformance fixtures or prior failures;

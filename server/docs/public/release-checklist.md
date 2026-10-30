@@ -7,11 +7,9 @@ A release may be promoted only when each advertised claim has both a normative r
 - Optional profiles: runtime administration, receipt, and HA smoke tests and failure drills on owned infrastructure.
 - Contracts: Request, Admin, Receipt, CLI, configuration, metrics, errors, and compatibility references pass drift checks.
 - Security: threat-model invariant tests and a green `make license-check`.
-- Artifacts: release workflow produces checksums, module inventory, SBOM, provenance, attestations,
-  signatures, multi-architecture images, notes, and a draft release.
+- Artifacts: release workflow produces binaries, checksums, an SBOM, license notices, and multi-architecture images.
 - Operations: upgrade and rollback, backup and restore, hardening, diagnostics, and support routes reviewed.
-- Post-publish: download binaries, verify checksums, attestations, and signatures, pull images by digest, run request
-  and profile smoke tests, verify documentation and release links, then publish the draft.
+- Post-publish: download binaries, verify checksums, pull images by digest, and run request and profile smoke tests.
 
 Exceptions must name an owner, affected claim, compensating warning, expiry, and issue. No exception may hide a
 dependency, credential exposure, an unverified artifact, or a broken default quickstart.
