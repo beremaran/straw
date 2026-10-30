@@ -19,7 +19,7 @@ check_go() {
       return 1
     fi
   done < <(awk -v b="$module_base/" 'index($1, b) == 1 { sub(b, "", $1); print $1, $2 }' <(sed 's/^require //' "$dir/go.mod"))
-  (cd "$dir" && export GOWORK=off GOFLAGS=-mod=mod && go build ./... && go test ./...)
+  (cd "$dir" && export GOWORK=off GOFLAGS=-mod=mod GOPRIVATE=git.kwilabs.net && go build ./... && go test ./...)
 }
 
 check_python() {
