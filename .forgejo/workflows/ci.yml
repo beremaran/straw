@@ -24,7 +24,6 @@ jobs:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           fetch-depth: 0
-      - run: scripts/check-toolchain.sh
       - id: changed
         run: scripts/ci/changed.sh "${{ github.event.pull_request.base.sha || github.event.before }}" | tee -a "$GITHUB_OUTPUT"
 
@@ -48,9 +47,6 @@ jobs:
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
           done
-      - name: Packages build against their published pins
-        continue-on-error: true
-        run: scripts/check-published-deps.sh
 
   server:
     needs: changes

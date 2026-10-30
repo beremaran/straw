@@ -5,9 +5,15 @@ are tagged.
 
 ## Unreleased
 
+## 0.3.1 - 2026-10-31
+
 ### Changed
 
 - Move the Go module to `git.kwilabs.net/straw/straw-monorepo/server`.
+- Build against `bindings/go` and `sdks/go` v0.5.0 from `git.kwilabs.net/straw/straw-monorepo`.
+- Remove the documentation website. The Markdown manual in `docs/public` stays.
+
+## 0.3.0 - 2026-10-30
 
 ### Added
 

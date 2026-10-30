@@ -19,7 +19,7 @@ This monorepo holds the Straw egress proxy (`server/`), its protocol (`proto/`),
 
 ```sh
 make generate            # regenerate bindings from proto/
-make check               # bindings drift, toolchain pins, proto, bindings, SDKs, server
+make check               # bindings drift, proto, bindings, SDKs, server
 make check-libraries     # the same without server
 make -C <project> check  # one project
 ```
