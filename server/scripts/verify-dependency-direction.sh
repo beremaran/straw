@@ -16,10 +16,10 @@ grep -Eq 'github.com/bogdanfinn/utls v1\.7\.7-barnius$' go.mod
 grep -Eq 'golang.org/x/net v0\.56\.0$' go.mod
 ! grep -Eq 'github.com/bogdanfinn/(fhttp|tls-client)' go.mod
 grep -Fq 'dependencies = ["straw-sdk==0.2.1"]' pyproject.toml
-grep -Fq 'straw-sdk = { path = "../sdks/python", editable = true }' pyproject.toml
-grep -Fq 'source = { editable = "../sdks/python" }' uv.lock
-grep -Fq 'source = { editable = "../bindings/python" }' uv.lock
-! grep -Eq 'source = \{ git =' uv.lock
+grep -Fq 'straw-sdk = { workspace = true }' pyproject.toml
+grep -Fq 'source = { editable = "sdks/python" }' ../uv.lock
+grep -Fq 'source = { editable = "bindings/python" }' ../uv.lock
+! grep -Eq 'source = \{ git =' ../uv.lock
 
 if rg -n 'git.kwilabs.net/straw/straw-monorepo/server/(sdk|api/proto)' --glob '*.go' .; then
   echo 'found a removed monorepo package import' >&2

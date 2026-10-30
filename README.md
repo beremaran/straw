@@ -29,7 +29,7 @@ branches are named `<old-repo>/<branch>`.
 Projects use each other from this checkout, not from published releases:
 
 - Go uses the workspace in `go.work`.
-- Python uses `[tool.uv.sources]` path entries in `sdks/python` and `server`.
+- Python uses the uv workspace in the root `pyproject.toml`, with one `uv.lock`.
 
 A change to `proto/` reaches every consumer in the same commit.
 

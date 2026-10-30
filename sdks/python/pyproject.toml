@@ -15,4 +15,4 @@ build-backend = "setuptools.build_meta"
 include = ["straw*"]
 
 [tool.uv.sources]
-straw-protos = { path = "../../bindings/python", editable = true }
+straw-protos = { workspace = true }
