@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please do not open a public issue for a suspected vulnerability. Email
-[berke@beremaran.com](mailto:berke@beremaran.com) and include the affected
+[berke@kwilabs.com](mailto:berke@kwilabs.com) and include the affected
 revision, impact, reproduction steps, and any proposed mitigation. Encrypt or
 withhold sensitive details until a secure exchange is agreed.
 
