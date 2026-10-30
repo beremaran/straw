@@ -1,6 +1,6 @@
 # Straw monorepo
 
-This repository holds the Straw egress proxy, its protocol, SDKs, egress apps,
+This repository holds the Straw egress proxy, its protocol, SDKs,
 and the tools around them. Each directory was a separate repository. Its full
 history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 
@@ -20,14 +20,9 @@ The Swift bindings, the iOS SDK, and the macOS and iPad egress apps moved on to
 [straw-apple](https://git.kwilabs.net/straw/straw-apple) with their history.
 Their Swift code still generates from `proto/` here.
 
-`repos.tsv` holds the original import mapping, including the four projects that
-later moved to straw-apple. `scripts/import-repos.sh` built this
-history from it, and `make verify-import` checks every import against its
-source repository.
-
-Unmerged branches listed in `branches.tsv` came over as `<old-repo>/<branch>`,
-with files under the same folder. `scripts/import-branches.sh` brought them
-over and checks them against their source.
+The import scripts, `repos.tsv`, and `branches.tsv` live in the history before
+they were removed. Imported tags keep the `<old-repo>/<tag>` names. Imported
+branches are named `<old-repo>/<branch>`.
 
 ## How the parts connect
 

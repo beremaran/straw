@@ -1,7 +1,7 @@
 BINDINGS := bindings/go bindings/python
 LINUX_CHECKS := proto bindings/go bindings/python sdks/go sdks/python server
 
-.PHONY: generate check-generated check verify-import
+.PHONY: generate check-generated check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -13,6 +13,3 @@ check-generated: generate
 
 check: check-generated
 	for p in $(LINUX_CHECKS); do $(MAKE) -C $$p check || exit 1; done
-
-verify-import:
-	scripts/verify-import.sh
