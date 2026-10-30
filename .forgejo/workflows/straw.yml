@@ -45,7 +45,6 @@ jobs:
           go-version-file: server/go.mod
           cache-dependency-path: '**/go.sum'
       - run: scripts/ci/install-tools.sh
-      - run: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.10 && echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Bindings match proto/
         run: make check-generated
       - run: make -C proto check

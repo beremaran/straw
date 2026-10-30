@@ -1,7 +1,7 @@
 version: v2
 
 plugins:
-  - local: protoc-gen-go
+  - remote: buf.build/protocolbuffers/go:v1.36.10
     out: .
     opt:
       - paths=source_relative
