@@ -9,7 +9,9 @@ manifest = json.loads((docs / "owners.json").read_text())
 listed = set(manifest["pages"])
 present = {str(path.relative_to(docs)) for path in docs.rglob("*.md")}
 if listed != present:
-    raise SystemExit(f"documentation ownership mismatch; unowned={sorted(present-listed)}, missing={sorted(listed-present)}")
+    raise SystemExit(
+        f"documentation ownership mismatch; unowned={sorted(present - listed)}, missing={sorted(listed - present)}"
+    )
 today = dt.date.today()
 cycle = dt.timedelta(days=int(manifest["review_cycle_days"]))
 feedback_url = manifest.get("feedback_url", "")

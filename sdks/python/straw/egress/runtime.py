@@ -93,7 +93,11 @@ class _StreamValidator:
         self._last_activity = time.monotonic()
 
     def idle_expired(self) -> bool:
-        return self._idle_timeout > 0 and not self._terminal and (time.monotonic() - self._last_activity) >= self._idle_timeout
+        return (
+            self._idle_timeout > 0
+            and not self._terminal
+            and (time.monotonic() - self._last_activity) >= self._idle_timeout
+        )
 
     def accept(self, frame: "pb.StreamFrame") -> str:
         """Returns "accepted", "duplicate" (late/redundant, ignore), or
@@ -174,7 +178,9 @@ class _Dispatcher:
             return self._pending.popleft()
         return self._conn.next_message(timeout=timeout)
 
-    def recv_matching(self, predicate: Callable[[NATSMessage], bool], deadline: Optional[float]) -> Optional[NATSMessage]:
+    def recv_matching(
+        self, predicate: Callable[[NATSMessage], bool], deadline: Optional[float]
+    ) -> Optional[NATSMessage]:
         """Blocks until a message matching predicate arrives, buffering
         every non-matching message for later, or returns None past deadline
         (a monotonic time, or None for no deadline).
@@ -210,7 +216,9 @@ class Runtime:
     until ``stop`` is set (or the process is torn down).
     """
 
-    def __init__(self, conn: NATSClient, identity: protocol.Identity, caps: Optional[protocol.Capabilities] = None) -> None:
+    def __init__(
+        self, conn: NATSClient, identity: protocol.Identity, caps: Optional[protocol.Capabilities] = None
+    ) -> None:
         self._conn = conn
         self._dispatch = _Dispatcher(conn)
         self.identity = identity
@@ -283,7 +291,14 @@ class Worker:
     request at a time.
     """
 
-    def __init__(self, dispatch: _Dispatcher, identity: protocol.Identity, session_id: str, executor: Executor, max_concurrency: int = 0) -> None:
+    def __init__(
+        self,
+        dispatch: _Dispatcher,
+        identity: protocol.Identity,
+        session_id: str,
+        executor: Executor,
+        max_concurrency: int = 0,
+    ) -> None:
         self._dispatch = dispatch
         self._identity = identity
         self._session_id = session_id
@@ -326,8 +341,12 @@ class Worker:
             self._reply(msg, env, code)
             return
 
-        c2e_subject = protocol.stream_subject(env.request_id, self._identity.worker_id, self._session_id, protocol.DIRECTION_CONTROL_TO_EXECUTOR)
-        e2c_subject = protocol.stream_subject(env.request_id, self._identity.worker_id, self._session_id, protocol.DIRECTION_EXECUTOR_TO_CONTROL)
+        c2e_subject = protocol.stream_subject(
+            env.request_id, self._identity.worker_id, self._session_id, protocol.DIRECTION_CONTROL_TO_EXECUTOR
+        )
+        e2c_subject = protocol.stream_subject(
+            env.request_id, self._identity.worker_id, self._session_id, protocol.DIRECTION_EXECUTOR_TO_CONTROL
+        )
 
         c2e_sid = self._dispatch.subscribe(c2e_subject)
         self._dispatch.flush()
@@ -383,9 +402,13 @@ class Worker:
             response = self._executor(decoded)
             self._publish_response(env, e2c_subject, seq_state, req, c2e_sid, validator, response)
         except Exception as exc:  # noqa: BLE001 - any executor failure maps to an ErrorFrame
-            self._publish_error(env, e2c_subject, seq_state, req.attempt, pb.ERROR_CODE_EXECUTOR_INTERNAL_ERROR, str(exc))
+            self._publish_error(
+                env, e2c_subject, seq_state, req.attempt, pb.ERROR_CODE_EXECUTOR_INTERNAL_ERROR, str(exc)
+            )
 
-    def _read_request_body(self, c2e_sid: str, validator: _StreamValidator, expected_upload_bytes: int) -> Tuple["pb.RequestStart", bytes]:
+    def _read_request_body(
+        self, c2e_sid: str, validator: _StreamValidator, expected_upload_bytes: int
+    ) -> Tuple["pb.RequestStart", bytes]:
         start: Optional["pb.RequestStart"] = None
         body = bytearray()
         expected = max(0, expected_upload_bytes)
@@ -427,7 +450,13 @@ class Worker:
         response: DecodedResponse,
     ) -> None:
         headers = [pb.Header(name=name, value=value) for name, value in response.headers]
-        self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(response_start=pb.ResponseStart(status=response.status, headers=headers)))
+        self._publish_frame(
+            env,
+            e2c_subject,
+            seq_state,
+            req.attempt,
+            pb.StreamFrame(response_start=pb.ResponseStart(status=response.status, headers=headers)),
+        )
 
         credit = _CreditGate(req.initial_download_credit_bytes, self._dispatch, c2e_sid, validator)
         offset = 0
@@ -436,12 +465,20 @@ class Worker:
             while remaining:
                 take = credit.take(min(len(remaining), RESPONSE_FRAME_DATA_BYTES))
                 piece, remaining = remaining[:take], remaining[take:]
-                self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(data=pb.DataFrame(offset=offset, data=piece)))
+                self._publish_frame(
+                    env,
+                    e2c_subject,
+                    seq_state,
+                    req.attempt,
+                    pb.StreamFrame(data=pb.DataFrame(offset=offset, data=piece)),
+                )
                 offset += len(piece)
 
         self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(end=pb.EndFrame(success=True)))
 
-    def _publish_error(self, env: "pb.Envelope", e2c_subject: str, seq_state: "_SeqCounter", attempt: int, code: int, message: str) -> None:
+    def _publish_error(
+        self, env: "pb.Envelope", e2c_subject: str, seq_state: "_SeqCounter", attempt: int, code: int, message: str
+    ) -> None:
         self._publish_frame(
             env,
             e2c_subject,
@@ -450,7 +487,9 @@ class Worker:
             pb.StreamFrame(error=pb.ErrorFrame(code=code, message=message, details={_ERROR_FACT_DETAIL_KEY: message})),
         )
 
-    def _publish_frame(self, env: "pb.Envelope", subject: str, seq_state: "_SeqCounter", attempt: int, frame: "pb.StreamFrame") -> None:
+    def _publish_frame(
+        self, env: "pb.Envelope", subject: str, seq_state: "_SeqCounter", attempt: int, frame: "pb.StreamFrame"
+    ) -> None:
         frame.stream_seq = seq_state.next()
         frame.attempt = attempt
         out = pb.Envelope(

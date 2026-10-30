@@ -128,10 +128,19 @@ class ResponseBody:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "ResponseBody":
-        return ResponseBody(**{key: data.get(key, default) for key, default in {
-            "mode": "", "data_base64": "", "truncated": False,
-            "receipt_id": "", "size_bytes": 0, "sha256_hex": ""
-        }.items()})
+        return ResponseBody(
+            **{
+                key: data.get(key, default)
+                for key, default in {
+                    "mode": "",
+                    "data_base64": "",
+                    "truncated": False,
+                    "receipt_id": "",
+                    "size_bytes": 0,
+                    "sha256_hex": "",
+                }.items()
+            }
+        )
 
 
 @dataclass
@@ -148,11 +157,22 @@ class Receipt:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Receipt":
-        return Receipt(**{name: data.get(name, default) for name, default in {
-            "receipt_id": "", "direction": "", "state": "", "size_bytes": 0,
-            "sha256_hex": "", "status_url": "", "part_upload_template": "",
-            "complete_url": "", "download_url": "",
-        }.items()})
+        return Receipt(
+            **{
+                name: data.get(name, default)
+                for name, default in {
+                    "receipt_id": "",
+                    "direction": "",
+                    "state": "",
+                    "size_bytes": 0,
+                    "sha256_hex": "",
+                    "status_url": "",
+                    "part_upload_template": "",
+                    "complete_url": "",
+                    "download_url": "",
+                }.items()
+            }
+        )
 
 
 @dataclass
@@ -164,9 +184,7 @@ class Timing:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Timing":
-        return Timing(**{name: data.get(name, 0) for name in (
-            "routing_ms", "assignment_ms", "egress_ms", "total_ms"
-        )})
+        return Timing(**{name: data.get(name, 0) for name in ("routing_ms", "assignment_ms", "egress_ms", "total_ms")})
 
 
 @dataclass
@@ -246,22 +264,26 @@ class Client:
 
         return Response.from_json(json.loads(raw))
 
-    def create_receipt(self, direction: str, size_bytes: int, sha256_hex: str,
-                       idempotency_key: str = "") -> Receipt:
+    def create_receipt(self, direction: str, size_bytes: int, sha256_hex: str, idempotency_key: str = "") -> Receipt:
         payload = {"direction": direction, "size_bytes": size_bytes, "sha256_hex": sha256_hex}
         if idempotency_key:
             payload["idempotency_key"] = idempotency_key
-        return Receipt.from_json(self._json_request("POST", RECEIPTS_PATH, json.dumps(payload).encode(), "application/json"))
+        return Receipt.from_json(
+            self._json_request("POST", RECEIPTS_PATH, json.dumps(payload).encode(), "application/json")
+        )
 
-    def upload_receipt_part(self, receipt_id: str, part: int, data: bytes,
-                            sha256_hex: str = "") -> Receipt:
+    def upload_receipt_part(self, receipt_id: str, part: int, data: bytes, sha256_hex: str = "") -> Receipt:
         headers = {"Content-Type": "application/octet-stream"}
         if sha256_hex:
             headers["X-Straw-Part-SHA256"] = sha256_hex
-        return Receipt.from_json(self._json_request("PUT", f"{RECEIPTS_PATH}/{receipt_id}/parts/{part}", data, headers=headers))
+        return Receipt.from_json(
+            self._json_request("PUT", f"{RECEIPTS_PATH}/{receipt_id}/parts/{part}", data, headers=headers)
+        )
 
     def complete_receipt(self, receipt_id: str) -> Receipt:
-        return Receipt.from_json(self._json_request("POST", f"{RECEIPTS_PATH}/{receipt_id}/complete", b"", "application/json"))
+        return Receipt.from_json(
+            self._json_request("POST", f"{RECEIPTS_PATH}/{receipt_id}/complete", b"", "application/json")
+        )
 
     def get_receipt(self, receipt_id: str) -> Receipt:
         return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{receipt_id}"))
@@ -269,8 +291,14 @@ class Client:
     def download_receipt(self, receipt_id: str) -> bytes:
         return self._request("GET", f"{RECEIPTS_PATH}/{receipt_id}/content")
 
-    def _request(self, method: str, path: str, data: Optional[bytes] = None,
-                 content_type: str = "", headers: Optional[Dict[str, str]] = None) -> bytes:
+    def _request(
+        self,
+        method: str,
+        path: str,
+        data: Optional[bytes] = None,
+        content_type: str = "",
+        headers: Optional[Dict[str, str]] = None,
+    ) -> bytes:
         request_headers = dict(headers or {})
         if content_type:
             request_headers["Content-Type"] = content_type
@@ -288,6 +316,12 @@ class Client:
                 payload = {"code": "http_error", "message": raw.decode("utf-8", "replace")}
             raise APIError(exc.code, ErrorResponse.from_json(payload)) from exc
 
-    def _json_request(self, method: str, path: str, data: Optional[bytes] = None,
-                      content_type: str = "", headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    def _json_request(
+        self,
+        method: str,
+        path: str,
+        data: Optional[bytes] = None,
+        content_type: str = "",
+        headers: Optional[Dict[str, str]] = None,
+    ) -> Dict[str, Any]:
         return json.loads(self._request(method, path, data, content_type, headers))

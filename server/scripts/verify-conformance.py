@@ -29,6 +29,8 @@ for entry in manifest.get("fixtures", []):
 
 present = {str(path.relative_to(BASE)) for path in (BASE / "fixtures").rglob("*.json")}
 if present != declared:
-    raise SystemExit(f"conformance manifest mismatch; undeclared={sorted(present-declared)}, missing={sorted(declared-present)}")
+    raise SystemExit(
+        f"conformance manifest mismatch; undeclared={sorted(present - declared)}, missing={sorted(declared - present)}"
+    )
 if not manifest.get("compatibility", {}).get("consumers"):
     raise SystemExit("conformance manifest must name consumers")

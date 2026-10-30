@@ -39,7 +39,8 @@ def detect(text):
 
 def license_files(root):
     return sorted(
-        path for path in root.iterdir()
+        path
+        for path in root.iterdir()
         if path.is_file() and path.name.lower().startswith(("license", "copying", "notice"))
     )
 
@@ -48,11 +49,13 @@ def file_records(root):
     records = []
     for path in license_files(root):
         content = path.read_bytes()
-        records.append({
-            "file": path.name,
-            "sha256": hashlib.sha256(content).hexdigest(),
-            "detected_spdx": detect(content.decode(errors="replace")),
-        })
+        records.append(
+            {
+                "file": path.name,
+                "sha256": hashlib.sha256(content).hexdigest(),
+                "detected_spdx": detect(content.decode(errors="replace")),
+            }
+        )
     return records
 
 
@@ -70,11 +73,13 @@ for module in modules():
         failures.append(f"{module['Path']}@{module.get('Version', 'main')} has no distributed license/notice file")
     elif not any(item["detected_spdx"] != "UNKNOWN" for item in licenses):
         failures.append(f"{module['Path']}@{module.get('Version', 'main')} has notices but no recognized license text")
-    go_records.append({
-        "module": module["Path"],
-        "version": module.get("Version", "main"),
-        "licenses": licenses,
-    })
+    go_records.append(
+        {
+            "module": module["Path"],
+            "version": module.get("Version", "main"),
+            "licenses": licenses,
+        }
+    )
 
 lock_path = Path("website/package-lock.json")
 modules_path = Path("website/node_modules")
@@ -96,21 +101,32 @@ else:
             installed_metadata = json.loads(package_json.read_text())
             declared = installed_metadata.get("license") or installed_metadata.get("licenses")
         if not declared and not licenses:
-            failures.append(f"npm:{name}@{metadata.get('version', 'unknown')} has no license metadata or distributed license/notice file")
-        npm_records.append({
-            "package": name,
-            "version": metadata.get("version", "unknown"),
-            "declared_license": declared,
-            "licenses": licenses,
-        })
+            failures.append(
+                f"npm:{name}@{metadata.get('version', 'unknown')} has no license metadata or distributed license/notice file"
+            )
+        npm_records.append(
+            {
+                "package": name,
+                "version": metadata.get("version", "unknown"),
+                "declared_license": declared,
+                "licenses": licenses,
+            }
+        )
 
 go_records.sort(key=lambda record: record["module"])
 output.parent.mkdir(parents=True, exist_ok=True)
-output.write_text(json.dumps({
-    "schema_version": 1,
-    "go_modules": go_records,
-    "npm_packages": npm_records,
-}, indent=2, sort_keys=True) + "\n")
+output.write_text(
+    json.dumps(
+        {
+            "schema_version": 1,
+            "go_modules": go_records,
+            "npm_packages": npm_records,
+        },
+        indent=2,
+        sort_keys=True,
+    )
+    + "\n"
+)
 if failures:
     raise SystemExit("license inventory failed:\n" + "\n".join(failures))
 print(f"license inventory: {len(go_records)} Go modules and {len(npm_records)} npm packages, no missing notices")

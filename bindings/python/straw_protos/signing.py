@@ -13,11 +13,20 @@ def registration_signing_payload(req: pb.RegisterRequest | None) -> bytes:
         return _REGISTRATION_SIGNING_DOMAIN
     parts = [
         _REGISTRATION_SIGNING_DOMAIN,
-        req.worker_id.encode(), b"\n",
-        req.credential_id.encode(), b"\n",
-        req.executor_type.encode(), b"\n",
-        str(req.protocol_major).encode(), b".", str(req.protocol_minor).encode(), b"\n",
-        str(len(req.nonce)).encode(), b":", req.nonce, b"\n",
+        req.worker_id.encode(),
+        b"\n",
+        req.credential_id.encode(),
+        b"\n",
+        req.executor_type.encode(),
+        b"\n",
+        str(req.protocol_major).encode(),
+        b".",
+        str(req.protocol_minor).encode(),
+        b"\n",
+        str(len(req.nonce)).encode(),
+        b":",
+        req.nonce,
+        b"\n",
         str(req.issued_at_unix_ms).encode(),
     ]
     if req.protocol_minor >= 1 and req.supported_fingerprint_profiles:

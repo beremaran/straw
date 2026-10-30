@@ -36,14 +36,27 @@ class _Server:
 
 class ClientTests(unittest.TestCase):
     def test_request_routing_hints(self):
-        request = Request(method="GET", url="https://example.com", routing=RoutingHints(
-            tags=["premium"], country="AU", region="ap-southeast-2",
-            ip_type="residential", sticky_session_id="cart-123",
-        ))
-        self.assertEqual(request.to_json()["routing"], {
-            "tags": ["premium"], "country": "AU", "region": "ap-southeast-2",
-            "ip_type": "residential", "sticky_session_id": "cart-123",
-        })
+        request = Request(
+            method="GET",
+            url="https://example.com",
+            routing=RoutingHints(
+                tags=["premium"],
+                country="AU",
+                region="ap-southeast-2",
+                ip_type="residential",
+                sticky_session_id="cart-123",
+            ),
+        )
+        self.assertEqual(
+            request.to_json()["routing"],
+            {
+                "tags": ["premium"],
+                "country": "AU",
+                "region": "ap-southeast-2",
+                "ip_type": "residential",
+                "sticky_session_id": "cart-123",
+            },
+        )
 
     def test_request_routing_omits_empty_members_but_preserves_object(self):
         request = Request(method="GET", url="https://example.com", routing=RoutingHints(country="AU"))
@@ -75,13 +88,17 @@ class ClientTests(unittest.TestCase):
             Request(method="GET", url="https://example.com", replayable=0)
 
     def test_receipt_request_and_response_types(self):
-        request = Request(method="POST", url="https://example.com", body=RequestBody(
-            mode="receipt", receipt_id="rcpt_1"), response_body_mode="receipt")
+        request = Request(
+            method="POST",
+            url="https://example.com",
+            body=RequestBody(mode="receipt", receipt_id="rcpt_1"),
+            response_body_mode="receipt",
+        )
         self.assertEqual(request.to_json()["body"], {"mode": "receipt", "receipt_id": "rcpt_1"})
         self.assertEqual(request.to_json()["response_body_mode"], "receipt")
-        body = ResponseBody.from_json({
-            "mode": "receipt", "receipt_id": "rcpt_2", "size_bytes": 42, "sha256_hex": "sum"
-        })
+        body = ResponseBody.from_json(
+            {"mode": "receipt", "receipt_id": "rcpt_2", "size_bytes": 42, "sha256_hex": "sum"}
+        )
         self.assertEqual(body.receipt_id, "rcpt_2")
         self.assertEqual(body.size_bytes, 42)
 
@@ -92,10 +109,14 @@ class ClientTests(unittest.TestCase):
             captured["auth"] = request.headers.get("Authorization")
             length = int(request.headers.get("Content-Length", 0))
             captured["body"] = json.loads(request.rfile.read(length))
-            payload = json.dumps({
-                "request_id": "req_1", "status": 200,
-                "body": {"mode": "inline_base64", "truncated": False}, "timing": {}
-            }).encode()
+            payload = json.dumps(
+                {
+                    "request_id": "req_1",
+                    "status": 200,
+                    "body": {"mode": "inline_base64", "truncated": False},
+                    "timing": {},
+                }
+            ).encode()
             request.send_response(200)
             request.send_header("Content-Type", "application/json")
             request.send_header("Content-Length", str(len(payload)))
@@ -104,9 +125,9 @@ class ClientTests(unittest.TestCase):
 
         server = _Server(handler)
         self.addCleanup(server.close)
-        response = Client(server.url, "secret").do(Request(
-            method="GET", url="https://example.com", headers=[Header("X-Test", "dmFsdWU=")]
-        ))
+        response = Client(server.url, "secret").do(
+            Request(method="GET", url="https://example.com", headers=[Header("X-Test", "dmFsdWU=")])
+        )
         self.assertEqual(captured["auth"], "Bearer secret")
         self.assertTrue(captured["body"]["replayable"])
         self.assertEqual(response.status, 200)
@@ -145,11 +166,14 @@ class ClientTests(unittest.TestCase):
             length = int(request.headers.get("Content-Length", 0))
             payload = json.loads(request.rfile.read(length))
             self.assertEqual(payload["routing"], {"country": "AUS"})
-            body = json.dumps({
-                "category": "client", "code": "invalid_request",
-                "message": "routing.country must be a two-letter ISO country code",
-                "retryable": False,
-            }).encode()
+            body = json.dumps(
+                {
+                    "category": "client",
+                    "code": "invalid_request",
+                    "message": "routing.country must be a two-letter ISO country code",
+                    "retryable": False,
+                }
+            ).encode()
             request.send_response(400)
             request.send_header("Content-Type", "application/json")
             request.send_header("Content-Length", str(len(body)))
@@ -159,9 +183,7 @@ class ClientTests(unittest.TestCase):
         server = _Server(handler)
         self.addCleanup(server.close)
         with self.assertRaises(APIError) as error:
-            Client(server.url).do(Request(
-                method="GET", url="https://example.com", routing=RoutingHints(country="AUS")
-            ))
+            Client(server.url).do(Request(method="GET", url="https://example.com", routing=RoutingHints(country="AUS")))
         self.assertEqual(error.exception.http_status, 400)
         self.assertEqual(error.exception.response.code, "invalid_request")
 
@@ -186,14 +208,16 @@ class ClientTests(unittest.TestCase):
         def handler(request):
             length = int(request.headers.get("Content-Length", 0))
             request.rfile.read(length)
-            payload = json.dumps({
-                "category": "egress",
-                "code": "upstream_proxy_failure",
-                "message": "Upstream proxy rejected CONNECT",
-                "retryable": True,
-                "upstream_status": 407,
-                "details": {"fact": "upstream_proxy_authentication_failed"},
-            }).encode()
+            payload = json.dumps(
+                {
+                    "category": "egress",
+                    "code": "upstream_proxy_failure",
+                    "message": "Upstream proxy rejected CONNECT",
+                    "retryable": True,
+                    "upstream_status": 407,
+                    "details": {"fact": "upstream_proxy_authentication_failed"},
+                }
+            ).encode()
             request.send_response(502)
             request.send_header("Content-Type", "application/json")
             request.send_header("Content-Length", str(len(payload)))

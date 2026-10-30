@@ -152,9 +152,7 @@ class EnvelopeRoundTripTests(unittest.TestCase):
 
     def test_heartbeat_envelope_round_trip(self):
         identity = _identity()
-        hb = build_heartbeat(
-            identity, "sess-1", pb.WorkerHealth.WORKER_HEALTH_READY, 0, 5, 5, False
-        )
+        hb = build_heartbeat(identity, "sess-1", pb.WorkerHealth.WORKER_HEALTH_READY, 0, 5, 5, False)
         env = heartbeat_envelope(hb)
 
         decoded = unmarshal_envelope(marshal_envelope(env))

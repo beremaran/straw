@@ -1,2 +1,10 @@
 [tool.uv.workspace]
 members = ["bindings/python", "sdks/python", "server"]
+
+[dependency-groups]
+dev = ["ruff==0.14.0"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+extend-exclude = ["tools", "*_pb2.py", "*_pb2.pyi"]

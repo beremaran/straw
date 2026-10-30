@@ -1,7 +1,7 @@
 BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated toolchain-check check-libraries published-deps-check check
+.PHONY: generate check-generated toolchain-check python-lint check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -14,7 +14,11 @@ check-generated: generate
 toolchain-check:
 	scripts/check-toolchain.sh
 
-check-libraries: check-generated toolchain-check
+python-lint:
+	uv run --frozen ruff format --check .
+	uv run --frozen ruff check .
+
+check-libraries: check-generated toolchain-check python-lint
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

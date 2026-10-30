@@ -23,7 +23,9 @@ class TaggedPythonSDKIntegrationTests(unittest.TestCase):
         self.assertEqual(envelope.deployment_id, fixture["deployment_id"])
         self.assertEqual(protocol.PROTOCOL_MAJOR, fixture["protocol_major"])
         self.assertEqual(protocol.PROTOCOL_MINOR, 1)
-        self.assertEqual(envelope.SerializeToString(deterministic=True), bytes.fromhex(fixture["unknown_field_wire_hex"]))
+        self.assertEqual(
+            envelope.SerializeToString(deterministic=True), bytes.fromhex(fixture["unknown_field_wire_hex"])
+        )
 
     def test_sdk_uses_binding_signing_helper(self):
         request = pb.RegisterRequest(worker_id="worker", credential_id="credential", executor_type="http")
