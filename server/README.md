@@ -26,8 +26,8 @@ runtime configuration, multi-Control coordination, and large-body receipts respe
 Requirements: Git, Docker with Compose v2, `make`, Bash, and `curl`.
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 ```
 

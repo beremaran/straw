@@ -21,11 +21,12 @@ Required for all changes:
 - `make`
 - `golangci-lint`
 
-Python changes also require Python 3.13 and uv. Documentation-site changes require Node.js 20 or later.
+Python changes also require uv. Documentation-site changes require Node.js 20 or later. The root `.tool-versions`
+pins the versions CI uses.
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 make check
 ```
@@ -65,8 +66,8 @@ uv sync --frozen
 uv run --frozen python -m unittest discover integration/python
 ```
 
-The root lock pins the public Python SDK and binding tags used by the runtime compatibility matrix. Python SDK
-development belongs in `straw-sdk-python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
+in `../sdks/python`.
 
 ## Choose verification by risk
 

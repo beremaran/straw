@@ -13,8 +13,8 @@ Required for all changes: Go at the exact version declared by `go.mod`, Docker w
 later.
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 make check
 ```
@@ -54,7 +54,7 @@ uv sync --frozen
 uv run --frozen python -m unittest discover integration/python
 ```
 
-Python SDK development and its independent lock live in `straw-sdk-python`.
+Python SDK development happens in `sdks/python` of the monorepo, which shares the root `uv.lock`.
 
 ## Change a public contract
 

@@ -15,7 +15,7 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - `cmd/control`, `internal/control`: Control API and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and executor
 - `internal/config`, `internal/natsx`: configuration and NATS helpers
-- `cmd/straw`, `internal/cli`: public CLI; tagged Go/Python clients and worker SDKs live in the linked split repositories
+- `cmd/straw`, `internal/cli`: public CLI; the Go and Python clients and worker SDKs live in `../sdks`
 - `deploy/local`: supported local Compose stack
 - `deploy/production`: adaptable production example
 - `docs/public`, `website`: public manual and documentation site
@@ -29,8 +29,8 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - Preserve user changes in a dirty worktree.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 
-Python runtime integration uses the root exact-tag `uv.lock`; run `uv sync --frozen` from this repository. Python SDK
-development and its independent lock belong in `straw-sdk-python`.
+Python runtime integration uses the monorepo's root `uv.lock`; run `uv sync --frozen`. The Python SDK lives in
+`../sdks/python`. See the root `AGENTS.md` for how projects connect.
 
 `.agents/skills` is the canonical source for repository-specific agent skills. Do not copy those skills into
 tool-specific directories; add a generated projection and parity check only when a real consumer requires one.
