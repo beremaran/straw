@@ -63,25 +63,29 @@ when its folders change:
 ## Releases
 
 Push a tag named `<project-path>/v<version>`, such as `server/v0.3.1` or
-`sdks/python/v0.2.2`. `.forgejo/workflows/release.yml` runs
-`scripts/ci/release.sh`, which publishes to the straw package registry at
-https://git.kwilabs.net/straw/-/packages:
+`sdks/python/v0.2.2`, on a commit in `main`. `.forgejo/workflows/release.yml`
+runs `scripts/ci/release.sh`. It runs the project's checks, then publishes to
+the straw package registry at https://git.kwilabs.net/straw/-/packages:
 
 | Tag prefix | Publishes |
 | --- | --- |
 | `server/v` | `straw-control` and `straw-egress` images, plus binaries in the generic package `straw` |
 | `tools/harvester/v` | `harvester` image. Pushes to `main` also publish `harvester:edge` |
-| `bindings/go/v`, `sdks/go/v` | Go modules |
+| `bindings/go/v`, `sdks/go/v` | Nothing to upload. The tag is the Go module version |
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
 
-Python releases fail if the tag disagrees with the version in the
-project's manifest.
+A release fails if the tag disagrees with the version in the project's
+manifest. It also fails if the project does not build and pass its tests
+against the in-repo versions it pins, as a user would install it.
+`scripts/check-published-deps.sh` runs that check. So release in dependency
+order: `bindings/*`, then `sdks/*`, then `server`. Bump a pin only to a
+version that is already tagged.
 
-To use the registry:
+To install:
 
-- Go: `GOPROXY=https://git.kwilabs.net/api/packages/straw/go,direct`. Versions
-  that also exist on GitHub match `sum.golang.org`. Newer ones need
-  `GONOSUMDB=github.com/beremaran/*`.
+- Go: `go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0`. The
+  default proxy works. Versions before v0.5.0 use the old
+  `github.com/beremaran/straw-*` module paths.
 - Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
   next to PyPI.
 - Swift: see [straw-apple](https://git.kwilabs.net/straw/straw-apple).
