@@ -18,7 +18,7 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - `cmd/straw`, `internal/cli`: public CLI; the Go and Python clients and worker SDKs live in `../sdks`
 - `deploy/local`: supported local Compose stack
 - `deploy/production`: adaptable production example
-- `docs/public`, `website`: public manual and documentation site
+- `docs/public`: public manual
 
 ## Working agreement
 
@@ -43,5 +43,5 @@ Run before completion:
 make check
 ```
 
-Also run `make production-deploy-check` for deployment/configuration changes and `make docs-website` for public docs.
+Also run `make production-deploy-check` for deployment/configuration changes and `make docs-check` for public docs.
 Live behavior can be verified with `make dev`; never run destructive commands against infrastructure you do not own.

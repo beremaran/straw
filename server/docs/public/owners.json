@@ -1,6 +1,6 @@
 {
   "review_cycle_days": 92,
-  "feedback_url": "https://github.com/beremaran/straw-oss/issues/new?template=documentation.yml",
+  "feedback_url": "https://git.kwilabs.net/straw/straw-monorepo/issues/new?template=.forgejo%2FISSUE_TEMPLATE%2Fdocumentation.yml",
   "pages": {
     "api/admin.md": {"owner": "control", "reviewed": "2026-07-14", "tested_commands": ["go test ./internal/control", "make public-surface-check"]},
     "api/receipts.md": {"owner": "receipt", "reviewed": "2026-07-14", "tested_commands": ["go test ./internal/control ./internal/receipt", "make profile-smoke PROFILE=receipts"]},
@@ -15,7 +15,7 @@
     "documentation-policy.md": {"owner": "documentation", "reviewed": "2026-07-14", "tested_commands": ["make docs-check", "make doc-ownership-check"]},
     "egress_worker.md": {"owner": "egress", "reviewed": "2026-07-28", "tested_commands": ["go test ./internal/egress", "make conformance", "make examples-check", "make docs-check"]},
     "highly-available-control.md": {"owner": "control", "reviewed": "2026-07-13", "tested_commands": ["make production-deploy-check", "make ha-smoke"]},
-    "index.md": {"owner": "documentation", "reviewed": "2026-07-14", "tested_commands": ["make docs-check", "make docs-website"]},
+    "index.md": {"owner": "documentation", "reviewed": "2026-07-14", "tested_commands": ["make docs-check"]},
     "release-checklist.md": {"owner": "release", "reviewed": "2026-07-13", "tested_commands": ["make check", "make release-artifact-check"]},
     "object-storage-receipts.md": {"owner": "receipt", "reviewed": "2026-07-14", "tested_commands": ["make profile-smoke PROFILE=receipts", "make state-backup-smoke PROFILE=receipts"]},
     "operations.md": {"owner": "operations", "reviewed": "2026-07-28", "tested_commands": ["make state-backup-smoke PROFILE=admin", "make state-backup-smoke PROFILE=receipts", "make ha-smoke", "make public-surface-check", "make docs-check"]},
@@ -28,6 +28,6 @@
     "test-strategy.md": {"owner": "runtime", "reviewed": "2026-07-13", "tested_commands": ["make check", "make race", "make fuzz-smoke"]},
     "threat-model.md": {"owner": "security", "reviewed": "2026-07-28", "tested_commands": ["go test ./internal/control ./internal/egress", "make security-check"]},
     "troubleshooting.md": {"owner": "operations", "reviewed": "2026-07-28", "tested_commands": ["make diagnostic-bundle-check", "make profile-smoke PROFILE=default", "make profile-smoke PROFILE=admin", "make profile-smoke PROFILE=receipts", "make ha-smoke", "make docs-check"]},
-    "installation.md": {"owner": "release", "reviewed": "2026-07-28", "tested_commands": ["make release-artifact-check", "make docs-website"]}
+    "installation.md": {"owner": "release", "reviewed": "2026-07-28", "tested_commands": ["make release-artifact-check"]}
   }
 }

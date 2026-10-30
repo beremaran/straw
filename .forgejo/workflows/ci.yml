@@ -63,18 +63,9 @@ jobs:
         with:
           go-version-file: .tool-versions
           cache-dependency-path: '**/go.sum'
-      - uses: https://github.com/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .tool-versions
       - run: scripts/ci/install-tools.sh
       - run: make -C server check
       - run: make -C server production-deploy-check
-      - name: Build documentation
-        working-directory: server/website
-        run: |
-          npm ci
-          npm audit --omit=dev --audit-level=high
-          npm run build
       - run: make -C server docs-check-external
 
   harvester:

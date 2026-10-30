@@ -25,8 +25,6 @@ service. Do not document tenants, RBAC, quotas, billing, administration APIs, or
 - `deployment.md`, `operations.md`, `security.md`, `troubleshooting.md`: operating guidance
 - `development.md`: contributor and release workflow
 
-Update `website/sidebars.js` and `website/docusaurus.config.js` when pages or navigation change.
-
 ## Style
 
 Write from installation through operation. Use task-oriented headings, runnable examples, explicit prerequisites,
@@ -35,10 +33,10 @@ turnkey platform. Never use placeholder behavior that the repository does not sh
 
 ## Verification
 
-Run examples against the local Compose stack when behavior changes. Build the site with:
+Run examples against the local Compose stack when behavior changes. Check the pages with:
 
 ```sh
-make docs-website
+make docs-check
 ```
 
 Also run `make check` when documentation accompanies code or configuration changes.

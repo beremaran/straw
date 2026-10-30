@@ -56,7 +56,6 @@ and compatibility documentation as part of the same reviewed change.
 ```sh
 make check
 make production-deploy-check
-make docs-website
 ```
 
 For tagged Python SDK integration:
@@ -83,7 +82,7 @@ when the affected claim requires them:
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
 | Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
-| Public documentation or example | focused live command where applicable | `make docs-website` and `make check` |
+| Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
 uniquely named disposable Compose projects and remove their resources on exit.
@@ -103,8 +102,8 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
 
 Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check`, `make doc-ownership-check`, and
-`make docs-website` are product gates, not release-end cleanup.
+evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
+product gates, not release-end cleanup.
 
 ## Pull requests
 

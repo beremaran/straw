@@ -5,7 +5,7 @@ clean-room gate checks anonymous access to every repository before resolving Go 
 
 | Component | Repository / immutable tag | Release commit | Purpose and provenance |
 | --- | --- | --- | --- |
-| Straw runtime | [`straw-oss`](https://github.com/beremaran/straw-oss) / release tag | release commit | Control, official Egress, CLI, deployment and manual |
+| Straw runtime | [`server/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/server) / `server/v*` tag | release commit | Control, official Egress, CLI, deployment and manual |
 | protocol source | [`straw-protos`](https://github.com/beremaran/straw-protos) / `v0.4.0` | `a4bb437e348027d39526c0c0e8489ff2c8b2aca2` | canonical protocol 1.2 protobuf and conformance producer |
 | Go binding | [`straw-protos-go`](https://github.com/beremaran/straw-protos-go) / `v0.4.0` | `084f3d79d460e951efc12ef768efb0bc8895e13c` | reproducibly generated from protocol `v0.4.0` |
 | Go SDK | [`straw-sdk-go`](https://github.com/beremaran/straw-sdk-go) / `v0.4.0` | `0a26c7cfb35c29f59f6f3f34c72fc3e6e5bfc1df` | REST client and protocol-minor-2 worker SDK |

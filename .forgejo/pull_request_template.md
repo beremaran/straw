@@ -7,7 +7,6 @@
 - [ ] `make check` from the repository root
 - [ ] `make -C server race` (when concurrency, streaming, lifecycle, or shared state changed)
 - [ ] `make -C server production-deploy-check` (when deployment/configuration changed)
-- [ ] `make -C server docs-website` (when public documentation changed)
 - [ ] Relevant live or focused test described below
 
 ## Public impact

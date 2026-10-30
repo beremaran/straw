@@ -6,7 +6,7 @@ maintainer procedure for producing and promoting a release.
 Releases are performed by a maintainer with access to the `release` environment. The workflow is automated;
 environment approval, package settings, and post-publish observation are owner actions.
 
-1. Confirm `make check production-deploy-check docs-website clean-room-check race` on `main` and a green security
+1. Confirm `make check production-deploy-check clean-room-check race` on `main` and a green security
    workflow. Confirm the release checklist and compatibility matrix.
 2. Release protocol source, Go/Python bindings, then Go/Python SDKs when their versions change. Update exact public tags
    and locks here; run `make conformance` and the executable old/new decoder workflow below. Cross-repository release

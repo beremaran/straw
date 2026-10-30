@@ -7,7 +7,7 @@ versions may be asked to upgrade before receiving a fix.
 
 ## Report a vulnerability
 
-Do not open a public GitHub issue. Email berke@kwilabs.com with:
+Do not open a public issue. Email berke@kwilabs.com with:
 
 - the affected version or commit;
 - the component and deployment assumptions;
@@ -21,8 +21,7 @@ you. Please allow a reasonable remediation window before public disclosure.
 
 Automated dependency, CodeQL, vulnerability, secret-pattern, and container scans are release gates. Critical and high
 reachable findings block release. A false positive or temporary exception must be documented privately with an
-owner, evidence, compensating control, and expiry; broad scan suppressions are not accepted. GitHub secret scanning
-and push protection should remain enabled in repository settings. If a credential reaches Git history, revoke or
+owner, evidence, compensating control, and expiry; broad scan suppressions are not accepted. If a credential reaches Git history, revoke or
 rotate it first, preserve private incident evidence, and coordinate before considering a history rewrite.
 
 ## Deployment responsibility

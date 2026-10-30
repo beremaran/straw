@@ -1,10 +1,8 @@
 # Development and releases
 
-This page is the website entry point for contributors. The authoritative contributor handbook is
-[`CONTRIBUTING.md`](https://github.com/beremaran/straw-oss/blob/main/CONTRIBUTING.md) in the repository root; read it
-before sending a change. Governance and support policies also live in the root as
-[`GOVERNANCE.md`](https://github.com/beremaran/straw-oss/blob/main/GOVERNANCE.md) and
-[`SUPPORT.md`](https://github.com/beremaran/straw-oss/blob/main/SUPPORT.md).
+This page is the entry point for contributors. The authoritative contributor handbook is
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md); read it before sending a change. Governance and support policies are in
+[`GOVERNANCE.md`](../../GOVERNANCE.md) and [`SUPPORT.md`](../../SUPPORT.md).
 
 ## Set up
 
@@ -30,7 +28,7 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
 - `internal/config`, `internal/natsx`, `internal/receipt`, `internal/objectstore`: configuration, NATS transport,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
-- `docs/public`, `website`: the shipped manual and the Docusaurus site that renders it.
+- `docs/public`: the shipped manual.
 - Protocol source, generated bindings, and the Go/Python SDKs live in their own tagged repositories listed in
   [Public components and provenance](components.md); never copy or hand-edit generated bindings here.
 
@@ -43,7 +41,6 @@ make dev
 go test ./internal/control -run TestName
 make check
 make production-deploy-check
-make docs-website
 ```
 
 Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the table in the
