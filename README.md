@@ -66,12 +66,7 @@ Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
 `ok` job always runs and fails if any job failed, so make `CI / ok` the one
 required check.
 
-The `libraries` job also runs `scripts/check-published-deps.sh`. It reports
-without failing the run, because a pull request may change a library and its
-users together before the library is released.
-
-Tool versions live in `.tool-versions` and `.python-version`. CI downloads
-must match `scripts/ci/checksums.txt`.
+Tool versions live in `.tool-versions` and `.python-version`.
 
 ## Releases
 
