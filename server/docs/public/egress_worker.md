@@ -117,7 +117,7 @@ exit affinity; replace it only with syntax supported by the account.
 
 ## Custom workers
 
-[`straw-sdk-go/egress`](https://github.com/beremaran/straw-sdk-go) and the tagged Python SDK expose worker machinery
+[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) and the tagged Python SDK expose worker machinery
 for specialized executors. The canonical Egress implementation in this repository exercises the Go SDK base. Custom
 workers must keep protocol versions, heartbeats, assignment acknowledgements, capacity, deadlines, and stream framing
 correct. Treat this as an advanced integration surface and pin exact SDK and binding tags.

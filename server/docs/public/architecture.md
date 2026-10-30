@@ -174,11 +174,11 @@ hosted multi-tenant platform.
 - `cmd/control`, `internal/control`: public API, proxy ingress, and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and HTTP executor
 - `internal/natsx`: NATS connection and subjects
-- [`straw-protos`](https://github.com/beremaran/straw-protos): canonical language-neutral worker protocol
-- [`straw-protos-go`](https://github.com/beremaran/straw-protos-go): exact-tag Go bindings consumed by this runtime
-- [`straw-protos-python`](https://github.com/beremaran/straw-protos-python): exact-tag Python bindings consumed by the
+- [`proto/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/proto): canonical language-neutral worker protocol
+- [`bindings/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/go): Go bindings consumed by this runtime
+- [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): Python bindings consumed by the
   Python SDK
-- [`straw-sdk-go`](https://github.com/beremaran/straw-sdk-go): Go client and common worker SDK machinery
-- [`straw-sdk-python`](https://github.com/beremaran/straw-sdk-python): Python client and common worker SDK machinery
+- [`sdks/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go): Go client and common worker SDK machinery
+- [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/python): Python client and common worker SDK machinery
 - `deploy/local`: supported development stack
 - `deploy/production`: production-pattern example
