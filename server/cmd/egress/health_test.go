@@ -12,7 +12,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	internalegress "github.com/beremaran/straw-oss/internal/egress"
+	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 )
 
 // TestEgressHealthzAlwaysOK proves /healthz reports liveness regardless of

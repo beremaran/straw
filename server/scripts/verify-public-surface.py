@@ -6,14 +6,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = "\n".join(path.read_text() for path in (ROOT / "docs/public").rglob("*.md"))
-DOC_TEXT = {
-    path.relative_to(ROOT).as_posix(): path.read_text()
-    for path in (ROOT / "docs/public").rglob("*.md")
-}
+DOC_TEXT = {path.relative_to(ROOT).as_posix(): path.read_text() for path in (ROOT / "docs/public").rglob("*.md")}
 
 config_source = (ROOT / "internal/config/config.go").read_text() + (ROOT / "internal/config/snapshot.go").read_text()
-route_source = "\n".join(path.read_text() for path in (ROOT / "internal/control").glob("*handler.go")) + (ROOT / "cmd/control/runtime.go").read_text()
-flag_source = (ROOT / "internal/cli/cli.go").read_text() + (ROOT / "cmd/control/main.go").read_text() + (ROOT / "cmd/egress/main.go").read_text()
+route_source = (
+    "\n".join(path.read_text() for path in (ROOT / "internal/control").glob("*handler.go"))
+    + (ROOT / "cmd/control/runtime.go").read_text()
+)
+flag_source = (
+    (ROOT / "internal/cli/cli.go").read_text()
+    + (ROOT / "cmd/control/main.go").read_text()
+    + (ROOT / "cmd/egress/main.go").read_text()
+)
 sources = [
     ("JSON field", config_source, r'json:"([^",]+)'),
     ("route", route_source, r'(?:GET|POST|PUT|DELETE) (/[^\s"`]+)'),

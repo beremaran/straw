@@ -54,4 +54,4 @@ interception service, or indefinite traffic archive. Its request interfaces are 
 forward-proxy behavior on Control's API listener; optional administration remains deployment-scoped and belongs to
 the operator.
 
-The source is available under the [MIT License](https://github.com/beremaran/straw-oss/blob/main/LICENSE).
+The source is available under the [MIT License](../../LICENSE).

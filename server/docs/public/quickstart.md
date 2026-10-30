@@ -14,8 +14,8 @@ database is required to run the local stack.
 ## Start Straw
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 ```
 

@@ -13,7 +13,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 
-	"github.com/beremaran/straw-oss/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (

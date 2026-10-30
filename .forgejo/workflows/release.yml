@@ -27,7 +27,7 @@ jobs:
           fetch-depth: 0
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
-          go-version-file: server/go.mod
+          go-version-file: .tool-versions
           cache-dependency-path: '**/go.sum'
       - run: scripts/ci/install-tools.sh
       - run: apt-get update -qq && apt-get install -y -qq zip >/dev/null

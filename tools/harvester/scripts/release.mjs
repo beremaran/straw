@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
  * Cuts a release: bumps the version, rolls CHANGELOG.md's Unreleased section
- * into a dated heading, commits, and creates an annotated `vX.Y.Z` tag.
+ * into a dated heading, commits, and creates an annotated
+ * `tools/harvester/vX.Y.Z` tag.
  *
  *   npm run release -- patch
  *   npm run release -- minor --dry-run
  *   npm run release -- 2.0.0 --skip-checks
  *
  * Pushing is left to you: `git push --follow-tags`. The tag is what triggers
- * the image publish in .github/workflows/release.yml.
+ * the image publish in the monorepo's .forgejo/workflows/release.yml.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -19,6 +20,7 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const manifestPath = join(repoRoot, "package.json");
 const changelogPath = join(repoRoot, "CHANGELOG.md");
 const RELEASE_BRANCH = "main";
+const TAG_PREFIX = "tools/harvester/v";
 
 function run(command, args, { capture = true } = {}) {
     return execFileSync(command, args, {
@@ -97,7 +99,7 @@ function nextVersion(current, bump) {
     }
 }
 
-/** Turns either remote form into `https://github.com/owner/repo`. */
+/** Turns any origin remote form into `https://host/owner/repo`. */
 function repositoryUrl() {
     let remote;
     try {
@@ -105,7 +107,9 @@ function repositoryUrl() {
     } catch {
         return undefined;
     }
-    const ssh = /^git@([^:]+):(.+?)(?:\.git)?$/.exec(remote);
+    const ssh =
+        /^git@([^:]+):(.+?)(?:\.git)?$/.exec(remote) ??
+        /^ssh:\/\/git@([^:/]+)(?::\d+)?\/(.+?)(?:\.git)?$/.exec(remote);
     if (ssh) {
         return `https://${ssh[1]}/${ssh[2]}`;
     }
@@ -168,10 +172,10 @@ function rollChangelog(changelog, version, previousVersion, date, options) {
     }
 
     const unreleasedLink =
-        `[unreleased]: ${repository}/compare/v${version}...HEAD`;
+        `[unreleased]: ${repository}/compare/${TAG_PREFIX}${version}...HEAD`;
     const versionLink =
         `[${version}]: ${repository}/compare/` +
-        `v${previousVersion}...v${version}`;
+        `${TAG_PREFIX}${previousVersion}...${TAG_PREFIX}${version}`;
 
     if (/^\[unreleased\]:.*$/m.test(rolled)) {
         return rolled.replace(
@@ -186,7 +190,7 @@ const options = parseArguments(process.argv.slice(2));
 const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
 const previousVersion = manifest.version;
 const version = nextVersion(previousVersion, options.bump);
-const tag = `v${version}`;
+const tag = `${TAG_PREFIX}${version}`;
 
 assertReleasableWorkingTree(options);
 assertTagIsFree(tag);

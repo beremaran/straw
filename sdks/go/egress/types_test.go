@@ -5,7 +5,11 @@ import (
 	"slices"
 	"testing"
 
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+)
+
+const (
+	testUpstreamProxyID = "proxy-1"
 )
 
 const sdkTypesTestChrome120 = "chrome_120"
@@ -29,7 +33,7 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 	req, err := BuildRegisterRequest(
 		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
 		Capabilities{
-			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: "proxy-1"}},
+			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
 			Tags:                  []string{"local"},
 			Countries:             []string{"AU"},
 			Regions:               []string{"wa"},
@@ -53,7 +57,7 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
-	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != "proxy-1" {
+	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
 	}
 

@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/beremaran/straw-oss/internal/config"
-	internalegress "github.com/beremaran/straw-oss/internal/egress"
-	"github.com/beremaran/straw-oss/internal/natsx"
-	"github.com/beremaran/straw-oss/internal/testutil"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/testutil"
 )
 
 const (

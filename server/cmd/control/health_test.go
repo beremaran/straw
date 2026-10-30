@@ -11,7 +11,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/beremaran/straw-oss/internal/control"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
 )
 
 // TestHealthzAlwaysOK proves /healthz reports liveness regardless of readiness.

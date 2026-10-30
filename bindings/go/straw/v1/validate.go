@@ -108,7 +108,8 @@ func (m *RequestStart) Validate() error {
 		return errRedirectPolicyInvalid
 	}
 
-	if err := m.DestinationPolicy.Validate(); err != nil {
+	err := m.DestinationPolicy.Validate()
+	if err != nil {
 		return err
 	}
 
@@ -155,23 +156,24 @@ func (m *UpstreamProxyInstruction) Validate() error {
 	return nil
 }
 
+const (
+	upstreamProxyIDBytes = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-"
+	lowerHexBytes        = "0123456789abcdef"
+)
+
 // ValidUpstreamProxyID reports whether s is 1-128 ASCII bytes from
 // [A-Za-z0-9._:-].
 func ValidUpstreamProxyID(s string) bool {
 	if len(s) == 0 || len(s) > MaxUpstreamProxyIDBytes {
 		return false
 	}
+
 	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
-			continue
-		}
-		switch c {
-		case '.', '_', ':', '-':
-		default:
+		if strings.IndexByte(upstreamProxyIDBytes, s[i]) < 0 {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -179,12 +181,13 @@ func validProviderSessionID(s string) bool {
 	if len(s) != ProviderSessionIDBytes {
 		return false
 	}
+
 	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f') {
+		if strings.IndexByte(lowerHexBytes, s[i]) < 0 {
 			return false
 		}
 	}
+
 	return true
 }
 
@@ -198,17 +201,21 @@ func validOptionalText(s string, maxBytes int) bool {
 	if s == "" {
 		return true
 	}
+
 	if len(s) > maxBytes || !utf8.ValidString(s) {
 		return false
 	}
+
 	if s != strings.TrimSpace(s) {
 		return false
 	}
+
 	for _, r := range s {
 		if unicode.IsControl(r) {
 			return false
 		}
 	}
+
 	return true
 }
 

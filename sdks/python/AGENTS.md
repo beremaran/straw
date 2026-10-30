@@ -4,8 +4,8 @@
 
 - `straw/` contains the installable SDK package. `straw/client.py` implements the REST client; `straw/egress/` contains the Egress runtime, protocol helpers, and NATS wire client.
 - `tests/` contains `unittest` suites matching the implementation areas, including client, protocol, runtime, and NATS behavior.
-- `pyproject.toml` defines package metadata and the exact `straw-protos` Git dependency. `uv.lock` records the frozen environment, and `Makefile` provides the standard verification target.
-- Keep this repository independent of `straw-oss`; do not copy generated protobuf bindings or protocol-signing helpers here.
+- `pyproject.toml` defines package metadata and the exact `straw-protos` dependency. The monorepo's root `uv.lock` records the frozen environment, and `Makefile` provides the standard verification target.
+- Keep this package independent of `server/`; do not copy generated protobuf bindings or protocol-signing helpers here.
 
 ## Build, Test, and Development Commands
 
@@ -16,7 +16,7 @@ uv build --no-sources                         # Build the distribution without l
 make check                                    # Run tests and build (canonical pre-PR check)
 ```
 
-Use Python 3.9 or newer. Run commands from the repository root. Protocol changes require an exact, already-published `straw-protos-python` tag before updating the dependency.
+Use Python 3.9 or newer. Run commands from this directory. The workspace builds against `../../bindings/python`. Pin `straw-protos` only to a version that is already released.
 
 ## Coding Style & Naming Conventions
 
@@ -28,4 +28,4 @@ Tests use Python’s built-in `unittest` framework. Name files `test_<area>.py`,
 
 ## Commit & Pull Request Guidelines
 
-Use short, imperative commit subjects, consistent with history (for example, `Restore per-request routing hints`). Keep commits focused and reference an issue when applicable. Pull requests should explain the behavior change, identify affected modules, include test evidence (normally `make check`), and call out compatibility or protocol changes. Report vulnerabilities through `SECURITY.md`, never through a public issue.
+Use short, imperative commit subjects, consistent with history (for example, `Restore per-request routing hints`). Keep commits focused and reference an issue when applicable. Pull requests should explain the behavior change, identify affected modules, include test evidence (normally `make check`), and call out compatibility or protocol changes. Report vulnerabilities through the root `SECURITY.md`, never through a public issue.

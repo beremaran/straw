@@ -3,9 +3,9 @@ package egress
 import (
 	"fmt"
 
-	"github.com/beremaran/straw-oss/internal/natsx"
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
-	sdkegress "github.com/beremaran/straw-sdk-go/egress"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 // Worker is the SDK-owned assignment runtime used by the official worker.

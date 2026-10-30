@@ -5,7 +5,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/beremaran/straw-oss/internal/receipt"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
 const metricLabelErrorCode = "error_code"

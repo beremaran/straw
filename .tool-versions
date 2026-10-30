@@ -1,0 +1,5 @@
+golang 1.26.5
+nodejs 22
+uv 0.9.26
+buf 1.50.0
+golangci-lint 2.12.2

@@ -5,7 +5,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/beremaran/straw-oss/internal/cli"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/cli"
 )
 
 func main() {

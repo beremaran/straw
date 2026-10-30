@@ -5,6 +5,10 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Move the Go module to `git.kwilabs.net/straw/straw-monorepo/server`.
+
 ### Added
 
 - Added protocol minor 2 upstream-proxy Egress: Control executor pools can select trusted remote resolution and route

@@ -17,9 +17,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/beremaran/straw-oss/internal/config"
-	"github.com/beremaran/straw-oss/internal/logging"
-	"github.com/beremaran/straw-oss/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/logging"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (

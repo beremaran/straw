@@ -14,8 +14,8 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
 | HA deployment | two-worker scale check, Control loss, Redis degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
 | Maintained examples | live curl, CLI, Go, and Python calls against a namespaced stack | `make examples-live` | scheduled/release |
-| Documentation contracts | Docusaurus build, links, and source-surface coverage | `make docs-website` | CI |
-| Supply chain | Go/npm license inventory, npm audit, govulncheck, CodeQL, dependency review, intended image-content assertions, and OCI scan | `make license-check npm-audit image-content-check` plus security workflow | Security |
+| Documentation contracts | Markdown structure, links, and source-surface coverage | `make docs-check` | CI |
+| Supply chain | Go license inventory and intended image-content assertions | `make license-check image-content-check` | manual |
 | Published artifacts | checksum/attestation/signature plus pull-by-digest request smoke | release procedure | release workflow |
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,

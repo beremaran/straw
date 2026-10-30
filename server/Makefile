@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check npm-audit profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check commit dependency-check fmt-check test test-python lint production-deploy-check docs-website dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -22,9 +22,6 @@ production-deploy-check:
 tls-proxy-check: ## Validate the adaptable HAProxy TLS example with an ephemeral certificate.
 	./deploy/production/check-tls-proxy.sh
 
-docs-website:
-	cd website && npm run build
-
 dependency-check:
 	./scripts/verify-dependency-direction.sh
 
@@ -40,7 +37,7 @@ protocol-compatibility: ## Execute previous-tag and current-tag decoder compatib
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
 
-doc-ownership-check: ## Enforce documentation owners and quarterly review dates.
+doc-ownership-check: ## Enforce documentation owners and tested-command evidence.
 	./scripts/verify-doc-ownership.py
 
 docs-check: ## Check Markdown structure, terminology, and internal links.
@@ -87,11 +84,8 @@ release-artifact-check: ## Dry-run reproducible binaries, checksums, metadata, a
 image-content-check: ## Verify minimal non-root release image metadata and contents.
 	./scripts/verify-images.sh
 
-license-check: ## Inventory Go/npm dependency licenses and reject missing notices.
+license-check: ## Inventory Go dependency licenses and reject missing notices.
 	./scripts/generate-license-inventory.py "$${LICENSE_INVENTORY:-/tmp/straw-dependency-licenses.json}"
-
-npm-audit: ## Reject moderate-or-higher documentation-site dependency vulnerabilities.
-	npm --prefix website audit --audit-level=moderate
 
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh
@@ -130,6 +124,3 @@ dev-down:
 
 dev-logs:
 	docker compose -f deploy/local/docker-compose.yml logs -f
-
-commit:
-	opencode run --model llama.cpp/qwen-4b --thinking --title 'Committing changes' --pure --auto 'Commit all changes. If anything fails, stop, and let me know what is wrong'

@@ -1,7 +1,6 @@
 # Straw
 
-[![CI](https://github.com/beremaran/straw-oss/actions/workflows/ci.yml/badge.svg)](https://github.com/beremaran/straw-oss/actions/workflows/ci.yml)
-[![Security](https://github.com/beremaran/straw-oss/actions/workflows/security.yml/badge.svg)](https://github.com/beremaran/straw-oss/actions/workflows/security.yml)
+[![CI](https://git.kwilabs.net/straw/straw-monorepo/actions/workflows/ci.yml/badge.svg)](https://git.kwilabs.net/straw/straw-monorepo/actions?workflow=ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Straw is a small, self-hosted HTTP/HTTPS egress proxy. Your application sends a request to Control, Control assigns
@@ -26,8 +25,8 @@ runtime configuration, multi-Control coordination, and large-body receipts respe
 Requirements: Git, Docker with Compose v2, `make`, Bash, and `curl`.
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 ```
 
@@ -69,7 +68,7 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 
 ## Documentation
 
-- [Full documentation](https://beremaran.github.io/straw-oss/docs/)
+- [Full documentation](docs/public/index.md)
 - [Quickstart](docs/public/quickstart.md)
 - [Install a release](docs/public/installation.md)
 - [Architecture](docs/public/architecture.md)
@@ -92,7 +91,6 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 ```sh
 make check
 make production-deploy-check
-make docs-website
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution conventions. The supported development stack is in

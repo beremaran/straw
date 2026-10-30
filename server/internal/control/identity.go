@@ -6,7 +6,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/beremaran/straw-oss/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const deploymentIdentityID = "deployment"

@@ -12,7 +12,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 const (
@@ -370,7 +370,7 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 		Conn:      conn,
 		Identity:  Identity{WorkerID: sdkTestWorker},
 		Executor:  &scriptedExecutor{},
-		Tunnels:   fakeTunnelOpener{conn: local, target: TunnelTarget{Host: testTunnelHost, Port: 443, UpstreamProxyID: "proxy-1"}},
+		Tunnels:   fakeTunnelOpener{conn: local, target: TunnelTarget{Host: testTunnelHost, Port: 443, UpstreamProxyID: testUpstreamProxyID}},
 		SessionID: sdkTestSession,
 	})
 	if err != nil {
@@ -390,7 +390,7 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 	}()
 
 	frames <- rawTunnelStartFrame(1)
-	if frame := conn.nextFrame(t); frame.GetOutboundStart().GetTargetHost() != testTunnelHost || frame.GetOutboundStart().GetUpstreamProxyId() != "proxy-1" {
+	if frame := conn.nextFrame(t); frame.GetOutboundStart().GetTargetHost() != testTunnelHost || frame.GetOutboundStart().GetUpstreamProxyId() != testUpstreamProxyID {
 		t.Fatalf("first frame = %#v, want tunnel OutboundStart with proxy-1", frame)
 	}
 	if frame := conn.nextFrame(t); frame.GetResponseStart().GetStatus() != 200 {
@@ -495,7 +495,7 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 		t.Fatal("write failure did not terminate the stream")
 	}
 	fact := conn.nextFrame(t).GetError().GetDetails()[errorFactDetailKey]
-	if fact != "upstream_reset_before_headers" {
+	if fact != upstreamResetBeforeHeaders {
 		t.Fatalf("error fact = %q, want fixed safe fact", fact)
 	}
 }

@@ -3,7 +3,7 @@
 Thanks for helping improve Harvester.
 
 Participation in this project is governed by the
-[Code of Conduct](CODE_OF_CONDUCT.md), and contributions are held to the
+[Code of Conduct](../../CODE_OF_CONDUCT.md), and contributions are held to the
 [responsible use](README.md#responsible-use) expectations that apply to running
 it.
 

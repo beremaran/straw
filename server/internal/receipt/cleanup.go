@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/beremaran/straw-oss/internal/objectstore"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
 // Cleanup expires stale records and deletes their payloads.

@@ -7,7 +7,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 func directRequestStart() *strawpb.RequestStart {
@@ -25,6 +25,7 @@ func remoteRequestStart(instruction *strawpb.UpstreamProxyInstruction) *strawpb.
 	start := directRequestStart()
 	start.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE
 	start.UpstreamProxy = instruction
+
 	return start
 }
 
@@ -41,18 +42,22 @@ func validInstruction() *strawpb.UpstreamProxyInstruction {
 func TestRequestStartUpstreamProxyInvariants(t *testing.T) {
 	t.Parallel()
 
-	if err := directRequestStart().Validate(); err != nil {
+	err := directRequestStart().Validate()
+	if err != nil {
 		t.Fatalf("direct request without instruction: %v", err)
 	}
-	if err := remoteRequestStart(validInstruction()).Validate(); err != nil {
+	err = remoteRequestStart(validInstruction()).Validate()
+	if err != nil {
 		t.Fatalf("remote request with valid instruction: %v", err)
 	}
-	if err := remoteRequestStart(nil).Validate(); err == nil {
+	err = remoteRequestStart(nil).Validate()
+	if err == nil {
 		t.Fatal("remote request without instruction validated")
 	}
 	withInstruction := directRequestStart()
 	withInstruction.UpstreamProxy = validInstruction()
-	if err := withInstruction.Validate(); err == nil {
+	err = withInstruction.Validate()
+	if err == nil {
 		t.Fatal("direct request with instruction validated")
 	}
 }
@@ -83,10 +88,12 @@ func TestUpstreamProxyInstructionBounds(t *testing.T) {
 			t.Parallel()
 			inst := validInstruction()
 			tc.mutate(inst)
-			if err := inst.Validate(); err == nil {
+			err := inst.Validate()
+			if err == nil {
 				t.Fatal("invalid instruction validated")
 			}
-			if err := remoteRequestStart(inst).Validate(); err == nil {
+			err = remoteRequestStart(inst).Validate()
+			if err == nil {
 				t.Fatal("request with invalid instruction validated")
 			}
 		})
@@ -94,7 +101,8 @@ func TestUpstreamProxyInstructionBounds(t *testing.T) {
 
 	optional := validInstruction()
 	optional.ProviderSessionId, optional.Country, optional.Region, optional.IpType = "", "", "", ""
-	if err := optional.Validate(); err != nil {
+	err := optional.Validate()
+	if err != nil {
 		t.Fatalf("instruction with empty optional fields: %v", err)
 	}
 }
@@ -136,22 +144,26 @@ func TestRequestStartStreamingFixtures(t *testing.T) {
 
 	directWire := decodeHex(t, fixture.RequestStart.Direct.WireHex)
 	var direct strawpb.RequestStart
-	if err := proto.Unmarshal(directWire, &direct); err != nil {
+	err := proto.Unmarshal(directWire, &direct)
+	if err != nil {
 		t.Fatalf("decode direct fixture: %v", err)
 	}
 	if direct.UpstreamProxy != nil {
 		t.Fatal("direct fixture carries an instruction")
 	}
-	if err := direct.Validate(); err != nil {
+	err = direct.Validate()
+	if err != nil {
 		t.Fatalf("direct fixture validation: %v", err)
 	}
 
 	proxyWire := decodeHex(t, fixture.RequestStart.UpstreamProxy.WireHex)
 	var proxied strawpb.RequestStart
-	if err := proto.Unmarshal(proxyWire, &proxied); err != nil {
+	err = proto.Unmarshal(proxyWire, &proxied)
+	if err != nil {
 		t.Fatalf("decode upstream proxy fixture: %v", err)
 	}
-	if err := proxied.Validate(); err != nil {
+	err = proxied.Validate()
+	if err != nil {
 		t.Fatalf("upstream proxy fixture validation: %v", err)
 	}
 	inst := proxied.GetUpstreamProxy()
@@ -198,7 +210,8 @@ func TestOldDecoderIgnoresUpstreamProxyInstruction(t *testing.T) {
 	}
 
 	var decoded strawpb.RequestStart
-	if err := proto.Unmarshal(oldForm, &decoded); err != nil {
+	err = proto.Unmarshal(oldForm, &decoded)
+	if err != nil {
 		t.Fatalf("old wire form rejected: %v", err)
 	}
 	if decoded.UpstreamProxy != nil {

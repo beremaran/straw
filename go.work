@@ -2,7 +2,11 @@ go 1.26.5
 
 use (
 	./bindings/go
-	./libs/impersonator
 	./sdks/go
 	./server
+)
+
+replace (
+	git.kwilabs.net/straw/straw-monorepo/bindings/go v0.5.0 => ./bindings/go
+	git.kwilabs.net/straw/straw-monorepo/sdks/go v0.5.0 => ./sdks/go
 )

@@ -7,10 +7,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/beremaran/straw-oss/internal/fingerprint"
-	"github.com/beremaran/straw-oss/internal/natsx"
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
-	sdkegress "github.com/beremaran/straw-sdk-go/egress"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 // ProtocolMajor is the worker protocol major version this worker speaks.

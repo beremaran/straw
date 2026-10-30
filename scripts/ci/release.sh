@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Publishes the project named by a release tag, <project-path>/v<version>, to the
-# straw package registry on git.kwilabs.net.
+# Checks and publishes the project named by a release tag,
+# <project-path>/v<version>, to the straw package registry on git.kwilabs.net.
+# A tag must sit on main, and the project's own checks must pass on it,
+# including a build against the in-repo versions it pins.
 # Usage: release.sh <tag>
 set -euo pipefail
 
@@ -9,11 +11,15 @@ project=${tag%/v*}
 version=${tag##*/v}
 host=git.kwilabs.net
 registry=https://$host/api/packages/straw
+module_base=$host/straw/straw-monorepo
 root=$(git rev-parse --show-toplevel)
 cd "$root"
 
 [[ "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)([-+][0-9A-Za-z.-]+)?$ ]] ||
   { echo "tag $tag does not end in /v<semver>" >&2; exit 1; }
+
+git fetch --quiet origin main
+git merge-base --is-ancestor HEAD origin/main || { echo "tag $tag is not on main" >&2; exit 1; }
 
 require_version() {
   test "$1" = "$version" || { echo "$project declares version $1, tag says $version" >&2; exit 1; }
@@ -24,24 +30,36 @@ docker_login() {
   echo "$PACKAGES_TOKEN" | docker login "$host" -u "$PACKAGES_USER" --password-stdin
 }
 
+# Go modules are fetched from the tag itself. Asking the public proxy for the
+# version makes it fetch and cache the module now.
+publish_go() {
+  make -C "$project" check
+  scripts/check-published-deps.sh "$project"
+  GOPROXY=https://proxy.golang.org GOFLAGS=-mod=mod go list -m "$module_base/$project@v$version"
+}
+
 publish_python() {
+  local import_name=$1 dist
   require_version "$(sed -n 's/^version = "\(.*\)"$/\1/p' "$project/pyproject.toml" | head -1)"
-  (cd "$project" && rm -rf dist && uv build --no-sources &&
-    uv publish --publish-url "$registry/pypi" -u "$PACKAGES_USER" -p "$PACKAGES_TOKEN" dist/*)
+  dist=$(mktemp -d)
+  uv build --no-sources --directory "$project" --out-dir "$dist"
+  uv run --isolated --no-project --index "$registry/pypi/simple" --with "$(ls "$dist"/*.whl)" \
+    python -c "import $import_name"
+  uv publish --publish-url "$registry/pypi" -u "$PACKAGES_USER" -p "$PACKAGES_TOKEN" "$dist"/*
 }
 
 publish_server() {
-  (cd server && make test)
+  scripts/check-published-deps.sh server
   dist=$(mktemp -d)
   for os in linux darwin; do
     for arch in amd64 arm64; do
       for command in control egress straw; do
-        (cd server && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=true -ldflags='-s -w' \
+        (cd server && GOWORK=off CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=true -ldflags='-s -w' \
           -o "$dist/straw-${command}_${os}_${arch}" "./cmd/$command")
       done
     done
   done
-  (cd server && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
+  (cd server && GOWORK=off go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
   cp server/THIRD_PARTY_NOTICES.md "$dist/"
   (cd "$dist" && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS SHA256SUMS)
   for file in "$dist"/*; do
@@ -64,6 +82,7 @@ publish_server() {
 
 publish_harvester() {
   require_version "$(node -p "require('./tools/harvester/package.json').version")"
+  (cd tools/harvester && npm ci && npm run check && npm test)
   IFS=. read -r major minor _ <<<"${version%%[-+]*}"
   docker_login
   docker buildx build --push --platform linux/amd64,linux/arm64 \
@@ -75,7 +94,9 @@ publish_harvester() {
 case "$project" in
   server) publish_server ;;
   tools/harvester) publish_harvester ;;
-  bindings/go | sdks/go) scripts/publish-go.sh "$tag" "$project" "v$version" ;;
-  bindings/python | sdks/python | tools/playwright_stealth) publish_python ;;
+  bindings/go | sdks/go) publish_go ;;
+  bindings/python) make -C "$project" check; publish_python straw_protos ;;
+  sdks/python) make -C "$project" check; scripts/check-published-deps.sh "$project"; publish_python straw ;;
+  tools/playwright_stealth) publish_python playwright_stealth ;;
   *) echo "no release recipe for $project" >&2; exit 1 ;;
 esac

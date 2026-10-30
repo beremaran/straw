@@ -1,4 +1,6 @@
 # Changelog
 
-Matching binding releases use the source protocol version. Release entries are generated from exact immutable
-`straw-protos` tags.
+## Unreleased (v0.5.0)
+
+- Move the module to `git.kwilabs.net/straw/straw-monorepo/bindings/go`. Update imports from
+  `github.com/beremaran/straw-protos-go`.

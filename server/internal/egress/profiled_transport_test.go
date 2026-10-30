@@ -17,7 +17,7 @@ import (
 
 	"golang.org/x/net/http2"
 
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 func TestProfilePinnedDialPreservesOriginalHostAndCertificate(t *testing.T) {

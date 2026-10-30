@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/beremaran/straw-oss/internal/objectstore"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
 // recordRepository isolates lifecycle policy from record and idempotency-key

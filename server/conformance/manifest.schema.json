@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/beremaran/straw-oss/conformance/manifest.schema.json",
+  "$id": "https://git.kwilabs.net/straw/straw-monorepo/server/conformance/manifest.schema.json",
   "title": "Straw conformance fixture manifest",
   "type": "object",
   "additionalProperties": false,

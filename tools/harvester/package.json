@@ -20,7 +20,8 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/beremaran/harvester.git"
+    "url": "git+https://git.kwilabs.net/straw/straw-monorepo.git",
+    "directory": "tools/harvester"
   },
   "keywords": [
     "renderer",

@@ -48,7 +48,7 @@ the destination has supplied a valid session ticket. This avoids cross-profile s
 resumption behavior. The catalogue does not provide browser headers, cookies, JavaScript execution, or browser state.
 
 The adapted source provenance and upstream BSD-4-Clause text are shipped in
-[`THIRD_PARTY_NOTICES.md`](https://github.com/beremaran/straw-oss/blob/main/THIRD_PARTY_NOTICES.md).
+[`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
 
 REST paths and stable error codes are additive within a minor line. JSON clients must ignore unknown fields. Removing
 or changing a field, route, error meaning, config default, metric, or CLI output contract requires a minor release,

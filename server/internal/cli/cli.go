@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall"
 
-	sdk "github.com/beremaran/straw-sdk-go"
+	sdk "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
 
 const (

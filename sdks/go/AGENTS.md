@@ -2,9 +2,9 @@
 
 ## Project Structure & Module Organization
 
-This repository is a standalone Go module (`github.com/beremaran/straw-sdk-go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
+This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
 
-Keep the SDK independent of `straw-oss/internal/...`. Protocol changes must first be released as an exact `straw-protos-go` tag and then pinned in `go.mod`/`go.sum`.
+Keep the SDK independent of `server/internal/...`. The workspace builds it against `../../bindings/go`. Pin `go.mod` only to a `bindings/go` version that is already tagged.
 
 ## Build, Test, and Development Commands
 
@@ -29,4 +29,4 @@ Write focused `*_test.go` tests next to the code they cover, naming them `Test<T
 
 ## Commit & Pull Request Guidelines
 
-Use a short, imperative commit subject, such as `Restore per-request routing hints` or `Update straw-protos-go to v0.3.1`; include an issue or PR reference when relevant. Pull requests should explain the change and its compatibility impact, identify tests run (normally `make check`), and update public documentation or `CHANGELOG.md` when behavior changes. Keep unrelated refactors out of focused changes. Report vulnerabilities through `SECURITY.md`, not a public issue.
+Use a short, imperative commit subject, such as `Restore per-request routing hints` or `Update straw-protos-go to v0.3.1`; include an issue or PR reference when relevant. Pull requests should explain the change and its compatibility impact, identify tests run (normally `make check`), and update public documentation or `CHANGELOG.md` when behavior changes. Keep unrelated refactors out of focused changes. Report vulnerabilities through the root `SECURITY.md`, not a public issue.

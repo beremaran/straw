@@ -10,9 +10,9 @@ import (
 
 	"github.com/nats-io/nats.go"
 
-	"github.com/beremaran/straw-oss/internal/config"
-	"github.com/beremaran/straw-oss/internal/natsx"
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 type routeExecution struct {

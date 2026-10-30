@@ -10,12 +10,12 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"github.com/beremaran/straw-oss/internal/config"
-	"github.com/beremaran/straw-oss/internal/control"
-	"github.com/beremaran/straw-oss/internal/fingerprint"
-	"github.com/beremaran/straw-oss/internal/natsx"
-	"github.com/beremaran/straw-oss/internal/objectstore"
-	"github.com/beremaran/straw-oss/internal/receipt"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
 const defaultRoutePriority = 100

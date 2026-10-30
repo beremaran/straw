@@ -9,7 +9,7 @@ Thanks for helping make Straw easier to run and understand.
 - Keep one pull request focused on one outcome.
 - Never include credentials, production traffic, or customer data.
 
-By participating, you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues through
+By participating, you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md). Report security issues through
 [SECURITY.md](SECURITY.md), not a public issue.
 
 ## Development setup
@@ -21,11 +21,12 @@ Required for all changes:
 - `make`
 - `golangci-lint`
 
-Python changes also require Python 3.13 and uv. Documentation-site changes require Node.js 20 or later.
+Python changes also require uv. Documentation-site changes require Node.js 20 or later. The root `.tool-versions`
+pins the versions CI uses.
 
 ```sh
-git clone https://github.com/beremaran/straw-oss.git
-cd straw-oss
+git clone https://git.kwilabs.net/straw/straw-monorepo.git
+cd straw-monorepo/server
 make dev
 make check
 ```
@@ -55,7 +56,6 @@ and compatibility documentation as part of the same reviewed change.
 ```sh
 make check
 make production-deploy-check
-make docs-website
 ```
 
 For tagged Python SDK integration:
@@ -65,8 +65,8 @@ uv sync --frozen
 uv run --frozen python -m unittest discover integration/python
 ```
 
-The root lock pins the public Python SDK and binding tags used by the runtime compatibility matrix. Python SDK
-development belongs in `straw-sdk-python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
+in `../sdks/python`.
 
 ## Choose verification by risk
 
@@ -82,7 +82,7 @@ when the affected claim requires them:
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
 | Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
-| Public documentation or example | focused live command where applicable | `make docs-website` and `make check` |
+| Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
 uniquely named disposable Compose projects and remove their resources on exit.
@@ -102,8 +102,8 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
 
 Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check`, `make doc-ownership-check`, and
-`make docs-website` are product gates, not release-end cleanup.
+evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
+product gates, not release-end cleanup.
 
 ## Pull requests
 

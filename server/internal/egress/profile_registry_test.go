@@ -10,8 +10,8 @@ import (
 
 	utls "github.com/bogdanfinn/utls"
 
-	"github.com/beremaran/straw-oss/internal/egress/profilecatalog"
-	"github.com/beremaran/straw-oss/internal/fingerprint"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
 )
 
 func TestProfileRegistryExecutableFingerprintIsExact(t *testing.T) {

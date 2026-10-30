@@ -10,13 +10,23 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = list((ROOT / "docs/public").rglob("*.md")) + [ROOT / name for name in ("README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md", "GOVERNANCE.md")]
+FILES = list((ROOT / "docs/public").rglob("*.md")) + [
+    ROOT / name for name in ("README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md", "GOVERNANCE.md")
+]
 LINK = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 failures = []
 external = set()
 allowed_fences = {"sh", "bash", "json", "text", "mermaid", "go", "python"}
 common_misspellings = {
-    "compatability", "configuraton", "dependancy", "occured", "recieve", "reproducable", "seperate", "succesful", "teh",
+    "compatability",
+    "configuraton",
+    "dependancy",
+    "occured",
+    "recieve",
+    "reproducable",
+    "seperate",
+    "succesful",
+    "teh",
 }
 
 for path in FILES:
@@ -42,7 +52,9 @@ for path in FILES:
                 fence_lines = []
                 in_fence = True
                 if fence_language not in allowed_fences:
-                    failures.append(f"{relative}:{line_number}: missing or unsupported fence language {fence_language!r}")
+                    failures.append(
+                        f"{relative}:{line_number}: missing or unsupported fence language {fence_language!r}"
+                    )
             else:
                 if line != "```":
                     failures.append(f"{relative}:{line_number}: closing fence must not carry a language")
@@ -91,7 +103,9 @@ for path in FILES:
         if set(line.strip()) <= set("|-: "):
             continue
         if cells != columns:
-            failures.append(f"{relative}:{line_number}: table row has {cells} cells but the header declares {columns}; escape any literal pipe as \\|")
+            failures.append(
+                f"{relative}:{line_number}: table row has {cells} cells but the header declares {columns}; escape any literal pipe as \\|"
+            )
     words = {word.lower() for word in re.findall(r"[A-Za-z]+", text)}
     for misspelling in sorted(words & common_misspellings):
         failures.append(f"{relative}: common misspelling {misspelling!r}")
@@ -109,8 +123,8 @@ for path in FILES:
         if not resolved.exists():
             failures.append(f"{relative}: broken local link {target}")
     for stale in (
-        "github.com/beremaran/straw-oss/blob/master",
-        "github.com/beremaran/straw-oss/tree/master",
+        "git.kwilabs.net/straw/straw-monorepo/server/blob/master",
+        "git.kwilabs.net/straw/straw-monorepo/server/tree/master",
         "exact private Git tag",
         "private Python SDK",
         "private pre-release",

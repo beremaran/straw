@@ -12,7 +12,9 @@ import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from straw_protos.signing import registration_signing_payload, sign_registration, verify_registration_signature
+from straw_protos.signing import registration_signing_payload as registration_signing_payload
+from straw_protos.signing import sign_registration
+from straw_protos.signing import verify_registration_signature as verify_registration_signature
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 # ProtocolMajor is the worker protocol major version this SDK speaks.
@@ -125,8 +127,7 @@ def build_register_request(identity: Identity, caps: Optional[Capabilities] = No
         protocol_minor=PROTOCOL_MINOR,
         software_version=caps.software_version,
         allowed_pools=[
-            pb.RegisterRequest.PoolRef(deployment_id=p.deployment_id, pool_id=p.pool_id)
-            for p in caps.allowed_pools
+            pb.RegisterRequest.PoolRef(deployment_id=p.deployment_id, pool_id=p.pool_id) for p in caps.allowed_pools
         ],
         tags=caps.tags,
         countries=caps.countries,

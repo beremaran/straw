@@ -142,7 +142,9 @@ class _FakeControl:
             if len(frames) >= count:
                 return frames
             time.sleep(0.01)
-        raise AssertionError(f"timed out waiting for {count} frames on {subject}; got {_envelope_frames(self.snapshot(), subject)}")
+        raise AssertionError(
+            f"timed out waiting for {count} frames on {subject}; got {_envelope_frames(self.snapshot(), subject)}"
+        )
 
     def sid_for_subject(self, subject, timeout=5.0):
         record = self.wait_for(lambda r: r[0] == "SUB" and r[1] == subject, timeout)
@@ -194,7 +196,9 @@ class RuntimeAssignmentTests(unittest.TestCase):
         env = protocol.unmarshal_envelope(record[3])
         self.assertEqual(env.register_request.worker_id, "worker-1")
         ack = pb.Envelope(register_ack=pb.RegisterAck(ok=True, session_id="sess-1"))
-        self.control.send_msg(record[2], self.control.sid_for_subject(f"{self.identity.inbox_prefix()}.>"), protocol.marshal_envelope(ack))
+        self.control.send_msg(
+            record[2], self.control.sid_for_subject(f"{self.identity.inbox_prefix()}.>"), protocol.marshal_envelope(ack)
+        )
         register_thread.join(timeout=5.0)
         self.assertEqual(self.runtime.session_id, "sess-1")
 
@@ -205,7 +209,14 @@ class RuntimeAssignmentTests(unittest.TestCase):
         self.client.close()
         self.control.close()
 
-    def _accept_assignment(self, worker, request_id, expected_upload_bytes, initial_upload_credit_bytes=1 << 20, initial_download_credit_bytes=1 << 20):
+    def _accept_assignment(
+        self,
+        worker,
+        request_id,
+        expected_upload_bytes,
+        initial_upload_credit_bytes=1 << 20,
+        initial_download_credit_bytes=1 << 20,
+    ):
         """Sends an AssignRequest, waits for the c2e subscription and the
         AssignAck, and returns (c2e_subject, c2e_sid, e2c_subject, reply_to).
         """
@@ -258,7 +269,9 @@ class RuntimeAssignmentTests(unittest.TestCase):
             # until it shows up on the wire (response_start + first data).
             e2c = protocol.stream_subject("req-1", "worker-1", "sess-1", DIRECTION_EXECUTOR_TO_CONTROL)
             frames = self.control.wait_for_frame_count(e2c, 2)
-            chunks_published_before_second_yield.append([f.data.data for f in frames if f.WhichOneof("payload") == "data"])
+            chunks_published_before_second_yield.append(
+                [f.data.data for f in frames if f.WhichOneof("payload") == "data"]
+            )
             yield b"world"
 
         def executor(request: DecodedRequest) -> DecodedResponse:
@@ -271,7 +284,13 @@ class RuntimeAssignmentTests(unittest.TestCase):
         serve_thread.start()
 
         c2e_subject, c2e_sid, e2c_subject = self._accept_assignment(worker, "req-1", expected_upload_bytes=4)
-        self._send_c2e(c2e_subject, c2e_sid, 1, 1, request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"))
+        self._send_c2e(
+            c2e_subject,
+            c2e_sid,
+            1,
+            1,
+            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+        )
         self._send_c2e(c2e_subject, c2e_sid, 2, 1, data=pb.DataFrame(offset=0, data=b"body"))
 
         serve_thread.join(timeout=5.0)
@@ -297,7 +316,13 @@ class RuntimeAssignmentTests(unittest.TestCase):
         serve_thread.start()
 
         c2e_subject, c2e_sid, e2c_subject = self._accept_assignment(worker, "req-1", expected_upload_bytes=0)
-        self._send_c2e(c2e_subject, c2e_sid, 1, 1, request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"))
+        self._send_c2e(
+            c2e_subject,
+            c2e_sid,
+            1,
+            1,
+            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+        )
 
         serve_thread.join(timeout=5.0)
         self.assertFalse(serve_thread.is_alive())
@@ -319,7 +344,13 @@ class RuntimeAssignmentTests(unittest.TestCase):
         c2e_subject, c2e_sid, e2c_subject = self._accept_assignment(
             worker, "req-1", expected_upload_bytes=0, initial_download_credit_bytes=5
         )
-        self._send_c2e(c2e_subject, c2e_sid, 1, 1, request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"))
+        self._send_c2e(
+            c2e_subject,
+            c2e_sid,
+            1,
+            1,
+            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+        )
 
         # Only 5 bytes of credit: the runtime must send "hello" and then stop.
         frames = self.control.wait_for_frame_count(e2c_subject, 2)
