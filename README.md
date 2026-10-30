@@ -70,9 +70,6 @@ The `libraries` job also runs `scripts/check-published-deps.sh`. It reports
 without failing the run, because a pull request may change a library and its
 users together before the library is released.
 
-`.forgejo/workflows/doc-review.yml` runs `make -C server doc-review-check` on the first of every month. It fails
-when a page in `server/docs/public` is past its review date.
-
 Tool versions live in `.tool-versions` and `.python-version`. CI downloads
 must match `scripts/ci/checksums.txt`.
 

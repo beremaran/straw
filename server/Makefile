@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check doc-review-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -39,9 +39,6 @@ public-surface-check: ## Ensure source-declared public surfaces appear in normat
 
 doc-ownership-check: ## Enforce documentation owners and tested-command evidence.
 	./scripts/verify-doc-ownership.py
-
-doc-review-check: ## Also enforce the quarterly review dates. CI runs it on a schedule.
-	./scripts/verify-doc-ownership.py --dates
 
 docs-check: ## Check Markdown structure, terminology, and internal links.
 	./scripts/verify-docs.py

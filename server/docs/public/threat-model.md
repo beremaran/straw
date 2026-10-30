@@ -28,6 +28,4 @@ flowchart LR
 | Malicious custom worker | A worker is inside the trust boundary but remains bounded by capabilities, flow control, deadlines, and protocol validation | Issue distinct NATS credentials; run conformance before admission |
 | Resource exhaustion | Request/response/frame/time/concurrency/object limits are explicit and validated | Set proxy/body limits, container resources, NATS payload limits, and alerts |
 
-Security findings are triaged by the security contact in `SECURITY.md`. Critical/high reachable issues block release;
-exceptions require a private owner, rationale, compensating control, and expiry. Dependency, CodeQL, secret, image,
-and vulnerability scans run in CI. See [Security](security.md) for per-profile deployment controls.
+Security findings are triaged by the security contact in `SECURITY.md`. See [Security](security.md) for per-profile deployment controls.
