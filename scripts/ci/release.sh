@@ -77,7 +77,5 @@ case "$project" in
   tools/harvester) publish_harvester ;;
   bindings/go | sdks/go) scripts/publish-go.sh "$tag" "$project" "v$version" ;;
   bindings/python | sdks/python | tools/playwright_stealth) publish_python ;;
-  bindings/swift) scripts/publish-swift.sh "$tag" "$project" straw-protos-swift "$version" ;;
-  sdks/ios) scripts/publish-swift.sh "$tag" "$project" straw-sdk-ios "$version" ;;
   *) echo "no release recipe for $project" >&2; exit 1 ;;
 esac

@@ -10,18 +10,19 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `proto/` | straw-protos | Protocol definitions and conformance fixtures |
 | `bindings/go/` | straw-protos-go | Go bindings generated from `proto/` |
 | `bindings/python/` | straw-protos-python | Python bindings generated from `proto/` |
-| `bindings/swift/` | straw-protos-swift | Swift bindings generated from `proto/` |
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
 | `sdks/python/` | straw-sdk-python | Python client and egress SDK |
-| `sdks/ios/` | straw-sdk-ios | Swift client and egress SDK |
-| `egress/macos/` | straw-egress-macos | macOS egress app |
-| `egress/ios/` | straw-egress-ios | iPad egress app |
 | `libs/impersonator/` | straw-impersonator | Go wrapper over libcurl-impersonate |
 | `docs/research/` | straw-metadocs | Research notes |
 | `tools/harvester/` | harvester | Browser rendering worker |
 | `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
 
-`repos.tsv` holds the same mapping. `scripts/import-repos.sh` built this
+The Swift bindings, the iOS SDK, and the macOS and iPad egress apps moved on to
+[straw-apple](https://git.kwilabs.net/straw/straw-apple) with their history.
+Their Swift code still generates from `proto/` here.
+
+`repos.tsv` holds the original import mapping, including the four projects that
+later moved to straw-apple. `scripts/import-repos.sh` built this
 history from it, and `make verify-import` checks every import against its
 source repository.
 
@@ -35,7 +36,6 @@ Projects use each other from this checkout, not from published releases:
 
 - Go uses the workspace in `go.work`.
 - Python uses `[tool.uv.sources]` path entries in `sdks/python` and `server`.
-- Swift uses `.package(path:)` in `sdks/ios`.
 
 A change to `proto/` reaches every consumer in the same commit.
 
@@ -55,7 +55,7 @@ make check
 ```
 
 Each project keeps its own `Makefile` and README. Run its targets from its
-directory. The Swift packages and the macOS app need macOS to build.
+directory.
 
 ## CI
 
@@ -65,8 +65,6 @@ when its folders change:
 - `straw.yml` covers `proto/`, the Go and Python bindings and SDKs, and `server/`.
 - `harvester.yml` covers `tools/harvester/`.
 - `playwright-stealth.yml` covers `tools/playwright_stealth/`.
-
-No runner has macOS, so nothing checks the Swift packages or the macOS app.
 
 ## Releases
 
@@ -81,9 +79,8 @@ https://git.kwilabs.net/straw/-/packages:
 | `tools/harvester/v` | `harvester` image. Pushes to `main` also publish `harvester:edge` |
 | `bindings/go/v`, `sdks/go/v` | Go modules |
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
-| `bindings/swift/v`, `sdks/ios/v` | Swift packages `straw.straw-protos-swift` and `straw.straw-sdk-ios` |
 
-Python and Swift releases fail if the tag disagrees with the version in the
+Python releases fail if the tag disagrees with the version in the
 project's manifest.
 
 To use the registry:
@@ -93,4 +90,4 @@ To use the registry:
   `GONOSUMDB=github.com/beremaran/*`.
 - Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
   next to PyPI.
-- Swift: `swift package-registry set https://git.kwilabs.net/api/packages/straw/swift`.
+- Swift: see [straw-apple](https://git.kwilabs.net/straw/straw-apple).

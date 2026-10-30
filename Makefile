@@ -1,4 +1,4 @@
-BINDINGS := bindings/go bindings/python bindings/swift
+BINDINGS := bindings/go bindings/python
 LINUX_CHECKS := proto bindings/go bindings/python sdks/go sdks/python server
 
 .PHONY: generate check-generated check verify-import

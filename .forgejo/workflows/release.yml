@@ -8,10 +8,8 @@ on:
       - tools/playwright_stealth/v*
       - bindings/go/v*
       - bindings/python/v*
-      - bindings/swift/v*
       - sdks/go/v*
       - sdks/python/v*
-      - sdks/ios/v*
 
 permissions:
   contents: read
