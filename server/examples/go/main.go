@@ -8,7 +8,7 @@ import (
 	"os"
 	"time"
 
-	straw "github.com/beremaran/straw-sdk-go"
+	straw "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
 
 const (

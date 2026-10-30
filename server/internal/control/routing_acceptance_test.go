@@ -9,7 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/beremaran/straw-oss/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 // ingressRouteAcceptanceDispatcher keeps the real DefaultRequestDispatcher

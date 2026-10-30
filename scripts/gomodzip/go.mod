@@ -1,4 +1,4 @@
-module straw-monorepo/scripts/gomodzip
+module git.kwilabs.net/straw/straw-monorepo/scripts/gomodzip
 
 go 1.26.0
 

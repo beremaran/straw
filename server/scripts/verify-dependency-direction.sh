@@ -10,8 +10,8 @@ test ! -e python
 test ! -e examples/egress-static
 grep -Eq '^[[:space:]]*\./server$' ../go.work
 ! grep -Eq '^[[:space:]]*replace[[:space:](]' go.mod
-grep -Eq 'github.com/beremaran/straw-protos-go v0\.4\.0$' go.mod
-grep -Eq 'github.com/beremaran/straw-sdk-go v0\.4\.0$' go.mod
+grep -Eq 'git.kwilabs.net/straw/straw-monorepo/bindings/go v0\.5\.0$' go.mod
+grep -Eq 'git.kwilabs.net/straw/straw-monorepo/sdks/go v0\.5\.0$' go.mod
 grep -Eq 'github.com/bogdanfinn/utls v1\.7\.7-barnius$' go.mod
 grep -Eq 'golang.org/x/net v0\.56\.0$' go.mod
 ! grep -Eq 'github.com/bogdanfinn/(fhttp|tls-client)' go.mod
@@ -21,14 +21,14 @@ grep -Fq 'source = { editable = "../sdks/python" }' uv.lock
 grep -Fq 'source = { editable = "../bindings/python" }' uv.lock
 ! grep -Eq 'source = \{ git =' uv.lock
 
-if rg -n 'github.com/beremaran/straw-oss/(sdk|api/proto)' --glob '*.go' .; then
+if rg -n 'git.kwilabs.net/straw/straw-monorepo/server/(sdk|api/proto)' --glob '*.go' .; then
   echo 'found a removed monorepo package import' >&2
   exit 1
 fi
 
 # Enforce direct internal imports for the public runtime graph. Standard-library
 # and third-party imports are intentionally outside this architectural rule.
-module=github.com/beremaran/straw-oss
+module=git.kwilabs.net/straw/straw-monorepo/server
 check_internal_imports() {
   package=$1
   allowed=$2

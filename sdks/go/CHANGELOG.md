@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased (v0.5.0)
+
+- Move the module to `git.kwilabs.net/straw/straw-monorepo/sdks/go`. Update imports from
+  `github.com/beremaran/straw-sdk-go`.
+
 ## Unreleased (proposed v0.4.0)
 
 - Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.

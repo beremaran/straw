@@ -10,7 +10,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/beremaran/straw-oss/internal/proxytemplate"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate"
 )
 
 // Canonical upstream-proxy field bounds. These constants intentionally live

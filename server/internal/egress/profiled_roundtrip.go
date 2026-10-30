@@ -17,7 +17,7 @@ import (
 	"golang.org/x/net/http2"
 	"golang.org/x/net/http2/hpack"
 
-	"github.com/beremaran/straw-oss/internal/egress/profilecatalog"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
 )
 
 const (

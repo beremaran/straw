@@ -81,4 +81,4 @@ formatters:
       sections:
         - standard
         - default
-        - prefix(github.com/beremaran/straw)
+        - prefix(git.kwilabs.net/straw/straw-monorepo)

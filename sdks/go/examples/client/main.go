@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log"
 
-	straw "github.com/beremaran/straw-sdk-go"
+	straw "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
 
 func main() {

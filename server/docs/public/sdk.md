@@ -5,7 +5,7 @@ The REST API has small Go and Python clients. Both accept a base URL and optiona
 ## Go
 
 ```sh
-go get github.com/beremaran/straw-sdk-go@v0.4.0
+go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0
 ```
 
 ```go
@@ -19,7 +19,7 @@ import (
     "os"
     "time"
 
-    straw "github.com/beremaran/straw-sdk-go"
+    straw "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
 
 func main() {

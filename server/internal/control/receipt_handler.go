@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/beremaran/straw-oss/internal/receipt"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
 const (

@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This repository is a standalone Go module (`github.com/beremaran/straw-sdk-go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
+This repository is a standalone Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
 
 Keep the SDK independent of `straw-oss/internal/...`. Protocol changes must first be released as an exact `straw-protos-go` tag and then pinned in `go.mod`/`go.sum`.
 

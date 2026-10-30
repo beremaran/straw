@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/beremaran/straw-oss/internal/natsx"
-	"github.com/beremaran/straw-oss/internal/receipt"
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
 func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError) {

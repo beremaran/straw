@@ -3,7 +3,7 @@ package control
 import (
 	"sync/atomic"
 
-	"github.com/beremaran/straw-oss/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 // ConfigCache holds the immutable configuration for this Control process.

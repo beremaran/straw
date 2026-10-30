@@ -4,8 +4,8 @@ This module provides the public Control REST client and common Egress worker mac
 
 ```go
 import (
-    straw "github.com/beremaran/straw-sdk-go"
-    "github.com/beremaran/straw-sdk-go/egress"
+    straw "git.kwilabs.net/straw/straw-monorepo/sdks/go"
+    "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 ```
 

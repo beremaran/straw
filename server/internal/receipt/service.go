@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/beremaran/straw-oss/internal/objectstore"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
 // Receipt directions and lifecycle states are stable public values.

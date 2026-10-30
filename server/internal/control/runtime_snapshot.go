@@ -3,9 +3,9 @@ package control
 import (
 	"fmt"
 
-	"github.com/beremaran/straw-oss/internal/config"
-	"github.com/beremaran/straw-oss/internal/fingerprint"
-	"github.com/beremaran/straw-oss/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 // prepareRuntimeSnapshot is the single runtime-admin snapshot boundary. The

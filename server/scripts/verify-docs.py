@@ -109,8 +109,8 @@ for path in FILES:
         if not resolved.exists():
             failures.append(f"{relative}: broken local link {target}")
     for stale in (
-        "github.com/beremaran/straw-oss/blob/master",
-        "github.com/beremaran/straw-oss/tree/master",
+        "git.kwilabs.net/straw/straw-monorepo/server/blob/master",
+        "git.kwilabs.net/straw/straw-monorepo/server/tree/master",
         "exact private Git tag",
         "private Python SDK",
         "private pre-release",

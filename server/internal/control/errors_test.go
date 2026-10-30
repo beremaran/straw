@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"testing"
 
-	strawpb "github.com/beremaran/straw-protos-go/straw/v1"
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 // TestErrorRegistryRows pins the canonical category/HTTP/retryable mapping for

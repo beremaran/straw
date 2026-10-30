@@ -1,10 +1,10 @@
-module github.com/beremaran/straw-oss
+module git.kwilabs.net/straw/straw-monorepo/server
 
 go 1.26.5
 
 require (
-	github.com/beremaran/straw-protos-go v0.4.0
-	github.com/beremaran/straw-sdk-go v0.4.0
+	git.kwilabs.net/straw/straw-monorepo/bindings/go v0.5.0
+	git.kwilabs.net/straw/straw-monorepo/sdks/go v0.5.0
 	github.com/bogdanfinn/utls v1.7.7-barnius
 	github.com/nats-io/nats.go v1.52.0
 	github.com/prometheus/client_golang v1.23.2
