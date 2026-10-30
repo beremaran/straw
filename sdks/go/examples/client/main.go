@@ -1,3 +1,4 @@
+// Command client sends one GET request through a local Straw Control API.
 package main
 
 import (
@@ -10,6 +11,7 @@ import (
 
 func main() {
 	client := straw.NewClient("http://localhost:8080", "")
+
 	response, err := client.Do(context.Background(), straw.Request{Method: "GET", URL: "https://example.com"})
 	if err != nil {
 		log.Fatal(err)

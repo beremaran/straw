@@ -2,6 +2,7 @@ package straw
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -128,24 +129,11 @@ func (e *APIError) Error() string {
 	return e.Response.Message
 }
 
-func (r Request) effectiveReplayable() bool {
-	if r.ReplayableOverride != nil {
-		return *r.ReplayableOverride
-	}
-
-	switch r.Method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		return true
-	}
-
-	return r.Replayable
-}
-
 // MarshalJSON emits the REST request shape and applies the method default
 // without mutating the request. Avoiding mutation keeps one Request safe to
 // serialize concurrently when its caller does not mutate its fields.
 func (r Request) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
+	data, err := json.Marshal(struct {
 		Method             string        `json:"method"`
 		URL                string        `json:"url"`
 		Headers            []Header      `json:"headers,omitempty"`
@@ -166,4 +154,22 @@ func (r Request) MarshalJSON() ([]byte, error) {
 		Replayable:         r.effectiveReplayable(),
 		ResponseBodyMode:   r.ResponseBodyMode,
 	})
+	if err != nil {
+		return nil, fmt.Errorf("marshal request: %w", err)
+	}
+
+	return data, nil
+}
+
+func (r Request) effectiveReplayable() bool {
+	if r.ReplayableOverride != nil {
+		return *r.ReplayableOverride
+	}
+
+	switch r.Method {
+	case http.MethodGet, http.MethodHead, http.MethodOptions:
+		return true
+	}
+
+	return r.Replayable
 }

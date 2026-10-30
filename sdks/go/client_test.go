@@ -11,24 +11,30 @@ import (
 	"testing"
 )
 
+const (
+	testTargetURL = "https://example.com"
+	testPool      = "premium"
+)
+
 func TestRequestMarshalsRoutingHints(t *testing.T) {
 	t.Parallel()
 
-	raw, err := json.Marshal(Request{Method: http.MethodGet, URL: "https://example.com", Routing: &RoutingHints{
-		Tags: []string{"premium"}, Country: "AU", Region: "ap-southeast-2", IPType: "residential", StickySessionID: "cart-123",
+	raw, err := json.Marshal(Request{Method: http.MethodGet, URL: testTargetURL, Routing: &RoutingHints{
+		Tags: []string{testPool}, Country: "AU", Region: "ap-southeast-2", IPType: "residential", StickySessionID: "cart-123",
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	var envelope map[string]any
-	if err := json.Unmarshal(raw, &envelope); err != nil {
+	err = json.Unmarshal(raw, &envelope)
+	if err != nil {
 		t.Fatal(err)
 	}
 	routing, ok := envelope["routing"].(map[string]any)
 	if !ok || len(routing) != 5 || routing["country"] != "AU" || routing["region"] != "ap-southeast-2" || routing["ip_type"] != "residential" || routing["sticky_session_id"] != "cart-123" {
 		t.Fatalf("routing = %#v", envelope["routing"])
 	}
-	if tags, ok := routing["tags"].([]any); !ok || len(tags) != 1 || tags[0] != "premium" {
+	if tags, ok := routing["tags"].([]any); !ok || len(tags) != 1 || tags[0] != testPool {
 		t.Fatalf("routing.tags = %#v", routing["tags"])
 	}
 }
@@ -59,7 +65,8 @@ func TestRequestReplayableDefaultsAndExplicitFalse(t *testing.T) {
 			}
 
 			var envelope map[string]any
-			if err := json.Unmarshal(raw, &envelope); err != nil {
+			err = json.Unmarshal(raw, &envelope)
+			if err != nil {
 				t.Fatal(err)
 			}
 			if got, ok := envelope["replayable"].(bool); !ok || got != tt.expected {
@@ -74,8 +81,10 @@ func TestClientDoSerializesExplicitReplayableFalse(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var envelope map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+		err := json.NewDecoder(r.Body).Decode(&envelope)
+		if err != nil {
 			t.Errorf("decode request: %v", err)
+
 			return
 		}
 		if got, ok := envelope["replayable"].(bool); !ok || got {
@@ -88,7 +97,7 @@ func TestClientDoSerializesExplicitReplayableFalse(t *testing.T) {
 
 	_, err := NewClient(server.URL, "").Do(context.Background(), Request{
 		Method:             http.MethodGet,
-		URL:                "https://example.com",
+		URL:                testTargetURL,
 		ReplayableOverride: BoolPtr(false),
 	})
 	if err != nil {
@@ -101,8 +110,10 @@ func TestClientDoCanSerializeRequestConcurrently(t *testing.T) {
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var envelope map[string]any
-		if err := json.NewDecoder(r.Body).Decode(&envelope); err != nil {
+		err := json.NewDecoder(r.Body).Decode(&envelope)
+		if err != nil {
 			t.Errorf("decode request: %v", err)
+
 			return
 		}
 		if got, ok := envelope["replayable"].(bool); !ok || !got {
@@ -115,22 +126,20 @@ func TestClientDoCanSerializeRequestConcurrently(t *testing.T) {
 
 	request := Request{
 		Method:  http.MethodGet,
-		URL:     "https://example.com",
-		Routing: &RoutingHints{Tags: []string{"premium"}, Country: "AU"},
+		URL:     testTargetURL,
+		Routing: &RoutingHints{Tags: []string{testPool}, Country: "AU"},
 	}
 	client := NewClient(server.URL, "")
 	const calls = 32
 	var wg sync.WaitGroup
 	errs := make(chan error, calls)
 	for range calls {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			_, err := client.Do(context.Background(), request)
 			if err != nil {
 				errs <- err
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	close(errs)
@@ -154,7 +163,7 @@ func TestClientDo(t *testing.T) {
 	}))
 	defer server.Close()
 
-	response, err := NewClient(server.URL, "secret").Do(context.Background(), Request{Method: http.MethodGet, URL: "https://example.com"})
+	response, err := NewClient(server.URL, "secret").Do(context.Background(), Request{Method: http.MethodGet, URL: testTargetURL})
 	if err != nil {
 		t.Fatalf("Do() error = %v", err)
 	}
@@ -201,7 +210,7 @@ func TestClientDoParsesAPIError(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := NewClient(server.URL, "wrong").Do(context.Background(), Request{Method: http.MethodGet, URL: "https://example.com"})
+	_, err := NewClient(server.URL, "wrong").Do(context.Background(), Request{Method: http.MethodGet, URL: testTargetURL})
 	var apiErr *APIError
 	if !errors.As(err, &apiErr) || apiErr.HTTPStatus != http.StatusUnauthorized || apiErr.Response.Code != "upstream_proxy_failure" || apiErr.Response.RequestID != "req_error" || apiErr.Response.UpstreamStatus == nil || *apiErr.Response.UpstreamStatus != 407 || apiErr.Response.Details["fact"] != "upstream_proxy_authentication_failed" || apiErr.Error() != "Upstream proxy rejected CONNECT" {
 		t.Fatalf("error = %#v", err)

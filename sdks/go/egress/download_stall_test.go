@@ -25,7 +25,7 @@ func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart,
 	for remaining := e.size; remaining > 0; {
 		n := min(remaining, e.chunk)
 		send(&strawpb.StreamFrame{Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: make([]byte, n)}}})
-		offset += uint64(n)
+		offset += uint64FromInt(n)
 		remaining -= n
 	}
 

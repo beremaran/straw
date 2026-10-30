@@ -153,6 +153,7 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 			if got := env.GetRegisterRequest().GetProtocolMinor(); got != ProtocolMinor {
 				t.Fatalf("register request minor = %d, want %d", got, ProtocolMinor)
 			}
+
 			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_minor"}}}, nil
 		case HeartbeatSubject():
 			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Ok: true}}}, nil
@@ -166,7 +167,8 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	if err := Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false); err != nil {
+	err = Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}
 }

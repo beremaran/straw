@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net"
 	"strings"
 	"sync"
@@ -23,6 +24,8 @@ const (
 	responseFrameDataBytes   = 32 << 10
 	rawTunnelEstablished     = 200
 	errorFactDetailKey       = "fact"
+
+	upstreamResetBeforeHeaders = "upstream_reset_before_headers"
 )
 
 var errExecutorRequired = errors.New("executor is required")
@@ -443,7 +446,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 func (s rawTunnelStream) handleDone(err error) {
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: "upstream_reset_before_headers"}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
 
 		return
 	}
@@ -478,7 +481,7 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 func (s rawTunnelStream) handleData(_ context.Context, data *strawpb.DataFrame) bool {
 	_, err := s.conn.Write(data.GetData())
 	if err != nil {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: "upstream_reset_before_headers"}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
 
 		return true
 	}
@@ -767,8 +770,7 @@ func (g *responseCreditGate) takeAvailable(ctx context.Context, limit int) (int,
 			g.credit -= taken
 			g.mu.Unlock()
 
-			// taken <= want, which came from limit, so this cannot overflow.
-			return int(taken), true
+			return intFromUint64(taken), true
 		}
 
 		g.mu.Unlock()
@@ -859,6 +861,14 @@ func assignmentAckEnvelope(env *strawpb.Envelope, ack *strawpb.AssignAck) *straw
 
 func errorFrame(attempt uint32, errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {
 	return &strawpb.StreamFrame{StreamSeq: 1, Attempt: attempt, Payload: &strawpb.StreamFrame_Error{Error: errFrame}}
+}
+
+func intFromUint64(n uint64) int {
+	if n > math.MaxInt {
+		return math.MaxInt
+	}
+
+	return int(n)
 }
 
 func uint64FromInt(n int) uint64 {
