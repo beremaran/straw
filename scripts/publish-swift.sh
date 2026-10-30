@@ -19,7 +19,7 @@ if grep -q '\.package(path: "../../bindings/swift")' "$manifest"; then
   test -n "$protos" || { echo "no bindings/swift/v* tag to depend on" >&2; exit 1; }
   sed -i \
     -e "s|\.package(path: \"../../bindings/swift\")|.package(id: \"straw.straw-protos-swift\", exact: \"${protos##*/v}\")|" \
-    -e 's|package: "swift"|package: "straw-protos-swift"|' \
+    -e 's|package: "swift"|package: "straw.straw-protos-swift"|' \
     "$manifest"
 fi
 mv "$work/$dir" "$work/$name"
