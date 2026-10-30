@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.1
+
+- No code change. Release again with the fixed release workflow, because the v0.5.0 run failed at its last step.
+
 ## v0.5.0
 
 - Move the module to `git.kwilabs.net/straw/straw-monorepo/bindings/go`. Update imports from
