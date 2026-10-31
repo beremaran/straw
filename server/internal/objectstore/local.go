@@ -223,12 +223,12 @@ func (s Local) openRoot(key string) (*os.Root, string, error) {
 
 func (s Local) cleanKey(key string) (string, error) {
 	if s.Root == "" {
-		return "", errLocalRootRequired
+		return "", errors.New("local object root is required")
 	}
 
 	clean := filepath.ToSlash(filepath.Clean(filepath.FromSlash(key)))
 	if clean == "." || filepath.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
-		return "", errInvalidKey
+		return "", errors.New("invalid object key")
 	}
 
 	return clean, nil
