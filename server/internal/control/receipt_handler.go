@@ -79,7 +79,14 @@ func (h *ReceiptHandler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Create(r.Context(), deployment, receipt.CreateInput{Direction: input.Direction, SizeBytes: input.SizeBytes, SHA256Hex: input.SHA256Hex, IdempotencyKey: input.IdempotencyKey})
+	direction, err := receipt.ParseDirection(input.Direction)
+	if err != nil {
+		h.error(w, http.StatusBadRequest, "invalid receipt request")
+
+		return
+	}
+
+	record, err := h.service.Create(r.Context(), deployment, receipt.CreateInput{Direction: direction, SizeBytes: input.SizeBytes, SHA256Hex: input.SHA256Hex, IdempotencyKey: input.IdempotencyKey})
 	if err != nil {
 		h.serviceError(w, err)
 

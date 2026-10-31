@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -22,7 +21,6 @@ const (
 	// RuntimeSnapshotAckSubject receives worker rollout acknowledgements.
 	RuntimeSnapshotAckSubject = "straw.v1.config.ack"
 
-	rolloutApplied    = "applied"
 	republishInterval = 5 * time.Second
 )
 
@@ -31,6 +29,7 @@ var (
 	errConfigVersionNotFound = errors.New("configuration version not found")
 	errWorkerIDRequired      = errors.New("worker id is required")
 	errWorkerAction          = errors.New("unsupported worker action")
+	errInvalidRolloutState   = errors.New("invalid rollout state")
 	errAdminTokenRequired    = errors.New("runtime administration requires a non-empty admin token")
 )
 
@@ -41,14 +40,24 @@ type snapshotPublisher interface {
 // RolloutStatus reports which runtime components have applied the current version.
 type RolloutStatus struct {
 	ConfigVersion uint64          `json:"config_version"`
-	Control       string          `json:"control"`
+	Control       RolloutState    `json:"control"`
 	Workers       []WorkerRollout `json:"workers"`
 }
 
+// RolloutState reports whether a component has applied the active configuration.
+type RolloutState string
+
+const (
+	// RolloutApplied means the component applied the active configuration.
+	RolloutApplied RolloutState = "applied"
+	// RolloutPending means the component has not acknowledged the active configuration.
+	RolloutPending RolloutState = "pending"
+)
+
 // WorkerRollout reports one worker's progress toward the current version.
 type WorkerRollout struct {
-	WorkerID string `json:"worker_id"`
-	Status   string `json:"status"`
+	WorkerID string       `json:"worker_id"`
+	Status   RolloutState `json:"status"`
 }
 
 // AdminService owns validated activation, audit, rollback, lifecycle and cancellation.
@@ -109,7 +118,7 @@ func (s *AdminService) History() ([]ConfigRecord, error) {
 }
 
 // Update validates, persists with compare-and-swap, and activates a snapshot.
-func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot, actor, action string) (ConfigRecord, error) {
+func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot, actor string, action ConfigAction) (ConfigRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -133,8 +142,13 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		actor = "admin"
 	}
 
-	if action == "" {
-		action = "update"
+	if action.Kind == "" {
+		action = ConfigAction{Kind: ConfigActionUpdate}
+	}
+
+	_, actionErr := action.value()
+	if actionErr != nil {
+		return ConfigRecord{}, actionErr
 	}
 
 	record, err := s.store.Save(expectedRevision, ConfigRecord{Snapshot: prepared, Actor: actor, Action: action})
@@ -156,7 +170,7 @@ func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor st
 
 	for _, record := range history {
 		if record.Snapshot.ConfigVersion == targetVersion {
-			return s.Update(expectedRevision, record.Snapshot, actor, "rollback_from_"+strconv.FormatUint(targetVersion, 10))
+			return s.Update(expectedRevision, record.Snapshot, actor, ConfigAction{Kind: ConfigActionRollback, ConfigVersion: targetVersion})
 		}
 	}
 
@@ -164,7 +178,7 @@ func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor st
 }
 
 // SetWorker persists one worker lifecycle transition in the deployment snapshot.
-func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, actor string) (ConfigRecord, error) {
+func (s *AdminService) SetWorker(expectedRevision uint64, workerID string, action WorkerAction, actor string) (ConfigRecord, error) {
 	if workerID == "" {
 		return ConfigRecord{}, errWorkerIDRequired
 	}
@@ -203,7 +217,7 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 
 	current.Snapshot.WorkerSettings = settings
 
-	return s.Update(expectedRevision, current.Snapshot, actor, "worker_"+action+":"+workerID)
+	return s.Update(expectedRevision, current.Snapshot, actor, ConfigAction{Kind: ConfigActionWorker, WorkerAction: action, WorkerID: workerID})
 }
 
 // Rollout returns Control and registered-worker activation status.
@@ -217,11 +231,11 @@ func (s *AdminService) Rollout() RolloutStatus {
 	maps.Copy(acked, s.acked)
 	s.mu.Unlock()
 
-	out := RolloutStatus{ConfigVersion: snapshot.ConfigVersion, Control: rolloutApplied, Workers: make([]WorkerRollout, 0, len(workers))}
+	out := RolloutStatus{ConfigVersion: snapshot.ConfigVersion, Control: RolloutApplied, Workers: make([]WorkerRollout, 0, len(workers))}
 	for _, worker := range workers {
-		status := "pending"
+		status := RolloutPending
 		if acked[worker.WorkerID] == snapshot.ConfigVersion {
-			status = rolloutApplied
+			status = RolloutApplied
 		}
 
 		out.Workers = append(out.Workers, WorkerRollout{WorkerID: worker.WorkerID, Status: status})
@@ -240,7 +254,12 @@ func (s *AdminService) SetupRolloutAcks(conn *nats.Conn) error {
 		}
 
 		decodeErr := json.Unmarshal(msg.Data, &ack)
-		if decodeErr != nil || ack.WorkerID == "" || ack.Status != rolloutApplied {
+		if decodeErr != nil || ack.WorkerID == "" {
+			return
+		}
+
+		state, parseErr := parseRolloutState(ack.Status)
+		if parseErr != nil || state != RolloutApplied {
 			return
 		}
 
@@ -258,6 +277,16 @@ func (s *AdminService) SetupRolloutAcks(conn *nats.Conn) error {
 	}
 
 	return nil
+}
+
+func parseRolloutState(value string) (RolloutState, error) {
+	state := RolloutState(value)
+	switch state {
+	case RolloutApplied, RolloutPending:
+		return state, nil
+	default:
+		return "", fmt.Errorf("%w: %q", errInvalidRolloutState, value)
+	}
 }
 
 // SetupConfigInvalidation applies newer snapshots on every Control. The
@@ -331,15 +360,15 @@ func (s *AdminService) RunRepublisher(ctx context.Context) {
 	}
 }
 
-func applyWorkerAction(setting *config.WorkerSetting, action string) error {
+func applyWorkerAction(setting *config.WorkerSetting, action WorkerAction) error {
 	switch action {
-	case "drain":
+	case WorkerActionDrain:
 		setting.Draining = true
-	case "undrain":
+	case WorkerActionUndrain:
 		setting.Draining = false
-	case "disable":
+	case WorkerActionDisable:
 		setting.Enabled = false
-	case "enable":
+	case WorkerActionEnable:
 		setting.Enabled = true
 	default:
 		return fmt.Errorf("%w: %q", errWorkerAction, action)

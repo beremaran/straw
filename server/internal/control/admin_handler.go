@@ -92,7 +92,7 @@ func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Update(revision, snapshot, r.Header.Get("X-Straw-Actor"), "update")
+	record, err := h.service.Update(revision, snapshot, r.Header.Get("X-Straw-Actor"), ConfigAction{Kind: ConfigActionUpdate})
 	writeMutation(w, record, err)
 }
 
@@ -162,7 +162,14 @@ func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), r.PathValue("action"), r.Header.Get("X-Straw-Actor"))
+	action, err := ParseWorkerAction(r.PathValue("action"))
+	if err != nil {
+		writeAdminError(w, http.StatusBadRequest, err.Error())
+
+		return
+	}
+
+	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), action, r.Header.Get("X-Straw-Actor"))
 	writeMutation(w, record, err)
 }
 

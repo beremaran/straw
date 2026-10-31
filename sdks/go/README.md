@@ -20,6 +20,9 @@ object is serialized exactly as Straw's `POST /api/v1/requests` contract expects
 field remains source-compatible; use `ReplayableOverride: straw.BoolPtr(false)` when an explicit false is required for
 one of those methods.
 
+`BodyMode`, `ReceiptDirection`, and `ReceiptState` are string-backed REST enums. Their JSON values stay unchanged,
+and the client rejects unknown values when it decodes a response.
+
 ```sh
 make check
 ```

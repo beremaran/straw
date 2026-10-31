@@ -2,6 +2,7 @@
 
 ## Unreleased (proposed v0.2.1)
 
+- Export string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` enums. JSON keeps the same values, and unknown response values fail to parse.
 - Remove unused worker registration signing helpers and identity key fields.
 - Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime continues to advertise protocol minor 1.
 - Add presence-preserving `ErrorResponse.upstream_status` support for public REST proxy diagnostics.

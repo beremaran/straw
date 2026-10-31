@@ -8,7 +8,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from straw import APIError, Client, ErrorResponse, Header, Request, RequestBody, ResponseBody, RoutingHints  # noqa: E402
+from straw import (  # noqa: E402
+    APIError,
+    BodyMode,
+    Client,
+    ErrorResponse,
+    Header,
+    Receipt,
+    ReceiptDirection,
+    ReceiptState,
+    Request,
+    RequestBody,
+    ResponseBody,
+    RoutingHints,
+)
 
 
 class _Server:
@@ -96,11 +109,51 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(request.to_json()["body"], {"mode": "receipt", "receipt_id": "rcpt_1"})
         self.assertEqual(request.to_json()["response_body_mode"], "receipt")
+        self.assertIs(request.body.mode, BodyMode.RECEIPT)
+        self.assertIs(request.response_body_mode, BodyMode.RECEIPT)
         body = ResponseBody.from_json(
             {"mode": "receipt", "receipt_id": "rcpt_2", "size_bytes": 42, "sha256_hex": "sum"}
         )
+        self.assertIs(body.mode, BodyMode.RECEIPT)
         self.assertEqual(body.receipt_id, "rcpt_2")
         self.assertEqual(body.size_bytes, 42)
+
+    def test_receipt_enums_parse_from_json(self):
+        receipt = Receipt.from_json(
+            {
+                "receipt_id": "rcpt_1",
+                "direction": "request",
+                "state": "verified",
+                "size_bytes": 4,
+                "sha256_hex": "sum",
+            }
+        )
+        self.assertIs(receipt.direction, ReceiptDirection.REQUEST)
+        self.assertIs(receipt.state, ReceiptState.VERIFIED)
+
+    def test_create_receipt_rejects_unknown_direction_before_request(self):
+        client = Client("http://127.0.0.1:1")
+        with self.assertRaises(ValueError):
+            client.create_receipt("stream", 4, "sum")
+
+    def test_unknown_modes_and_receipt_values_are_rejected(self):
+        with self.assertRaises(ValueError):
+            RequestBody(mode="archive")
+        with self.assertRaises(ValueError):
+            ResponseBody.from_json({"mode": "archive"})
+        with self.assertRaises(ValueError):
+            Receipt.from_json({"direction": "stream", "state": "verified"})
+
+    def test_request_serialization_revalidates_mutated_modes(self):
+        body = RequestBody()
+        body.mode = "archive"
+        with self.assertRaises(ValueError):
+            body.to_json()
+
+        request = Request(method="GET", url="https://example.com")
+        request.response_body_mode = "archive"
+        with self.assertRaises(ValueError):
+            request.to_json()
 
     def test_request_and_response(self):
         captured = {}

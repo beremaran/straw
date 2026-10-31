@@ -15,7 +15,7 @@ import (
 func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError) {
 	var responseUpload *receipt.ResponseUpload
 
-	if in.Request.ResponseBodyMode == bodyModeReceipt {
+	if in.Request.ResponseBodyMode == BodyModeReceipt {
 		if d.opts.Receipts == nil {
 			return dispatchResult{}, &PipelineError{Code: BodyRefUnavailable, Message: "response receipts are not enabled"}
 		}

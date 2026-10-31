@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from enum import Enum
+from typing import Any, Dict, List, Optional, Union
 from urllib.error import HTTPError
 from urllib.request import Request as _URLRequest
 from urllib.request import urlopen
@@ -12,6 +13,36 @@ from urllib.request import urlopen
 REQUESTS_PATH = "/api/v1/requests"
 RECEIPTS_PATH = "/api/v1/receipts"
 _REPLAYABLE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+class BodyMode(str, Enum):
+    INLINE_BASE64 = "inline_base64"
+    RECEIPT = "receipt"
+
+
+class ReceiptDirection(str, Enum):
+    REQUEST = "request"
+    RESPONSE = "response"
+
+
+class ReceiptState(str, Enum):
+    UPLOADING = "uploading"
+    VERIFYING = "verifying"
+    VERIFIED = "verified"
+    ASSIGNED = "assigned"
+    CONSUMED = "consumed"
+    REJECTED = "rejected"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+
+
+def _parse_enum(enum_type, value, name, *, allow_empty=True):
+    if allow_empty and value == "":
+        return value
+    try:
+        return enum_type(value)
+    except ValueError as error:
+        raise ValueError(f"invalid {name}: {value!r}") from error
 
 
 @dataclass
@@ -29,12 +60,16 @@ class Header:
 
 @dataclass
 class RequestBody:
-    mode: str = "inline_base64"
+    mode: Union[BodyMode, str] = BodyMode.INLINE_BASE64
     data_base64: str = ""
     receipt_id: str = ""
 
+    def __post_init__(self) -> None:
+        self.mode = _parse_enum(BodyMode, self.mode, "body mode")
+
     def to_json(self) -> Dict[str, str]:
-        data = {"mode": self.mode}
+        mode = _parse_enum(BodyMode, self.mode, "body mode")
+        data = {"mode": mode.value if isinstance(mode, BodyMode) else mode}
         if self.data_base64:
             data["data_base64"] = self.data_base64
         if self.receipt_id:
@@ -84,11 +119,12 @@ class Request:
     fingerprint_profile: str = ""
     timeout_ms: int = 0
     replayable: Optional[bool] = None
-    response_body_mode: str = ""
+    response_body_mode: Union[BodyMode, str] = ""
 
     def __post_init__(self) -> None:
         if self.replayable is not None and not isinstance(self.replayable, bool):
             raise TypeError("replayable must be a bool or None")
+        self.response_body_mode = _parse_enum(BodyMode, self.response_body_mode, "response body mode")
 
     def apply_replayable_default(self) -> None:
         if self.replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
@@ -112,19 +148,25 @@ class Request:
             data["fingerprint_profile"] = self.fingerprint_profile
         if self.timeout_ms:
             data["timeout_ms"] = self.timeout_ms
-        if self.response_body_mode:
-            data["response_body_mode"] = self.response_body_mode
+        response_body_mode = _parse_enum(BodyMode, self.response_body_mode, "response body mode")
+        if response_body_mode:
+            data["response_body_mode"] = (
+                response_body_mode.value if isinstance(response_body_mode, BodyMode) else response_body_mode
+            )
         return data
 
 
 @dataclass
 class ResponseBody:
-    mode: str = ""
+    mode: Union[BodyMode, str] = ""
     data_base64: str = ""
     truncated: bool = False
     receipt_id: str = ""
     size_bytes: int = 0
     sha256_hex: str = ""
+
+    def __post_init__(self) -> None:
+        self.mode = _parse_enum(BodyMode, self.mode, "response body mode")
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "ResponseBody":
@@ -146,14 +188,18 @@ class ResponseBody:
 @dataclass
 class Receipt:
     receipt_id: str
-    direction: str
-    state: str
+    direction: ReceiptDirection
+    state: ReceiptState
     size_bytes: int
     sha256_hex: str
     status_url: str = ""
     part_upload_template: str = ""
     complete_url: str = ""
     download_url: str = ""
+
+    def __post_init__(self) -> None:
+        self.direction = _parse_enum(ReceiptDirection, self.direction, "receipt direction", allow_empty=False)
+        self.state = _parse_enum(ReceiptState, self.state, "receipt state", allow_empty=False)
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Receipt":
@@ -264,8 +310,11 @@ class Client:
 
         return Response.from_json(json.loads(raw))
 
-    def create_receipt(self, direction: str, size_bytes: int, sha256_hex: str, idempotency_key: str = "") -> Receipt:
-        payload = {"direction": direction, "size_bytes": size_bytes, "sha256_hex": sha256_hex}
+    def create_receipt(
+        self, direction: Union[ReceiptDirection, str], size_bytes: int, sha256_hex: str, idempotency_key: str = ""
+    ) -> Receipt:
+        parsed_direction = _parse_enum(ReceiptDirection, direction, "receipt direction", allow_empty=False)
+        payload = {"direction": parsed_direction.value, "size_bytes": size_bytes, "sha256_hex": sha256_hex}
         if idempotency_key:
             payload["idempotency_key"] = idempotency_key
         return Receipt.from_json(

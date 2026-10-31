@@ -93,6 +93,19 @@ func decodeRecord(reader io.Reader) (Record, error) {
 		return Record{}, fmt.Errorf("decode bounded receipt record: %w", err)
 	}
 
+	direction, err := ParseDirection(string(record.Direction))
+	if err != nil {
+		return Record{}, fmt.Errorf("decode receipt direction: %w", err)
+	}
+
+	state, err := ParseState(string(record.State))
+	if err != nil {
+		return Record{}, fmt.Errorf("decode receipt state: %w", err)
+	}
+
+	record.Direction = direction
+	record.State = state
+
 	return record, nil
 }
 

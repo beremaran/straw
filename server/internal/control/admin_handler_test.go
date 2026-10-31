@@ -39,6 +39,30 @@ func TestAdminHandlerRequiresDedicatedBearerAndIfMatch(t *testing.T) {
 	}
 }
 
+func TestAdminWorkerActionRejectsUnknownActionAtBoundary(t *testing.T) {
+	t.Parallel()
+	admin := newTestAdmin(t).admin
+	auth, err := NewAdminAuthenticator("admin-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	NewAdminHandler(admin, auth).Register(mux)
+
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/admin/workers/"+sharedTestWorkerID+"/restart", nil)
+	req.Header.Set("Authorization", "Bearer admin-secret")
+	req.Header.Set("If-Match", "1")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("worker action status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	current, err := admin.Current()
+	if err != nil || current.Revision != 1 {
+		t.Fatalf("unknown worker action changed config: revision=%d err=%v", current.Revision, err)
+	}
+}
+
 func TestDashboardContainsAllAdministrativeActions(t *testing.T) {
 	t.Parallel()
 	admin := newTestAdmin(t).admin

@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Use typed body modes, rollout states, worker actions, and receipt states and directions. REST and receipt JSON values stay the same, and configuration audit actions keep their existing string values while parsing into structured kinds and data.
 - Replace Redis coordination with expiring JetStream KV records and remove the RESP client and Redis deployment setup.
 - Require JetStream per-key TTL support in the HA profile. Runtime-state TTLs must be at least one second.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -36,6 +37,48 @@ func TestRequestMarshalsRoutingHints(t *testing.T) {
 	}
 	if tags, ok := routing["tags"].([]any); !ok || len(tags) != 1 || tags[0] != testPool {
 		t.Fatalf("routing.tags = %#v", routing["tags"])
+	}
+}
+
+func TestRESTEnumsKeepWireValuesAndRejectUnknownResponses(t *testing.T) {
+	t.Parallel()
+
+	raw, err := json.Marshal(Request{
+		Method: http.MethodPost, URL: testTargetURL,
+		Body: &RequestBody{Mode: BodyModeReceipt, ReceiptID: "rcpt_1"}, ResponseBodyMode: BodyModeReceipt,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope map[string]any
+	err = json.Unmarshal(raw, &envelope)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if envelope["response_body_mode"] != "receipt" || envelope["body"].(map[string]any)["mode"] != "receipt" {
+		t.Fatalf("request JSON = %s", raw)
+	}
+
+	for _, raw := range []string{
+		`{"mode":"archive"}`,
+		`{"receipt_id":"rcpt_1","direction":"stream","state":"verified"}`,
+		`{"receipt_id":"rcpt_1","direction":"request","state":"uploaded"}`,
+	} {
+		var body ResponseBody
+		var receipt Receipt
+		var target any = &body
+		if strings.Contains(raw, "receipt_id") {
+			target = &receipt
+		}
+		err = json.Unmarshal([]byte(raw), target)
+		if err == nil {
+			t.Fatalf("unknown REST enum decoded: %s", raw)
+		}
+	}
+
+	_, err = json.Marshal(Request{Body: &RequestBody{Mode: BodyMode("archive")}})
+	if err == nil {
+		t.Fatal("unknown request body mode encoded")
 	}
 }
 

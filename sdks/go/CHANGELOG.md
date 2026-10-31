@@ -7,6 +7,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Type the REST body mode and receipt fields with string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` values. JSON stays unchanged. Callers using plain string variables must convert them to the named types, and unknown response values fail to decode.
 - Remove unused worker registration signing and its identity key fields.
 - Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
 - Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.

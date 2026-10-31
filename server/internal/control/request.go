@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -22,10 +23,29 @@ import (
 const (
 	urlSchemeHTTP               = "http"
 	urlSchemeHTTPS              = "https"
-	bodyModeInlineBase64        = "inline_base64"
-	bodyModeReceipt             = "receipt"
 	maxFingerprintEvidenceBytes = 64
 )
+
+// BodyMode selects how a request or response body is transported.
+type BodyMode string
+
+// Body mode values accepted by the REST request API.
+const (
+	BodyModeInlineBase64 BodyMode = "inline_base64"
+	BodyModeReceipt      BodyMode = "receipt"
+)
+
+var errInvalidBodyMode = errors.New("invalid body mode")
+
+func parseBodyMode(value string) (BodyMode, error) {
+	mode := BodyMode(value)
+	switch mode {
+	case BodyModeInlineBase64, BodyModeReceipt:
+		return mode, nil
+	default:
+		return "", fmt.Errorf("%w: %q", errInvalidBodyMode, value)
+	}
+}
 
 func projectFingerprintEvidence(value string) string {
 	if len(value) > maxFingerprintEvidenceBytes {
@@ -105,7 +125,7 @@ type RequestEnvelope struct {
 	FingerprintProto string        `json:"fingerprint_profile,omitempty"`
 	TimeoutMs        uint64        `json:"timeout_ms,omitempty"`
 	Replayable       bool          `json:"replayable"`
-	ResponseBodyMode string        `json:"response_body_mode,omitempty"`
+	ResponseBodyMode BodyMode      `json:"response_body_mode,omitempty"`
 }
 
 // HeaderPair preserves header order and duplicates.
@@ -116,9 +136,9 @@ type HeaderPair struct {
 
 // RequestBody carries an inline body or a previously verified receipt.
 type RequestBody struct {
-	Mode       string `json:"mode"`
-	DataBase64 string `json:"data_base64,omitempty"`
-	ReceiptID  string `json:"receipt_id,omitempty"`
+	Mode       BodyMode `json:"mode"`
+	DataBase64 string   `json:"data_base64,omitempty"`
+	ReceiptID  string   `json:"receipt_id,omitempty"`
 }
 
 // RoutingHints is the public per-request routing constraint object and the
@@ -147,7 +167,7 @@ type ValidatedRequest struct {
 	TimeoutMs        uint64
 	Replayable       bool
 	CaptureDecision  string
-	ResponseBodyMode string
+	ResponseBodyMode BodyMode
 }
 
 // ValidateRequest parses and validates a RequestEnvelope against config limits.
@@ -166,6 +186,15 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 	err := dec.Decode(&env)
 	if err != nil {
 		return nil, fmt.Errorf("invalid request JSON: %w", err)
+	}
+
+	if env.ResponseBodyMode != "" {
+		mode, parseErr := parseBodyMode(string(env.ResponseBodyMode))
+		if parseErr != nil {
+			return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
+		}
+
+		env.ResponseBodyMode = mode
 	}
 
 	parsedURL, headers, bodyData, bodyReceiptID, timeoutMs, err := validateRequestComponents(env, maxRequestBodyBytes, maxTimeoutMs)
@@ -478,10 +507,6 @@ func validateRequestComponents(env RequestEnvelope, maxRequestBodyBytes, maxTime
 		return nil, nil, nil, "", 0, err
 	}
 
-	if env.ResponseBodyMode != "" && env.ResponseBodyMode != bodyModeInlineBase64 && env.ResponseBodyMode != bodyModeReceipt {
-		return nil, nil, nil, "", 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
-	}
-
 	timeoutMs, err := validateTimeout(env.TimeoutMs, maxTimeoutMs)
 	if err != nil {
 		return nil, nil, nil, "", 0, err
@@ -673,16 +698,27 @@ func validateBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {
 		return nil, "", nil
 	}
 
-	switch body.Mode {
+	mode := body.Mode
+
+	if mode != "" {
+		parsed, err := parseBodyMode(string(mode))
+		if err != nil {
+			return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "body mode must be inline_base64, receipt, or omitted"}
+		}
+
+		mode = parsed
+	}
+
+	switch mode {
 	case "":
 		if body.ReceiptID != "" {
 			return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "receipt_id requires receipt body mode"}
 		}
 
 		return nil, "", nil
-	case bodyModeReceipt:
+	case BodyModeReceipt:
 		return validateReceiptBody(body)
-	case bodyModeInlineBase64:
+	case BodyModeInlineBase64:
 		return validateInlineBody(body, maxBytes)
 	default:
 		return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "body mode must be inline_base64, receipt, or omitted"}

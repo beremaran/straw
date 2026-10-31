@@ -37,6 +37,10 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 	handler.Register(mux)
 	body := []byte("receipt body")
 	sum := sha256.Sum256(body)
+	invalid := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"stream","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
+	if invalid.Code != http.StatusBadRequest {
+		t.Fatalf("invalid direction status=%d body=%s", invalid.Code, invalid.Body.String())
+	}
 	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"request","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
 	if create.Code != http.StatusCreated {
 		t.Fatalf("create status=%d body=%s", create.Code, create.Body.String())

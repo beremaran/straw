@@ -18,7 +18,8 @@ separate protected network. Errors use `{"error":"stable_or_diagnostic_value"}`.
 
 `ConfigRecord` contains `snapshot`, `actor`, `action`, `created_at`, and `revision`. History is `{"items":[ConfigRecord...]}`
 in newest-first bounded order. Rollout is `config_version`, Control status, and ordered worker entries containing
-`worker_id`/`status` (`pending` or `applied`). Workers return ordered items with identity/session/state, enabled,
+`worker_id`/`status` (`pending` or `applied`). The `action` value remains a string: `initialize`, `update`,
+`rollback_from_<config_version>`, or `worker_<action>:<worker_id>`. Workers return ordered items with identity/session/state, enabled,
 draining, executor type, active/available/max capacity, last seen, and pools. Active requests contain only
 `request_id` and deployment ID.
 

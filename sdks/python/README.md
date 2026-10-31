@@ -32,6 +32,9 @@ The routing fields serialize as the REST `routing` object using the Control cont
 omitted, and Control remains authoritative for value limits and validity. `Request.replayable=None` omits the JSON
 field; `Client.do` sends `true` by default for `GET`, `HEAD`, and `OPTIONS`, while an explicit `False` is preserved.
 
+`BodyMode`, `ReceiptDirection`, and `ReceiptState` are exported string enums. Request constructors also accept their
+string values, and response parsing rejects unknown values.
+
 ```sh
 uv sync --frozen
 make check
