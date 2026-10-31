@@ -79,8 +79,7 @@ when the affected claim requires them:
 | Concurrency, cancellation, streams, shared state | focused Go test | `make race` |
 | Parsers or state machines | unit/fuzz seed | `make fuzz-smoke` |
 | Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
-| Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
-| HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
+| Maintained examples | compile and syntax checks | `make examples-check` |
 | Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
 | Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 

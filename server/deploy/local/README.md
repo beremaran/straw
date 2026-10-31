@@ -17,13 +17,12 @@ curl -sS \
   http://localhost:8080/api/v1/requests
 ```
 
-Useful commands:
+Inspect the stack and follow its logs with Compose:
 
 ```sh
-make dev-status
-make dev-logs
-make dev-down
-make dev-reset
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs -f
+make down
 ```
 
 If a default host port is occupied, override it for the command:
@@ -41,7 +40,8 @@ These variables change host port mappings only; containers continue to use the s
 ## Runtime-administration example
 
 ```sh
-make dev-admin
+docker compose -f deploy/local/docker-compose.yml \
+  -f deploy/local/docker-compose.runtime-admin.yml up -d --build
 open http://localhost:8080/admin/
 ```
 
@@ -51,7 +51,8 @@ overlay enables durable JetStream storage; see `docs/public/runtime-administrati
 ## Receipt object-storage example
 
 ```sh
-make dev-receipts
+docker compose -f deploy/local/docker-compose.yml \
+  -f deploy/local/docker-compose.object-storage.yml up -d --build
 ```
 
 This development-only overlay uses a persistent local volume and enables the receipt APIs. Inline transport remains

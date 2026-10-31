@@ -5,8 +5,8 @@
 Run:
 
 ```sh
-make dev-status
-make dev-logs
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs
 ```
 
 Check for occupied ports, Docker build failures, and NATS health. Use the port overrides in the

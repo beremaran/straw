@@ -49,8 +49,9 @@ enables file-backed JetStream, mounts persistent storage, selects `control.runti
 `STRAW_ADMIN_TOKEN`. Adapt NATS replication, snapshots, storage, and secret delivery before production use.
 
 Combine the base file with `compose.object-storage.yml` after adapting `control.object-storage.json` to opt into
-receipt transport. This profile requires a shared S3-compatible store and receipt signing key. The local
-`make dev-receipts` profile uses a private persistent filesystem volume instead.
+receipt transport. This profile requires a shared S3-compatible store and receipt signing key. The local receipt
+overlay uses a private persistent filesystem volume instead. Start it with the Compose command in
+[Object storage and receipts](object-storage-receipts.md).
 
 ### Compose overlay commands
 
