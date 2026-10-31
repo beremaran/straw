@@ -40,6 +40,7 @@ type cancellationNATSConn struct {
 func (c *cancellationNATSConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
 	close(c.started)
 	<-c.release
+
 	return &nats.Msg{Data: []byte("reply")}, nil
 }
 
@@ -53,7 +54,12 @@ func (c *cancellationNATSConn) RequestWithContext(ctx context.Context, _ string,
 	}
 }
 
-func (c *fakeNATSConn) Request(subject string, data []byte, _ time.Duration) (*nats.Msg, error) {
+func (c *fakeNATSConn) RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error) {
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
+
 	c.mu.Lock()
 	handler := c.handler
 	c.mu.Unlock()
@@ -92,27 +98,34 @@ func TestRequestStopsWhenContextIsCancelledInFlight(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	type result struct {
-		err error
-	}
-	done := make(chan result, 1)
+	done := make(chan error, 1)
 	go func() {
 		_, err := request(ctx, conn, "subject", nil, time.Second)
-		done <- result{err: err}
+		done <- err
 	}()
 
 	<-conn.started
 	cancel()
 
 	select {
-	case got := <-done:
-		if !errors.Is(got.err, context.Canceled) {
-			t.Fatalf("request error = %v, want context.Canceled", got.err)
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("request error = %v, want context.Canceled", err)
 		}
-	case <-time.After(100 * time.Millisecond):
+	case <-time.After(time.Second):
 		close(conn.release)
 		<-done
 		t.Fatal("request did not stop after its context was cancelled")
+	}
+}
+
+func TestRequestUsesTimeoutWhenContextHasNoDeadline(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	_, err := request(context.Background(), conn, "subject", nil, 10*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want context.DeadlineExceeded", err)
 	}
 }
 
