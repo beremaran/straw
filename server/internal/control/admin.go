@@ -93,26 +93,6 @@ func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *Work
 	return service, nil
 }
 
-// Current returns the active durable configuration record.
-func (s *AdminService) Current() (ConfigRecord, error) {
-	record, err := s.store.Current()
-	if err != nil {
-		return ConfigRecord{}, fmt.Errorf("read current runtime configuration: %w", err)
-	}
-
-	return record, nil
-}
-
-// History returns newest-first retained activation history.
-func (s *AdminService) History() ([]ConfigRecord, error) {
-	records, err := s.store.History()
-	if err != nil {
-		return nil, fmt.Errorf("read runtime configuration history: %w", err)
-	}
-
-	return records, nil
-}
-
 // Update validates, persists with compare-and-swap, and activates a snapshot.
 func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot, actor, action string) (ConfigRecord, error) {
 	s.mu.Lock()
@@ -154,9 +134,9 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 
 // Rollback activates a retained snapshot as a new monotonically increasing version.
 func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor string) (ConfigRecord, error) {
-	history, err := s.History()
+	history, err := s.store.History()
 	if err != nil {
-		return ConfigRecord{}, err
+		return ConfigRecord{}, fmt.Errorf("read runtime configuration history: %w", err)
 	}
 
 	for _, record := range history {
@@ -174,9 +154,9 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 		return ConfigRecord{}, errWorkerIDRequired
 	}
 
-	current, err := s.Current()
+	current, err := s.store.Current()
 	if err != nil {
-		return ConfigRecord{}, err
+		return ConfigRecord{}, fmt.Errorf("read current runtime configuration: %w", err)
 	}
 
 	setting := config.WorkerSetting{WorkerID: workerID, Enabled: true}
@@ -295,19 +275,6 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 	}
 
 	return nil
-}
-
-// Workers returns the administrative worker view.
-func (s *AdminService) Workers() []WorkerInfo { return s.workers.Workers() }
-
-// Requests returns active request identifiers.
-func (s *AdminService) Requests(ctx context.Context) []InFlightRequest {
-	return s.inflight.Requests(ctx)
-}
-
-// CancelRequest safely cancels an active request through its normal stream path.
-func (s *AdminService) CancelRequest(ctx context.Context, requestID string) bool {
-	return s.inflight.Cancel(ctx, requestID)
 }
 
 // RunRepublisher makes rollout delivery resilient to worker startup and reconnects.

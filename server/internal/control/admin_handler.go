@@ -62,9 +62,9 @@ func (h *AdminHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Current()
+	record, err := h.service.store.Current()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, err.Error())
+		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read current runtime configuration: %w", err).Error())
 
 		return
 	}
@@ -101,9 +101,9 @@ func (h *AdminHandler) history(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	records, err := h.service.History()
+	records, err := h.service.store.History()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, err.Error())
+		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read runtime configuration history: %w", err).Error())
 
 		return
 	}
@@ -149,7 +149,7 @@ func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.Workers()})
+	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.workers.Workers()})
 }
 
 func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
@@ -171,7 +171,7 @@ func (h *AdminHandler) requests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.Requests(r.Context())})
+	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.inflight.Requests(r.Context())})
 }
 
 func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
@@ -179,7 +179,7 @@ func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.service.CancelRequest(r.Context(), r.PathValue("request_id")) {
+	if !h.service.inflight.Cancel(r.Context(), r.PathValue("request_id")) {
 		writeAdminError(w, http.StatusNotFound, "request_not_found")
 
 		return

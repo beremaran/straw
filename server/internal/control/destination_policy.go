@@ -400,7 +400,7 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []string) 
 		return destinationDeniedError()
 	}
 
-	if containsAddr(metadataIPs, addr) {
+	if slices.Contains(metadataIPs, addr) {
 		return destinationDeniedError()
 	}
 
@@ -438,10 +438,6 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 	}
 
 	return false
-}
-
-func containsAddr(addrs []netip.Addr, addr netip.Addr) bool {
-	return slices.Contains(addrs, addr)
 }
 
 func destinationDeniedError() *ValidationError {

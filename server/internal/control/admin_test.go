@@ -41,8 +41,9 @@ func newTestAdmin(t *testing.T) testAdminFixture {
 
 func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	t.Parallel()
-	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	fixture := newTestAdmin(t)
+	admin := fixture.admin
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.MaxTimeoutMs = 120_000
 	updated, err := admin.Update(current.Revision, next, "operator@example", "update")
@@ -56,7 +57,7 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	if !errors.Is(err, ErrConfigConflict) {
 		t.Fatalf("stale update error = %v", err)
 	}
-	history, _ := admin.History()
+	history, _ := fixture.store.History()
 	if len(history) != 2 || history[0].Actor != "operator@example" {
 		t.Fatalf("history = %+v", history)
 	}
@@ -64,8 +65,9 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 
 func TestAdminRollbackCreatesNewVersion(t *testing.T) {
 	t.Parallel()
-	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	fixture := newTestAdmin(t)
+	admin := fixture.admin
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.MaxTimeoutMs = 10_000
 	next.DefaultTimeoutMs = 5_000
@@ -91,7 +93,7 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 		t.Fatalf("register = %+v, %v", out, err)
 	}
 	_, _ = workers.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{WorkerId: sharedTestWorkerID, SessionId: out.SessionID, Health: strawpb.WorkerHealth_WORKER_HEALTH_READY, AvailableCapacity: 1, ActiveRequests: 1})
-	current, _ := admin.Current()
+	current, _ := fixture.store.Current()
 	_, err = admin.SetWorker(current.Revision, sharedTestWorkerID, "drain", "operator")
 	if err != nil {
 		t.Fatal(err)
@@ -108,10 +110,10 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 func TestAdminCancellationInvokesRegisteredCancel(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	admin, inflight := fixture.admin, fixture.inflight
+	inflight := fixture.inflight
 	cancelled := false
 	inflight.Register(context.Background(), "req-1", config.DefaultDeploymentID, func() { cancelled = true })
-	if !admin.CancelRequest(context.Background(), "req-1") || !cancelled {
+	if !inflight.Cancel(context.Background(), "req-1") || !cancelled {
 		t.Fatal("CancelRequest did not invoke request cancellation")
 	}
 }
@@ -119,7 +121,7 @@ func TestAdminCancellationInvokesRegisteredCancel(t *testing.T) {
 func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	invalid := current.Snapshot.Clone()
 	invalid.InjectionPolicies = []config.InjectionPolicy{{ID: "bad", Enabled: true, Operations: []config.InjectionOperation{{Op: "replace", HeaderName: "X-Test"}}}}
 
@@ -127,11 +129,11 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 	if !errors.Is(err, config.ErrInvalidSnapshot) {
 		t.Fatalf("Update() error = %v, want invalid snapshot", err)
 	}
-	got, _ := fixture.admin.Current()
+	got, _ := fixture.store.Current()
 	if got.Revision != current.Revision || got.Snapshot.ConfigVersion != current.Snapshot.ConfigVersion {
 		t.Fatalf("invalid update changed current record: before=%+v after=%+v", current, got)
 	}
-	history, _ := fixture.admin.History()
+	history, _ := fixture.store.History()
 	if len(history) != 1 {
 		t.Fatalf("invalid update changed history: %+v", history)
 	}
@@ -143,7 +145,7 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.DenyRules = []config.DenyRule{{ID: "blocked", RuleType: "host", Action: "deny", Enabled: true, RawPattern: "Blocked.Example."}}
 	next.InjectionPolicies = []config.InjectionPolicy{{ID: "headers", Enabled: true, Operations: []config.InjectionOperation{{Op: "set", HeaderName: testTraceHeaderName, ValueBase64: base64.StdEncoding.EncodeToString([]byte("one"))}}}}
@@ -175,7 +177,7 @@ func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T)
 func TestAdminAcceptsExecutableSnapshot(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.FingerprintProfiles = []config.FingerprintProfile{{
 		Name: fingerprintProfileChrome120, ScopeType: "global", SupportedByWorker: true, Enabled: true,

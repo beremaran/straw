@@ -25,7 +25,7 @@ func TestAdminHandlerRequiresDedicatedBearerAndIfMatch(t *testing.T) {
 		t.Fatalf("unauthorized code = %d", unauthorized.Code)
 	}
 
-	current, _ := admin.Current()
+	current, _ := admin.store.Current()
 	raw, err := json.Marshal(current.Snapshot)
 	if err != nil {
 		t.Fatal(err)
@@ -66,7 +66,7 @@ func TestAdminPutInvalidSnapshotReturns422AndDoesNotActivate(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	NewAdminHandler(fixture.admin, auth).Register(mux)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.admin.store.Current()
 	invalid := current.Snapshot.Clone()
 	invalid.RoutingRules[0].AllowStickyFallback = true
 	raw, err := json.Marshal(invalid)
@@ -81,7 +81,7 @@ func TestAdminPutInvalidSnapshotReturns422AndDoesNotActivate(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("PUT code = %d, body = %s; want 422", rec.Code, rec.Body.String())
 	}
-	got, _ := fixture.admin.Current()
+	got, _ := fixture.admin.store.Current()
 	if got.Revision != current.Revision || fixture.admin.cache.Snapshot().ConfigVersion != current.Snapshot.ConfigVersion {
 		t.Fatal("invalid PUT changed durable or active configuration")
 	}

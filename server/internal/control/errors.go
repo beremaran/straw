@@ -216,17 +216,6 @@ func ErrorResponseFromCode(code ErrorCode, requestID string, extraDetails map[st
 	return resp
 }
 
-// ErrorResponseFromCodeWithRetry builds an ErrorResponse and includes a
-// positive retry delay when one is available.
-func ErrorResponseFromCodeWithRetry(code ErrorCode, requestID string, extraDetails map[string]string, retryAfterMs int64) ErrorResponse {
-	resp := ErrorResponseFromCode(code, requestID, extraDetails)
-	if retryAfterMs > 0 {
-		resp.RetryAfterMs = retryAfterMs
-	}
-
-	return resp
-}
-
 // WriteError writes an ErrorResponse as JSON with the given HTTP status.
 func WriteError(w http.ResponseWriter, status int, err ErrorResponse) {
 	w.Header().Set(headerCanonicalContentType, "application/json")

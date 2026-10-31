@@ -3,6 +3,7 @@ package control
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -257,7 +258,7 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 
 	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if containsString(candidate.SupportedFingerprintProfiles, requested) {
+		if slices.Contains(candidate.SupportedFingerprintProfiles, requested) {
 			out = append(out, candidate)
 		}
 	}
@@ -274,7 +275,7 @@ func (rt *Router) evaluateSticky(req RouteRequest, rule RoutingRule, policy Pool
 	if ok {
 		for _, c := range candidates {
 			if c.WorkerID == pinned {
-				rt.sticky.Refresh(req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
+				rt.sticky.Set(req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
 
 				return successfulRouteOutcome(rule, policy, c, true), true
 			}
@@ -445,10 +446,10 @@ func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy 
 func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 	checks := []bool{
 		len(req.Tags) == 0 || subset(req.Tags, c.Tags),
-		req.Country == "" || (len(c.Countries) > 0 && containsString(c.Countries, req.Country)),
-		req.Region == "" || (len(c.Regions) > 0 && containsString(c.Regions, req.Region)),
-		req.IPType == "" || (len(c.IPTypes) > 0 && containsString(c.IPTypes, req.IPType)),
-		req.IngressType == "" || (len(c.IngressModes) > 0 && containsString(c.IngressModes, req.IngressType)),
+		req.Country == "" || (len(c.Countries) > 0 && slices.Contains(c.Countries, req.Country)),
+		req.Region == "" || (len(c.Regions) > 0 && slices.Contains(c.Regions, req.Region)),
+		req.IPType == "" || (len(c.IPTypes) > 0 && slices.Contains(c.IPTypes, req.IPType)),
+		req.IngressType == "" || (len(c.IngressModes) > 0 && slices.Contains(c.IngressModes, req.IngressType)),
 	}
 
 	return allTrue(checks)
@@ -596,7 +597,6 @@ func (p *StaticPoolPolicyProvider) PoolPolicy(deploymentID, poolID string) PoolP
 type StickyBackend interface {
 	Get(deploymentID, sessionID string) (string, bool)
 	Set(deploymentID, sessionID, workerID string, ttl time.Duration)
-	Refresh(deploymentID, sessionID, workerID string, ttl time.Duration)
 }
 
 type stickyEntry struct {
@@ -644,9 +644,4 @@ func (s *StickyStore) Set(deploymentID, sessionID, workerID string, ttl time.Dur
 	defer s.mu.Unlock()
 
 	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: s.now().Add(ttl)}
-}
-
-// Refresh extends the TTL of an existing pin on use.
-func (s *StickyStore) Refresh(deploymentID, sessionID, workerID string, ttl time.Duration) {
-	s.Set(deploymentID, sessionID, workerID, ttl)
 }
