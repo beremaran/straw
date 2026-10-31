@@ -10,7 +10,7 @@ Thanks for helping make Straw easier to run and understand.
 - Never include credentials, production traffic, or customer data.
 
 By participating, you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.md). Report security issues through
-[SECURITY.md](SECURITY.md), not a public issue.
+[root SECURITY.md](../SECURITY.md), not a public issue.
 
 ## Development setup
 

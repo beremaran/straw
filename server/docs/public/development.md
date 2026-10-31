@@ -1,8 +1,8 @@
 # Development and releases
 
 This page is the entry point for contributors. The authoritative contributor handbook is
-[`CONTRIBUTING.md`](../../CONTRIBUTING.md); read it before sending a change. Governance and support policies are in
-[`GOVERNANCE.md`](../../GOVERNANCE.md) and [`SUPPORT.md`](../../SUPPORT.md).
+[`CONTRIBUTING.md`](../../CONTRIBUTING.md); read it before sending a change. The root [`SECURITY.md`](../../../SECURITY.md)
+describes private vulnerability reporting.
 
 ## Set up
 
@@ -29,7 +29,7 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
 - Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
-  [repository and workspace table](compatibility.md#repository-and-workspace); never copy or hand-edit generated bindings.
+  [repository workspace and toolchain table](../../../COMPATIBILITY.md#repository-workspaces-and-toolchains); never copy or hand-edit generated bindings.
 
 `make dependency-check` enforces the direct-import graph and exact external module pins.
 
@@ -58,7 +58,7 @@ Public contracts include static config, runtime snapshots, REST routes and JSON,
 metrics, protobuf/NATS messages, SDK behavior, and compatibility guarantees. Any such change must, in the same
 reviewed change: add positive and negative tests, update the normative page under `docs/public`, classify the change
 in `CHANGELOG.md`, pass `make public-surface-check`, and exercise a representative request or maintained example.
-The [compatibility policy](compatibility.md) defines what each release type may change.
+The [compatibility policy](../../../COMPATIBILITY.md) defines what each release type may change.
 
 ## CI and releases
 

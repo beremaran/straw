@@ -13,3 +13,5 @@ Git tag; the package is intended for source-repository installation until a regi
 uv sync --frozen
 make check
 ```
+
+Compatibility guidance for the protocol and supported SDKs is in the [root compatibility policy](../../COMPATIBILITY.md).

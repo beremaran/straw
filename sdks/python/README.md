@@ -32,6 +32,8 @@ The routing fields serialize as the REST `routing` object using the Control cont
 omitted, and Control remains authoritative for value limits and validity. `Request.replayable=None` omits the JSON
 field; `Client.do` sends `true` by default for `GET`, `HEAD`, and `OPTIONS`, while an explicit `False` is preserved.
 
+See the [root compatibility policy](../../COMPATIBILITY.md) for supported SDK and worker combinations.
+
 ```sh
 uv sync --frozen
 make check

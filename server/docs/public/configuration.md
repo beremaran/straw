@@ -371,7 +371,7 @@ provider account before rollout. The file has no credentials and is not selected
 The official Egress worker advertises the complete built-in fingerprint catalogue. The default Control snapshot
 enables those exact profiles with contract revision `tls-client-v1.15.1-http1-http2`; use their names in
 `fingerprint_profile`. Runtime-admin snapshots may disable profiles but cannot make an unknown profile executable.
-See [Compatibility](compatibility.md#fingerprint-profile-catalogue) for the normative list and PSK behavior.
+See [Compatibility](../../../COMPATIBILITY.md#fingerprint-profiles) for the normative list and PSK behavior.
 
 ## NATS authentication
 

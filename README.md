@@ -36,6 +36,8 @@ The repository uses these dependency models:
 
 A change to `proto/` reaches every consumer in the same commit.
 
+Compatibility rules for protocol, SDK, and runtime releases live in [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:

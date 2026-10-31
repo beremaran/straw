@@ -12,3 +12,5 @@ manually.
 ```sh
 make check
 ```
+
+Compatibility guidance for the protocol and supported SDKs is in the [root compatibility policy](../../COMPATIBILITY.md).

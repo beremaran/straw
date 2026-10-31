@@ -11,8 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = list((ROOT / "docs/public").rglob("*.md")) + [
-    ROOT / name for name in ("README.md", "CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md", "GOVERNANCE.md")
-]
+    ROOT / name for name in ("README.md", "CONTRIBUTING.md")
+] + [ROOT.parent / name for name in ("SECURITY.md", "COMPATIBILITY.md")]
 LINK = re.compile(r"(?<!!)\[[^]]+\]\(([^)]+)\)")
 failures = []
 external = set()
@@ -31,7 +31,7 @@ common_misspellings = {
 
 for path in FILES:
     text = path.read_text()
-    relative = path.relative_to(ROOT)
+    relative = path.relative_to(ROOT if ROOT in path.parents else ROOT.parent)
     if len(re.findall(r"^# ", text, re.MULTILINE)) != 1:
         failures.append(f"{relative}: expected exactly one level-one heading")
     previous_heading = 0

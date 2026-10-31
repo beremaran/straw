@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
+This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples. `API.md`, `README.md`, and `CHANGELOG.md` document the SDK; shared compatibility and security policies live in the repository root.
 
 Keep the SDK independent of `server/internal/...`. The workspace builds it against `../../bindings/go`. Pin `go.mod` only to a `bindings/go` version that is already tagged.
 

@@ -157,7 +157,7 @@ The Python package also contains the lower-level worker SDK. See [custom workers
 
 The REST clients are the most stable SDK surface. Worker SDKs follow the negotiated protocol compatibility matrix and
 may change between pre-1.0 minors. Generated package documentation and source are linked from the public tagged
-repositories; use only versions listed in [Compatibility and versioning](compatibility.md).
+repositories; use only versions listed in [Compatibility and versioning](../../../COMPATIBILITY.md).
 
 Both public clients default `GET`, `HEAD`, and `OPTIONS` to replayable; other methods remain non-replayable unless the
 tagged client request type permits an explicit override. Neither client automatically retries a failed request.
