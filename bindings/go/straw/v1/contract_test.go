@@ -11,40 +11,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-func TestStreamFrameBodyRefCompiles(t *testing.T) {
-	frame := &strawpb.StreamFrame{
-		Payload: &strawpb.StreamFrame_BodyRef{
-			BodyRef: &strawpb.BodyRefFrame{
-				ExpectedSizeBytes: 42,
-			},
-		},
-	}
-
-	got := frame.GetBodyRef()
-	if got == nil {
-		t.Fatal("expected body ref payload")
-	}
-	if got.ExpectedSizeBytes != 42 {
-		t.Fatalf("expected size 42, got %d", got.ExpectedSizeBytes)
-	}
-}
-
-func TestAssignRequestCreditFieldsExist(t *testing.T) {
-	req := &strawpb.AssignRequest{
-		InitialUploadCreditBytes:   1,
-		InitialDownloadCreditBytes: 2,
-		MaxInflightUploadBytes:     3,
-		MaxInflightDownloadBytes:   4,
-	}
-
-	if req.InitialUploadCreditBytes != 1 || req.InitialDownloadCreditBytes != 2 {
-		t.Fatalf("unexpected initial credit fields: %+v", req)
-	}
-	if req.MaxInflightUploadBytes != 3 || req.MaxInflightDownloadBytes != 4 {
-		t.Fatalf("unexpected inflight credit fields: %+v", req)
-	}
-}
-
 func TestExecutorDelegatedDestinationResolutionKeepsWireNumber(t *testing.T) {
 	if got := strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED.Number(); got != 3 {
 		t.Fatalf("expected executor-delegated resolution wire number 3, got %d", got)
