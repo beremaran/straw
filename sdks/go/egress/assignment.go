@@ -571,7 +571,7 @@ func (b *tunnelFrameBuilder) cancelled(reason string) *strawpb.StreamFrame {
 }
 
 func (b *tunnelFrameBuilder) end() *strawpb.StreamFrame {
-	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}})
+	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}})
 }
 
 func (b *tunnelFrameBuilder) error(frame *strawpb.ErrorFrame) *strawpb.StreamFrame {

@@ -247,12 +247,12 @@ class Runtime:
         reply = self._request(protocol.registration_subject(), raw, REGISTER_TIMEOUT)
         env = protocol.unmarshal_envelope(reply)
         ack = env.register_ack
-        if not ack.ok:
-            raise RegistrationError(ack.error or "registration rejected")
-        if not ack.session_id:
+        if ack.WhichOneof("result") != "success":
+            raise RegistrationError(ack.error_message or "registration rejected")
+        if not ack.success.session_id:
             raise RegistrationError("registration accepted without session id")
-        self.session_id = ack.session_id
-        return ack.session_id
+        self.session_id = ack.success.session_id
+        return ack.success.session_id
 
     def heartbeat(self, active_requests: int = 0, draining: bool = False) -> None:
         if self.session_id is None:
@@ -272,8 +272,8 @@ class Runtime:
         reply = self._request(protocol.heartbeat_subject(), raw, HEARTBEAT_TIMEOUT)
         env = protocol.unmarshal_envelope(reply)
         ack = env.heartbeat_ack
-        if not ack.ok:
-            raise RegistrationError(ack.error or "heartbeat rejected")
+        if ack.WhichOneof("result") != "success":
+            raise RegistrationError(ack.error_message or "heartbeat rejected")
 
     def worker(self, executor: Executor) -> "Worker":
         if self.session_id is None:
@@ -472,7 +472,7 @@ class Worker:
                 )
                 offset += len(piece)
 
-        self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(end=pb.EndFrame(success=True)))
+        self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(end=pb.EndFrame()))
 
     def _publish_error(
         self, env: "pb.Envelope", e2c_subject: str, seq_state: "_SeqCounter", attempt: int, code: int, message: str

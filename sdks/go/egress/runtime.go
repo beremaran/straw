@@ -91,11 +91,11 @@ func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities
 		return "", errRegisterAckMissing
 	}
 
-	if !ack.GetOk() {
+	if ack.GetSuccess() == nil {
 		return "", fmt.Errorf("registration rejected: %w", errRegistrationRejected)
 	}
 
-	sessionID := ack.GetSessionId()
+	sessionID := ack.GetSuccess().GetSessionId()
 	if sessionID == "" {
 		return "", errRegistrationNoSession
 	}
@@ -133,7 +133,7 @@ func Heartbeat(ctx context.Context, conn NATSConn, id Identity, sessionID string
 		return errHeartbeatAckMissing
 	}
 
-	if !ack.GetOk() {
+	if ack.GetSuccess() == nil {
 		return fmt.Errorf("heartbeat rejected: %w", errHeartbeatRejected)
 	}
 

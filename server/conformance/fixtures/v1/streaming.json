@@ -13,7 +13,7 @@
     {"name": "upload-credit-exhausted", "expected": "frameCreditExhausted"},
     {"name": "frame-after-terminal", "expected": "frameAfterTerminal"}
   ],
-  "error": {"code": "ERROR_CODE_UPSTREAM_RESET", "category": "ERROR_CATEGORY_EGRESS", "retryable": true},
+  "error": {"code": "ERROR_CODE_UPSTREAM_RESET", "fact": "upstream_reset", "retry": {}},
   "request_start": {
     "direct": {
       "mode": "REQUEST_MODE_DECODED_HTTP",

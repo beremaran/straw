@@ -189,7 +189,7 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 	for _, minor := range []uint32{1, 2} {
 		env := assignmentEnvelope(&strawpb.AssignRequest{Attempt: 1})
 		env.ProtocolMinor = minor
-		worker.publish("e2c", env, []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}})
+		worker.publish("e2c", env, []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}})
 
 		conn.mu.Lock()
 		published := conn.envelopes[len(conn.envelopes)-1]
@@ -218,7 +218,7 @@ func TestSDKStreamValidatorRejectsSequenceGapAndAcceptsDuplicate(t *testing.T) {
 		t.Fatalf("duplicate frame outcome = %v", got)
 	}
 
-	gap := &strawpb.StreamFrame{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}
+	gap := &strawpb.StreamFrame{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
 	if got := validator.accept(gap); got != frameSequenceGap {
 		t.Fatalf("gap frame outcome = %v", got)
 	}
@@ -231,7 +231,7 @@ func TestSDKDecodedRuntimeStreamsResponseAndHonorsDownloadCredit(t *testing.T) {
 	worker, err := NewWorker(WorkerOptions{
 		Conn:      conn,
 		Identity:  Identity{WorkerID: sdkTestWorker},
-		Executor:  &scriptedExecutor{stream: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Data: []byte("ab")}}}}, result: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}}},
+		Executor:  &scriptedExecutor{stream: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Data: []byte("ab")}}}}, result: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}},
 		SessionID: sdkTestSession,
 	})
 	if err != nil {

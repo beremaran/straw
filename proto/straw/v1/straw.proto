@@ -171,9 +171,17 @@ message RegisterRequest {
 }
 
 message RegisterAck {
-  bool ok = 1;
-  string session_id = 2;
-  string error = 3;
+  reserved 1 to 3;
+  reserved "ok", "session_id", "error";
+
+  oneof result {
+    RegisterAckSuccess success = 4;
+    string error_message = 5;
+  }
+}
+
+message RegisterAckSuccess {
+  string session_id = 1;
 }
 
 message HeartbeatRequest {
@@ -192,8 +200,16 @@ message HeartbeatRequest {
 }
 
 message HeartbeatAck {
-  bool ok = 1;
-  string error = 2;
+  reserved 1, 2;
+  reserved "ok", "error";
+
+  oneof result {
+    HeartbeatAckSuccess success = 3;
+    string error_message = 4;
+  }
+}
+
+message HeartbeatAckSuccess {
 }
 
 message AssignRequest {
@@ -257,21 +273,25 @@ message CreditFrame {
 }
 
 message ErrorFrame {
-  reserved 2;
-  reserved "category";
+  reserved 2, 4, 5;
+  reserved "category", "retryable", "retry_after_ms";
 
   ErrorCode code = 1;
   string message = 3;
-  bool retryable = 4;
-  uint64 retry_after_ms = 5;
   optional uint32 upstream_status = 6;
   optional TimeoutType timeout_type = 7;
   map<string, string> details = 8;
   string fact = 9;
+  RetryInfo retry = 10;
+}
+
+message RetryInfo {
+  uint64 retry_after_ms = 1;
 }
 
 message EndFrame {
-  bool success = 1;
+  reserved 1;
+  reserved "success";
 }
 
 message CancelFrame {

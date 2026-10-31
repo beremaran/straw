@@ -256,7 +256,7 @@ func (d *DefaultRequestDispatcher) validateRouteResponseFrame(route RouteOutcome
 	case *strawpb.StreamFrame_Data:
 		return d.validateResponseDataFrame(route, responseStarted)
 	case *strawpb.StreamFrame_End:
-		return d.validateResponseEndFrame(route, payload.End, outboundStarted, responseStarted)
+		return d.validateResponseEndFrame(route, outboundStarted, responseStarted)
 	default:
 		return nil
 	}
@@ -298,8 +298,8 @@ func (d *DefaultRequestDispatcher) validateResponseDataFrame(route RouteOutcome,
 	return nil
 }
 
-func (d *DefaultRequestDispatcher) validateResponseEndFrame(route RouteOutcome, frame *strawpb.EndFrame, outboundStarted, responseStarted *bool) *PipelineError {
-	if route.ProtocolMinor >= upstreamProxyProtocolMinor && frame.GetSuccess() && (!*outboundStarted || !*responseStarted) {
+func (d *DefaultRequestDispatcher) validateResponseEndFrame(route RouteOutcome, outboundStarted, responseStarted *bool) *PipelineError {
+	if route.ProtocolMinor >= upstreamProxyProtocolMinor && (!*outboundStarted || !*responseStarted) {
 		return d.routeProtocolFailure(route, "successful end arrived before response start")
 	}
 

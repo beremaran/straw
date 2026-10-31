@@ -238,7 +238,7 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 		{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
 		{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
 		{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 
 	for i, frame := range frames {

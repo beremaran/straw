@@ -102,7 +102,7 @@ func (b *frameBuilder) end() *strawpb.StreamFrame {
 	return &strawpb.StreamFrame{
 		StreamSeq: b.seq,
 		Attempt:   b.attempt,
-		Payload:   &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}},
+		Payload:   &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}},
 	}
 }
 

@@ -77,7 +77,7 @@ func TestExecutorEmitsSuccessfulHTTPFramesAndAppliesInjection(t *testing.T) {
 	if got := string(frames[2].GetData().GetData()); got != "ok" {
 		t.Fatalf("data = %q, want ok", got)
 	}
-	if got := frames[3].GetEnd(); got == nil || !got.GetSuccess() {
+	if got := frames[3].GetEnd(); got == nil {
 		t.Fatalf("end = %#v", got)
 	}
 }
@@ -238,7 +238,7 @@ func TestExecutorSendsOutboundStartBeforeConnect(t *testing.T) {
 	if len(frames) != 1 {
 		t.Fatalf("returned frames = %#v, want terminal frame only", frames)
 	}
-	if last := frames[0].GetEnd(); last == nil || !last.GetSuccess() {
+	if last := frames[0].GetEnd(); last == nil {
 		t.Fatalf("terminal frame = %#v, want successful EndFrame", frames[len(frames)-1])
 	}
 }

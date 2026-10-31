@@ -29,7 +29,7 @@ func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart,
 		remaining -= n
 	}
 
-	return []*strawpb.StreamFrame{{Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}}
+	return []*strawpb.StreamFrame{{Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}
 }
 
 // TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit reproduces the

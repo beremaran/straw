@@ -82,7 +82,7 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor}
 		if n >= 3 {
-			reply.Payload = &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_retry"}}
+			reply.Payload = &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: "sess_retry"}}}}
 		}
 
 		return reply, nil
@@ -127,9 +127,9 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 				t.Fatalf("register request minor = %d, want %d", got, ProtocolMinor)
 			}
 
-			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_minor"}}}, nil
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: "sess_minor"}}}}}, nil
 		case HeartbeatSubject():
-			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Ok: true}}}, nil
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}}}}, nil
 		default:
 			return nil, errors.New("unexpected subject")
 		}
@@ -194,13 +194,13 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 
 			return &strawpb.Envelope{
 				ProtocolMajor: ProtocolMajor,
-				Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: sessionID}},
+				Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: sessionID}}}},
 			}, nil
 		case HeartbeatSubject():
 			hb := env.GetHeartbeatRequest()
-			ack := &strawpb.HeartbeatAck{Ok: false, Error: "unknown_worker_session"}
+			ack := &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: "unknown_worker_session"}}
 			if hb.GetSessionId() == "sess_live" {
-				ack = &strawpb.HeartbeatAck{Ok: true}
+				ack = &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}}
 
 				mu.Lock()
 				liveHeartbeats++

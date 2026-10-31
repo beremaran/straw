@@ -195,7 +195,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
         record = self.control.wait_for(lambda r: r[0] == "PUB" and r[1] == protocol.registration_subject())
         env = protocol.unmarshal_envelope(record[3])
         self.assertEqual(env.register_request.worker_id, "worker-1")
-        ack = pb.Envelope(register_ack=pb.RegisterAck(ok=True, session_id="sess-1"))
+        ack = pb.Envelope(register_ack=pb.RegisterAck(success=pb.RegisterAckSuccess(session_id="sess-1")))
         self.control.send_msg(
             record[2], self.control.sid_for_subject(f"{self.identity.inbox_prefix()}.>"), protocol.marshal_envelope(ack)
         )
@@ -304,7 +304,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
         self.assertEqual(frames[0].response_start.status, 200)
         self.assertEqual(frames[1].data.data, b"hello ")
         self.assertEqual(frames[2].data.data, b"world")
-        self.assertTrue(frames[3].end.success)
+        self.assertEqual(frames[3].WhichOneof("payload"), "end")
         self.assertEqual([f.stream_seq for f in frames], [1, 2, 3, 4])
 
     def test_executor_error_maps_to_error_frame(self):
