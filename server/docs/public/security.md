@@ -68,16 +68,19 @@ session IDs must not be logged at all.
 
 ## Profile hardening and verification checklist
 
-| Profile | Required review before production | Owned verification |
+Repository checks include unit tests. `make production-deploy-check` validates the production Compose configuration.
+These checks do not run live profile, backup, or HA failure drills. Exercise those procedures in isolated staging.
+
+| Profile | Required review before production | Repository evidence |
 | --- | --- | --- |
-| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | `make profile-smoke PROFILE=default`, destination-policy tests, and a synthetic-secret log review |
-| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | `make profile-smoke PROFILE=admin` and `make state-backup-smoke PROFILE=admin` |
-| HA Control | all default/admin controls in use; NATS credentials restricted to intended subjects and KV buckets; TLS or an equivalent private encrypted network; NATS reachable only by intended components; fencing and degraded readiness monitored | `make ha-smoke`, including JetStream outage/recovery and Control loss |
-| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | `make profile-smoke PROFILE=receipts` and `make state-backup-smoke PROFILE=receipts`, including checksum rejection |
+| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | destination-policy tests, `make security-check`, and a synthetic-secret log review |
+| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | Control tests and `make docs-check` |
+| HA Control | all default/admin controls in use; NATS credentials restricted to intended subjects and KV buckets; TLS or an equivalent private encrypted network; NATS reachable only by intended components; fencing and degraded readiness monitored | Control tests and `make production-deploy-check` |
+| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | receipt tests and `make production-deploy-check` |
 | Custom workers | distinct NATS credentials and least-privilege subjects; compatible protocol/SDK tags; outbound network policy; no long-lived object-store credential; bounded/redacted worker logs | `make conformance` plus the worker implementation's admission test |
 
 Record the image digest, configuration revision, verification timestamp, and reviewer. Do not promote a profile when
-its owned verification is skipped or when logs contain synthetic canary tokens, URLs, headers, or bodies.
+the required review is incomplete or when logs contain synthetic canary tokens, URLs, headers, or bodies.
 
 ## Request behavior
 
@@ -97,6 +100,36 @@ substitute for storage encryption or secure deletion guarantees.
 
 Runtime administration is deployment-scoped authorization, not RBAC. Anyone holding the admin token can change all
 deployment policy, control every worker, view active request IDs, cancel requests, and roll back configuration.
+
+## Threat model
+
+Straw assumes every caller, Control, Egress worker, NATS account, JetStream bucket, and receipt store
+inside one deployment belongs to one trust boundary. It does not isolate mutually hostile tenants.
+
+```mermaid
+flowchart LR
+  A["Application"] -->|authenticated request| C["Control"]
+  C -->|bounded signed protocol| N["NATS"]
+  N --> E["Egress worker"]
+  E -->|DNS + resolved-address enforcement| U["Upstream"]
+  C -. optional config .-> J["JetStream"]
+  C -. optional HA state .-> J["JetStream KV"]
+  C -. optional verified bodies .-> O["Object store"]
+  E -. assignment-scoped read .-> O
+```
+
+| Threat | Enforced invariant | Operator verification |
+| --- | --- | --- |
+| SSRF, metadata ranges, DNS rebinding/CNAME changes | Direct-local Egress resolves and validates every dial address. Trusted upstream-proxy pools validate literal targets but delegate hostname DNS to the provider, so local CIDR/CNAME enforcement is unavailable for hostnames. | Run destination-policy and Egress tests; configure provider destination ACLs against private, metadata, loopback, and special-use ranges. |
+| Redirect/proxy bypass | Redirects remain disabled; proxy pools bind a Control pool claim to one worker profile and always use bounded CONNECT without direct fallback. | Use fresh proxy pool IDs, keep `trusted_remote_resolution` explicit, and deny private/metadata networks at the provider. |
+| Header/request smuggling | Names, values, ordered duplicates, lengths, hop-by-hop behavior, frames, and total bodies are validated | Keep reverse proxy parsing strict and do not rewrite protocol frames |
+| Credential/log disclosure | Separate request/admin bearer tokens; signed receipt URLs are short-lived; structured logs must omit tokens, headers, URLs, bodies, and object credentials | Search logs and diagnostic bundles with synthetic canary secrets |
+| NATS subject impersonation | Subjects are bounded and NATS credentials authenticate workers | Give components only required publish/subscribe permissions and TLS credentials |
+| Admin compromise | Admin authentication is separate from request authentication and should be network-isolated | Do not expose `/admin/` or `/api/v1/admin/*` publicly |
+| JetStream loss or stale owner | TTLs, revision-checked updates, instance leases, and explicit degraded readiness prevent silent ownership reuse | Exercise an HA failure drill in isolated staging before release |
+| Receipt corruption/replay | Declared size/SHA-256 is checked at completion and consumption; assignment references bind identity and expiry | Use least-privilege bucket policy, encryption, lifecycle retention, and clock synchronization |
+| Malicious custom worker | A worker is inside the trust boundary but remains bounded by capabilities, flow control, deadlines, and protocol validation | Issue distinct NATS credentials; run conformance before admission |
+| Resource exhaustion | Request/response/frame/time/concurrency/object limits are explicit and validated | Set proxy/body limits, container resources, NATS payload limits, and alerts |
 
 ## Reporting vulnerabilities
 

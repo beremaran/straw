@@ -59,10 +59,11 @@ required_doc_fragments = {
         '"op": "append"',
         '"op": "remove"',
     ],
-    "docs/public/deployment.md": [
-        "### Compose overlay commands",
+    "docs/public/operations.md": [
+        "#### Compose commands",
         "STRAW_TLS_PORT",
-        "compose.ha.yml",
+        "#### Compose an HA topology manually",
+        "make production-deploy-check",
     ],
     "docs/public/api/receipts.md": [
         "Authorization: Bearer <request-token>",

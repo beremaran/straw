@@ -20,5 +20,5 @@ billing, administration platforms, and mandatory databases are outside the produ
 - prepare a deliberate 1.0 compatibility commitment after pre-1.0 users validate the stable surfaces.
 
 Delivered behavior belongs in [CHANGELOG.md](CHANGELOG.md), public documentation, and architecture decisions. The
-[release checklist](docs/public/release-checklist.md) defines promotion criteria; this roadmap describes only future
+[release checklist](docs/public/installation.md#release-checklist) defines promotion criteria; this roadmap describes only future
 outcomes and is not evidence that a feature has shipped.

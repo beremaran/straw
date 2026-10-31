@@ -65,18 +65,35 @@ docker pull "$digest"
 
 Repeat the pull for `straw-egress`. Adapt `deploy/production/compose.yml` to use the verified
 `image:` references instead of its source `build:` blocks; keep the configuration, NATS, and optional profile guidance
-from [Deployment](deployment.md).
+from [Deployment](operations.md).
 
 ## First run and upgrades
 
-The default deployment still needs NATS, one Control, and one or more Egress workers. Set a deployment request token,
-send it as `Authorization: Bearer <token>`, and keep the Control API behind a trusted reverse proxy or network policy.
-Use [Configuration](configuration.md) for static JSON and [Deployment](deployment.md) for the optional
-runtime-administration, receipt, TLS, and HA profiles.
+The default deployment needs NATS, one Control, and one or more Egress workers. Set a request token, send it as
+`Authorization: Bearer <token>`, and keep the Control API behind a trusted reverse proxy or network policy. Use
+[Configuration](configuration.md) for static JSON and [Deployment](operations.md) for optional profiles.
 
-For an upgrade, verify the new artifacts and back up JetStream or receipt state for enabled profiles. The protocol 1.2
-upstream-proxy release requires Control first while pools remain direct, removal of all old Controls and shared worker
-rows, and then minor-2 Egress workers; only then enable fresh proxy pool IDs. Upgrade the CLI and clients after the
-runtime. Inspect readiness, worker availability, rollout state, and error rates before
-retiring the previous digest. Roll back in reverse order using the previously verified artifacts; see
-[Releases](releases.md) for the maintainer release procedure and [Operations](operations.md) for stateful backup drills.
+For upgrades, verify the artifacts and back up JetStream or receipt state when those profiles are enabled. Follow the
+[compatibility matrix](../../../COMPATIBILITY.md) for supported combinations. Follow the upgrade, rollback, backup, and
+recovery steps in [Operations](operations.md).
+
+## Release a project
+
+Push a `<project-path>/v<version>` tag on `main`. Follow the root
+[release instructions](../../../README.md#releases). Operators installing a published build use the steps above.
+
+## Release checklist
+
+Before promoting a release, verify each advertised claim against its normative reference and executable evidence:
+
+- run the project checks and `make clean-room-check`;
+- verify the quickstart request and expected response;
+- run smoke tests and failure drills for every advertised optional profile on owned infrastructure;
+- check the request, admin, receipt, CLI, configuration, metrics, error, and compatibility references;
+- review the threat model and run `make license-check`;
+- verify binaries, checksums, SBOM, license notices, and multi-architecture images;
+- review upgrade, rollback, backup, recovery, diagnostics, and support instructions;
+- download published binaries, verify checksums, pull images by digest, and run request and enabled-profile smoke tests.
+
+Record an exception with its owner, affected claim, compensating warning, expiry, and issue. Do not waive a missing
+dependency declaration, credential exposure, unverified artifact, or broken default quickstart.
