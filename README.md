@@ -62,6 +62,13 @@ make check
 Each project keeps its own `Makefile` and README. Run its targets from its
 directory.
 
+## Go versions
+
+The `bindings/go` and `sdks/go` modules require Go 1.25.0 or newer. Their
+`go.mod` files declare this minimum. The repository pins Go 1.26.5 as its
+development and CI toolchain in `.tool-versions`; `go.work` and `server/go.mod`
+also declare Go 1.26.5 for the workspace and server.
+
 ## CI
 
 Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and

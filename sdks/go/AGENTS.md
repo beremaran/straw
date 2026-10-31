@@ -17,7 +17,7 @@ go vet ./...     # run static analysis
 gofmt -w <files> # format changed Go files
 ```
 
-Use the Go version declared by `go.mod` (currently Go 1.25 or newer). CI runs `make check` on pushes to `main` and pull requests.
+Use the Go library minimum documented in the root README. The repository's Go 1.26.5 development and CI toolchain is pinned separately in `.tool-versions`. CI runs `make check` on pushes to `main` and pull requests.
 
 ## Coding Style & Naming Conventions
 
