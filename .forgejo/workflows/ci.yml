@@ -61,6 +61,7 @@ jobs:
           cache-dependency-path: '**/go.sum'
       - run: scripts/ci/install-tools.sh
       - run: make -C server check
+      - run: make -C server fuzz-smoke
       - run: make -C server production-deploy-check
       - run: make -C server docs-check-external
 
