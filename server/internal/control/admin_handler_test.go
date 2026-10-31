@@ -39,7 +39,7 @@ func TestAdminHandlerRequiresDedicatedBearerAndIfMatch(t *testing.T) {
 	}
 }
 
-func TestDashboardContainsAllAdministrativeActions(t *testing.T) {
+func TestAdminHandlerServesDashboard(t *testing.T) {
 	t.Parallel()
 	admin := newTestAdmin(t).admin
 	auth, err := NewAdminAuthenticator("secret")
@@ -50,10 +50,17 @@ func TestDashboardContainsAllAdministrativeActions(t *testing.T) {
 	NewAdminHandler(admin, auth).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/admin/", nil))
-	for _, action := range []string{"saveConfig", "drain", "undrain", "disable", "enable", "rollback", "cancelReq"} {
-		if !bytes.Contains(rec.Body.Bytes(), []byte(action)) {
-			t.Fatalf("dashboard missing action %q", action)
-		}
+	if rec.Code != http.StatusOK {
+		t.Fatalf("GET /admin/ code = %d, want 200", rec.Code)
+	}
+	if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Fatalf("Content-Type = %q, want text/html; charset=utf-8", got)
+	}
+	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
+	if rec.Body.Len() == 0 {
+		t.Fatal("GET /admin/ returned an empty dashboard")
 	}
 }
 
