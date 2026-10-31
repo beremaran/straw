@@ -32,7 +32,7 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 		t.Fatalf("Heartbeat() = %v, %v; want success", ok, err)
 	}
 
-	candidates := registry.CandidatesForPool("default", "default")
+	candidates := registry.CandidatesForPool("default")
 	if len(candidates) != 1 || candidates[0].WorkerID != localWorkerID {
 		t.Fatalf("CandidatesForPool() = %+v, want local-worker", candidates)
 	}
@@ -167,7 +167,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			t.Fatalf("%s heartbeat = %v, %v", test.name, ok, heartbeatErr)
 		}
 		var candidate *PoolCandidate
-		for _, current := range registry.CandidatesForPool(config.DefaultDeploymentID, test.poolID) {
+		for _, current := range registry.CandidatesForPool(test.poolID) {
 			if current.WorkerID == request.WorkerId {
 				candidate = &current
 

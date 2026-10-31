@@ -5,8 +5,6 @@ import (
 	"crypto/subtle"
 	"errors"
 	"strings"
-
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const deploymentIdentityID = "deployment"
@@ -18,11 +16,10 @@ type ScopeType string
 // ScopeDeployment is the only supported request scope.
 const ScopeDeployment ScopeType = "deployment"
 
-// Identity is the deployment identity attached to an accepted request.
+// Identity is the authenticated identity attached to an accepted request.
 type Identity struct {
-	APIKeyID     string
-	ScopeType    ScopeType
-	DeploymentID string
+	APIKeyID  string
+	ScopeType ScopeType
 }
 
 // ErrAuthFailure indicates a missing or incorrect deployment token.
@@ -58,8 +55,7 @@ func (a *Authenticator) Authenticate(_ context.Context, authorizationHeader stri
 	}
 
 	return Identity{
-		APIKeyID:     deploymentIdentityID,
-		ScopeType:    ScopeDeployment,
-		DeploymentID: config.DefaultDeploymentID,
+		APIKeyID:  deploymentIdentityID,
+		ScopeType: ScopeDeployment,
 	}, nil
 }

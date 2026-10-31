@@ -93,7 +93,7 @@ func TestProxyConnectAssignmentFallbackAndOpaqueCommitBoundary(t *testing.T) {
 
 		request := &ValidatedRequest{Method: http.MethodConnect, URL: &url.URL{Scheme: IngressTypeConnect, Host: proxyTestAuthority}, Routing: RoutingHints{Country: "AU"}, IngressType: IngressTypeConnect}
 		var tunnel bytes.Buffer
-		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-fallback", Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request}, &tunnel)
+		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-fallback", Identity: Identity{}, Request: request}, &tunnel)
 		if perr != nil || response.Status != http.StatusOK || tunnel.String() != "HTTP/1.1 200 Connection Established\r\n\r\nok" {
 			t.Fatalf("connect fallback response=%+v err=%v bytes=%q", response, perr, tunnel.String())
 		}
@@ -108,7 +108,7 @@ func TestProxyConnectAssignmentFallbackAndOpaqueCommitBoundary(t *testing.T) {
 
 		request := &ValidatedRequest{Method: http.MethodConnect, URL: &url.URL{Scheme: IngressTypeConnect, Host: proxyTestAuthority}, Routing: RoutingHints{Country: "AU"}, IngressType: IngressTypeConnect}
 		var tunnel bytes.Buffer
-		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-committed", Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request}, io.ReadWriter(&tunnel))
+		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-committed", Identity: Identity{}, Request: request}, io.ReadWriter(&tunnel))
 		if perr == nil || response.Status != http.StatusOK || !bytes.HasPrefix(tunnel.Bytes(), []byte("HTTP/1.1 200 Connection Established\r\n\r\n")) {
 			t.Fatalf("connect committed response=%+v err=%v bytes=%q", response, perr, tunnel.String())
 		}

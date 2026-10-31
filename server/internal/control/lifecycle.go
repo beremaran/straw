@@ -100,12 +100,11 @@ func selectedFingerprintForRequest(req *ValidatedRequest) string {
 // frame handling, and cancellation. It is a pure state machine; NATS I/O is
 // the caller's responsibility. Not safe for concurrent use.
 type Assignment struct {
-	RequestID    string
-	DeploymentID string
-	WorkerID     string
-	SessionID    string
-	Attempt      uint32
-	Replayable   bool
+	RequestID  string
+	WorkerID   string
+	SessionID  string
+	Attempt    uint32
+	Replayable bool
 
 	state    LifecycleState
 	terminal TerminalKind
@@ -120,16 +119,15 @@ type Assignment struct {
 
 // NewAssignment builds an assignment in the Assigning state, immediately after
 // AssignRequest has been published to the exact-session assignment subject.
-func NewAssignment(requestID, deploymentID, workerID, sessionID string, attempt uint32, replayable bool) *Assignment {
+func NewAssignment(requestID, workerID, sessionID string, attempt uint32, replayable bool) *Assignment {
 	return &Assignment{
-		RequestID:    requestID,
-		DeploymentID: deploymentID,
-		WorkerID:     workerID,
-		SessionID:    sessionID,
-		Attempt:      attempt,
-		Replayable:   replayable,
-		state:        LifecycleAssigning,
-		terminal:     TerminalNone,
+		RequestID:  requestID,
+		WorkerID:   workerID,
+		SessionID:  sessionID,
+		Attempt:    attempt,
+		Replayable: replayable,
+		state:      LifecycleAssigning,
+		terminal:   TerminalNone,
 	}
 }
 

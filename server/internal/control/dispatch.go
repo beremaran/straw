@@ -217,7 +217,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
+	d.opts.InFlight.Register(ctx, in.RequestID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
 	snapshot := d.opts.ConfigCache.Snapshot()
@@ -273,7 +273,7 @@ func (d *DefaultRequestDispatcher) dispatchRaw(ctx context.Context, in DispatchI
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
+	d.opts.InFlight.Register(ctx, in.RequestID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
 	snapshot := d.opts.ConfigCache.Snapshot()
@@ -303,7 +303,7 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
+	d.opts.InFlight.Register(ctx, in.RequestID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
 	snapshot := d.opts.ConfigCache.Snapshot()
@@ -417,8 +417,8 @@ func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, 
 
 func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshotRules{deploymentID: in.Identity.DeploymentID, rules: snapshot.RoutingRules},
-		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(in.Identity.DeploymentID, snapshot.ExecutorPools)),
+		snapshotRules{rules: snapshot.RoutingRules},
+		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)),
 		workers,
 		d.opts.Sticky,
 		d.cursor,
@@ -426,7 +426,6 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in Disp
 	)
 
 	return router.EvaluateContext(ctx, RouteRequest{
-		DeploymentID:       in.Identity.DeploymentID,
 		Tags:               in.Request.Routing.Tags,
 		Country:            in.Request.Routing.Country,
 		Region:             in.Request.Routing.Region,

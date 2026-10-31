@@ -20,20 +20,14 @@ type dispatchResult struct {
 }
 
 type snapshotRules struct {
-	deploymentID string
-	rules        []config.RoutingRule
+	rules []config.RoutingRule
 }
 
-func (s snapshotRules) RulesForDeployment(deploymentID string) []RoutingRule {
-	if deploymentID != s.deploymentID {
-		return nil
-	}
-
+func (s snapshotRules) Rules() []RoutingRule {
 	out := make([]RoutingRule, 0, len(s.rules))
 	for _, r := range s.rules {
 		out = append(out, RoutingRule{
 			ID:                      r.ID,
-			DeploymentID:            deploymentID,
 			Priority:                r.Priority,
 			Enabled:                 r.Enabled,
 			Match:                   matchFromSnapshot(r.Match),

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
@@ -196,14 +197,14 @@ func (h *ReceiptHandler) deployment(w http.ResponseWriter, r *http.Request) (str
 		return "", false
 	}
 
-	identity, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	_, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
 		h.error(w, http.StatusUnauthorized, "invalid deployment token")
 
 		return "", false
 	}
 
-	return identity.DeploymentID, true
+	return config.DefaultDeploymentID, true
 }
 
 func (h *ReceiptHandler) response(record receipt.Record) receiptResponse {

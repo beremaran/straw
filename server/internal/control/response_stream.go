@@ -7,6 +7,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
@@ -21,7 +22,7 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 
 		var err error
 
-		responseUpload, err = d.opts.Receipts.BeginResponse(ctx, in.Identity.DeploymentID)
+		responseUpload, err = d.opts.Receipts.BeginResponse(ctx, config.DefaultDeploymentID)
 		if err != nil {
 			return dispatchResult{}, &PipelineError{Code: ControlInternalError}
 		}
