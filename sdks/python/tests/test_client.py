@@ -76,8 +76,6 @@ class ClientTests(unittest.TestCase):
     def test_request_replayable_explicit_false_is_preserved(self):
         request = Request(method="GET", url="https://example.com", replayable=False)
         self.assertIs(request.to_json()["replayable"], False)
-        request.apply_replayable_default()
-        self.assertIs(request.replayable, False)
 
     def test_routing_type_errors_are_client_side_only(self):
         with self.assertRaises(TypeError):

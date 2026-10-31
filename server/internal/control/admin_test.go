@@ -166,7 +166,7 @@ func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T)
 	if rolled.Snapshot.ConfigVersion != updated.Snapshot.ConfigVersion+1 || len(rolled.Snapshot.DenyRules) != 0 {
 		t.Fatalf("rollback = %+v, want valid prior snapshot as a new version", rolled)
 	}
-	err = config.ValidateSnapshot(rolled.Snapshot)
+	_, err = config.PrepareSnapshot(rolled.Snapshot)
 	if err != nil {
 		t.Fatalf("rolled snapshot is not valid: %v", err)
 	}
