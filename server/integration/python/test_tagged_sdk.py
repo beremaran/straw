@@ -15,7 +15,7 @@ class TaggedPythonSDKIntegrationTests(unittest.TestCase):
         self.assertTrue(hasattr(straw, "Client"))
 
     def test_sdk_and_binding_share_current_wire_contract(self):
-        fixture_path = Path(__file__).parents[2] / "conformance" / "fixtures" / "v1" / "envelope.json"
+        fixture_path = Path(__file__).parents[3] / "proto" / "conformance" / "fixtures" / "v1" / "envelope.json"
         fixture = json.loads(fixture_path.read_text())
         envelope = pb.Envelope.FromString(bytes.fromhex(fixture["unknown_field_wire_hex"]))
         self.assertEqual(envelope.request_id, fixture["request_id"])

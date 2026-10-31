@@ -13,3 +13,6 @@ Git tag; the package is intended for source-repository installation until a regi
 uv sync --frozen
 make check
 ```
+
+The fixture-based tests read `proto/conformance/fixtures` from the monorepo. Published Python distributions do not
+include those fixtures; fixture-dependent tests report an explicit skip outside the monorepo checkout.

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-fixture="$root/conformance/fixtures/v1/streaming.json"
+fixture="$root/../proto/conformance/fixtures/v1/streaming.json"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
