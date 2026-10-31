@@ -2,6 +2,8 @@ package control
 
 import (
 	"context"
+	"net/url"
+	"sync"
 	"testing"
 	"time"
 
@@ -58,6 +60,7 @@ func testRouter(rules []RoutingRule, candidates testRoutingCandidates) *Router {
 		NewStaticPoolPolicyProvider(policies),
 		candidates,
 		NewStickyStore(nil),
+		nil,
 		nil,
 	)
 }
@@ -184,6 +187,7 @@ func TestRouterStickySelection(t *testing.T) {
 		testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate(routingWorkerB)}},
 		sticky,
 		nil,
+		nil,
 	)
 
 	outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, StickySessionID: routingSessionID, IngressType: IngressTypeREST})
@@ -201,6 +205,7 @@ func TestRouterStickyFallback(t *testing.T) {
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true}}),
 		testRoutingCandidates{routingPoolID: {routingCandidate("available")}},
 		sticky,
+		nil,
 		nil,
 	)
 
@@ -259,7 +264,7 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 		DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
 		Tags: []string{routingIPType}, AllowedCountries: []string{"AU"}, AllowedRegions: []string{routingRegion}, AllowedIPTypes: []string{routingIPType},
 	}
-	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil)
+	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil, nil)
 
 	outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, Country: "AU", Region: routingRegion, IPType: routingIPType})
 	if !outcome.OK || outcome.WorkerID != "matching" {
@@ -271,20 +276,20 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	degraded.Degraded = true
 	noDegraded := policy
 	noDegraded.AllowDegradedWorkers = false
-	noDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{noDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil)
+	noDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{noDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
 	if outcome := noDegradedRouter.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("degraded-disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
 	}
 	allowDegraded := policy
 	allowDegraded.AllowDegradedWorkers = true
-	allowDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{allowDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil)
+	allowDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{allowDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
 	if outcome := allowDegradedRouter.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "degraded" {
 		t.Fatalf("degraded-enabled outcome = %+v", outcome)
 	}
 
 	disabled := policy
 	disabled.Enabled = false
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{disabled}), testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil)
+	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{disabled}), testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
 	}
@@ -321,12 +326,12 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 		{ID: routingIPType, DeploymentID: config.DefaultDeploymentID, Enabled: true, TargetPoolID: routingIPType},
 		{ID: disabledPoolID, DeploymentID: config.DefaultDeploymentID, Enabled: true, TargetPoolID: disabledPoolID},
 	})
-	router := NewRouter(rules, NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(config.DefaultDeploymentID, snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil)
+	router := NewRouter(rules, NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(config.DefaultDeploymentID, snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
 
 	if outcome := router.Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "residential-worker" {
 		t.Fatalf("residential route = %+v", outcome)
 	}
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{{ID: disabledPoolID, DeploymentID: config.DefaultDeploymentID, Enabled: true, TargetPoolID: disabledPoolID}}), NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(config.DefaultDeploymentID, snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil)
+	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{{ID: disabledPoolID, DeploymentID: config.DefaultDeploymentID, Enabled: true, TargetPoolID: disabledPoolID}}), NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(config.DefaultDeploymentID, snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST}); outcome.OK {
 		t.Fatalf("disabled route unexpectedly selected worker: %+v", outcome)
 	}
@@ -365,7 +370,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 		}
 		router := NewRouter(
 			NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
-			testRoutingCandidates{routingPoolID: {stale, old, matching}}, store, nil,
+			testRoutingCandidates{routingPoolID: {stale, old, matching}}, store, nil, nil,
 		)
 		outcome := router.Evaluate(request)
 		if !outcome.OK || outcome.WorkerID != matching.WorkerID || outcome.Sticky != sticky {
@@ -380,11 +385,83 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 	old.AvailableCap = 0
 	withoutMatching := NewRouter(
 		NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
-		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil,
+		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
 	if withoutMatching.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("ineligible full candidates outcome = %+v, want %s", withoutMatching, RouteErrUnavailable)
 	}
+}
+
+func TestDispatcherRotatesTiedWorkers(t *testing.T) {
+	const poolID = "tie-pool"
+
+	snapshot := config.NewSnapshot(1)
+	snapshot.ExecutorPools = []config.ExecutorPool{{ID: poolID, ExecutorType: routingExecutorType, Enabled: true}}
+	snapshot.RoutingRules = []config.RoutingRule{{ID: "tie-rule", Enabled: true, TargetPoolID: poolID}}
+	workers := testRoutingCandidates{poolID: {
+		routingCandidate("worker-a"),
+		routingCandidate("worker-b"),
+		routingCandidate("worker-c"),
+	}}
+	in := DispatchInput{
+		Identity: Identity{DeploymentID: config.DefaultDeploymentID},
+		Request:  &ValidatedRequest{URL: &url.URL{Scheme: "https", Host: routingHost}, IngressType: IngressTypeREST},
+	}
+	wantCounts := map[string]int{"worker-a": 10, "worker-b": 10, "worker-c": 10}
+
+	assertCounts := func(t *testing.T, counts map[string]int) {
+		t.Helper()
+
+		for workerID, want := range wantCounts {
+			if counts[workerID] != want {
+				t.Fatalf("worker selection counts = %v, want each of %v to receive %d requests", counts, wantCounts, want)
+			}
+		}
+	}
+
+	t.Run("sequential", func(t *testing.T) {
+		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+		counts := make(map[string]int)
+		for range 30 {
+			outcome := dispatcher.route(in, snapshot)
+			if !outcome.OK {
+				t.Fatalf("route outcome = %+v, want OK", outcome)
+			}
+
+			counts[outcome.WorkerID]++
+		}
+
+		assertCounts(t, counts)
+	})
+
+	t.Run("concurrent", func(t *testing.T) {
+		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+		var (
+			mu     sync.Mutex
+			counts = make(map[string]int)
+			wg     sync.WaitGroup
+		)
+
+		for range 3 {
+			wg.Go(func() {
+				for range 10 {
+					outcome := dispatcher.route(in, snapshot)
+					if !outcome.OK {
+						t.Errorf("route outcome = %+v, want OK", outcome)
+
+						return
+					}
+
+					mu.Lock()
+					counts[outcome.WorkerID]++
+					mu.Unlock()
+				}
+			})
+		}
+
+		wg.Wait()
+		assertCounts(t, counts)
+	})
 }
 
 func TestPoolPoliciesFromSnapshotIncludesUpstreamProxy(t *testing.T) {

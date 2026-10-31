@@ -136,7 +136,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	direct := NewRouter(
 		rule(directPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: directPoolID, Enabled: true}}),
-		registry, NewStickyStore(nil), nil,
+		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
 		t.Fatalf("legacy direct route = %+v", direct)
@@ -145,7 +145,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	proxy := NewRouter(
 		rule(proxyPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
-		registry, NewStickyStore(nil), nil,
+		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
 	if proxy.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("legacy proxy route = %+v, want %s", proxy, RouteErrUnavailable)
@@ -244,8 +244,8 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true}})
 	request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
-	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil).Evaluate(request)
-	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil).Evaluate(request)
+	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(request)
+	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(request)
 	if !first.OK || !second.OK || !first.Sticky || !second.Sticky || first.WorkerID != second.WorkerID {
 		t.Fatalf("shared sticky outcomes = %+v and %+v", first, second)
 	}

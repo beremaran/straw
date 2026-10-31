@@ -99,7 +99,8 @@ type RequestDispatcherOptions struct {
 
 // DefaultRequestDispatcher is the P0 Control dispatch pipeline.
 type DefaultRequestDispatcher struct {
-	opts RequestDispatcherOptions
+	opts   RequestDispatcherOptions
+	cursor *roundRobinCursor
 }
 
 // NewDefaultRequestDispatcher builds the real Control request dispatcher.
@@ -140,7 +141,7 @@ func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) *DefaultRequestD
 		opts.Now = time.Now
 	}
 
-	return &DefaultRequestDispatcher{opts: opts}
+	return &DefaultRequestDispatcher{opts: opts, cursor: newRoundRobinCursor()}
 }
 
 // Dispatch runs admission, routing, assignment, streaming, and response
@@ -420,6 +421,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot c
 		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(in.Identity.DeploymentID, snapshot.ExecutorPools)),
 		workers,
 		d.opts.Sticky,
+		d.cursor,
 		d.opts.Now,
 	)
 

@@ -5,6 +5,11 @@ are tagged.
 
 ## Unreleased
 
+### Fixed
+
+- Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
+  instead of every request going to the lowest worker ID.
+
 ## 0.3.1 - 2026-10-31
 
 ### Changed

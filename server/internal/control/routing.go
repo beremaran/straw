@@ -118,16 +118,35 @@ type CandidateSource interface {
 	CandidatesForPool(deploymentID, poolID string) []PoolCandidate
 }
 
+// roundRobinCursor rotates tied candidates across calls. Share one cursor
+// across requests; a cursor created per request restarts the tie order.
+type roundRobinCursor struct {
+	mu    sync.Mutex
+	index map[string]int
+}
+
+func newRoundRobinCursor() *roundRobinCursor {
+	return &roundRobinCursor{index: make(map[string]int)}
+}
+
+func (c *roundRobinCursor) next(key string, tiedCount int) int {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	i := c.index[key] % tiedCount
+	c.index[key] = i + 1
+
+	return i
+}
+
 // Router evaluates routing rules and selects an eligible executor.
 type Router struct {
 	rules      RuleProvider
 	policies   PoolPolicyProvider
 	candidates CandidateSource
 	sticky     StickyBackend
+	cursor     *roundRobinCursor
 	now        func() time.Time
-
-	mu    sync.Mutex
-	rrIdx map[string]int // round-robin cursor per deployment and pool
 }
 
 type ruleEvaluation struct {
@@ -140,9 +159,13 @@ type ruleEvaluation struct {
 
 // NewRouter builds a Router. sticky may be an in-process StickyStore; now may
 // be nil and defaults to time.Now.
-func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates CandidateSource, sticky StickyBackend, now func() time.Time) *Router {
+func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
 	if now == nil {
 		now = time.Now
+	}
+
+	if cursor == nil {
+		cursor = newRoundRobinCursor()
 	}
 
 	return &Router{
@@ -150,8 +173,8 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 		policies:   policies,
 		candidates: candidates,
 		sticky:     sticky,
+		cursor:     cursor,
 		now:        now,
-		rrIdx:      make(map[string]int),
 	}
 }
 
@@ -489,11 +512,7 @@ func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolC
 
 	sortCandidatesByWorkerID(tied)
 
-	rt.mu.Lock()
-	key := deploymentID + "\x00" + poolID
-	idx := rt.rrIdx[key] % len(tied)
-	rt.rrIdx[key] = idx + 1
-	rt.mu.Unlock()
+	idx := rt.cursor.next(deploymentID+"\x00"+poolID, len(tied))
 
 	return tied[idx], true
 }
