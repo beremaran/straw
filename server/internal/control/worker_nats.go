@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/nats-io/nats.go"
 
@@ -150,15 +151,13 @@ func buildReplyEnvelope(env *strawpb.Envelope, reply *strawpb.Envelope) *strawpb
 }
 
 func replyEnvelope(msg *nats.Msg, env *strawpb.Envelope) {
-	var err error
-
 	raw, err := natsx.MarshalEnvelope(env)
 	if err != nil {
 		return
 	}
 
-	err = msg.Respond(raw)
-	if err != nil {
-		return
+	respondErr := msg.Respond(raw)
+	if respondErr != nil {
+		slog.Debug("respond with envelope failed", "error", respondErr)
 	}
 }

@@ -5,6 +5,10 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Egress workers report their Go build version in registration capabilities.
+
 ### Fixed
 
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests

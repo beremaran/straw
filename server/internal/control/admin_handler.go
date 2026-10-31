@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -253,7 +254,7 @@ func writeAdminJSON(w http.ResponseWriter, status int, value any) {
 
 	encodeErr := json.NewEncoder(w).Encode(value)
 	if encodeErr != nil {
-		return
+		slog.Debug("write admin response failed", "error", encodeErr)
 	}
 }
 

@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 )
 
@@ -231,8 +232,11 @@ func ErrorResponseFromCodeWithRetry(code ErrorCode, requestID string, extraDetai
 func WriteError(w http.ResponseWriter, status int, err ErrorResponse) {
 	w.Header().Set(headerCanonicalContentType, "application/json")
 	w.WriteHeader(status)
+
 	encodeErr := json.NewEncoder(w).Encode(err)
-	_ = encodeErr
+	if encodeErr != nil {
+		slog.Debug("write error response failed", "error", encodeErr)
+	}
 }
 
 // WriteValidationError writes a ValidationError as JSON with the appropriate status.
