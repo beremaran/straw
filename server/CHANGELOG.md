@@ -11,6 +11,8 @@ are tagged.
 
 ### Fixed
 
+- Runtime constructors use validated configuration defaults for connection pools, HTTP/2 fallback, NATS, receipts, and
+  worker capabilities.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
