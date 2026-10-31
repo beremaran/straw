@@ -154,9 +154,9 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			continue
 		}
 
-		session := registry.workers[request.WorkerId]
-		if session.supportedProtocolMinor != test.minor || session.protocolMinor != min(ControlSupportedMinor, test.minor) {
-			t.Errorf("%s session minors = supported %d negotiated %d", test.name, session.supportedProtocolMinor, session.protocolMinor)
+		session, exists, sessionErr := registry.store.worker(context.Background(), request.WorkerId)
+		if sessionErr != nil || !exists || session.SupportedProtocolMinor != test.minor || session.ProtocolMinor != min(ControlSupportedMinor, test.minor) {
+			t.Errorf("%s session minors = supported %d negotiated %d, exists=%v, err=%v", test.name, session.SupportedProtocolMinor, session.ProtocolMinor, exists, sessionErr)
 		}
 
 		ok, heartbeatErr := registry.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{
