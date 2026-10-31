@@ -43,5 +43,6 @@ Run before completion:
 make check
 ```
 
-Also run `make production-deploy-check` for deployment/configuration changes and `make docs-check` for public docs.
+Also run `make production-deploy-check` for deployment/configuration changes. For public documentation changes, use
+focused checks where applicable and `make check`.
 Live behavior can be verified with `make dev`; never run destructive commands against infrastructure you do not own.
