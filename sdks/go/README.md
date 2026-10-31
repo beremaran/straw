@@ -9,8 +9,8 @@ import (
 )
 ```
 
-It depends on the exact `straw-protos-go` tag recorded in `go.mod` and never imports runtime-internal packages.
-The canonical HTTP Egress product implementation remains in `straw-oss`.
+It depends on the exact `bindings/go` module version recorded in `go.mod` and never imports runtime-internal packages.
+The canonical HTTP Egress product implementation remains in `server/`.
 
 Per-request worker constraints and affinity are available through `Request.Routing` and `RoutingHints`. The routing
 object is serialized exactly as Straw's `POST /api/v1/requests` contract expects:
