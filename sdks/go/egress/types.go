@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 	"slices"
+	"strings"
 	"time"
 	"unicode"
 
@@ -311,7 +312,7 @@ func ValidateServers(servers []string) error {
 	}
 
 	for i, server := range servers {
-		if server == "" {
+		if strings.TrimSpace(server) == "" {
 			return fmt.Errorf("%w: %d", errNATSServerEmpty, i)
 		}
 	}

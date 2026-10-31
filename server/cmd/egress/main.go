@@ -54,7 +54,7 @@ func run() error {
 		return runHealthcheck(egressConfig)
 	}
 
-	err = natsx.ValidateServers(egressConfig.NATS.Servers)
+	err = sdkegress.ValidateServers(egressConfig.NATS.Servers)
 	if err != nil {
 		return fmt.Errorf("validate nats servers: %w", err)
 	}

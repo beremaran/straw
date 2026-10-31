@@ -7,8 +7,8 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome, configVersion uint64, deadline time.Time) *strawpb.AssignRequest {
@@ -117,7 +117,7 @@ func headersFromProto(headers []*strawpb.Header) []HeaderPair {
 }
 
 func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame {
-	env, err := natsx.UnmarshalEnvelope(raw)
+	env, err := sdkegress.UnmarshalEnvelope(raw)
 	if err != nil || env.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
 		return nil
 	}

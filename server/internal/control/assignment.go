@@ -11,8 +11,8 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 type routeExecution struct {
@@ -148,12 +148,12 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
 	}
 
-	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
+	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
 	}
 
-	e2cSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionExecutorToControl)
+	e2cSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionExecutorToControl)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
 	}
@@ -244,12 +244,12 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
 	}
 
-	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
+	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
 	}
 
-	e2cSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionExecutorToControl)
+	e2cSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionExecutorToControl)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
 	}
@@ -305,7 +305,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: assign},
 	}
 
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
@@ -336,7 +336,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	reply, err := natsx.UnmarshalEnvelope(msg.Data)
+	reply, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err != nil || reply.GetAssignAck() == nil || reply.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(reply.GetProtocolMinor(), protocolMinor) {
 		d.opts.Metrics.IncNATSError(errorCodeLabel(ProtocolError))
 

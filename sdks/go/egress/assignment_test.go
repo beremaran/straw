@@ -206,20 +206,20 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 func TestSDKStreamValidatorRejectsSequenceGapAndAcceptsDuplicate(t *testing.T) {
 	t.Parallel()
 
-	validator := newStreamValidator(streamValidatorOptions{attempt: 1, initialCredit: 4})
+	validator := NewStreamValidatorWithOptions(StreamValidatorOptions{Attempt: 1, InitialCredit: 4})
 	first := &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
 
-	if got := validator.accept(first); got != frameAccepted {
+	if got := validator.Accept(first); got != FrameAccepted {
 		t.Fatalf("first frame outcome = %v", got)
 	}
 
 	duplicate := &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
-	if got := validator.accept(duplicate); got != frameDuplicate {
+	if got := validator.Accept(duplicate); got != FrameDuplicate {
 		t.Fatalf("duplicate frame outcome = %v", got)
 	}
 
 	gap := &strawpb.StreamFrame{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}
-	if got := validator.accept(gap); got != frameSequenceGap {
+	if got := validator.Accept(gap); got != FrameSequenceGap {
 		t.Fatalf("gap frame outcome = %v", got)
 	}
 }

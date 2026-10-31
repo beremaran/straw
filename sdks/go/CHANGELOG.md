@@ -7,6 +7,9 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Export shared stream validation types and methods for server-side protocol validation.
+- Reject whitespace-only NATS server entries, matching existing server configuration validation.
+
 - Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
 - Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.
 - Preserve `upstream_proxy_id` pool claims and propagate raw-tunnel proxy identity in `OutboundStartFrame`.

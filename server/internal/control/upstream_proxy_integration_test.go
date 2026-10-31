@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
@@ -75,7 +76,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	})
 	time.Sleep(10 * time.Millisecond)
 
-	assignSubject, err := natsx.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
+	assignSubject, err := sdkegress.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
 	if err != nil {
 		t.Fatal(err)
 	}
