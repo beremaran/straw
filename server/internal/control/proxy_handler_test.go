@@ -228,27 +228,25 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Now: time.Now})
 	var client bytes.Buffer
-	state := tunnelStreamState{
-		dispatcher: dispatcher,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now),
-		rw:         &client,
-	}
+	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
+	state.validator = natsx.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now)
+	state.result.status = http.StatusOK
+	sink := tunnelResponseSink{rw: &client}
+	state.sink = &sink
 
-	frames := []*strawpb.StreamFrame{
+	frames := make(chan *strawpb.StreamFrame, 4)
+	for _, frame := range []*strawpb.StreamFrame{
 		{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
 		{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
 		{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
 		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+	} {
+		frames <- frame
 	}
-
-	for i, frame := range frames {
-		done, perr := state.accept(frame)
-		if perr != nil {
-			t.Fatalf("frame %d error = %v", i, perr)
-		}
-		if done != (i == len(frames)-1) {
-			t.Fatalf("frame %d done = %v", i, done)
-		}
+	close(frames)
+	committed, perr := state.run(context.Background(), frames)
+	if perr != nil || !committed {
+		t.Fatalf("stream result committed=%v error=%v", committed, perr)
 	}
 
 	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello" {
