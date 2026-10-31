@@ -11,6 +11,8 @@ func TestStreamNextDoesNotAllocateDeadlineTimer(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	deadline := time.Now().Add(time.Hour)
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
 	decoded := decodedResponseStreamState{dispatcher: dispatcher, deadline: deadline}
 	raw := rawResponseStreamState{dispatcher: dispatcher, deadline: deadline}
 	tunnel := tunnelStreamState{dispatcher: dispatcher, deadline: deadline}
@@ -22,19 +24,19 @@ func TestStreamNextDoesNotAllocateDeadlineTimer(t *testing.T) {
 		{
 			name: "decoded response",
 			next: func() {
-				_, _ = decoded.next(ctx, nil, nil)
+				_, _ = decoded.next(ctx, nil, deadlineTimer.C, nil)
 			},
 		},
 		{
 			name: "raw response",
 			next: func() {
-				_, _ = raw.next(ctx, nil, nil)
+				_, _ = raw.next(ctx, nil, deadlineTimer.C, nil)
 			},
 		},
 		{
 			name: "tunnel",
 			next: func() {
-				_, _ = tunnel.next(ctx, nil, nil)
+				_, _ = tunnel.next(ctx, nil, deadlineTimer.C, nil)
 			},
 		},
 	}
