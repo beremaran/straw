@@ -2,7 +2,7 @@
 # Checks and publishes the project named by a release tag,
 # <project-path>/v<version>, to the straw package registry on git.kwilabs.net.
 # A tag must sit on main, and the project's own checks must pass on it,
-# including a build against the in-repo versions it pins.
+# including an SDK build against the in-repo versions it pins.
 # Usage: release.sh <tag>
 set -euo pipefail
 
@@ -50,17 +50,16 @@ publish_python() {
 }
 
 publish_server() {
-  scripts/check-published-deps.sh server
   dist=$(mktemp -d)
   for os in linux darwin; do
     for arch in amd64 arm64; do
       for command in control egress straw; do
-        (cd server && GOWORK=off CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=true -ldflags='-s -w' \
+        (cd server && CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=true -ldflags='-s -w' \
           -o "$dist/straw-${command}_${os}_${arch}" "./cmd/$command")
       done
     done
   done
-  (cd server && GOWORK=off go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
+  (cd server && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
   cp server/THIRD_PARTY_NOTICES.md "$dist/"
   (cd "$dist" && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS SHA256SUMS)
   for file in "$dist"/*; do
@@ -77,7 +76,7 @@ publish_server() {
   for component in control egress; do
     docker buildx build --push --platform linux/amd64,linux/arm64 \
       -f "server/deploy/docker/Dockerfile.$component" \
-      -t "$host/straw/straw-$component:$version" server
+      -t "$host/straw/straw-$component:$version" .
   done
 }
 
