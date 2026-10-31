@@ -9,6 +9,7 @@ are tagged.
 
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
+- Reject request timeout caps that exceed the range supported by `time.Duration` during config loading.
 
 ## 0.3.1 - 2026-10-31
 

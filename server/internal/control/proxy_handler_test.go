@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,15 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
+
+func TestReadBoundedProxyBodyHandlesMaximumLimit(t *testing.T) {
+	t.Parallel()
+
+	body, validationError := readBoundedProxyBody(io.NopCloser(strings.NewReader("payload")), math.MaxUint64)
+	if validationError != nil || string(body) != "payload" {
+		t.Fatalf("readBoundedProxyBody() = (%q, %+v), want payload without an error", body, validationError)
+	}
+}
 
 func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	t.Parallel()
