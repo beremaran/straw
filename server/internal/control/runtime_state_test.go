@@ -147,8 +147,8 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
 		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
-	if proxy.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("legacy proxy route = %+v, want %s", proxy, RouteErrUnavailable)
+	if proxy.ErrorCode != RouteUnavailable {
+		t.Fatalf("legacy proxy route = %+v, want %s", proxy, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 

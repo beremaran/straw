@@ -97,7 +97,7 @@ func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -117,7 +117,7 @@ func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -125,7 +125,7 @@ func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 func TestValidateRequestRejectsInvalidIDNAHost(t *testing.T) {
 	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/","timeout_ms":5000}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 		t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
 	}
 }
@@ -155,7 +155,7 @@ func TestResolveDestinationPolicy_MetadataIPDefaultDenied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -168,7 +168,7 @@ func TestResolveDestinationPolicy_PrivateRangeDefaultDenied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -201,7 +201,7 @@ func TestResolveDestinationPolicy_IPv4MappedIPv6Denied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -240,7 +240,7 @@ func TestResolveDestinationPolicy_HostSuffixDeniesSubdomain(t *testing.T) {
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://api.blocked.example.net/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied for a subdomain of a denied host_suffix", verr)
 	}
 }
@@ -298,7 +298,7 @@ func TestResolveDestinationPolicy_MetadataIPTypeCompilesToDeniedCidrs(t *testing
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "http://169.254.169.254/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -332,7 +332,7 @@ func TestResolveDestinationPolicy_FingerprintMismatch(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeUnsupportedFingerprint {
+	if verr == nil || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("verr = %+v, want unsupported_fingerprint", verr)
 	}
 }
@@ -361,7 +361,7 @@ func TestResolveDestinationPolicy_FingerprintDisabledProfileRejected(t *testing.
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeUnsupportedFingerprint {
+	if verr == nil || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("verr = %+v, want unsupported_fingerprint", verr)
 	}
 }
@@ -433,7 +433,7 @@ func TestResolveDestinationPolicy_InjectionDeniedHeaderRejected(t *testing.T) {
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+	if verr == nil || verr.Code != HeaderInjectionFailed {
 		t.Fatalf("verr = %+v, want header_injection_failed", verr)
 	}
 }
@@ -454,7 +454,7 @@ func TestResolveDestinationPolicy_InjectionDuplicateSetRejected(t *testing.T) {
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+	if verr == nil || verr.Code != HeaderInjectionFailed {
 		t.Fatalf("verr = %+v, want header_injection_failed", verr)
 	}
 }
@@ -472,7 +472,7 @@ func TestResolveDestinationPolicy_InjectionCRLFRejected(t *testing.T) {
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+	if verr == nil || verr.Code != HeaderInjectionFailed {
 		t.Fatalf("verr = %+v, want header_injection_failed", verr)
 	}
 }
@@ -490,7 +490,7 @@ func TestResolveDestinationPolicy_InjectionSizeBound(t *testing.T) {
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 8}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+	if verr == nil || verr.Code != HeaderInjectionFailed {
 		t.Fatalf("verr = %+v, want header_injection_failed", verr)
 	}
 }
@@ -505,7 +505,7 @@ func TestResolveDestinationPolicy_UpstreamProxyUntrustedRejected(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -537,7 +537,7 @@ func TestResolveDestinationPolicy_NonASCIIHostRejected(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
+	if verr == nil || verr.Code != InvalidRequest {
 		t.Fatalf("verr = %+v, want invalid_request", verr)
 	}
 }

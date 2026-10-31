@@ -78,7 +78,7 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 
 	outcome, regErr := reg.Register(ctx, req)
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Error = ErrorRegistry[ControlInternalError].Code
 
 		return
 	}
@@ -117,7 +117,7 @@ func handleHeartbeat(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Hear
 
 	ok, regErr := reg.Heartbeat(ctx, req)
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Error = ErrorRegistry[ControlInternalError].Code
 
 		return
 	}

@@ -17,7 +17,7 @@ func TestValidateRequestRejectsDuplicateFingerprintProfileMembers(t *testing.T) 
 			raw := `{"method":"GET","url":"https://example.com/","` + key + `":"chrome_120","fingerprint_profile":"default"}`
 			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
 			var verr *ValidationError
-			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for duplicate fingerprint_profile members", err)
 			}
 		})
@@ -34,7 +34,7 @@ func TestValidateRequestRejectsNonStringFingerprintProfile(t *testing.T) {
 			raw := `{"method":"GET","url":"https://example.com/","fingerprint_profile":` + value + `}`
 			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
 			var verr *ValidationError
-			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for non-string fingerprint_profile", err)
 			}
 		})
@@ -46,7 +46,7 @@ func TestValidateRequestRejectsURLUserinfo(t *testing.T) {
 
 	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://user:pass@example.com/"}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for URL userinfo", err)
 	}
 }
@@ -61,7 +61,7 @@ func TestValidateRequestRejectsLiteralBaselineFingerprintProfile(t *testing.T) {
 		"timeout_ms":5000
 	}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeUnsupportedFingerprint {
+	if !errors.As(err, &verr) || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("ValidateRequest() error = %#v, want unsupported_fingerprint for literal baseline", err)
 	}
 }
@@ -74,7 +74,7 @@ func TestValidateRequestRejectsMalformedUTF8FingerprintProfile(t *testing.T) {
 
 	_, err := ValidateRequest(raw, 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for malformed UTF-8 fingerprint_profile", err)
 	}
 }
@@ -111,7 +111,7 @@ func TestValidateRequestRejectsInvalidRoutingHints(t *testing.T) {
 			raw := `{"method":"GET","url":"https://example.com/","routing":` + routing + `}`
 			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
 			var verr *ValidationError
-			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 				t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
 			}
 		})

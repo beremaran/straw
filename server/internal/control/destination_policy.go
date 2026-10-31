@@ -138,7 +138,7 @@ type DestinationPolicyResult struct {
 // worker IDs, session IDs, or NATS subjects.
 func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyResult, *ValidationError) {
 	if req.TargetURL == nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "target url is required"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "target url is required"}
 	}
 
 	host, addr, isLiteralIP, verr := normalizeTargetHost(req.TargetURL)
@@ -218,7 +218,7 @@ func isMetadataAddr(addr netip.Addr) bool {
 func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError) {
 	hostname, err := normalizeHostname(u.Hostname())
 	if err != nil {
-		return "", netip.Addr{}, false, &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is not a valid hostname"}
+		return "", netip.Addr{}, false, &ValidationError{Code: InvalidRequest, Message: "url host is not a valid hostname"}
 	}
 
 	parsed, err := netip.ParseAddr(hostname)
@@ -437,7 +437,7 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 }
 
 func destinationDeniedError() *ValidationError {
-	return &ValidationError{Code: errorCodeDestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
+	return &ValidationError{Code: DestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
 }
 
 // resolveDestinationMode selects DIRECT_LOCAL or UPSTREAM_PROXY_REMOTE per
@@ -476,7 +476,7 @@ func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested s
 		}
 	}
 
-	return "", &ValidationError{Code: errorCodeUnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
+	return "", &ValidationError{Code: UnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
 }
 
 // resolveInjectionOperations concatenates enabled static injection policies,
@@ -506,7 +506,7 @@ func resolveInjectionOperations(policies []config.InjectionPolicy, maxBytes uint
 
 			totalBytes += uint64(len(op.HeaderName) + len(resolved.Value))
 			if maxBytes > 0 && totalBytes > maxBytes {
-				return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
+				return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
 			}
 
 			out = append(out, resolved)
@@ -518,17 +518,17 @@ func resolveInjectionOperations(policies []config.InjectionPolicy, maxBytes uint
 
 func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]bool) (*strawpb.InjectionOperation, *ValidationError) {
 	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation has an invalid op"}
+		return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "resolved injection operation has an invalid op"}
 	}
 
 	lower := strings.ToLower(op.HeaderName)
 	if alwaysDeniedInjectionHeaders[lower] || strings.HasPrefix(lower, deniedInjectionHeaderPrefix) {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation targets a denied header"}
+		return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "resolved injection operation targets a denied header"}
 	}
 
 	if op.Op == injectionOpSet {
 		if seenSet[lower] {
-			return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "duplicate set operation for the same header"}
+			return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "duplicate set operation for the same header"}
 		}
 
 		seenSet[lower] = true
@@ -536,11 +536,11 @@ func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value is not valid base64"}
+		return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "resolved injection value is not valid base64"}
 	}
 
 	if strings.ContainsAny(string(value), "\r\n") {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value contains CR or LF"}
+		return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "resolved injection value contains CR or LF"}
 	}
 
 	return &strawpb.InjectionOperation{Op: op.Op, HeaderName: op.HeaderName, Value: value}, nil

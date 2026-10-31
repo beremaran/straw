@@ -84,7 +84,7 @@ func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
 
 	err := decodeStrict(http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes), &snapshot)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		writeAPIError(w, http.StatusBadRequest, ErrorRegistry[InvalidRequest].Code, err.Error())
 
 		return
 	}
@@ -124,7 +124,7 @@ func (h *AdminHandler) rollback(w http.ResponseWriter, r *http.Request) {
 
 	err := decodeStrict(http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes), &body)
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		writeAPIError(w, http.StatusBadRequest, ErrorRegistry[InvalidRequest].Code, err.Error())
 
 		return
 	}
@@ -217,7 +217,7 @@ func writeMutation(w http.ResponseWriter, record ConfigRecord, err error) {
 	}
 
 	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		writeAPIError(w, http.StatusBadRequest, ErrorRegistry[InvalidRequest].Code, err.Error())
 
 		return
 	}

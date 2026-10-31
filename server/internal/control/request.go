@@ -117,7 +117,7 @@ type fingerprintProfileInput struct {
 func (profile *fingerprintProfileInput) UnmarshalJSON(data []byte) error {
 	if profile.seen {
 		if profile.err == nil {
-			profile.err = &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must not be repeated"}
+			profile.err = &ValidationError{Code: InvalidRequest, Message: "fingerprint_profile must not be repeated"}
 		}
 
 		return nil
@@ -125,7 +125,7 @@ func (profile *fingerprintProfileInput) UnmarshalJSON(data []byte) error {
 
 	profile.seen = true
 	if len(data) == 0 || data[0] != '"' {
-		profile.err = &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must be a string"}
+		profile.err = &ValidationError{Code: InvalidRequest, Message: "fingerprint_profile must be a string"}
 
 		return nil
 	}
@@ -350,11 +350,11 @@ func isASCIIAlpha(b byte) bool {
 }
 
 func invalidRoutingError(message string) *ValidationError {
-	return &ValidationError{Code: errorCodeInvalidRequest, Message: message}
+	return &ValidationError{Code: InvalidRequest, Message: message}
 }
 
 func invalidUTF8RequestError() *ValidationError {
-	return &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must contain valid UTF-8"}
+	return &ValidationError{Code: InvalidRequest, Message: "fingerprint_profile must contain valid UTF-8"}
 }
 
 func validateFingerprintProfileValue(value string) *ValidationError {
@@ -371,7 +371,7 @@ func validateFingerprintProfileValue(value string) *ValidationError {
 
 func unsupportedFingerprintValidationError(evidence string) *ValidationError {
 	return &ValidationError{
-		Code:                        errorCodeUnsupportedFingerprint,
+		Code:                        UnsupportedFingerprint,
 		Message:                     ErrorRegistry[UnsupportedFingerprint].Message,
 		RequestedFingerprintProfile: evidence,
 	}
@@ -407,7 +407,7 @@ func validateRequestComponents(env RequestEnvelope, maxRequestBodyBytes, maxTime
 	}
 
 	if env.ResponseBodyMode != "" && env.ResponseBodyMode != bodyModeInlineBase64 && env.ResponseBodyMode != bodyModeReceipt {
-		return requestComponents{}, &ValidationError{Code: errorCodeInvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
+		return requestComponents{}, &ValidationError{Code: InvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
 	}
 
 	timeoutMs, err := validateTimeout(env.TimeoutMs, maxTimeoutMs)
@@ -420,19 +420,19 @@ func validateRequestComponents(env RequestEnvelope, maxRequestBodyBytes, maxTime
 
 func validateMethod(method string) error {
 	if method == "" {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "method is required"}
+		return &ValidationError{Code: InvalidRequest, Message: "method is required"}
 	}
 
 	if method != strings.ToUpper(method) {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "method must be uppercase"}
+		return &ValidationError{Code: InvalidRequest, Message: "method must be uppercase"}
 	}
 
 	if method == "CONNECT" {
-		return &ValidationError{Code: errorCodeUnsupportedIngressMode, Message: "CONNECT method is not supported for REST requests"}
+		return &ValidationError{Code: UnsupportedIngressMode, Message: "CONNECT method is not supported for REST requests"}
 	}
 
 	if !isKnownHTTPMethod(method) {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "method is not a supported HTTP method"}
+		return &ValidationError{Code: InvalidRequest, Message: "method is not a supported HTTP method"}
 	}
 
 	return nil
@@ -450,32 +450,32 @@ func isKnownHTTPMethod(method string) bool {
 
 func validateURL(rawURL string) (*url.URL, error) {
 	if rawURL == "" {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url is required"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "url is required"}
 	}
 
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url is not a valid URL"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "url is not a valid URL"}
 	}
 
 	if parsed.Scheme != urlSchemeHTTP && parsed.Scheme != urlSchemeHTTPS {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: fmt.Sprintf("url scheme must be %s or %s", urlSchemeHTTP, urlSchemeHTTPS)}
+		return nil, &ValidationError{Code: InvalidRequest, Message: fmt.Sprintf("url scheme must be %s or %s", urlSchemeHTTP, urlSchemeHTTPS)}
 	}
 
 	if parsed.Fragment != "" {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url fragments are rejected"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "url fragments are rejected"}
 	}
 
 	if parsed.User != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url userinfo is rejected"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "url userinfo is rejected"}
 	}
 
 	if parsed.Host == "" {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is empty"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "url host is empty"}
 	}
 
 	if strings.Contains(parsed.Host, "%") {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "IPv6 zone identifiers are rejected"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "IPv6 zone identifiers are rejected"}
 	}
 
 	err = normalizeParsedURLHost(parsed)
@@ -489,7 +489,7 @@ func validateURL(rawURL string) (*url.URL, error) {
 func normalizeParsedURLHost(parsed *url.URL) error {
 	host, err := normalizeHostname(parsed.Hostname())
 	if err != nil {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is not a valid hostname"}
+		return &ValidationError{Code: InvalidRequest, Message: "url host is not a valid hostname"}
 	}
 
 	if port := parsed.Port(); port != "" {
@@ -504,7 +504,7 @@ func normalizeParsedURLHost(parsed *url.URL) error {
 func normalizeHostname(host string) (string, error) {
 	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
 	if host == "" {
-		return "", &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is empty"}
+		return "", &ValidationError{Code: InvalidRequest, Message: "url host is empty"}
 	}
 
 	_, err := netip.ParseAddr(host)
@@ -522,7 +522,7 @@ func normalizeHostname(host string) (string, error) {
 
 func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 	if len(headers) > maxRequestHeaderCount {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "header count exceeds maximum of 64"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "header count exceeds maximum of 64"}
 	}
 
 	var totalBytes int
@@ -536,7 +536,7 @@ func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 		totalBytes += len(h.Name) + decodedLen
 
 		if totalBytes > maxRequestHeaderBytes {
-			return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "aggregate header bytes exceed maximum of 16384"}
+			return nil, &ValidationError{Code: InvalidRequest, Message: "aggregate header bytes exceed maximum of 16384"}
 		}
 	}
 
@@ -545,28 +545,28 @@ func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 
 func validateHeaderPair(h HeaderPair) (int, error) {
 	if len(h.Name) > maxRequestHeaderCount {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
 	}
 
 	if !isValidHTTPToken(h.Name) {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name is not a valid HTTP token"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "header name is not a valid HTTP token"}
 	}
 
 	if strings.EqualFold(h.Name, "host") {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "client-supplied Host header is rejected"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "client-supplied Host header is rejected"}
 	}
 
 	if strings.ContainsRune(h.Value, '\r') || strings.ContainsRune(h.Value, '\n') {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header values must not contain CR or LF"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "header values must not contain CR or LF"}
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(h.Value)
 	if err != nil {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header value is not valid base64"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "header value is not valid base64"}
 	}
 
 	if bytes.ContainsAny(decoded, "\r\n") {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "decoded header value must not contain CR or LF"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "decoded header value must not contain CR or LF"}
 	}
 
 	return len(decoded), nil
@@ -594,7 +594,7 @@ func validateBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {
 	switch body.Mode {
 	case "":
 		if body.ReceiptID != "" {
-			return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "receipt_id requires receipt body mode"}
+			return nil, "", &ValidationError{Code: InvalidRequest, Message: "receipt_id requires receipt body mode"}
 		}
 
 		return nil, "", nil
@@ -603,13 +603,13 @@ func validateBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {
 	case bodyModeInlineBase64:
 		return validateInlineBody(body, maxBytes)
 	default:
-		return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "body mode must be inline_base64, receipt, or omitted"}
+		return nil, "", &ValidationError{Code: InvalidRequest, Message: "body mode must be inline_base64, receipt, or omitted"}
 	}
 }
 
 func validateReceiptBody(body *RequestBody) ([]byte, string, error) {
 	if body.ReceiptID == "" || body.DataBase64 != "" {
-		return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "receipt body requires receipt_id and no inline data"}
+		return nil, "", &ValidationError{Code: InvalidRequest, Message: "receipt body requires receipt_id and no inline data"}
 	}
 
 	return nil, body.ReceiptID, nil
@@ -617,16 +617,16 @@ func validateReceiptBody(body *RequestBody) ([]byte, string, error) {
 
 func validateInlineBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {
 	if body.ReceiptID != "" {
-		return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "receipt_id requires receipt body mode"}
+		return nil, "", &ValidationError{Code: InvalidRequest, Message: "receipt_id requires receipt body mode"}
 	}
 
 	decoded, err := base64.StdEncoding.DecodeString(body.DataBase64)
 	if err != nil {
-		return nil, "", &ValidationError{Code: errorCodeInvalidRequest, Message: "body data is not valid base64"}
+		return nil, "", &ValidationError{Code: InvalidRequest, Message: "body data is not valid base64"}
 	}
 
 	if uint64(len(decoded)) > maxBytes {
-		return nil, "", &ValidationError{Code: errorCodeBodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
+		return nil, "", &ValidationError{Code: BodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
 			errorDetailDirectionKey:  errorDetailDirectionRequest,
 			errorDetailLimitBytesKey: strconv.FormatUint(maxBytes, 10),
 		}}
@@ -641,11 +641,11 @@ func validateTimeout(timeoutMs, maxTimeoutMs uint64) (uint64, error) {
 	}
 
 	if timeoutMs < minRequestTimeoutMs {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "timeout_ms must be at least 1000"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "timeout_ms must be at least 1000"}
 	}
 
 	if timeoutMs > maxTimeoutMs {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "timeout_ms exceeds maximum"}
+		return 0, &ValidationError{Code: InvalidRequest, Message: "timeout_ms exceeds maximum"}
 	}
 
 	return timeoutMs, nil
@@ -653,7 +653,7 @@ func validateTimeout(timeoutMs, maxTimeoutMs uint64) (uint64, error) {
 
 // ValidationError is a structured validation error.
 type ValidationError struct {
-	Code                        string            `json:"code"`
+	Code                        ErrorCode         `json:"-"`
 	Message                     string            `json:"message"`
 	Details                     map[string]string `json:"details,omitempty"`
 	RequestedFingerprintProfile string            `json:"-"`
@@ -661,24 +661,4 @@ type ValidationError struct {
 
 func (e *ValidationError) Error() string {
 	return e.Message
-}
-
-// HTTPStatus returns the HTTP status code for this validation error.
-func (e *ValidationError) HTTPStatus() int {
-	switch e.Code {
-	case errorCodeInvalidRequest:
-		return http.StatusBadRequest
-	case errorCodeBodyTooLarge:
-		return http.StatusRequestEntityTooLarge
-	case errorCodeUnsupportedIngressMode:
-		return http.StatusBadRequest
-	case "auth_failure":
-		return http.StatusUnauthorized
-	case "insufficient_permissions":
-		return http.StatusForbidden
-	case "destination_denied":
-		return http.StatusForbidden
-	default:
-		return http.StatusBadRequest
-	}
 }
