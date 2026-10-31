@@ -141,10 +141,6 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "target url is required"}
 	}
 
-	if req.TargetURL.User != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url userinfo is rejected"}
-	}
-
 	host, addr, isLiteralIP, verr := normalizeTargetHost(req.TargetURL)
 	if verr != nil {
 		return nil, verr

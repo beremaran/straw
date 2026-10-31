@@ -10,16 +10,44 @@ const routingCountryField = "country"
 func TestValidateRequestRejectsDuplicateFingerprintProfileMembers(t *testing.T) {
 	t.Parallel()
 
-	_, err := ValidateRequest([]byte(`{
-		"method":"GET",
-		"url":"https://example.com/",
-		"fingerprint_profile":"chrome_120",
-		"fingerprint_profile":"default",
-		"timeout_ms":5000
-	}`), 1<<20, 5000)
+	for _, key := range []string{"fingerprint_profile", "Fingerprint_Profile"} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			raw := `{"method":"GET","url":"https://example.com/","` + key + `":"chrome_120","fingerprint_profile":"default"}`
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for duplicate fingerprint_profile members", err)
+			}
+		})
+	}
+}
+
+func TestValidateRequestRejectsNonStringFingerprintProfile(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []string{"null", "120"} {
+		t.Run(value, func(t *testing.T) {
+			t.Parallel()
+
+			raw := `{"method":"GET","url":"https://example.com/","fingerprint_profile":` + value + `}`
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for non-string fingerprint_profile", err)
+			}
+		})
+	}
+}
+
+func TestValidateRequestRejectsURLUserinfo(t *testing.T) {
+	t.Parallel()
+
+	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://user:pass@example.com/"}`), 1<<20, 5000)
 	var verr *ValidationError
 	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for duplicate fingerprint_profile members", err)
+		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for URL userinfo", err)
 	}
 }
 

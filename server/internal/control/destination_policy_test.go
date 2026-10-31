@@ -529,19 +529,6 @@ func TestResolveDestinationPolicy_UpstreamProxyTrustedResolvesRemoteMode(t *test
 	}
 }
 
-func TestResolveDestinationPolicy_UserinfoRejected(t *testing.T) {
-	req := DestinationPolicyRequest{
-		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
-		TargetURL:              mustURL(t, "https://user:pass@example.com/"),
-		MaxInjectedHeaderBytes: 1024,
-	}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("verr = %+v, want invalid_request", verr)
-	}
-}
-
 func TestResolveDestinationPolicy_NonASCIIHostRejected(t *testing.T) {
 	req := DestinationPolicyRequest{
 		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
