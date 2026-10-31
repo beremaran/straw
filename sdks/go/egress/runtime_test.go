@@ -70,7 +70,8 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 			t.Fatalf("subject = %q, want %q", subject, RegistrationSubject())
 		}
 
-		if _, err := UnmarshalEnvelope(data); err != nil {
+		_, err := UnmarshalEnvelope(data)
+		if err != nil {
 			return nil, err
 		}
 
@@ -105,7 +106,6 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	if attempts != 3 {
 		t.Fatalf("attempts = %d, want 3", attempts)
 	}
-
 }
 
 func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
@@ -255,7 +255,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 	if !drainingSeen {
 		t.Fatal("final draining heartbeat was not sent")
 	}
-
 }
 
 type fakeAssignmentServer struct{}

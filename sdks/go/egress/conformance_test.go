@@ -135,6 +135,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
+
 	return Identity{WorkerID: conformanceWorkerID, ExecutorType: "egress"}
 }
 

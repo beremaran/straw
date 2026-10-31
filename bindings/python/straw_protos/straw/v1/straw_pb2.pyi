@@ -236,7 +236,7 @@ class LogEvent(_message.Message):
     def __init__(self, timestamp_unix_ms: _Optional[int] = ..., service: _Optional[str] = ..., level: _Optional[str] = ..., message: _Optional[str] = ..., request_id: _Optional[str] = ..., deployment_id: _Optional[str] = ..., trace_id: _Optional[str] = ..., worker_id: _Optional[str] = ..., error_code: _Optional[str] = ..., extra: _Optional[_Mapping[str, str]] = ...) -> None: ...
 
 class RegisterRequest(_message.Message):
-    __slots__ = ("worker_id", "executor_type", "credential_id", "signed_token", "protocol_major", "protocol_minor", "software_version", "allowed_pools", "tags", "countries", "regions", "ip_types", "supported_ingress_modes", "stable_egress_identity", "max_concurrency", "initial_draining", "nonce", "issued_at_unix_ms", "supported_fingerprint_profiles")
+    __slots__ = ("worker_id", "executor_type", "protocol_major", "protocol_minor", "software_version", "allowed_pools", "tags", "countries", "regions", "ip_types", "supported_ingress_modes", "stable_egress_identity", "max_concurrency", "initial_draining", "supported_fingerprint_profiles")
     class PoolRef(_message.Message):
         __slots__ = ("deployment_id", "pool_id", "upstream_proxy_id")
         DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
@@ -248,8 +248,6 @@ class RegisterRequest(_message.Message):
         def __init__(self, deployment_id: _Optional[str] = ..., pool_id: _Optional[str] = ..., upstream_proxy_id: _Optional[str] = ...) -> None: ...
     WORKER_ID_FIELD_NUMBER: _ClassVar[int]
     EXECUTOR_TYPE_FIELD_NUMBER: _ClassVar[int]
-    CREDENTIAL_ID_FIELD_NUMBER: _ClassVar[int]
-    SIGNED_TOKEN_FIELD_NUMBER: _ClassVar[int]
     PROTOCOL_MAJOR_FIELD_NUMBER: _ClassVar[int]
     PROTOCOL_MINOR_FIELD_NUMBER: _ClassVar[int]
     SOFTWARE_VERSION_FIELD_NUMBER: _ClassVar[int]
@@ -262,13 +260,9 @@ class RegisterRequest(_message.Message):
     STABLE_EGRESS_IDENTITY_FIELD_NUMBER: _ClassVar[int]
     MAX_CONCURRENCY_FIELD_NUMBER: _ClassVar[int]
     INITIAL_DRAINING_FIELD_NUMBER: _ClassVar[int]
-    NONCE_FIELD_NUMBER: _ClassVar[int]
-    ISSUED_AT_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
     SUPPORTED_FINGERPRINT_PROFILES_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
     executor_type: str
-    credential_id: str
-    signed_token: bytes
     protocol_major: int
     protocol_minor: int
     software_version: str
@@ -281,10 +275,8 @@ class RegisterRequest(_message.Message):
     stable_egress_identity: str
     max_concurrency: int
     initial_draining: bool
-    nonce: bytes
-    issued_at_unix_ms: int
     supported_fingerprint_profiles: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[str] = ..., credential_id: _Optional[str] = ..., signed_token: _Optional[bytes] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[str]] = ..., stable_egress_identity: _Optional[str] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., nonce: _Optional[bytes] = ..., issued_at_unix_ms: _Optional[int] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[str] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[str]] = ..., stable_egress_identity: _Optional[str] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class RegisterAck(_message.Message):
     __slots__ = ("ok", "session_id", "error")
