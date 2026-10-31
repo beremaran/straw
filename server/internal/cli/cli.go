@@ -105,9 +105,15 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 
 	request := sdk.Request{
 		Method: *method, URL: *targetURL, TimeoutMs: *timeoutMS,
-		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode, Replayable: new(*replayable),
+		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode,
+		Routing: routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID),
 	}
-	request.Routing = routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID)
+
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "replayable" {
+			request.Replayable = replayable
+		}
+	})
 
 	request.Headers, err = encodeHeaders(headers)
 	if err != nil {
