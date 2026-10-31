@@ -7,6 +7,7 @@ are tagged.
 
 ### Fixed
 
+- Egress denies hostname requests when a configured CNAME suffix policy cannot be checked because DNS lookup failed.
 - Egress CNAME checks now use the system Go resolver, matching address lookups and avoiding
   hard-coded public DNS servers.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests

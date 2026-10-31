@@ -33,6 +33,7 @@ const (
 	dnsDeniedIPFact         = "dns_denied_ip"
 	hostDeniedSuffixFact    = "host_denied_suffix"
 	cnameDeniedSuffixFact   = "cname_denied_suffix"
+	cnameLookupFailedFact   = "cname_lookup_failed"
 	dnsNoRecordsFact        = "dns_no_records"
 	tcpRefusedFact          = "tcp_refused"
 	tlsHandshakeFailedFact  = "tls_handshake_failed"
