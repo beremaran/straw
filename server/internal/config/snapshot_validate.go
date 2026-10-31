@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
 )
 
@@ -62,28 +63,6 @@ var snapshotIDAllowed = func() [256]bool {
 	}
 
 	for _, c := range []byte{'-', '_', '.', ':'} {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
-
-var snapshotHTTPTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte("!#$%&'*+-.^_`|~") {
 		allowed[c] = true
 	}
 
@@ -703,7 +682,7 @@ func validateInjectionOperation(policyID string, op InjectionOperation) error {
 	}
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil || strings.ContainsAny(string(value), "\r\n") {
+	if err != nil || !httpguts.ValidHeaderFieldValue(string(value)) {
 		return fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
 	}
 
@@ -791,17 +770,7 @@ func validSnapshotID(value string) bool {
 }
 
 func validHTTPHeaderName(value string) bool {
-	if value == "" || len(value) > 256 {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotHTTPTokenAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return len(value) <= 256 && httpguts.ValidHeaderFieldName(value)
 }
 
 func isDeniedInjectionHeader(value string) bool {

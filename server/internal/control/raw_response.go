@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/http/httpguts"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
@@ -258,7 +260,7 @@ func responseConnectionHeaders(headers []*strawpb.Header) map[string]struct{} {
 }
 
 func rawResponseHeaderAllowed(name string, connectionHeaders map[string]struct{}) bool {
-	if !isValidHTTPToken(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
+	if !httpguts.ValidHeaderFieldName(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
 		return false
 	}
 
