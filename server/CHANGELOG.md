@@ -7,6 +7,7 @@ are tagged.
 
 ### Fixed
 
+- Bound the HTTP/1.1 fallback cache to 1,024 hosts to keep memory use predictable.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
