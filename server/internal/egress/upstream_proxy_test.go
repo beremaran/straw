@@ -252,6 +252,14 @@ func TestResolveUpstreamProxyProfilesPreservesEndpointParseCause(t *testing.T) {
 	if parseErr.URL != invalidEndpoint {
 		t.Fatalf("URL parse error URL = %q, want %q", parseErr.URL, invalidEndpoint)
 	}
+
+	var proxyErr *upstreamProxyError
+	if !errors.As(err, &proxyErr) {
+		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want upstream proxy error", err)
+	}
+	if proxyErr.ProfileID != testUpstreamProxyID || proxyErr.Reason != upstreamProxyReasonEndpointInvalid {
+		t.Fatalf("upstream proxy error = %+v, want profile %q and reason %q", proxyErr, testUpstreamProxyID, upstreamProxyReasonEndpointInvalid)
+	}
 }
 
 func TestResolveUpstreamProxyProfilesRejectsDefaultsOutsideCapabilities(t *testing.T) {

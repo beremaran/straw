@@ -44,32 +44,57 @@ const (
 	upstreamProxyProtocolErrorFact      = "upstream_proxy_protocol_error"
 	upstreamProxyAuthenticationFact     = "upstream_proxy_authentication_failed"
 	upstreamProxyConnectRejectedFact    = "upstream_proxy_connect_rejected"
+
+	upstreamProxyReasonHeaderTooLarge           = "upstream proxy response header too large"
+	upstreamProxyReasonProtocol                 = "invalid upstream proxy response"
+	upstreamProxyReasonProfileDuplicated        = "profile is duplicated"
+	upstreamProxyReasonProfileIDInvalid         = "upstream proxy profile id is invalid"
+	upstreamProxyReasonEndpointInvalid          = "endpoint is invalid"
+	upstreamProxyReasonDefaultsInvalid          = "defaults are invalid"
+	upstreamProxyReasonAuthInvalid              = "auth is invalid"
+	upstreamProxyReasonUsernameEnvInvalid       = "username environment variable name is invalid"
+	upstreamProxyReasonUsernameEnvUnset         = "username environment variable is unset or empty"
+	upstreamProxyReasonPasswordEnvInvalid       = "password environment variable name is invalid"
+	upstreamProxyReasonPasswordEnvUnset         = "password environment variable is unset"
+	upstreamProxyReasonPasswordInvalid          = "password is invalid"
+	upstreamProxyReasonUsernameTemplateInvalid  = "username template is invalid"
+	upstreamProxyReasonUsernameFunctionInvalid  = "username template uses an unsupported function"
+	upstreamProxyReasonDefaultRenderingInvalid  = "default credential rendering is invalid"
+	upstreamProxyReasonSentinelRenderingInvalid = "sentinel credential rendering is invalid"
+	upstreamProxyReasonUsernameRenderingFailed  = "upstream proxy username rendering failed"
+	upstreamProxyReasonRenderedUsernameInvalid  = "rendered upstream proxy username is invalid"
+	upstreamProxyReasonAuthorizationTooLarge    = "upstream proxy authorization is too large"
+	upstreamProxyReasonCredentialTooLarge       = "rendered upstream proxy credential too large"
+	upstreamProxyReasonWriteConnect             = "write upstream proxy CONNECT request"
+	upstreamProxyReasonBufferedConnectionRead   = "read buffered upstream proxy connection"
 )
 
-var (
-	errUpstreamProxyHeaderTooLarge           = errors.New("upstream proxy response header too large")
-	errUpstreamProxyProtocol                 = errors.New("invalid upstream proxy response")
-	errUpstreamProxyProfileDuplicated        = errors.New("upstream proxy profile is duplicated")
-	errUpstreamProxyProfileIDInvalid         = errors.New("upstream proxy profile id is invalid")
-	errUpstreamProxyEndpointInvalid          = errors.New("endpoint is invalid")
-	errUpstreamProxyDefaultsInvalid          = errors.New("defaults are invalid")
-	errUpstreamProxyAuthInvalid              = errors.New("auth is invalid")
-	errUpstreamProxyUsernameEnvInvalid       = errors.New("username environment variable name is invalid")
-	errUpstreamProxyUsernameEnvUnset         = errors.New("username environment variable is unset or empty")
-	errUpstreamProxyPasswordEnvInvalid       = errors.New("password environment variable name is invalid")
-	errUpstreamProxyPasswordEnvUnset         = errors.New("password environment variable is unset")
-	errUpstreamProxyPasswordInvalid          = errors.New("password is invalid")
-	errUpstreamProxyUsernameTemplateInvalid  = errors.New("username template is invalid")
-	errUpstreamProxyUsernameFunctionInvalid  = errors.New("username template uses an unsupported function")
-	errUpstreamProxyDefaultRenderingInvalid  = errors.New("default credential rendering is invalid")
-	errUpstreamProxySentinelRenderingInvalid = errors.New("sentinel credential rendering is invalid")
-	errUpstreamProxyUsernameRenderingFailed  = errors.New("upstream proxy username rendering failed")
-	errUpstreamProxyRenderedUsernameInvalid  = errors.New("rendered upstream proxy username is invalid")
-	errUpstreamProxyAuthorizationTooLarge    = errors.New("upstream proxy authorization is too large")
-	errRenderedCredentialTooLarge            = errors.New("rendered upstream proxy credential too large")
-	errWriteUpstreamProxyConnect             = errors.New("write upstream proxy CONNECT request")
-	errBufferedUpstreamProxyConnectionRead   = errors.New("read buffered upstream proxy connection")
-)
+type upstreamProxyError struct {
+	ProfileID string
+	Reason    string
+	Cause     error
+}
+
+func (e *upstreamProxyError) Error() string {
+	message := e.Reason
+	if e.ProfileID != "" {
+		message = fmt.Sprintf("upstream proxy profile %q: %s", e.ProfileID, message)
+	}
+
+	if e.Cause != nil {
+		message = fmt.Sprintf("%s: %v", message, e.Cause)
+	}
+
+	return message
+}
+
+func (e *upstreamProxyError) Unwrap() error {
+	return e.Cause
+}
+
+func newUpstreamProxyError(profileID, reason string, cause error) *upstreamProxyError {
+	return &upstreamProxyError{ProfileID: profileID, Reason: reason, Cause: cause}
+}
 
 // UpstreamProxyProfile is an immutable, environment-resolved upstream proxy
 // profile suitable for passing from worker composition into ExecutorOptions.
@@ -149,7 +174,7 @@ func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig, capabilities Up
 		}
 
 		if _, duplicate := profiles[profile.id]; duplicate {
-			return nil, fmt.Errorf("%w: %q", errUpstreamProxyProfileDuplicated, profile.id)
+			return nil, newUpstreamProxyError(profile.id, upstreamProxyReasonProfileDuplicated, nil)
 		}
 
 		profiles[profile.id] = profile
@@ -161,7 +186,7 @@ func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig, capabilities Up
 
 func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities UpstreamProxyCapabilities) (UpstreamProxyProfile, error) {
 	if !strawpb.ValidUpstreamProxyID(configured.ID) {
-		return UpstreamProxyProfile{}, errUpstreamProxyProfileIDInvalid
+		return UpstreamProxyProfile{}, newUpstreamProxyError("", upstreamProxyReasonProfileIDInvalid, nil)
 	}
 
 	endpoint, err := resolveUpstreamProxyEndpoint(configured.ID, configured.Endpoint)
@@ -194,7 +219,7 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities Up
 
 	_, err = profile.proxyAuthorization(&strawpb.UpstreamProxyInstruction{})
 	if err != nil {
-		return UpstreamProxyProfile{}, upstreamProxyProfileError(configured.ID, errUpstreamProxyDefaultRenderingInvalid)
+		return UpstreamProxyProfile{}, newUpstreamProxyError(configured.ID, upstreamProxyReasonDefaultRenderingInvalid, err)
 	}
 
 	first := &strawpb.UpstreamProxyInstruction{ProviderSessionId: upstreamProxySentinelSession, Country: "AU", Region: "sentinel-region", IpType: "sentinel-ip-type"}
@@ -203,7 +228,7 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities Up
 	secondValue, secondErr := profile.renderUsername(second)
 
 	if firstErr != nil || secondErr != nil {
-		return UpstreamProxyProfile{}, upstreamProxyProfileError(configured.ID, errUpstreamProxySentinelRenderingInvalid)
+		return UpstreamProxyProfile{}, newUpstreamProxyError(configured.ID, upstreamProxyReasonSentinelRenderingInvalid, errors.Join(firstErr, secondErr))
 	}
 
 	if firstValue == secondValue {
@@ -215,17 +240,21 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities Up
 
 func resolveUpstreamProxyEndpoint(profileID, raw string) (*url.URL, error) {
 	if raw == "" || len(raw) > strawpb.MaxUpstreamProxyEndpointBytes {
-		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyEndpointInvalid)
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonEndpointInvalid, nil)
 	}
 
 	endpoint, err := url.Parse(raw)
-	if err != nil || !validUpstreamProxyEndpointLocation(endpoint) {
-		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyEndpointInvalid)
+	if err != nil {
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonEndpointInvalid, err)
+	}
+
+	if !validUpstreamProxyEndpointLocation(endpoint) {
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonEndpointInvalid, nil)
 	}
 
 	port, err := strconv.ParseUint(endpoint.Port(), 10, 16)
 	if err != nil || port == 0 || !validUpstreamProxyEndpointURL(endpoint, raw) {
-		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyEndpointInvalid)
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonEndpointInvalid, err)
 	}
 
 	return endpoint, nil
@@ -252,7 +281,7 @@ func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefa
 		IpType:          configured.IPType,
 	}
 	if instruction.Validate() != nil {
-		return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, errUpstreamProxyDefaultsInvalid)
+		return upstreamProxyDefaults{}, newUpstreamProxyError(profileID, upstreamProxyReasonDefaultsInvalid, nil)
 	}
 
 	for _, constraint := range []struct {
@@ -265,9 +294,9 @@ func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefa
 		{name: "ip_type", value: configured.IPType, capabilities: capabilities.IPTypes},
 	} {
 		if constraint.value != "" && len(constraint.capabilities) != 0 && !slices.Contains(constraint.capabilities, constraint.value) {
-			err := fmt.Errorf("%w: default %s contradicts worker capabilities", errUpstreamProxyDefaultsInvalid, constraint.name)
+			reason := fmt.Sprintf("%s: default %s contradicts worker capabilities", upstreamProxyReasonDefaultsInvalid, constraint.name)
 
-			return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, err)
+			return upstreamProxyDefaults{}, newUpstreamProxyError(profileID, reason, nil)
 		}
 	}
 
@@ -278,13 +307,13 @@ func resolveUpstreamProxyAuth(profileID string, configured UpstreamProxyAuthConf
 	switch configured.Type {
 	case upstreamProxyAuthNone:
 		if configured.UsernameEnv != "" || configured.PasswordEnv != "" || configured.UsernameTemplate != "" {
-			return upstreamProxyAuth{}, upstreamProxyProfileError(profileID, errUpstreamProxyAuthInvalid)
+			return upstreamProxyAuth{}, newUpstreamProxyError(profileID, upstreamProxyReasonAuthInvalid, nil)
 		}
 
 		return upstreamProxyAuth{}, nil
 	case upstreamProxyAuthBasic:
 	default:
-		return upstreamProxyAuth{}, upstreamProxyProfileError(profileID, errUpstreamProxyAuthInvalid)
+		return upstreamProxyAuth{}, newUpstreamProxyError(profileID, upstreamProxyReasonAuthInvalid, nil)
 	}
 
 	username, password, err := resolveUpstreamProxyCredentials(profileID, configured)
@@ -302,12 +331,12 @@ func resolveUpstreamProxyAuth(profileID string, configured UpstreamProxyAuthConf
 
 func resolveUpstreamProxyCredentials(profileID string, configured UpstreamProxyAuthConfig) (string, string, error) {
 	if !validUpstreamProxyEnvName(configured.UsernameEnv) {
-		return "", "", upstreamProxyProfileError(profileID, errUpstreamProxyUsernameEnvInvalid)
+		return "", "", newUpstreamProxyError(profileID, upstreamProxyReasonUsernameEnvInvalid, nil)
 	}
 
 	username, exists := os.LookupEnv(configured.UsernameEnv)
 	if !exists || username == "" {
-		return "", "", upstreamProxyProfileError(profileID, errUpstreamProxyUsernameEnvUnset)
+		return "", "", newUpstreamProxyError(profileID, upstreamProxyReasonUsernameEnvUnset, nil)
 	}
 
 	password, err := resolveUpstreamProxyPassword(profileID, configured.PasswordEnv)
@@ -316,7 +345,7 @@ func resolveUpstreamProxyCredentials(profileID string, configured UpstreamProxyA
 	}
 
 	if !validRenderedCredential(password) {
-		return "", "", upstreamProxyProfileError(profileID, errUpstreamProxyPasswordInvalid)
+		return "", "", newUpstreamProxyError(profileID, upstreamProxyReasonPasswordInvalid, nil)
 	}
 
 	return username, password, nil
@@ -328,12 +357,12 @@ func resolveUpstreamProxyPassword(profileID, environment string) (string, error)
 	}
 
 	if !validUpstreamProxyEnvName(environment) {
-		return "", upstreamProxyProfileError(profileID, errUpstreamProxyPasswordEnvInvalid)
+		return "", newUpstreamProxyError(profileID, upstreamProxyReasonPasswordEnvInvalid, nil)
 	}
 
 	password, exists := os.LookupEnv(environment)
 	if !exists {
-		return "", upstreamProxyProfileError(profileID, errUpstreamProxyPasswordEnvUnset)
+		return "", newUpstreamProxyError(profileID, upstreamProxyReasonPasswordEnvUnset, nil)
 	}
 
 	return password, nil
@@ -346,23 +375,19 @@ func resolveUpstreamProxyUsernameTemplate(profileID, configured string) (*templa
 	}
 
 	if len(rawTemplate) > strawpb.MaxUpstreamProxyUsernameTemplateBytes {
-		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyUsernameTemplateInvalid)
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonUsernameTemplateInvalid, nil)
 	}
 
 	usernameTemplate, err := proxytemplate.Parse(profileID, rawTemplate)
 	if err != nil {
 		if errors.Is(err, proxytemplate.ErrUnsupportedFunction) {
-			return nil, upstreamProxyProfileError(profileID, errUpstreamProxyUsernameFunctionInvalid)
+			return nil, newUpstreamProxyError(profileID, upstreamProxyReasonUsernameFunctionInvalid, err)
 		}
 
-		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyUsernameTemplateInvalid)
+		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonUsernameTemplateInvalid, err)
 	}
 
 	return usernameTemplate, nil
-}
-
-func upstreamProxyProfileError(profileID string, err error) error {
-	return fmt.Errorf("upstream proxy profile %q: %w", profileID, err)
 }
 
 func validUpstreamProxyEnvName(name string) bool {
@@ -396,12 +421,12 @@ func (p UpstreamProxyProfile) renderUsername(instruction *strawpb.UpstreamProxyI
 
 	err := p.auth.usernameTemplate.Execute(&rendered, data)
 	if err != nil {
-		return "", errUpstreamProxyUsernameRenderingFailed
+		return "", newUpstreamProxyError(p.id, upstreamProxyReasonUsernameRenderingFailed, err)
 	}
 
 	username := rendered.String()
 	if username == "" || strings.Contains(username, ":") || !validRenderedCredential(username) {
-		return "", errUpstreamProxyRenderedUsernameInvalid
+		return "", newUpstreamProxyError(p.id, upstreamProxyReasonRenderedUsernameInvalid, nil)
 	}
 
 	return username, nil
@@ -418,12 +443,12 @@ func (p UpstreamProxyProfile) proxyAuthorization(instruction *strawpb.UpstreamPr
 	}
 
 	if !validRenderedCredential(p.auth.password) {
-		return "", errUpstreamProxyPasswordInvalid
+		return "", newUpstreamProxyError(p.id, upstreamProxyReasonPasswordInvalid, nil)
 	}
 
 	value := "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+p.auth.password))
 	if len(value) > strawpb.MaxProxyAuthorizationBytes {
-		return "", errUpstreamProxyAuthorizationTooLarge
+		return "", newUpstreamProxyError(p.id, upstreamProxyReasonAuthorizationTooLarge, nil)
 	}
 
 	return value, nil
@@ -457,7 +482,7 @@ type boundedCredentialBuffer struct {
 
 func (b *boundedCredentialBuffer) Write(value []byte) (int, error) {
 	if len(value) > strawpb.MaxUpstreamProxyRenderedCredentialBytes-len(b.value) {
-		return 0, errRenderedCredentialTooLarge
+		return 0, newUpstreamProxyError("", upstreamProxyReasonCredentialTooLarge, nil)
 	}
 
 	b.value = append(b.value, value...)
@@ -616,7 +641,7 @@ func writeUpstreamProxyConnect(conn net.Conn, targetHost string, targetPort uint
 
 	_, err := io.WriteString(conn, request.String())
 	if err != nil {
-		return fmt.Errorf("%w: %w", errWriteUpstreamProxyConnect, err)
+		return newUpstreamProxyError("", upstreamProxyReasonWriteConnect, err)
 	}
 
 	return nil
@@ -706,11 +731,11 @@ func validateUpstreamProxyHeader(line []byte) error {
 
 	switch name {
 	case "transfer-encoding":
-		return errUpstreamProxyProtocol
+		return newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	case headerContentLength:
 		length, parseErr := strconv.ParseUint(value, 10, 63)
 		if parseErr != nil || length != 0 {
-			return errUpstreamProxyProtocol
+			return newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 		}
 	}
 
@@ -719,12 +744,12 @@ func validateUpstreamProxyHeader(line []byte) error {
 
 func parseUpstreamProxyHeader(line []byte) (string, string, error) {
 	if line[0] == ' ' || line[0] == '\t' {
-		return "", "", errUpstreamProxyProtocol
+		return "", "", newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 
 	colon := bytes.IndexByte(line, ':')
 	if colon <= 0 || !validHTTPToken(string(line[:colon])) || hasHTTPControl(line[colon+1:]) {
-		return "", "", errUpstreamProxyProtocol
+		return "", "", newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 
 	name := strings.ToLower(string(line[:colon]))
@@ -739,7 +764,7 @@ func readUpstreamProxyLine(reader *bufio.Reader, total *int) ([]byte, error) {
 	for {
 		fragment, err := reader.ReadSlice('\n')
 		if len(fragment) > upstreamProxyResponseHeaderBytes-*total-len(line) {
-			return nil, errUpstreamProxyHeaderTooLarge
+			return nil, newUpstreamProxyError("", upstreamProxyReasonHeaderTooLarge, nil)
 		}
 
 		line = append(line, fragment...)
@@ -749,13 +774,13 @@ func readUpstreamProxyLine(reader *bufio.Reader, total *int) ([]byte, error) {
 		}
 
 		if !errors.Is(err, bufio.ErrBufferFull) {
-			return nil, errUpstreamProxyProtocol
+			return nil, newUpstreamProxyError("", upstreamProxyReasonProtocol, err)
 		}
 	}
 
 	*total += len(line)
 	if len(line) < 2 || line[len(line)-2] != '\r' || line[len(line)-1] != '\n' {
-		return nil, errUpstreamProxyProtocol
+		return nil, newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 
 	return line[:len(line)-2], nil
@@ -763,12 +788,12 @@ func readUpstreamProxyLine(reader *bufio.Reader, total *int) ([]byte, error) {
 
 func parseUpstreamProxyStatusLine(line []byte) (uint32, error) {
 	if !validUpstreamProxyStatusLine(line) {
-		return 0, errUpstreamProxyProtocol
+		return 0, newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 
 	status := uint32(line[9]-'0')*100 + uint32(line[10]-'0')*10 + uint32(line[11]-'0')
 	if status < http.StatusContinue {
-		return 0, errUpstreamProxyProtocol
+		return 0, newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 
 	return status, nil
@@ -808,7 +833,7 @@ type bufferedProxyConn struct {
 func (c *bufferedProxyConn) Read(value []byte) (int, error) {
 	n, err := c.reader.Read(value)
 	if err != nil {
-		return n, fmt.Errorf("%w: %w", errBufferedUpstreamProxyConnectionRead, err)
+		return n, newUpstreamProxyError("", upstreamProxyReasonBufferedConnectionRead, err)
 	}
 
 	return n, nil
