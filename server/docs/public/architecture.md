@@ -176,9 +176,8 @@ hosted multi-tenant platform.
 - `internal/natsx`: NATS connection and subjects
 - [`proto/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/proto): canonical language-neutral worker protocol
 - [`bindings/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/go): Go bindings consumed by this runtime
-- [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): Python bindings consumed by the
-  Python SDK
+- [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): generated Python protocol bindings, separate from the REST SDK
 - [`sdks/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go): Go client and common worker SDK machinery
-- [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/python): Python client and common worker SDK machinery
+- [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/python): Python REST client
 - `deploy/local`: supported development stack
 - `deploy/production`: production-pattern example
