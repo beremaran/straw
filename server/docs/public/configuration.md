@@ -47,7 +47,7 @@ Control validates route match fields, pool tags and capability lists, sticky set
 policies, fingerprint records, and worker settings. A rejected snapshot returns `422` and leaves the durable record,
 active cache, history, and worker publication unchanged.
 
-Destination policy rules use the raw representation below. The normalized fields are server-derived response fields and
+Destination policy rules use the raw representation below. The `normalized` field is a server-derived response field and
 must not be used as client input. `host` takes a hostname; `host_suffix` and `cname_suffix` take a hostname or a
 leading `*.`/`.` suffix; `cidr` takes a CIDR; `ip` takes one IP; `private_range` takes a private CIDR; and
 `metadata_ip` takes one of Straw's recognized metadata addresses. Control canonicalizes these values before returning
@@ -65,10 +65,10 @@ the stored record and clears derived fields from a previous pattern:
 Use `action: "deny"` for a normal block or `action: "allow_override"` only for an explicitly reviewed exception;
 the latter is checked against resolved addresses and built-in safety ranges as described in the architecture guide.
 
-The response contains `normalized_host: "example.com"` and `normalized_cidr: "192.168.1.0/24"`. Supplying malformed
-patterns, unsupported actions, invalid header operations or values, duplicate policy records, or fingerprint metadata
-that the official Egress worker cannot execute is rejected at PUT time. Existing snapshots that predate raw patterns
-remain readable when their normalized destination field is valid.
+The response contains `normalized: "example.com"` for the host rule and `normalized: "192.168.1.0/24"` for the CIDR
+rule. Control rejects malformed patterns, unsupported actions, invalid header operations or values, duplicate policy
+records, and fingerprint metadata that the official Egress worker cannot execute. Snapshots must include
+`raw_pattern`, even when they contain a previously normalized value.
 
 ### Complete runtime snapshot example
 
@@ -424,7 +424,7 @@ unless it is part of a runtime snapshot activated through the Admin API.
 | routing rule | `routing_rules`, `id`, `priority`, `enabled`, `match`, `target_pool_id`, `sticky_session_ttl_seconds`, `allow_sticky_fallback`; priorities define ordering, referenced pools must exist, and sticky fallback requires a positive TTL |
 | match | `tags`, `country`, `region`, `ip_type`, `ingress_type`, `target_host`; omitted members do not restrict the match |
 | executor pool | `executor_pools`, `id`, `enabled`, `executor_type`, `tags`, `allow_degraded_workers`, `allowed_ip_types`, `allowed_countries`, `allowed_regions`, `upstream_proxy`, `trusted_remote_resolution`; pool IDs are unique; disabled pools receive no new assignments; executor type, exact proxy identity, and tags are hard worker-eligibility constraints; non-empty allowed lists bound the worker's advertised capabilities |
-| destination rule | `destination_policy`, `rule_type`, `action`, `reason`, `raw_pattern`, `normalized_host`, `normalized_cidr`, `normalized_ip`, `normalized_name`; raw patterns are authoritative, normalized fields are server output, and malformed rules are rejected before activation |
+| destination rule | `destination_policy`, `rule_type`, `action`, `reason`, `raw_pattern`, `normalized`; raw patterns are authoritative, `normalized` is derived output, and malformed rules are rejected before activation |
 | injection policy | `injection_policies`, `id`, `enabled`, `operations`, `op`, `header_name`, `value_base64`; policies are applied by ID, operations preserve declared order, reserved headers and duplicate enabled `set` operations are rejected |
 | fingerprint profile | `fingerprint_profiles`, `name`, `scope_type`, `supported_by_worker`, `executor_type`, `profile_ref`, `contract_revision`; activation requires worker support |
 | worker setting | `worker_settings`, `worker_id`, `enabled`, `draining`; lifecycle changes are deployment-scoped |

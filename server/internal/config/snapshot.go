@@ -68,16 +68,13 @@ type ExecutorPoolUpstreamProxy struct {
 
 // DenyRule blocks or explicitly allows a destination pattern.
 type DenyRule struct {
-	ID             string `json:"id"`
-	RuleType       string `json:"rule_type"`
-	Action         string `json:"action"`
-	Enabled        bool   `json:"enabled"`
-	Reason         string `json:"reason,omitempty"`
-	RawPattern     string `json:"raw_pattern"`
-	NormalizedHost string `json:"normalized_host,omitempty"`
-	NormalizedCIDR string `json:"normalized_cidr,omitempty"`
-	NormalizedIP   string `json:"normalized_ip,omitempty"`
-	NormalizedName string `json:"normalized_name,omitempty"`
+	ID         string `json:"id"`
+	RuleType   string `json:"rule_type"`
+	Action     string `json:"action"`
+	Enabled    bool   `json:"enabled"`
+	Reason     string `json:"reason,omitempty"`
+	RawPattern string `json:"raw_pattern"`
+	Normalized string `json:"normalized,omitempty"`
 }
 
 // InjectionOperation changes one upstream request header.

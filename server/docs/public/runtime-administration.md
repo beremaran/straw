@@ -108,14 +108,14 @@ returns `422`; nothing is persisted, activated, or published. Accepted changes r
 atomically applied to new requests, and are repeatedly published to workers. Requests already running keep the
 immutable snapshot with which they started.
 
-Destination rules accept `raw_pattern` as their authoritative input. Control deterministically writes the corresponding
-`normalized_host`, `normalized_cidr`, `normalized_ip`, or `normalized_name` and clears the other derived fields. Host
-and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network; IPs are canonicalized.
+Destination rules require `raw_pattern` as their input. Control returns one `normalized` value whose meaning follows
+`rule_type`. Host and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network;
+IPs are canonicalized.
 The rule type must match the representation: `host`, `host_suffix` (optionally `*.example.com`), `cidr`, `ip`,
 `cname_suffix`, `private_range`, or a recognized `metadata_ip`. Malformed hosts, suffixes, CIDRs, IPs, private ranges,
 metadata addresses, actions, injection operations, or non-executable fingerprint records are rejected before persistence.
-An empty `raw_pattern` is accepted only for legacy snapshots that already contain exactly one valid normalized field;
-when a raw pattern is supplied, stale normalized values are never retained.
+Snapshots without `raw_pattern` are rejected, including snapshots that contain a `normalized` value. Control ignores any
+supplied `normalized` value and derives it from `raw_pattern`.
 
 ### Roll back
 

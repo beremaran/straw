@@ -31,21 +31,6 @@ var (
 	denyRuleHostTypes = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
 )
 
-func denyRuleValue(rule config.DenyRule) string {
-	switch {
-	case denyRuleCIDRTypes[rule.RuleType]:
-		if rule.RuleType == denyRuleTypeIP {
-			return rule.NormalizedIP
-		}
-
-		return rule.NormalizedCIDR
-	case rule.RuleType == denyRuleTypeCNAMESuffix:
-		return rule.NormalizedName
-	default:
-		return rule.NormalizedHost
-	}
-}
-
 // This file resolves the static deployment's destination safety policy.
 // Egress remains responsible for final resolved-IP validation immediately
 // before connect.
@@ -277,15 +262,15 @@ func compileDenyRules(rules []config.DenyRule) compiledDenyPolicy {
 		case denyRuleHostTypes[r.RuleType]:
 			compiled.hostRules = append(compiled.hostRules, r)
 			if r.Action == denyRuleActionAllowOverride {
-				allowedHostVals = append(allowedHostVals, r.NormalizedHost)
+				allowedHostVals = append(allowedHostVals, r.Normalized)
 			} else {
-				deniedHostVals = append(deniedHostVals, r.NormalizedHost)
+				deniedHostVals = append(deniedHostVals, r.Normalized)
 			}
 		case r.RuleType == denyRuleTypeCNAMESuffix:
 			if r.Action == denyRuleActionAllowOverride {
-				allowedCnameVals = append(allowedCnameVals, r.NormalizedName)
+				allowedCnameVals = append(allowedCnameVals, r.Normalized)
 			} else {
-				deniedCnameVals = append(deniedCnameVals, r.NormalizedName)
+				deniedCnameVals = append(deniedCnameVals, r.Normalized)
 			}
 		}
 	}
@@ -332,7 +317,7 @@ func subtractOverrides(denied, allowed []string) []string {
 }
 
 func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) ([]string, []string) {
-	value := denyRuleValue(r)
+	value := r.Normalized
 	if value == "" {
 		return deniedCidrs, allowedCidrs
 	}
@@ -383,10 +368,10 @@ func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
 
 func hostMatchesDenyRule(host string, r config.DenyRule) bool {
 	if r.RuleType == denyRuleTypeHostSuffix {
-		return hostMatchesSuffix(host, r.NormalizedHost)
+		return hostMatchesSuffix(host, r.Normalized)
 	}
 
-	return host == r.NormalizedHost
+	return host == r.Normalized
 }
 
 // hostMatchesSuffix mirrors internal/egress/executor.go's hostMatchesSuffix

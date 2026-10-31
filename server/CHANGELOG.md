@@ -5,6 +5,11 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Store each destination rule's derived value in one `normalized` field selected by `rule_type`. Snapshots now require
+  `raw_pattern`; normalized-only legacy snapshots are rejected.
+
 ### Fixed
 
 - Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
