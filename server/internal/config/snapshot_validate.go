@@ -385,19 +385,6 @@ func normalizeDestinationRules(rules []DenyRule) error {
 }
 
 func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		if !hasNormalizedDestination(*rule) {
-			return snapshotError("raw_pattern is required")
-		}
-
-		err := canonicalizeLegacyDestination(rule)
-		if err != nil {
-			return fmt.Errorf("invalid legacy normalization: %w", err)
-		}
-
-		return nil
-	}
-
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
 		return snapshotError("raw_pattern is invalid")
@@ -493,26 +480,6 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func canonicalizeLegacyDestination(rule *DenyRule) error {
-	host, cidr, ip, name := rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, host)
-	case denyRuleTypeHostSuffix:
-		return normalizeRawSuffix(rule, host)
-	case denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, name)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, cidr)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, ip)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
-}
-
 func validateNormalizedDestination(rule DenyRule) error {
 	if countNormalizedDestination(rule) != 1 {
 		return snapshotError("exactly one normalized destination field is required")
@@ -590,10 +557,6 @@ func validateNormalizedIP(rule DenyRule) error {
 	}
 
 	return nil
-}
-
-func hasNormalizedDestination(rule DenyRule) bool {
-	return rule.NormalizedHost != "" || rule.NormalizedCIDR != "" || rule.NormalizedIP != "" || rule.NormalizedName != ""
 }
 
 func normalizeHostPattern(raw string) (string, error) {
