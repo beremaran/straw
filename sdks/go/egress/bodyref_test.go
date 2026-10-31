@@ -48,6 +48,21 @@ func TestHTTPBodyRefResolverRejectsBodyWhenExpectedSizeIsZero(t *testing.T) {
 	}
 }
 
+func TestHTTPBodyRefResolverAcceptsEmptyBodyWhenExpectedSizeIsZero(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	t.Cleanup(server.Close)
+
+	body, failure := (HTTPBodyRefResolver{}).DownloadBodyRef(context.Background(), bodyRefFrame(server.URL, 0, "", 0))
+	if failure != nil {
+		t.Fatalf("DownloadBodyRef() failure = %#v", failure)
+	}
+	if len(body) != 0 {
+		t.Fatalf("body length = %d, want 0", len(body))
+	}
+}
+
 func TestHTTPBodyRefResolverDefaultClientHasTimeout(t *testing.T) {
 	t.Parallel()
 
