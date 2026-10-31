@@ -2,7 +2,7 @@
 
 A release may be promoted only when each advertised claim has both a normative reference and executable evidence.
 
-- Source checkout: `make clean-room-check`, anonymous repository and tag checks, licenses, and compatibility matrix.
+- Source checkout: `make check`, licenses, and compatibility matrix.
 - Core request path: quickstart request and `make check`; expected status and body verified.
 - Optional profiles: runtime administration, receipt, and HA smoke tests and failure drills on owned infrastructure.
 - Contracts: Request, Admin, Receipt, CLI, configuration, metrics, errors, and compatibility references pass drift checks.

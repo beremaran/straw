@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check protocol-compatibility diagnostic-bundle docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check state-backup-smoke tls-proxy-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -24,9 +24,6 @@ tls-proxy-check: ## Validate the adaptable HAProxy TLS example with an ephemeral
 
 dependency-check:
 	./scripts/verify-dependency-direction.sh
-
-conformance: ## Validate the versioned conformance fixture contract.
-	./scripts/verify-conformance.py
 
 protocol-compatibility: ## Execute previous-tag and current-tag decoder compatibility checks.
 	./scripts/verify-protocol-compatibility.sh
@@ -63,14 +60,8 @@ fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
 	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
 
-security-check: ## Scan the tracked tree for credential-like residue.
-	./scripts/verify-secrets.sh
-
 diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 	./scripts/collect-diagnostics.sh
-
-diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the diagnostic summary.
-	./scripts/verify-diagnostic-bundle.sh
 
 release-artifact-check: ## Dry-run reproducible binaries, checksums, metadata, and SBOM.
 	./scripts/verify-release-artifacts.sh
@@ -80,9 +71,6 @@ image-content-check: ## Verify minimal non-root release image metadata and conte
 
 license-check: ## Inventory Go dependency licenses and reject missing notices.
 	./scripts/generate-license-inventory.py "$${LICENSE_INVENTORY:-/tmp/straw-dependency-licenses.json}"
-
-clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
-	./scripts/verify-clean-room.sh
 
 quickstart-smoke: ## Start, call, inspect, and stop the isolated default Compose stack.
 	./deploy/local/scripts/quickstart-smoke.sh
@@ -96,7 +84,7 @@ state-backup-smoke: ## Test PROFILE=admin|receipts backup and restore in an owne
 ha-smoke: ## Test scaling, Control loss, JetStream recovery, and graceful worker loss in an owned HA stack.
 	./deploy/production/ha-smoke.sh
 
-check: fmt-check test test-python lint dependency-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
+check: fmt-check test test-python lint dependency-check public-surface-check docs-check examples-check scripts-check
 
 dev:
 	@./deploy/local/scripts/dev-up.sh

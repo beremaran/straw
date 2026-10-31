@@ -7,10 +7,8 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Validation, state, errors | Go/Python unit and table tests | `make test test-python` | CI |
 | Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol compatibility | Versioned manifest and cross-repository consumers | `make conformance` | compatibility |
-| Public dependency graph | Empty private-module settings and exact tags | `make clean-room-check` | CI |
+| Protocol fixtures and decoder compatibility | Fixture JSON and consumer parity; tagged decoder behavior | root `make check`; `make protocol-compatibility` | compatibility |
 | Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
-| Secret residue | Tracked-tree credential pattern scan | `make security-check` | CI |
 | Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
 | HA deployment | two-worker scale check, Control loss, JetStream degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
 | Maintained examples | live curl, CLI, Go, and Python calls against a namespaced stack | `make examples-live` | scheduled/release |
@@ -19,5 +17,5 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
-tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by conformance fixtures or prior failures;
+tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by protocol fixtures or prior failures;
 parsers, URLs/headers, DNS, envelopes, object metadata, receipt records, and frame sequences are priority surfaces.

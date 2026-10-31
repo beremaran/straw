@@ -78,7 +78,7 @@ when the affected claim requires them:
 | Control, Egress, CLI, config, receipt | `go test ./internal/<package> -run TestName` | `make check` |
 | Concurrency, cancellation, streams, shared state | focused Go test | `make race` |
 | Parsers or state machines | unit/fuzz seed | `make fuzz-smoke` |
-| Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
+| Protocol fixture or binding compatibility | relevant producer/consumer test | `make protocol-compatibility` |
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
 | Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
@@ -95,8 +95,8 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 1. Add positive and negative behavior tests in the owning package or repository.
 2. Update the normative page under `docs/public`; include defaults, limits, failure behavior, and compatibility.
 3. Update `CHANGELOG.md`. State whether the change is additive, deprecated, breaking, or internal-only.
-4. Run `make public-surface-check`. If protocol fixtures change, update the versioned conformance manifest and run
-   `make conformance`; orphaned fixtures are rejected.
+4. Run `make public-surface-check`. If protocol fixtures change, run `make check` from the repository root to validate
+   fixture JSON and confirm that each consumer has the same fixtures.
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.

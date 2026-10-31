@@ -1,7 +1,6 @@
 # Components and provenance
 
-Straw uses immutable Git tags across six independently versioned MIT-licensed repositories. The
-clean-room gate checks anonymous access to every repository before resolving Go and Python dependency graphs.
+Straw uses immutable Git tags across six independently versioned MIT-licensed repositories.
 
 | Component | Repository / immutable tag | Release commit | Purpose and provenance |
 | --- | --- | --- | --- |
@@ -13,6 +12,6 @@ clean-room gate checks anonymous access to every repository before resolving Go 
 | Python SDK | [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/f0570ffebde263d048135915ad16e0761757c88e/sdks/python) / `straw-sdk-python/v0.2.1` | `f0570ffebde263d048135915ad16e0761757c88e` | REST client and direct-only protocol-minor-1 worker SDK with additive minor-2 decoding |
 
 Each tagged repository contains its own MIT `LICENSE`. Public SDK manifests pin released dependency tags. The server
-builds against the Go workspace in the repository, including its Docker images; the conformance manifest names
-protocol producers and consumers. A release changing protocol source publishes source and generated bindings before
-SDKs that pin them. The release workflow publishes Straw binaries with checksums and an SBOM.
+builds against the Go workspace in the repository, including its Docker images. A release changing protocol source
+publishes source and generated bindings before SDKs that pin them. The release workflow publishes Straw binaries with
+checksums and an SBOM.

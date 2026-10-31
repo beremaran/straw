@@ -19,9 +19,9 @@ observation are owner actions.
 
 ## Protocol minor-2 decoder evidence
 
-`make conformance` and the repository JSON fixture checks prove fixture formatting, declaration, and current parsing;
-they do not execute a previous tagged decoder and are insufficient evidence for additive field compatibility. The
-release record must prove all four cells below against the canonical `v0.4.0` `streaming.json` fixture:
+The root `make check` validates fixture JSON and confirms that each consumer has the same fixtures. It does not execute a
+previous tagged decoder and is insufficient evidence for additive field compatibility. The release record must prove
+all four cells below against the canonical `v0.4.0` `streaming.json` fixture:
 
 | Decoder | Input | Required assertion |
 | --- | --- | --- |
@@ -37,8 +37,7 @@ Run the maintained cross-tag gate. It creates disposable Go modules and a Python
 make protocol-compatibility
 ```
 
-The tagged compatibility workflow runs this target in addition to `make conformance`. Retain its command log as release
-evidence; do not mark compatibility complete from JSON checks alone.
+Retain the command log as release evidence; do not mark compatibility complete from JSON checks alone.
 
 ## Minor-2 runtime rollout
 
