@@ -190,8 +190,8 @@ func validateHostSuffixPolicy(host string, policy *strawpb.DestinationPolicy) *e
 	return nil
 }
 
-// validateCNAMESuffixPolicy rejects a request whose CNAME chain (any hop)
-// matches a denied_cname_suffixes entry.
+// validateCNAMESuffixPolicy rejects a request when a canonical name returned
+// by the resolver matches a denied_cname_suffixes entry.
 func validateCNAMESuffixPolicy(ctx context.Context, resolver Resolver, host string, policy *strawpb.DestinationPolicy) *executionError {
 	suffixes := policy.GetDeniedCnameSuffixes()
 	if len(suffixes) == 0 {
