@@ -26,9 +26,12 @@ branches are named `<old-repo>/<branch>`.
 
 ## How the parts connect
 
-Projects use each other from this checkout, not from published releases:
+The repository uses these dependency models:
 
-- Go uses the workspace in `go.work`.
+- The server uses the Go workspace in `go.work` for in-repo bindings and SDKs. Its Docker and release builds use the
+  repository root as the workspace, so they compile the same sources as local builds.
+- Public Go SDKs keep released-version pins for their in-repo dependencies. `make published-deps-check` verifies those
+  pins outside the workspace.
 - Python uses the uv workspace in the root `pyproject.toml`, with one `uv.lock`.
 
 A change to `proto/` reaches every consumer in the same commit.
@@ -83,11 +86,11 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
 
 A release fails if the tag disagrees with the version in the project's
-manifest. It also fails if the project does not build and pass its tests
-against the in-repo versions it pins, as a user would install it.
-`scripts/check-published-deps.sh` runs that check. So release in dependency
-order: `bindings/*`, then `sdks/*`, then `server`. Bump a pin only to a
-version that is already tagged.
+manifest. The public Go and Python SDK releases also build and test against
+their released-version pins. `scripts/check-published-deps.sh` runs those
+checks. Release bindings before SDKs when an SDK pin changes. The server builds
+against the checkout workspace, including in Docker, and does not pin released
+versions of the in-repo Go modules.
 
 To install:
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Builds and tests each package against the versions it pins for its in-repo
-# dependencies, the way a user who installs it from the registry gets it. The
-# workspace (go.work, uv sources) hides a pin that is unreleased or too old.
-# Usage: check-published-deps.sh [project...]   (default: sdks/go server sdks/python)
+# Builds and tests public SDKs against the versions they pin for in-repo
+# dependencies, the way an SDK user who installs it from the registry gets it.
+# Usage: check-published-deps.sh [project...]   (default: sdks/go sdks/python)
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -33,10 +32,10 @@ check_python() {
   return "$status"
 }
 
-for project in "${@:-sdks/go server sdks/python}"; do
+for project in "${@:-sdks/go sdks/python}"; do
   for p in $project; do
     case "$p" in
-      sdks/go | server) check_go "$p" ;;
+      sdks/go) check_go "$p" ;;
       sdks/python) check_python "$p" ;;
       bindings/* | tools/*) true ;;
       *) echo "unknown project $p" >&2; false ;;
