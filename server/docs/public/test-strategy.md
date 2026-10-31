@@ -1,21 +1,18 @@
 # Verification strategy
 
-Coverage is diagnostic; release confidence comes from matching each risk to the layer capable of proving it.
+## Automated checks
 
-| Claim/risk | Evidence | Local command | Remote gate |
-| --- | --- | --- | --- |
-| Validation, state, errors | Go/Python unit and table tests | `make test test-python` | CI |
-| Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
-| Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol fixtures and decoder compatibility | Fixture JSON and consumer parity; tagged decoder behavior | root `make check`; `make protocol-compatibility` | compatibility |
-| Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
-| Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
-| HA deployment | two-worker scale check, Control loss, JetStream degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
-| Maintained examples | live curl, CLI, Go, and Python calls against a namespaced stack | `make examples-live` | scheduled/release |
-| Documentation contracts | Source-surface coverage | `make public-surface-check` | CI |
-| Supply chain | Go license inventory and intended image-content assertions | `make license-check image-content-check` | manual |
-| Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
+The [CI workflow](../../../.forgejo/workflows/ci.yml) selects jobs by changed project paths. For Straw changes, its
+`server` job runs `make -C server check` and `make -C server production-deploy-check`. The `check` target runs the
+format, test, lint, dependency, public-surface, examples, and shell-script checks listed in the
+[server Makefile](../../Makefile).
+The workflow also defines library, Harvester, and Playwright Stealth jobs for their respective changes.
 
-Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
-tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by protocol fixtures or prior failures;
-parsers, URLs/headers, DNS, envelopes, object metadata, receipt records, and frame sequences are priority surfaces.
+The [release workflow](../../../.forgejo/workflows/release.yml) runs on project version tags and invokes the release
+script. It does not run the manual checks below.
+
+## Manual checks
+
+Other local Makefile targets such as `race`, `fuzz-smoke`, `protocol-compatibility`, deployment smoke checks,
+`examples-live`, `image-content-check`, `license-check`, and `release-artifact-check` remain manual. The workflows do
+not invoke these targets.
