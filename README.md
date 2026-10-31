@@ -33,6 +33,9 @@ Projects use each other from this checkout, not from published releases:
 
 A change to `proto/` reaches every consumer in the same commit.
 
+The protocol and generated Go and Python binding release history is in
+[`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:
@@ -87,7 +90,8 @@ manifest. It also fails if the project does not build and pass its tests
 against the in-repo versions it pins, as a user would install it.
 `scripts/check-published-deps.sh` runs that check. So release in dependency
 order: `bindings/*`, then `sdks/*`, then `server`. Bump a pin only to a
-version that is already tagged.
+version that is already tagged. Record protocol and binding release notes in
+[`proto/CHANGELOG.md`](proto/CHANGELOG.md).
 
 To install:
 
