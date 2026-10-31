@@ -573,9 +573,11 @@ func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]*strawpb.InjectionOperation{
-		"host":      {Op: opSet, HeaderName: "Host", Value: []byte("evil.test")},
-		"crlf":      {Op: opAppend, HeaderName: "X-Test", Value: []byte("bad\r\nvalue")},
-		"duplicate": {Op: opSet, HeaderName: "X-Dupe", Value: []byte("one")},
+		"host":               {Op: opSet, HeaderName: "Host", Value: []byte("evil.test")},
+		"invalid name":       {Op: opSet, HeaderName: "X Bad", Value: []byte("value")},
+		"crlf":               {Op: opAppend, HeaderName: "X-Test", Value: []byte("bad\r\nvalue")},
+		"control byte value": {Op: opSet, HeaderName: "X-Test", Value: []byte{0}},
+		"duplicate":          {Op: opSet, HeaderName: "X-Dupe", Value: []byte("one")},
 	}
 	for name, op := range tests {
 		t.Run(name, func(t *testing.T) {
