@@ -108,6 +108,39 @@ func TestRouterRulePriority(t *testing.T) {
 	}
 }
 
+func TestRouterPreservesInputOrderForEqualPriorityRules(t *testing.T) {
+	firstRuleID := "first"
+	secondRuleID := "second"
+	router := testRouter([]RoutingRule{
+		{ID: firstRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: firstRuleID},
+		{ID: secondRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: secondRuleID},
+	}, testRoutingCandidates{
+		firstRuleID:  {routingCandidate("first-worker")},
+		secondRuleID: {routingCandidate("second-worker")},
+	})
+
+	if outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); !outcome.OK || outcome.RuleID != firstRuleID {
+		t.Fatalf("equal-priority outcome = %+v, want first rule %q", outcome, firstRuleID)
+	}
+}
+
+func TestRouterOrdersTiedWorkersByID(t *testing.T) {
+	router := testRouter([]RoutingRule{
+		{ID: "tie-rule", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID},
+	}, testRoutingCandidates{routingPoolID: {
+		routingCandidate("worker-c"),
+		routingCandidate("worker-a"),
+		routingCandidate("worker-b"),
+	}})
+
+	for i, want := range []string{"worker-a", "worker-b", "worker-c"} {
+		outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
+		if !outcome.OK || outcome.WorkerID != want {
+			t.Fatalf("selection %d = %+v, want worker %q", i, outcome, want)
+		}
+	}
+}
+
 func TestRouterHostAndIngressMatching(t *testing.T) {
 	rules := []RoutingRule{
 		{ID: routingHostPoolID, DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingHostPoolID, Match: MatchConditions{TargetHost: routingHost, IngressType: IngressTypeREST}},
