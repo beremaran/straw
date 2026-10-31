@@ -7,6 +7,8 @@ are tagged.
 
 ### Fixed
 
+- Control request IDs use 128 bits of cryptographically secure randomness. This makes them unpredictable across
+  restarts and Control instances.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
