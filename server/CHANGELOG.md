@@ -7,6 +7,8 @@ are tagged.
 
 ### Fixed
 
+- Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit
+  defaults at the HTTP boundary, and copies worker settings before updating them.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
