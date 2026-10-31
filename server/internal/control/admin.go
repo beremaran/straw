@@ -38,11 +38,6 @@ type snapshotPublisher interface {
 	Publish(subject string, data []byte) error
 }
 
-type rolloutSubscriber interface {
-	Subscribe(subject string, handler nats.MsgHandler) (*nats.Subscription, error)
-	Flush() error
-}
-
 // RolloutStatus reports which runtime components have applied the current version.
 type RolloutStatus struct {
 	ConfigVersion uint64          `json:"config_version"`
@@ -236,7 +231,7 @@ func (s *AdminService) Rollout() RolloutStatus {
 }
 
 // SetupRolloutAcks subscribes to worker acknowledgements for published snapshots.
-func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
+func (s *AdminService) SetupRolloutAcks(conn *nats.Conn) error {
 	_, err := conn.Subscribe(RuntimeSnapshotAckSubject, func(msg *nats.Msg) {
 		var ack struct {
 			WorkerID      string `json:"worker_id"`
@@ -267,7 +262,7 @@ func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 
 // SetupConfigInvalidation applies newer snapshots on every Control. The
 // durable store remains authoritative; this subject is only fast invalidation.
-func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
+func (s *AdminService) SetupConfigInvalidation(conn *nats.Conn) error {
 	_, err := conn.Subscribe(RuntimeSnapshotSubject, func(msg *nats.Msg) {
 		var snapshot config.Snapshot
 		if json.Unmarshal(msg.Data, &snapshot) != nil {

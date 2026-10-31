@@ -37,7 +37,7 @@ func NewSharedInFlightRegistry(state RuntimeState, instanceID string, ttl time.D
 }
 
 // SetupRemoteCancellation subscribes this instance before it becomes ready.
-func (r *InFlightRegistry) SetupRemoteCancellation(conn rolloutSubscriber) error {
+func (r *InFlightRegistry) SetupRemoteCancellation(conn *nats.Conn) error {
 	if r == nil || r.shared == nil {
 		return nil
 	}

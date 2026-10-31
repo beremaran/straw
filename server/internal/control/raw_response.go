@@ -141,7 +141,7 @@ func (s *rawResponseStreamState) accept(frame *strawpb.StreamFrame, validator *n
 
 		return true, nil
 	default:
-		routeFailure(s.dispatcher.opts.Workers, s.route.WorkerID)
+		s.dispatcher.opts.Workers.RecordFailure(s.route.WorkerID)
 
 		return true, &PipelineError{Code: ProtocolError}
 	}
@@ -167,7 +167,7 @@ func (s *rawResponseStreamState) grantUploadCredit(credit *strawpb.CreditFrame) 
 
 func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *natsx.StreamValidator) *PipelineError {
 	if !s.wroteHeader {
-		routeFailure(s.dispatcher.opts.Workers, s.route.WorkerID)
+		s.dispatcher.opts.Workers.RecordFailure(s.route.WorkerID)
 
 		return &PipelineError{Code: ProtocolError}
 	}

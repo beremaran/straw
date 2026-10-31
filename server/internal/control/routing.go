@@ -100,22 +100,11 @@ type RouteOutcome struct {
 	ProtocolMinor           uint32
 }
 
-// RuleProvider returns the immutable routing-rule snapshot,
-// captured once at request start (docs/public/architecture.md).
-type RuleProvider interface {
-	Rules() []RoutingRule
-}
-
-// PoolPolicyProvider returns the routing policy for a pool. Unknown
-// pools default to AllowDegradedWorkers=false.
-type PoolPolicyProvider interface {
-	PoolPolicy(poolID string) PoolPolicy
-}
-
-// CandidateSource returns eligible worker candidates for a pool
-// (implemented by *WorkerRegistry).
+// CandidateSource provides routing candidates and records execution failures.
+// WorkerRegistry implements it in production.
 type CandidateSource interface {
 	CandidatesForPool(poolID string) []PoolCandidate
+	RecordFailure(workerID string)
 }
 
 // roundRobinCursor rotates tied candidates across calls. Share one cursor
@@ -141,8 +130,8 @@ func (c *roundRobinCursor) next(key string, tiedCount int) int {
 
 // Router evaluates routing rules and selects an eligible executor.
 type Router struct {
-	rules      RuleProvider
-	policies   PoolPolicyProvider
+	rules      []RoutingRule
+	policies   map[string]PoolPolicy
 	candidates CandidateSource
 	sticky     StickyBackend
 	cursor     *roundRobinCursor
@@ -159,7 +148,7 @@ type ruleEvaluation struct {
 
 // NewRouter builds a Router. sticky may be an in-process StickyStore; now may
 // be nil and defaults to time.Now.
-func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
+func NewRouter(rules []RoutingRule, policies []PoolPolicy, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
 	if now == nil {
 		now = time.Now
 	}
@@ -168,9 +157,14 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 		cursor = newRoundRobinCursor()
 	}
 
+	policyByPool := make(map[string]PoolPolicy, len(policies))
+	for _, policy := range policies {
+		policyByPool[policy.PoolID] = policy
+	}
+
 	return &Router{
-		rules:      rules,
-		policies:   policies,
+		rules:      append([]RoutingRule(nil), rules...),
+		policies:   policyByPool,
 		candidates: candidates,
 		sticky:     sticky,
 		cursor:     cursor,
@@ -217,7 +211,7 @@ func (rt *Router) EvaluateContext(ctx context.Context, req RouteRequest) RouteOu
 }
 
 func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
-	policy := rt.policies.PoolPolicy(rule.TargetPoolID)
+	policy := rt.policies[rule.TargetPoolID]
 	ordinary, atCapacity := rt.eligibleCandidates(req, rule, policy)
 	candidates := filterFingerprintCandidates(ordinary, req.FingerprintProfile)
 
@@ -343,7 +337,7 @@ func deriveProviderSessionID(route RouteOutcome, country, region, ipType, sticky
 // matchingRules returns enabled rules whose match conditions
 // are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	all := rt.rules.Rules()
+	all := rt.rules
 
 	out := make([]RoutingRule, 0, len(all))
 	for _, r := range all {
@@ -548,56 +542,6 @@ func load(c PoolCandidate) float64 {
 	}
 
 	return float64(c.ActiveRequests) / float64(c.MaxConcurrency)
-}
-
-// ---- rule/policy providers (P0 in-memory) ----
-
-// StaticRuleProvider serves rules from memory.
-type StaticRuleProvider struct {
-	mu    sync.Mutex
-	rules []RoutingRule
-}
-
-// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
-func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	return &StaticRuleProvider{rules: append([]RoutingRule(nil), rules...)}
-}
-
-// Rules returns a copy of the registered rules.
-func (p *StaticRuleProvider) Rules() []RoutingRule {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	out := make([]RoutingRule, len(p.rules))
-	copy(out, p.rules)
-
-	return out
-}
-
-// StaticPoolPolicyProvider serves an in-memory pool-policy set.
-type StaticPoolPolicyProvider struct {
-	mu       sync.Mutex
-	policies map[string]PoolPolicy // key: pool ID
-}
-
-// NewStaticPoolPolicyProvider builds a StaticPoolPolicyProvider from a flat
-// policy list.
-func NewStaticPoolPolicyProvider(policies []PoolPolicy) *StaticPoolPolicyProvider {
-	p := &StaticPoolPolicyProvider{policies: make(map[string]PoolPolicy)}
-	for _, pol := range policies {
-		p.policies[pol.PoolID] = pol
-	}
-
-	return p
-}
-
-// PoolPolicy returns the registered policy for poolID, or the zero
-// value (AllowDegradedWorkers=false) if none was registered.
-func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	return p.policies[poolID]
 }
 
 // ---- sticky session store ----

@@ -19,13 +19,9 @@ type dispatchResult struct {
 	responseReceiptSHA256      string
 }
 
-type snapshotRules struct {
-	rules []config.RoutingRule
-}
-
-func (s snapshotRules) Rules() []RoutingRule {
-	out := make([]RoutingRule, 0, len(s.rules))
-	for _, r := range s.rules {
+func routingRulesFromSnapshot(rules []config.RoutingRule) []RoutingRule {
+	out := make([]RoutingRule, 0, len(rules))
+	for _, r := range rules {
 		out = append(out, RoutingRule{
 			ID:                      r.ID,
 			Priority:                r.Priority,

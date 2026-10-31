@@ -57,7 +57,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 	if state != nil {
 		inflight = control.NewSharedInFlightRegistry(state, instanceID, time.Duration(cfg.RuntimeState.RequestTTLMS)*time.Millisecond, natsConn)
 
-		err = inflight.SetupRemoteCancellation(natsConn)
+		err = inflight.SetupRemoteCancellation(natsConn.Conn)
 		if err != nil {
 			return fmt.Errorf("setup HA request cancellation: %w", err)
 		}
@@ -210,12 +210,12 @@ func setupRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *
 		return fmt.Errorf("setup runtime administration: %w", err)
 	}
 
-	err = admin.SetupRolloutAcks(natsConn)
+	err = admin.SetupRolloutAcks(natsConn.Conn)
 	if err != nil {
 		return fmt.Errorf("setup runtime rollout status: %w", err)
 	}
 
-	err = admin.SetupConfigInvalidation(natsConn)
+	err = admin.SetupConfigInvalidation(natsConn.Conn)
 	if err != nil {
 		return fmt.Errorf("setup runtime configuration invalidation: %w", err)
 	}

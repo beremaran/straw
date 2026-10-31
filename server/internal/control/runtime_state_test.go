@@ -129,13 +129,13 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	state := newFakeRuntimeState()
 	state.sessions[sharedTestWorkerID] = decoded
 	registry := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), func() time.Time { return now }, state, 30*time.Second)
-	rule := func(poolID string) *StaticRuleProvider {
-		return NewStaticRuleProvider([]RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}})
+	rule := func(poolID string) []RoutingRule {
+		return []RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}}
 	}
 
 	direct := NewRouter(
 		rule(directPoolID),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: directPoolID, Enabled: true}}),
+		[]PoolPolicy{{PoolID: directPoolID, Enabled: true}},
 		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
@@ -144,7 +144,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 
 	proxy := NewRouter(
 		rule(proxyPoolID),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
+		[]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}},
 		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{IngressType: IngressTypeREST})
 	if proxy.ErrorCode != RouteErrUnavailable {
@@ -276,11 +276,11 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	backendB := NewSharedStickyBackend(state)
 	rules := []RoutingRule{{ID: "sticky-route", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
-	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}})
+	policies := []PoolPolicy{{PoolID: routingPoolID, Enabled: true}}
 	request := RouteRequest{IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
-	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).EvaluateContext(context.Background(), request)
-	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).EvaluateContext(context.Background(), request)
+	first := NewRouter(rules, policies, candidates, backendA, nil, nil).EvaluateContext(context.Background(), request)
+	second := NewRouter(rules, policies, candidates, backendB, nil, nil).EvaluateContext(context.Background(), request)
 	if !first.OK || !second.OK || !first.Sticky || !second.Sticky || first.WorkerID != second.WorkerID {
 		t.Fatalf("shared sticky outcomes = %+v and %+v", first, second)
 	}

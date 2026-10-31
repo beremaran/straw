@@ -37,6 +37,8 @@ func (c testRoutingCandidates) CandidatesForPool(poolID string) []PoolCandidate 
 	return append([]PoolCandidate(nil), c[poolID]...)
 }
 
+func (testRoutingCandidates) RecordFailure(string) {}
+
 func routingCandidate(id string) PoolCandidate {
 	return PoolCandidate{
 		WorkerID:       id,
@@ -56,8 +58,8 @@ func testRouter(rules []RoutingRule, candidates testRoutingCandidates) *Router {
 	}
 
 	return NewRouter(
-		NewStaticRuleProvider(rules),
-		NewStaticPoolPolicyProvider(policies),
+		rules,
+		policies,
 		candidates,
 		NewStickyStore(nil),
 		nil,
@@ -183,8 +185,8 @@ func TestRouterStickySelection(t *testing.T) {
 	}
 	rule := RoutingRule{ID: "sticky", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
 	router := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]RoutingRule{rule},
+		[]PoolPolicy{{PoolID: routingPoolID, Enabled: true}},
 		testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate(routingWorkerB)}},
 		sticky,
 		nil,
@@ -205,8 +207,8 @@ func TestRouterStickyFallback(t *testing.T) {
 	}
 	rule := RoutingRule{ID: "fallback", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
 	router := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]RoutingRule{rule},
+		[]PoolPolicy{{PoolID: routingPoolID, Enabled: true}},
 		testRoutingCandidates{routingPoolID: {routingCandidate("available")}},
 		sticky,
 		nil,
@@ -269,7 +271,7 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 		PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
 		Tags: []string{routingIPType}, AllowedCountries: []string{"AU"}, AllowedRegions: []string{routingRegion}, AllowedIPTypes: []string{routingIPType},
 	}
-	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil, nil)
+	router := NewRouter([]RoutingRule{rule}, []PoolPolicy{policy}, testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil, nil)
 
 	outcome := router.Evaluate(RouteRequest{IngressType: IngressTypeREST, Country: "AU", Region: routingRegion, IPType: routingIPType})
 	if !outcome.OK || outcome.WorkerID != "matching" {
@@ -281,20 +283,20 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	degraded.Degraded = true
 	noDegraded := policy
 	noDegraded.AllowDegradedWorkers = false
-	noDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{noDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
+	noDegradedRouter := NewRouter([]RoutingRule{rule}, []PoolPolicy{noDegraded}, testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
 	if outcome := noDegradedRouter.Evaluate(RouteRequest{IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("degraded-disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
 	}
 	allowDegraded := policy
 	allowDegraded.AllowDegradedWorkers = true
-	allowDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{allowDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
+	allowDegradedRouter := NewRouter([]RoutingRule{rule}, []PoolPolicy{allowDegraded}, testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
 	if outcome := allowDegradedRouter.Evaluate(RouteRequest{IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "degraded" {
 		t.Fatalf("degraded-enabled outcome = %+v", outcome)
 	}
 
 	disabled := policy
 	disabled.Enabled = false
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{disabled}), testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil, nil)
+	disabledRouter := NewRouter([]RoutingRule{rule}, []PoolPolicy{disabled}, testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(RouteRequest{IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
 	}
@@ -327,16 +329,16 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	register("residential-worker", &strawpb.RegisterRequest_PoolRef{PoolId: routingIPType})
 	register("default-worker", &strawpb.RegisterRequest_PoolRef{PoolId: config.DefaultPoolID})
 
-	rules := NewStaticRuleProvider([]RoutingRule{
+	rules := []RoutingRule{
 		{ID: routingIPType, Enabled: true, TargetPoolID: routingIPType},
 		{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID},
-	})
-	router := NewRouter(rules, NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	}
+	router := NewRouter(rules, poolPoliciesFromSnapshot(snapshot.ExecutorPools), registry, NewStickyStore(nil), nil, nil)
 
 	if outcome := router.Evaluate(RouteRequest{IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "residential-worker" {
 		t.Fatalf("residential route = %+v", outcome)
 	}
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}), NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	disabledRouter := NewRouter([]RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}, poolPoliciesFromSnapshot(snapshot.ExecutorPools), registry, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(RouteRequest{IngressType: IngressTypeREST}); outcome.OK {
 		t.Fatalf("disabled route unexpectedly selected worker: %+v", outcome)
 	}
@@ -377,7 +379,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 			}
 		}
 		router := NewRouter(
-			NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
+			[]RoutingRule{rule}, []PoolPolicy{policy},
 			testRoutingCandidates{routingPoolID: {stale, old, matching}}, store, nil, nil,
 		)
 		outcome := router.Evaluate(request)
@@ -392,7 +394,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 	stale.AvailableCap = 0
 	old.AvailableCap = 0
 	withoutMatching := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
+		[]RoutingRule{rule}, []PoolPolicy{policy},
 		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil, nil,
 	).Evaluate(RouteRequest{IngressType: IngressTypeREST})
 	if withoutMatching.ErrorCode != RouteErrUnavailable {

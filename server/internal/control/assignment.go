@@ -68,7 +68,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return result, assignmentMs, perr, route
 	}
 
-	routeFailure(d.opts.Workers, route.WorkerID)
+	d.opts.Workers.RecordFailure(route.WorkerID)
 
 	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
 	if !fallback.OK {
@@ -103,8 +103,11 @@ func (e excludeWorkers) CandidatesForPool(poolID string) []PoolCandidate {
 	return out
 }
 
-// poolPoliciesFromSnapshot converts the config snapshot's executor pools
-// into the flat list StaticPoolPolicyProvider expects.
+func (e excludeWorkers) RecordFailure(workerID string) {
+	e.base.RecordFailure(workerID)
+}
+
+// poolPoliciesFromSnapshot converts executor pools into routing policies.
 func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
 	out := make([]PoolPolicy, 0, len(pools))
 	for _, p := range pools {
@@ -218,7 +221,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Conte
 		return result, assignmentMs, perr, wroteHeader, route
 	}
 
-	routeFailure(d.opts.Workers, route.WorkerID)
+	d.opts.Workers.RecordFailure(route.WorkerID)
 
 	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
 	if !fallback.OK {

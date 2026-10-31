@@ -29,7 +29,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 		return result, assignmentMs, perr, route
 	}
 
-	routeFailure(d.opts.Workers, route.WorkerID)
+	d.opts.Workers.RecordFailure(route.WorkerID)
 
 	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
 	if !fallback.OK {
@@ -230,7 +230,7 @@ func (s *tunnelStreamState) acceptPayload(frame *strawpb.StreamFrame) (bool, *Pi
 	case *strawpb.StreamFrame_End:
 		return s.acceptEnd()
 	default:
-		routeFailure(s.dispatcher.opts.Workers, s.route.WorkerID)
+		s.dispatcher.opts.Workers.RecordFailure(s.route.WorkerID)
 
 		return true, &PipelineError{Code: ProtocolError}
 	}

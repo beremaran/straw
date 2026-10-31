@@ -417,8 +417,8 @@ func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, 
 
 func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshotRules{rules: snapshot.RoutingRules},
-		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)),
+		routingRulesFromSnapshot(snapshot.RoutingRules),
+		poolPoliciesFromSnapshot(snapshot.ExecutorPools),
 		workers,
 		d.opts.Sticky,
 		d.cursor,
