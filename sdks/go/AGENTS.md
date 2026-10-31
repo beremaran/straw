@@ -11,13 +11,15 @@ Keep the SDK independent of `server/internal/...`. The workspace builds it again
 Run commands from the repository root:
 
 ```sh
-make check       # gofmt check, go vet, and all tests
+make check       # go vet, golangci-lint, and all tests
 go test ./...    # run the complete test suite
 go vet ./...     # run static analysis
 gofmt -w <files> # format changed Go files
 ```
 
-Use the Go library minimum documented in the root README. The repository's Go 1.26.5 development and CI toolchain is pinned separately in `.tool-versions`. CI runs `make check` on pushes to `main` and pull requests.
+The `sdks/go` and `bindings/go` modules support Go 1.25.0 as their verified minimum, as declared by their `go.mod` files. Development and CI use Go 1.26.5, pinned in the root `.tool-versions`. The CI libraries job runs root `make check-libraries`, which runs this module's `make check`.
+
+The egress runtime retries every failed registration, including a rejected registration acknowledgment. The delay doubles from 1 second to a 30-second cap. Registration retries stop when the context is canceled.
 
 ## Coding Style & Naming Conventions
 
