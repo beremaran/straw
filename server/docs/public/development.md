@@ -29,8 +29,9 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
-- Protocol source, generated bindings, and the Go/Python SDKs live in their own tagged repositories listed in
-  [Public components and provenance](components.md); never copy or hand-edit generated bindings here.
+- Protocol source, generated bindings, and the Go/Python SDKs live in their own project directories and are released
+  with path-prefixed tags. See [Public components and provenance](components.md); never copy or hand-edit generated
+  bindings here.
 
 `make dependency-check` enforces the direct-import graph and exact external module pins.
 
@@ -63,9 +64,8 @@ The [compatibility policy](compatibility.md) defines what each release type may 
 
 ## CI and releases
 
-Fast public CI is unprivileged. Trusted cross-repository compatibility and release publishing run separately, so
-pull-request code never receives maintainer credentials.
+Forgejo Actions runs CI for pushes to `main` and pull requests. CI selects checks based on changed project paths. The
+release workflow runs when a supported `<project-path>/v<version>` tag is pushed; release details are in the root
+[release guide](../../../README.md#releases).
 
-The exact release graph, artifact verification, upgrade order, and rollback procedure live in the
-[release procedure](releases.md); do not release from this summary alone. Documentation changes follow the
-[documentation policy](documentation-policy.md).
+Documentation changes follow the [documentation policy](documentation-policy.md).
