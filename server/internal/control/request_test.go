@@ -72,7 +72,8 @@ func TestValidateRoutingHintsDoesNotModifyCountry(t *testing.T) {
 	t.Parallel()
 
 	hints := &RoutingHints{Country: "au"}
-	if err := validateRoutingHints(hints); err != nil {
+	err := validateRoutingHints(hints)
+	if err != nil {
 		t.Fatalf("validateRoutingHints() error = %v", err)
 	}
 	if hints.Country != "au" {
