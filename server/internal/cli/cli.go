@@ -106,14 +106,9 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 	request := sdk.Request{
 		Method: *method, URL: *targetURL, TimeoutMs: *timeoutMS,
 		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode,
-		Routing: routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID),
+		Replayable: replayableFlagValue(flags, replayable),
+		Routing:    routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID),
 	}
-
-	flags.Visit(func(f *flag.Flag) {
-		if f.Name == "replayable" {
-			request.Replayable = replayable
-		}
-	})
 
 	request.Headers, err = encodeHeaders(headers)
 	if err != nil {
@@ -235,4 +230,16 @@ func envOr(name, fallback string) string {
 	}
 
 	return fallback
+}
+
+func replayableFlagValue(flags *flag.FlagSet, value *bool) *bool {
+	var override *bool
+
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "replayable" {
+			override = value
+		}
+	})
+
+	return override
 }
