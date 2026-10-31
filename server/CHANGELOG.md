@@ -7,6 +7,7 @@ are tagged.
 
 ### Fixed
 
+- Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
