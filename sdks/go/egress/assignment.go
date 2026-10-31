@@ -278,7 +278,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	defer cancel()
 
 	validator := newStreamValidator(streamValidatorOptions{
-		attempt:       req.GetAttempt(),
+		attempt:       env.GetAttempt(),
 		initialCredit: req.GetInitialUploadCreditBytes(),
 		idleTimeout:   frameIdleTimeout,
 		allowBodyRef:  w.bodyRefs != nil,
@@ -290,19 +290,19 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	}
 
 	if failure != nil {
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), failure)})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(env.GetAttempt(), failure)})
 
 		return
 	}
 
-	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
-		if start.GetMode() == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL && w.tunnels != nil {
+	if req.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
+		if req.GetMode() == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL && w.tunnels != nil {
 			w.runRawTunnel(ctx, cancel, req, env, start, frames, validator, e2cSubject)
 
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(env.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -329,12 +329,12 @@ func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignR
 		}
 
 		if exec, ok := w.executor.(DeploymentExecutor); ok {
-			resultCh <- exec.ExecuteWithDeployment(ctx, env.GetDeploymentId(), start, body, req.GetAttempt(), send)
+			resultCh <- exec.ExecuteWithDeployment(ctx, env.GetDeploymentId(), start, body, env.GetAttempt(), send)
 
 			return
 		}
 
-		resultCh <- w.executor.Execute(ctx, start, body, req.GetAttempt(), send)
+		resultCh <- w.executor.Execute(ctx, start, body, env.GetAttempt(), send)
 	}()
 
 	return resultCh, downloadCredit
@@ -380,7 +380,7 @@ func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, re
 	defer cancel()
 
 	conn, target, failure := w.tunnels.OpenTunnel(ctx, start)
-	builder := newTunnelFrameBuilder(req.GetAttempt())
+	builder := newTunnelFrameBuilder(env.GetAttempt())
 
 	if failure != nil {
 		w.publish(e2cSubject, env, []*strawpb.StreamFrame{builder.outboundStart(target), builder.error(failure)})

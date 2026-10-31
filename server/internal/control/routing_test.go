@@ -308,7 +308,7 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	register := func(id string, refs ...*strawpb.RegisterRequest_PoolRef) string {
-		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}})
+		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}})
 		if err != nil || !outcome.OK {
 			t.Fatalf("register %s = %+v, %v", id, outcome, err)
 		}

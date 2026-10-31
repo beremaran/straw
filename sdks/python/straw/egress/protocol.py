@@ -125,8 +125,6 @@ def build_register_request(identity: Identity, caps: Optional[Capabilities] = No
     req = pb.RegisterRequest(
         worker_id=identity.worker_id,
         executor_type=executor_types[identity.executor_type],
-        protocol_major=PROTOCOL_MAJOR,
-        protocol_minor=PROTOCOL_MINOR,
         software_version=caps.software_version,
         allowed_pools=[
             pb.RegisterRequest.PoolRef(deployment_id=p.deployment_id, pool_id=p.pool_id) for p in caps.allowed_pools

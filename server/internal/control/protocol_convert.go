@@ -11,17 +11,11 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
-func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome, configVersion uint64, deadline time.Time) *strawpb.AssignRequest {
+func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome) *strawpb.AssignRequest {
 	return &strawpb.AssignRequest{
 		Mode:                       requestMode(in.Request),
-		DeadlineUnixMs:             deadline.UnixMilli(),
 		ExpectedUploadBytes:        expectedUploadBytes(in.Request),
-		SelectedRouteId:            route.RuleID,
-		SelectedPoolId:             route.PoolID,
 		SelectedExecutorId:         route.WorkerID,
-		Replayable:                 in.Request.Replayable,
-		Attempt:                    defaultRequestAttempt,
-		PolicyVersion:              strconv.FormatUint(configVersion, 10),
 		InitialUploadCreditBytes:   d.opts.InitialUploadCreditBytes,
 		InitialDownloadCreditBytes: d.opts.InitialDownloadCreditBytes,
 		MaxInflightUploadBytes:     d.opts.MaxInflightUploadBytes,

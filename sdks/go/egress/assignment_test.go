@@ -159,9 +159,7 @@ func TestSDKAssignmentAdmissionAcceptsAndRejects(t *testing.T) {
 	t.Parallel()
 
 	req := &strawpb.AssignRequest{
-		Mode:           strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
-		DeadlineUnixMs: time.Now().Add(time.Second).UnixMilli(),
-		Attempt:        1,
+		Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 	}
 
 	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 2, ActiveRequests: 1, SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP}}); got != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
@@ -187,7 +185,7 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 	conn := newAssignmentFakeConn()
 	worker := &Worker{conn: conn}
 	for _, minor := range []uint32{1, 2} {
-		env := assignmentEnvelope(&strawpb.AssignRequest{Attempt: 1})
+		env := assignmentEnvelope(&strawpb.AssignRequest{})
 		env.ProtocolMinor = minor
 		worker.publish("e2c", env, []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}})
 
@@ -237,7 +235,7 @@ func TestSDKDecodedRuntimeStreamsResponseAndHonorsDownloadCredit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewWorker: %v", err)
 	}
-	req := &strawpb.AssignRequest{Attempt: 1, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1}
+	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, 4)
 	c2e, _ := StreamSubject("sdk_req", sdkTestWorker, sdkTestSession, DirectionControlToExecutor)
@@ -288,7 +286,7 @@ func TestSDKDecodedRuntimePreservesExecutedFingerprintOnWire(t *testing.T) {
 		t.Fatalf("NewWorker: %v", err)
 	}
 
-	req := &strawpb.AssignRequest{Attempt: 1, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
+	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, 4)
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
@@ -317,7 +315,7 @@ func TestSDKDecodedRuntimeCancellationAndExecutorError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewWorker: %v", err)
 	}
-	req := &strawpb.AssignRequest{Attempt: 1, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
+	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, 4)
 
@@ -377,7 +375,7 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 		t.Fatalf("NewWorker: %v", err)
 	}
 
-	req := &strawpb.AssignRequest{Attempt: 1, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
+	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1 << 20}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, 4)
 
@@ -439,7 +437,7 @@ func TestSDKRawTunnelRuntimeDownloadCreditAndCancellation(t *testing.T) {
 		t.Fatalf("NewWorker: %v", err)
 	}
 
-	req := &strawpb.AssignRequest{Attempt: 1, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1}
+	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL, InitialUploadCreditBytes: 1 << 20, InitialDownloadCreditBytes: 1}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, 4)
 
@@ -486,7 +484,7 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 	conn := newAssignmentFakeConn()
 	stream := rawTunnelStream{
 		worker:  &Worker{conn: conn},
-		env:     assignmentEnvelope(&strawpb.AssignRequest{Attempt: 1}),
+		env:     assignmentEnvelope(&strawpb.AssignRequest{}),
 		subject: "e2c",
 		conn:    local,
 		builder: newTunnelFrameBuilder(1),
@@ -502,26 +500,23 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 
 func assignmentEnvelope(req *strawpb.AssignRequest) *strawpb.Envelope {
 	return &strawpb.Envelope{
-		RequestId:      "sdk_req",
-		DeploymentId:   "ten_sdk",
-		DeadlineUnixMs: time.Now().Add(time.Second).UnixMilli(),
-		ProtocolMajor:  ProtocolMajor,
-		ProtocolMinor:  ProtocolMinor,
-		Attempt:        req.GetAttempt(),
-		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: req},
+		RequestId:     "sdk_req",
+		DeploymentId:  "ten_sdk",
+		ProtocolMajor: ProtocolMajor,
+		ProtocolMinor: ProtocolMinor,
+		Attempt:       1,
+		Payload:       &strawpb.Envelope_AssignRequest{AssignRequest: req},
 	}
 }
 
 func requestStartFrame(seq uint64, url string) *strawpb.StreamFrame {
-	return &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP, Method: http.MethodGet, Url: url}}}
+	return &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{Method: http.MethodGet, Url: url}}}
 }
 
 func rawTunnelStartFrame(seq uint64) *strawpb.StreamFrame {
 	return &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
-		Mode:              strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL,
 		Method:            http.MethodConnect,
 		Url:               "connect://" + testTunnelHost + ":443",
-		RedirectPolicy:    strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},
 	}}}
 }

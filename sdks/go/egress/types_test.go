@@ -39,10 +39,6 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildRegisterRequest: %v", err)
 	}
-
-	if req.GetProtocolMajor() != ProtocolMajor {
-		t.Fatalf("protocol major = %d, want %d", req.GetProtocolMajor(), ProtocolMajor)
-	}
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
@@ -69,9 +65,6 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	profiles[0] = "mutated_after_build"
 	if got := req.GetSupportedFingerprintProfiles(); !slices.Equal(got, []string{sdkTypesTestChrome120}) {
 		t.Fatalf("supported fingerprint profiles = %v, want copied [chrome_120]", got)
-	}
-	if req.GetProtocolMinor() != ProtocolMinor {
-		t.Fatalf("protocol minor = %d, want %d", req.GetProtocolMinor(), ProtocolMinor)
 	}
 }
 
@@ -155,12 +148,11 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	env := &strawpb.Envelope{
-		RequestId:      "req_1",
-		DeploymentId:   testTenantA,
-		TraceId:        "trace_1",
-		ProtocolMajor:  ProtocolMajor,
-		Attempt:        1,
-		DeadlineUnixMs: 12345,
+		RequestId:     "req_1",
+		DeploymentId:  testTenantA,
+		TraceId:       "trace_1",
+		ProtocolMajor: ProtocolMajor,
+		Attempt:       1,
 		Payload: &strawpb.Envelope_StreamFrame{
 			StreamFrame: &strawpb.StreamFrame{
 				StreamSeq: 1,

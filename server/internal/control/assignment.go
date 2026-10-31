@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -140,7 +139,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 	return result, assignmentMs, perr
 }
 
-func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (dispatchResult, int64, *PipelineError) {
+func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, _ uint64, deadline time.Time) (dispatchResult, int64, *PipelineError) {
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
@@ -174,7 +173,7 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
 	}
 
-	assign := d.assignRequest(in, route, configVersion, deadline)
+	assign := d.assignRequest(in, route)
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
@@ -187,7 +186,7 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 
 	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
 
-	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
+	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, deadline)
 	if err != nil {
 		return dispatchResult{}, assignmentMs, requestStreamPipelineError(err)
 	}
@@ -236,7 +235,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Conte
 	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallbackWroteHeader, fallback
 }
 
-func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
+func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, _ uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
@@ -270,7 +269,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
 	}
 
-	assign := d.assignRequest(in, route, configVersion, deadline)
+	assign := d.assignRequest(in, route)
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
@@ -283,7 +282,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 
 	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
 
-	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
+	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, deadline)
 	if err != nil {
 		return dispatchResult{}, assignmentMs, requestStreamPipelineError(err), false
 	}
@@ -350,22 +349,18 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 // inline body DataFrames on the c2e
 // subject and returns the next c2e stream_seq (i.e. the seq a subsequent
 // CancelFrame should use).
-func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (uint64, error) {
+func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time) (uint64, error) {
 	start := &strawpb.RequestStart{
-		Mode:                   requestMode(in.Request),
 		Method:                 in.Request.Method,
 		Url:                    in.Request.URL.String(),
 		Headers:                headersToProto(in.Request.Headers),
 		SelectedRouteId:        route.RuleID,
 		SelectedPoolId:         route.PoolID,
-		DeadlineUnixMs:         deadline.UnixMilli(),
 		Replayable:             in.Request.Replayable,
 		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_NONE,
 		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
-		RedirectPolicy:         strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy:      execution.policy.Policy,
-		PolicyVersion:          strconv.FormatUint(configVersion, 10),
 		UpstreamProxy:          execution.upstreamProxy,
 	}
 

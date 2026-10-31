@@ -237,8 +237,6 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 
 	assign := &strawpb.AssignRequest{
 		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
-		DeadlineUnixMs:             deadline.UnixMilli(),
-		Attempt:                    1,
 		InitialUploadCreditBytes:   1 << 20,
 		InitialDownloadCreditBytes: 1 << 20,
 	}
@@ -266,11 +264,8 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 		StreamSeq: 1,
 		Attempt:   1,
 		Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
-			Mode:              strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 			Method:            "GET",
 			Url:               "http://example.invalid/conformance",
-			DeadlineUnixMs:    deadline.UnixMilli(),
-			RedirectPolicy:    strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 			DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},
 		}},
 	}

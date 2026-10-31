@@ -86,7 +86,7 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 	t.Parallel()
 	fixture := newTestAdmin(t)
 	admin, workers := fixture.admin, fixture.workers
-	out, err := workers.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, MaxConcurrency: 2})
+	out, err := workers.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2})
 	if err != nil || !out.OK {
 		t.Fatalf("register = %+v, %v", out, err)
 	}

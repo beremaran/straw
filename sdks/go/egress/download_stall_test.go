@@ -56,7 +56,7 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 	// body fits inside the initial grant and Control's per-frame top-ups are
 	// pure surplus.
 	req := &strawpb.AssignRequest{
-		Attempt:                    1,
+		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 		InitialUploadCreditBytes:   1 << 20,
 		InitialDownloadCreditBytes: 8 << 20,
 		MaxInflightDownloadBytes:   16 << 20,

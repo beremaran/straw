@@ -222,7 +222,7 @@ func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID strin
 		return []*strawpb.StreamFrame{frames.error(failure)}
 	}
 
-	reqCtx, cancel := e.deadlineContext(ctx, start.GetDeadlineUnixMs())
+	reqCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	err := reqCtx.Err()
@@ -423,7 +423,7 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 		return nil, target, "", failure
 	}
 
-	reqCtx, cancel := e.deadlineContext(ctx, start.GetDeadlineUnixMs())
+	reqCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	if upstreamProxyID != "" {
@@ -644,19 +644,6 @@ func (e *Executor) poolKey(ctx context.Context, deploymentID string, target targ
 	}
 
 	return key, nil
-}
-
-func (e *Executor) deadlineContext(ctx context.Context, deadlineUnixMs int64) (context.Context, context.CancelFunc) {
-	if deadlineUnixMs <= 0 {
-		return context.WithCancel(ctx)
-	}
-
-	deadline := time.UnixMilli(deadlineUnixMs)
-	if existing, ok := ctx.Deadline(); ok && existing.Before(deadline) {
-		return context.WithCancel(ctx)
-	}
-
-	return context.WithDeadline(ctx, deadline)
 }
 
 func (e *Executor) dialValidated(ctx context.Context, network, address string, policy *strawpb.DestinationPolicy) (net.Conn, error) {

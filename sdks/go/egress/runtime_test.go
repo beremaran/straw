@@ -123,9 +123,6 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 
 		switch subject {
 		case RegistrationSubject():
-			if got := env.GetRegisterRequest().GetProtocolMinor(); got != ProtocolMinor {
-				t.Fatalf("register request minor = %d, want %d", got, ProtocolMinor)
-			}
 
 			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: "sess_minor"}}}}}, nil
 		case HeartbeatSubject():

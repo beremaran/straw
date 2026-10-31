@@ -76,7 +76,7 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 		return
 	}
 
-	outcome, regErr := reg.Register(ctx, req)
+	outcome, regErr := registerWithProtocol(ctx, reg, req, env.GetProtocolMajor(), env.GetProtocolMinor())
 	if regErr != nil {
 		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
 

@@ -88,7 +88,6 @@ class RegistrationTests(unittest.TestCase):
 
         self.assertEqual(req.worker_id, "worker-1")
         self.assertEqual(req.executor_type, pb.ExecutorType.EXECUTOR_TYPE_EGRESS)
-        self.assertEqual(req.protocol_major, 1)
         self.assertEqual(req.tags, ["pool-a"])
 
     def test_register_request_encodes_ingress_modes_as_enums(self):
@@ -160,19 +159,15 @@ class EnvelopeRoundTripTests(unittest.TestCase):
     def test_stream_frame_and_assign_request_round_trip(self):
         assign = pb.AssignRequest(
             mode=pb.RequestMode.REQUEST_MODE_DECODED_HTTP,
-            deadline_unix_ms=123456,
             initial_upload_credit_bytes=8 * 1024 * 1024,
             initial_download_credit_bytes=8 * 1024 * 1024,
             max_inflight_upload_bytes=16 * 1024 * 1024,
             max_inflight_download_bytes=16 * 1024 * 1024,
-            attempt=1,
         )
         env = pb.Envelope(
             request_id="req-1",
             deployment_id="tenant-1",
-            deadline_unix_ms=123456,
             protocol_major=1,
-            attempt=1,
             assign_request=assign,
         )
 

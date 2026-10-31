@@ -130,8 +130,6 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 	req := &strawpb.RegisterRequest{
 		WorkerId:                     id.WorkerID,
 		ExecutorType:                 executorType,
-		ProtocolMajor:                ProtocolMajor,
-		ProtocolMinor:                ProtocolMinor,
 		SoftwareVersion:              caps.SoftwareVersion,
 		AllowedPools:                 pools,
 		Tags:                         caps.Tags,

@@ -380,13 +380,13 @@ class Worker:
         self._dispatch.publish(msg.reply_to, protocol.marshal_envelope(reply))
 
     def _run_decoded_request(self, env: "pb.Envelope", req: "pb.AssignRequest", c2e_sid: str, e2c_subject: str) -> None:
-        validator = _StreamValidator(attempt=req.attempt, initial_credit=req.initial_upload_credit_bytes)
+        validator = _StreamValidator(attempt=env.attempt, initial_credit=req.initial_upload_credit_bytes)
         seq_state = _SeqCounter()
 
         try:
             start, body = self._read_request_body(c2e_sid, validator, req.expected_upload_bytes)
         except ProtocolError as exc:
-            self._publish_error(env, e2c_subject, seq_state, req.attempt, pb.ERROR_CODE_PROTOCOL_ERROR, str(exc))
+            self._publish_error(env, e2c_subject, seq_state, env.attempt, pb.ERROR_CODE_PROTOCOL_ERROR, str(exc))
             return
 
         try:
@@ -395,13 +395,13 @@ class Worker:
                 url=start.url,
                 headers=[(h.name, h.value) for h in start.headers],
                 body=body,
-                attempt=req.attempt,
+                attempt=env.attempt,
             )
             response = self._executor(decoded)
             self._publish_response(env, e2c_subject, seq_state, req, c2e_sid, validator, response)
         except Exception as exc:  # noqa: BLE001 - any executor failure maps to an ErrorFrame
             self._publish_error(
-                env, e2c_subject, seq_state, req.attempt, pb.ERROR_CODE_EXECUTOR_INTERNAL_ERROR, str(exc)
+                env, e2c_subject, seq_state, env.attempt, pb.ERROR_CODE_EXECUTOR_INTERNAL_ERROR, str(exc)
             )
 
     def _read_request_body(
@@ -452,7 +452,7 @@ class Worker:
             env,
             e2c_subject,
             seq_state,
-            req.attempt,
+            env.attempt,
             pb.StreamFrame(response_start=pb.ResponseStart(status=response.status, headers=headers)),
         )
 
@@ -467,12 +467,12 @@ class Worker:
                     env,
                     e2c_subject,
                     seq_state,
-                    req.attempt,
+                    env.attempt,
                     pb.StreamFrame(data=pb.DataFrame(offset=offset, data=piece)),
                 )
                 offset += len(piece)
 
-        self._publish_frame(env, e2c_subject, seq_state, req.attempt, pb.StreamFrame(end=pb.EndFrame()))
+        self._publish_frame(env, e2c_subject, seq_state, env.attempt, pb.StreamFrame(end=pb.EndFrame()))
 
     def _publish_error(
         self, env: "pb.Envelope", e2c_subject: str, seq_state: "_SeqCounter", attempt: int, code: int, message: str

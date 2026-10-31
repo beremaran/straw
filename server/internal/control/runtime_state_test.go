@@ -21,7 +21,7 @@ func TestSharedRegistriesRouteSameWorkerFleet(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, MaxConcurrency: 2})
+	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2})
 	if err != nil || !out.OK {
 		t.Fatalf("Register() = %+v, %v", out, err)
 	}
@@ -42,8 +42,8 @@ func TestSharedRegistryFencesReplacedWorkerSession(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor})
-	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor})
+	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
+	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
 	if first.SessionID == second.SessionID {
 		t.Fatal("replacement reused fencing session")
 	}
@@ -71,8 +71,7 @@ func TestSharedHeartbeatRetainsProtocolAndProxyClaim(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS,
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 2, MaxConcurrency: 2,
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2,
 		AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
 	})
 	if err != nil || !outcome.OK {

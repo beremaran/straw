@@ -22,7 +22,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 		return dispatchResult{}, 0, perr, route
 	}
 
-	result, assignmentMs, perr, established := d.executeTunnelAttemptUnmeasured(ctx, in, route, execution, snapshot.ConfigVersion, deadline, rw)
+	result, assignmentMs, perr, established := d.executeTunnelAttemptUnmeasured(ctx, in, route, execution, deadline, rw)
 	d.opts.Metrics.ObserveAssignment(time.Duration(assignmentMs) * time.Millisecond)
 
 	if perr == nil || established || !canFallbackBeforeRequestStart(perr.Code) {
@@ -41,13 +41,13 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 		return result, assignmentMs, fallbackPlanErr, fallback
 	}
 
-	fallbackResult, fallbackAssignmentMs, fallbackErr, _ := d.executeTunnelAttemptUnmeasured(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline, rw)
+	fallbackResult, fallbackAssignmentMs, fallbackErr, _ := d.executeTunnelAttemptUnmeasured(ctx, in, fallback, fallbackExecution, deadline, rw)
 	d.opts.Metrics.ObserveAssignment(time.Duration(fallbackAssignmentMs) * time.Millisecond)
 
 	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallback
 }
 
-func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, rw io.ReadWriter) (dispatchResult, int64, *PipelineError, bool) {
+func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time, rw io.ReadWriter) (dispatchResult, int64, *PipelineError, bool) {
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
@@ -81,7 +81,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
 	}
 
-	ack, perr := d.requestAssign(route.AssignSubject, in, d.assignRequest(in, route, configVersion, deadline), route.ProtocolMinor, deadline)
+	ack, perr := d.requestAssign(route.AssignSubject, in, d.assignRequest(in, route), route.ProtocolMinor, deadline)
 	if perr != nil {
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
 	}
@@ -92,7 +92,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 
 	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
 
-	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
+	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, deadline)
 	if err != nil {
 		return dispatchResult{}, assignmentMs, requestStreamPipelineError(err), false
 	}

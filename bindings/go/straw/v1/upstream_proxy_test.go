@@ -12,7 +12,6 @@ import (
 
 func directRequestStart() *strawpb.RequestStart {
 	return &strawpb.RequestStart{
-		Mode:   strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 		Method: "GET",
 		Url:    "https://www.example.com/",
 		DestinationPolicy: &strawpb.DestinationPolicy{

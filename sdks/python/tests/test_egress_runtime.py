@@ -230,7 +230,6 @@ class RuntimeAssignmentTests(unittest.TestCase):
             assign_request=pb.AssignRequest(
                 mode=pb.REQUEST_MODE_DECODED_HTTP,
                 expected_upload_bytes=expected_upload_bytes,
-                attempt=1,
                 initial_upload_credit_bytes=initial_upload_credit_bytes,
                 initial_download_credit_bytes=initial_download_credit_bytes,
             ),
@@ -289,7 +288,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
             c2e_sid,
             1,
             1,
-            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+            request_start=pb.RequestStart(method="GET", url="http://example.test/"),
         )
         self._send_c2e(c2e_subject, c2e_sid, 2, 1, data=pb.DataFrame(offset=0, data=b"body"))
 
@@ -321,7 +320,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
             c2e_sid,
             1,
             1,
-            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+            request_start=pb.RequestStart(method="GET", url="http://example.test/"),
         )
 
         serve_thread.join(timeout=5.0)
@@ -349,7 +348,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
             c2e_sid,
             1,
             1,
-            request_start=pb.RequestStart(mode=pb.REQUEST_MODE_DECODED_HTTP, method="GET", url="http://example.test/"),
+            request_start=pb.RequestStart(method="GET", url="http://example.test/"),
         )
 
         # Only 5 bytes of credit: the runtime must send "hello" and then stop.
