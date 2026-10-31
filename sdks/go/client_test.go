@@ -213,14 +213,17 @@ func TestClientReceiptMethodsEscapeReceiptID(t *testing.T) {
 	}{
 		{name: "upload", path: receiptsPath + "/" + escapedID + "/parts/1", call: func(client *Client) error {
 			_, err := client.UploadReceiptPart(context.Background(), receiptID, 1, bytes.NewReader([]byte("body")), 4, "")
+
 			return err
 		}},
 		{name: "complete", path: receiptsPath + "/" + escapedID + "/complete", call: func(client *Client) error {
 			_, err := client.CompleteReceipt(context.Background(), receiptID)
+
 			return err
 		}},
 		{name: "get", path: receiptsPath + "/" + escapedID, call: func(client *Client) error {
 			_, err := client.GetReceipt(context.Background(), receiptID)
+
 			return err
 		}},
 		{name: "download", path: receiptsPath + "/" + escapedID + "/content", call: func(client *Client) error {
@@ -228,6 +231,7 @@ func TestClientReceiptMethodsEscapeReceiptID(t *testing.T) {
 			if err == nil {
 				_ = body.Close()
 			}
+
 			return err
 		}},
 	}
@@ -240,13 +244,15 @@ func TestClientReceiptMethodsEscapeReceiptID(t *testing.T) {
 				}
 				if r.Method == http.MethodGet && strings.HasSuffix(tt.path, "/content") {
 					_, _ = w.Write([]byte("body"))
+
 					return
 				}
 				_, _ = w.Write([]byte(`{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum"}`))
 			}))
 			defer server.Close()
 
-			if err := tt.call(NewClient(server.URL, "")); err != nil {
+			err := tt.call(NewClient(server.URL, ""))
+			if err != nil {
 				t.Fatal(err)
 			}
 		})

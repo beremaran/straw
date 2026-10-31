@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request as _URLRequest
 from urllib.request import urlopen
 
@@ -277,19 +278,23 @@ class Client:
         if sha256_hex:
             headers["X-Straw-Part-SHA256"] = sha256_hex
         return Receipt.from_json(
-            self._json_request("PUT", f"{RECEIPTS_PATH}/{receipt_id}/parts/{part}", data, headers=headers)
+            self._json_request(
+                "PUT", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/parts/{part}", data, headers=headers
+            )
         )
 
     def complete_receipt(self, receipt_id: str) -> Receipt:
         return Receipt.from_json(
-            self._json_request("POST", f"{RECEIPTS_PATH}/{receipt_id}/complete", b"", "application/json")
+            self._json_request(
+                "POST", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/complete", b"", "application/json"
+            )
         )
 
     def get_receipt(self, receipt_id: str) -> Receipt:
-        return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{receipt_id}"))
+        return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}"))
 
     def download_receipt(self, receipt_id: str) -> bytes:
-        return self._request("GET", f"{RECEIPTS_PATH}/{receipt_id}/content")
+        return self._request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content")
 
     def _request(
         self,
