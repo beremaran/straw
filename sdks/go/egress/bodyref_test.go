@@ -31,6 +31,31 @@ func TestHTTPBodyRefResolverDownloadsAndVerifies(t *testing.T) {
 	}
 }
 
+func TestHTTPBodyRefResolverRejectsBodyWhenExpectedSizeIsZero(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte("request body"))
+	}))
+	t.Cleanup(server.Close)
+
+	body, failure := (HTTPBodyRefResolver{}).DownloadBodyRef(context.Background(), bodyRefFrame(server.URL, 0, "", 0))
+	if failure == nil {
+		t.Fatalf("DownloadBodyRef() body = %q, failure = nil, want size mismatch", body)
+	}
+	if got := failure.GetDetails()[errorFactDetailKey]; got != bodyRefSizeMismatchFact {
+		t.Fatalf("fact = %q, want %q", got, bodyRefSizeMismatchFact)
+	}
+}
+
+func TestHTTPBodyRefResolverDefaultClientHasTimeout(t *testing.T) {
+	t.Parallel()
+
+	if timeout := (HTTPBodyRefResolver{}).client().Timeout; timeout <= 0 {
+		t.Fatalf("default client timeout = %s, want a positive timeout", timeout)
+	}
+}
+
 func TestHTTPBodyRefResolverMapsValidationFailures(t *testing.T) {
 	t.Parallel()
 
