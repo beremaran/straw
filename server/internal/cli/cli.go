@@ -105,7 +105,7 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 
 	request := sdk.Request{
 		Method: *method, URL: *targetURL, TimeoutMs: *timeoutMS,
-		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode, Replayable: *replayable,
+		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode, Replayable: new(*replayable),
 	}
 	request.Routing = routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID)
 
