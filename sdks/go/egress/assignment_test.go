@@ -44,7 +44,7 @@ func TestPrepareRequestStreamCallbackStopsAfterReaderStops(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	_, _, frames, ok := worker.prepareRequestStream(ctx, env)
+	_, _, frames, ok := worker.prepareRequestStream(ctx, cancel, env)
 	if !ok {
 		t.Fatal("prepareRequestStream failed")
 	}
