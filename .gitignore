@@ -19,8 +19,6 @@ htmlcov/
 node_modules/
 *.tsbuildinfo
 coverage/
-.docusaurus/
-.cache-loader/
 /tools/harvester/web-dist/
 /tools/harvester/.vite/
 test-results/
