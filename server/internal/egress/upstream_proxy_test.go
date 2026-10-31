@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -231,6 +232,26 @@ func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
 			t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want duplicate rejection")
 		}
 	})
+}
+
+func TestResolveUpstreamProxyProfilesPreservesEndpointParseCause(t *testing.T) {
+	const invalidEndpoint = "http://[::1"
+	_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
+		ID:       testUpstreamProxyID,
+		Endpoint: invalidEndpoint,
+		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
+	}}, UpstreamProxyCapabilities{})
+	if err == nil {
+		t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want invalid endpoint")
+	}
+
+	var parseErr *url.Error
+	if !errors.As(err, &parseErr) {
+		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want wrapped URL parse cause", err)
+	}
+	if parseErr.URL != invalidEndpoint {
+		t.Fatalf("URL parse error URL = %q, want %q", parseErr.URL, invalidEndpoint)
+	}
 }
 
 func TestResolveUpstreamProxyProfilesRejectsDefaultsOutsideCapabilities(t *testing.T) {
