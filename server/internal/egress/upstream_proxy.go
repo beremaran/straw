@@ -36,12 +36,14 @@ const (
 	upstreamProxyAuthBasic               = "basic"
 	upstreamProxySentinelSession         = "0123456789abcdef0123456789abcdef"
 	upstreamProxySecondSentinelSession   = "fedcba9876543210fedcba9876543210"
+	maxUpstreamProxyIDBytes              = 128
 	maxUpstreamProxyRegionBytes          = 128
 	maxUpstreamProxyEndpointBytes        = 1024
 	maxUpstreamProxyUsernameTemplate     = 4096
 	maxUpstreamProxyRenderedCredential   = 4096
 	maxUpstreamProxyAuthorizationBytes   = 16 * 1024
 	maxUpstreamProxyEnvNameBytes         = 128
+	serverProviderSessionIDBytes         = 32
 
 	upstreamProxyInstructionInvalidFact = "upstream_proxy_instruction_invalid"
 	upstreamProxyConnectFailedFact      = "upstream_proxy_connect_failed"
@@ -157,7 +159,7 @@ func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig) (map[string]Ups
 }
 
 func resolveUpstreamProxyProfile(configured UpstreamProxyConfig) (UpstreamProxyProfile, error) {
-	if !strawpb.ValidUpstreamProxyID(configured.ID) {
+	if !validServerWireProxyID(configured.ID) {
 		return UpstreamProxyProfile{}, errUpstreamProxyProfileIDInvalid
 	}
 
@@ -242,7 +244,7 @@ func validUpstreamProxyEndpointURL(endpoint *url.URL, raw string) bool {
 }
 
 func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefaults) (upstreamProxyDefaults, error) {
-	if configured.Country != "" && (len(configured.Country) != 2 || configured.Country[0] < 'A' || configured.Country[0] > 'Z' || configured.Country[1] < 'A' || configured.Country[1] > 'Z') {
+	if configured.Country != "" && !validUpstreamProxyCountry(configured.Country) {
 		return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, errUpstreamProxyDefaultsInvalid)
 	}
 
@@ -378,6 +380,10 @@ func validUpstreamProxyText(value string) bool {
 	}
 
 	return true
+}
+
+func validUpstreamProxyCountry(value string) bool {
+	return len(value) == 2 && value[0] >= 'A' && value[0] <= 'Z' && value[1] >= 'A' && value[1] <= 'Z'
 }
 
 func (p UpstreamProxyProfile) renderUsername(instruction *strawpb.UpstreamProxyInstruction) (string, error) {

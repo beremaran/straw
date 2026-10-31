@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Move assignment mode validation out of generated protocol bindings and into the Go egress SDK.
+
 ## v0.5.0
 
 - Move the module to `git.kwilabs.net/straw/straw-monorepo/sdks/go`. Update imports from

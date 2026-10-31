@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Keep runtime wire validation in server packages after removing handwritten validation from generated bindings.
 - Use success-or-error acknowledgement results, empty terminal frames, and optional retry metadata in protocol frames.
 - Use typed protocol fields for worker capabilities, request policy, injection operations, and Egress error facts.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.

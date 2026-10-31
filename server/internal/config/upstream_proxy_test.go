@@ -6,25 +6,9 @@ import (
 	"os"
 	"strings"
 	"testing"
-
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 const upstreamProxyTestProfileID = "provider-profile"
-
-func TestUpstreamProxyLimitsMatchProtocol(t *testing.T) {
-	t.Parallel()
-
-	if MaxUpstreamProxyIDBytes != strawpb.MaxUpstreamProxyIDBytes ||
-		MaxUpstreamProxyRegionBytes != strawpb.MaxUpstreamProxyRegionBytes ||
-		MaxUpstreamProxyEndpointBytes != strawpb.MaxUpstreamProxyEndpointBytes ||
-		MaxUpstreamProxyUsernameTemplateBytes != strawpb.MaxUpstreamProxyUsernameTemplateBytes ||
-		MaxEnvVarNameBytes != strawpb.MaxEnvVarNameBytes ||
-		MaxUpstreamProxyRenderedCredentialBytes != strawpb.MaxUpstreamProxyRenderedCredentialBytes ||
-		MaxProxyAuthorizationBytes != strawpb.MaxProxyAuthorizationBytes {
-		t.Fatal("upstream proxy limits differ from straw-protos-go")
-	}
-}
 
 func TestLoadEgressUpstreamProxy(t *testing.T) {
 	t.Setenv("STRAW_TEST_PROXY_USERNAME", "account")

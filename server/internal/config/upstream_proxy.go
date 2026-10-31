@@ -13,9 +13,7 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate"
 )
 
-// Canonical upstream-proxy field bounds. These constants intentionally live
-// in config as well as the protocol bindings so neither package depends on the
-// other's runtime internals.
+// Canonical upstream-proxy configuration bounds.
 const (
 	MaxUpstreamProxyIDBytes                 = 128
 	MaxUpstreamProxyRegionBytes             = 128

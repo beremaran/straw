@@ -64,7 +64,7 @@ func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
 					PasswordEnv:      "TEST_PROXY_PASSWORD",
 					UsernameTemplate: test.template,
 				},
-				Defaults: UpstreamProxyDefaults{Country: "AU", Region: "nsw", IPType: "residential"},
+				Defaults: UpstreamProxyDefaults{Country: "AU", Region: testUpstreamProxyRegion, IPType: testUpstreamProxyIPType},
 			}})
 			if err != nil {
 				t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
@@ -822,8 +822,8 @@ func testProxyInstruction() *strawpb.UpstreamProxyInstruction {
 		UpstreamProxyId:   testUpstreamProxyID,
 		ProviderSessionId: upstreamProxySentinelSession,
 		Country:           "AU",
-		Region:            "nsw",
-		IpType:            "residential",
+		Region:            testUpstreamProxyRegion,
+		IpType:            testUpstreamProxyIPType,
 	}
 }
 

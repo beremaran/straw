@@ -403,7 +403,7 @@ func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now ti
 	session.hasHeartbeat = true
 
 	session.lastHeartbeat = now
-	if hb.Health.Valid() && hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_UNSPECIFIED {
+	if _, known := strawpb.WorkerHealth_name[int32(hb.GetHealth())]; known && hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_UNSPECIFIED {
 		session.health = hb.GetHealth()
 	}
 
