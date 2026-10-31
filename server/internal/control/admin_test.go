@@ -5,7 +5,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/nats-io/nats.go"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -39,6 +41,27 @@ type capturedRuntimeMessages map[string][]byte
 
 func (m capturedRuntimeMessages) Publish(subject string, data []byte) error {
 	m[subject] = append([]byte(nil), data...)
+
+	return nil
+}
+
+type countingRuntimeConfigStore struct {
+	RuntimeConfigStore
+	currentCalls atomic.Int32
+}
+
+func (s *countingRuntimeConfigStore) Current() (ConfigRecord, error) {
+	s.currentCalls.Add(1)
+
+	return s.RuntimeConfigStore.Current()
+}
+
+type periodicSnapshotPublisher struct {
+	published chan string
+}
+
+func (p *periodicSnapshotPublisher) Publish(subject string, _ []byte) error {
+	p.published <- subject
 
 	return nil
 }
@@ -234,6 +257,47 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 	}
 	if fixture.admin.cache.Snapshot().ConfigVersion != current.Snapshot.ConfigVersion {
 		t.Fatal("invalid update changed active cache")
+	}
+}
+
+func TestNewAdminServiceRejectsInvalidStoredSnapshot(t *testing.T) {
+	t.Parallel()
+	invalid := adminTestSnapshot()
+	invalid.ExecutorPools[0].ExecutorType = "unsupported"
+	cache := NewConfigCache(adminTestSnapshot())
+
+	_, err := NewAdminService(NewMemoryConfigStore(invalid), cache, NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil), NewInFlightRegistry(), nil)
+	if !errors.Is(err, config.ErrInvalidSnapshot) {
+		t.Fatalf("NewAdminService() error = %v, want invalid stored snapshot", err)
+	}
+	if got := cache.Snapshot().ExecutorPools[0].ExecutorType; got != errorCategoryEgress {
+		t.Fatalf("active cache executor type = %q, want %q", got, errorCategoryEgress)
+	}
+}
+
+func TestRunRepublisherDoesNotReloadOrRevalidateSnapshot(t *testing.T) {
+	store := &countingRuntimeConfigStore{RuntimeConfigStore: NewMemoryConfigStore(adminTestSnapshot())}
+	service, err := NewAdminService(store, NewConfigCache(adminTestSnapshot()), NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil), NewInFlightRegistry(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publisher := &periodicSnapshotPublisher{published: make(chan string, 2)}
+	service.publisher = publisher
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go service.RunRepublisher(ctx)
+
+	select {
+	case subject := <-publisher.published:
+		if subject != runtimeConfigInvalidationSubject {
+			t.Fatalf("periodic publish subject = %q, want %q", subject, runtimeConfigInvalidationSubject)
+		}
+	case <-time.After(republishInterval + time.Second):
+		t.Fatal("republisher did not publish the active snapshot")
+	}
+
+	if got := store.currentCalls.Load(); got != 1 {
+		t.Fatalf("durable configuration reads = %d, want only the initial load", got)
 	}
 }
 
