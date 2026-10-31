@@ -5,7 +5,6 @@ requires-python = ">=3.9"
 [manifest]
 members = [
     "straw-protos",
-    "straw-runtime-integration",
     "straw-sdk",
 ]
 
@@ -65,17 +64,6 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [{ name = "protobuf", specifier = "==6.33.5" }]
-
-[[package]]
-name = "straw-runtime-integration"
-version = "0.0.0"
-source = { virtual = "server" }
-dependencies = [
-    { name = "straw-sdk" },
-]
-
-[package.metadata]
-requires-dist = [{ name = "straw-sdk", editable = "sdks/python" }]
 
 [[package]]
 name = "straw-sdk"

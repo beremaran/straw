@@ -29,8 +29,8 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - Preserve user changes in a dirty worktree.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 
-Python runtime integration uses the monorepo's root `uv.lock`; run `uv sync --frozen`. The Python SDK lives in
-`../sdks/python`. See the root `AGENTS.md` for how projects connect.
+Python SDK tests live in `../sdks/python` and use the monorepo's root `uv.lock`. See the root `AGENTS.md` for how
+projects connect.
 
 `.agents/skills` is the canonical source for repository-specific agent skills. Do not copy those skills into
 tool-specific directories; add a generated projection and parity check only when a real consumer requires one.
