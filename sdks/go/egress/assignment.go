@@ -195,14 +195,15 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	requestID := env.GetRequestId()
 
-	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(env)
+	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
+	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(reqCtx, env)
 	if !ok {
+		cancel()
 		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
 
 		return
 	}
 
-	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
 	w.reserve(requestID, cancel)
 	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED})
 
@@ -214,7 +215,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	})
 }
 
-func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
+func (w *Worker) prepareRequestStream(ctx context.Context, env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
 	requestID := env.GetRequestId()
 
 	c2eSubject, err := StreamSubject(requestID, w.id.WorkerID, w.sessionID, DirectionControlToExecutor)
