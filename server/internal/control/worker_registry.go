@@ -670,10 +670,6 @@ func healthRuntimeState(health strawpb.WorkerHealth) WorkerRuntimeState {
 		return RuntimeRegistered
 	case strawpb.WorkerHealth_WORKER_HEALTH_READY:
 		return RuntimeReady
-	case strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED:
-		return RuntimeDegraded
-	case strawpb.WorkerHealth_WORKER_HEALTH_UNHEALTHY:
-		return RuntimeUnhealthy
 	default:
 		return RuntimeRegistered
 	}

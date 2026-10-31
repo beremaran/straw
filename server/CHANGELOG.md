@@ -1,5 +1,6 @@
 # Changelog
 
+- Accept only the remaining `UNSPECIFIED` and `READY` worker-health protocol values.
 All notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) once releases
 are tagged.
 

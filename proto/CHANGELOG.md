@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Remove unused `LogEvent`, `ErrorResponse`, `DirectStreamRef`, and `ErrorCategory` protocol types, along with
+  `ErrorFrame.category`, unused identity, queue-depth, assignment-error, SNI-policy, and worker-health fields or
+  values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.
 - Remove unused worker registration signing fields and reserve their field numbers and names.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
