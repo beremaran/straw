@@ -112,7 +112,8 @@ func TestRouterEquivalentAcrossRESTProxyAndConnectIngresses(t *testing.T) {
 
 	var first RouteOutcome
 	for i, ingress := range []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect} {
-		outcome := router.Evaluate(RouteRequest{Country: "AU", Region: routingRegion, IPType: routingIPType,
+		outcome := router.Evaluate(RouteRequest{
+			Country: "AU", Region: routingRegion, IPType: routingIPType,
 			IngressType: ingress, TargetHost: routingHost,
 		})
 		if i == 0 {
@@ -264,7 +265,8 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	matching.IPTypes = []string{routingIPType}
 
 	rule := RoutingRule{ID: "restricted", Enabled: true, TargetPoolID: routingPoolID}
-	policy := PoolPolicy{PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
+	policy := PoolPolicy{
+		PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
 		Tags: []string{routingIPType}, AllowedCountries: []string{"AU"}, AllowedRegions: []string{routingRegion}, AllowedIPTypes: []string{routingIPType},
 	}
 	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil, nil)
@@ -348,7 +350,8 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 		ID: "proxy-route", Enabled: true, TargetPoolID: routingPoolID,
 		StickySessionTTLSeconds: 90, AllowStickyFallback: true,
 	}
-	policy := PoolPolicy{PoolID: routingPoolID, Enabled: true,
+	policy := PoolPolicy{
+		PoolID: routingPoolID, Enabled: true,
 		UpstreamProxyID: proxyID, TrustedRemoteResolution: true,
 	}
 	stale := routingCandidate("stale-worker")

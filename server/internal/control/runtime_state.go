@@ -546,6 +546,7 @@ func (s *JetStreamRuntimeState) requests(ctx context.Context) ([]InFlightRequest
 		if err != nil {
 			return nil, fmt.Errorf("decode shared request: %w", err)
 		}
+
 		if record.Owner == "" {
 			continue
 		}

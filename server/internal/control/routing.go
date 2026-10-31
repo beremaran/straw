@@ -560,12 +560,7 @@ type StaticRuleProvider struct {
 
 // NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
 func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	p := &StaticRuleProvider{}
-	for _, r := range rules {
-		p.rules = append(p.rules, r)
-	}
-
-	return p
+	return &StaticRuleProvider{rules: append([]RoutingRule(nil), rules...)}
 }
 
 // Rules returns a copy of the registered rules.
