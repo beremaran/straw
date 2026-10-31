@@ -81,7 +81,6 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 - [Object storage and receipts](docs/public/object-storage-receipts.md)
 - [Security](docs/public/security.md)
 - [Compatibility and supported versions](docs/public/compatibility.md)
-- [Public components and provenance](docs/public/components.md)
 - [Support](SUPPORT.md)
 - [Governance](GOVERNANCE.md)
 - [Contributing](CONTRIBUTING.md)

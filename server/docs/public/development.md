@@ -6,9 +6,8 @@ This page is the entry point for contributors. The authoritative contributor han
 
 ## Set up
 
-Required for all changes: Go at the exact version declared by `go.mod`, Docker with Compose v2, `make`, and
-`golangci-lint`. Python changes also require Python 3.13 and uv; documentation-site changes require Node.js 20 or
-later.
+Required for server changes: Go at the version declared by `go.mod`, Docker with Compose v2, `make`, and
+`golangci-lint`. Python changes also require Python 3.13 and uv. Harvester changes require Node.js 22 and npm.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -29,8 +28,8 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
-- Protocol source, generated bindings, and the Go/Python SDKs live in their own tagged repositories listed in
-  [Public components and provenance](components.md); never copy or hand-edit generated bindings here.
+- Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
+  [repository and workspace table](compatibility.md#repository-and-workspace); never copy or hand-edit generated bindings.
 
 `make dependency-check` enforces the direct-import graph and exact external module pins.
 

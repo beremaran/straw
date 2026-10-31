@@ -3,15 +3,19 @@
 Straw is pre-1.0. Patch releases preserve documented behavior. Minor releases may make incompatible protocol or
 configuration changes only when release notes identify the change, migration, and rollback path.
 
-## Supported matrix
+## Repository and workspace
 
-| Component | Supported version | Compatibility rule |
+| Area | Paths | Workspace or toolchain |
 | --- | --- | --- |
-| Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
-| worker protocol and Go binding | `v0.4.0` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
-| Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
-| Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; Python worker runtime remains direct-only at protocol minor 1 |
-| container images | release tag or digest | Never depend on a moving tag for production rollback |
+| Go projects | `server/`, `bindings/go/`, `sdks/go/` | One Go workspace in `go.work` |
+| Python projects | `server/`, `bindings/python/`, `sdks/python/` | One uv workspace and lockfile in the repository root |
+| Harvester | `tools/harvester/` | Node.js 22, as listed in `.tool-versions`; project dependencies use its npm lockfile |
+| Playwright Stealth | `tools/playwright_stealth/` | Separate Poetry project outside the uv workspace |
+| Repository toolchain | Go, Python, Node.js, uv, Buf, golangci-lint | Versions are listed in `.tool-versions` and `.python-version` |
+
+The Go workspace uses local sources for the server, Go bindings, and Go SDK. The Python workspace includes the
+server, Python bindings, and Python SDK. Protocol changes in `proto/` and regenerated bindings belong in the same
+commit.
 
 ## Fingerprint profile catalogue
 

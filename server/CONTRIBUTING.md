@@ -21,8 +21,8 @@ Required for all changes:
 - `make`
 - `golangci-lint`
 
-Python changes also require uv. Documentation-site changes require Node.js 20 or later. The root `.tool-versions`
-pins the versions CI uses.
+Python changes also require Python 3.13 and uv. Harvester changes require Node.js 22 and npm. The root
+`.tool-versions` and `.python-version` list the tool versions CI uses.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -37,9 +37,8 @@ The default stack uses ports 4222, 8222, 8080, and 9090. See `deploy/local/READM
 
 Commands contain flags, process lifecycle, health, and composition. Runtime behavior belongs in the corresponding
 `internal` package: `internal/control`, `internal/egress`, `internal/config`, `internal/natsx`, `internal/receipt`, or
-`internal/objectstore`. Public Go and Python consumers live in the separately tagged SDK repositories. Protocol
-source and generated bindings also live in their own tagged repositories; do not copy or hand-edit generated
-bindings here.
+`internal/objectstore`. The Go and Python SDKs, protocol source, and generated bindings live under the repository
+root. The Go and Python projects use the root workspaces. Do not copy or hand-edit generated bindings.
 
 `make dependency-check` uses `go list` to enforce the direct-import graph and exact external module pins. Stop before
 adding a dependency. If a new boundary is genuinely required, explain it in an issue and update the relevant ADR
