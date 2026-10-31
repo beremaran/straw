@@ -43,7 +43,7 @@ func doProfiledRoundTrip(
 	target target,
 	profile profilecatalog.ClientProfile,
 	tlsConfig profiledTLSConfig,
-	req profiledRequest,
+	req outboundRequest,
 ) (*http.Response, net.Conn, error) {
 	address := net.JoinHostPort(target.host, strconv.FormatUint(uint64(target.port), 10))
 
@@ -98,7 +98,7 @@ func upgradeProfiledTLS(ctx context.Context, conn net.Conn, host string, profile
 	return profiledConn, nil
 }
 
-func roundTripProfiledProtocol(req profiledRequest, conn net.Conn, profile profilecatalog.ClientProfile) (*http.Response, error) {
+func roundTripProfiledProtocol(req outboundRequest, conn net.Conn, profile profilecatalog.ClientProfile) (*http.Response, error) {
 	if stateConn, ok := conn.(interface{ ConnectionState() utls.ConnectionState }); ok && stateConn.ConnectionState().NegotiatedProtocol == http2.NextProtoTLS {
 		return doProfiledHTTP2(req, conn, newProfiledHTTP2Config(profile))
 	}
@@ -140,7 +140,7 @@ func (b *profiledWatchedBody) Close() error {
 	return nil
 }
 
-func doProfiledHTTP1(req profiledRequest, conn net.Conn) (*http.Response, error) {
+func doProfiledHTTP1(req outboundRequest, conn net.Conn) (*http.Response, error) {
 	wire, err := encodeProfiledHTTP1Request(req)
 	if err != nil {
 		return nil, err
@@ -154,7 +154,7 @@ func doProfiledHTTP1(req profiledRequest, conn net.Conn) (*http.Response, error)
 	return readProfiledHTTP1Response(bufio.NewReader(conn), req.request)
 }
 
-func encodeProfiledHTTP1Request(req profiledRequest) ([]byte, error) {
+func encodeProfiledHTTP1Request(req outboundRequest) ([]byte, error) {
 	var wire bytes.Buffer
 
 	requestURI := req.request.URL.RequestURI()
@@ -267,7 +267,7 @@ func newProfiledHTTP2Config(profile profilecatalog.ClientProfile) profiledHTTP2C
 	}
 }
 
-func doProfiledHTTP2(req profiledRequest, conn net.Conn, config profiledHTTP2Config) (*http.Response, error) {
+func doProfiledHTTP2(req outboundRequest, conn net.Conn, config profiledHTTP2Config) (*http.Response, error) {
 	framer := http2.NewFramer(conn, conn)
 	framer.ReadMetaHeaders = hpack.NewDecoder(config.headerTableSize, nil)
 	framer.MaxHeaderListSize = config.maxHeaderListSize
@@ -344,7 +344,7 @@ func sendProfiledHTTP2Body(framer *http2.Framer, streamID uint32, bodyReader io.
 	return writeProfiledHTTP2Data(framer, streamID, body)
 }
 
-func encodeProfiledHTTP2Headers(req profiledRequest, pseudoHeaderOrder []string) ([]byte, error) {
+func encodeProfiledHTTP2Headers(req outboundRequest, pseudoHeaderOrder []string) ([]byte, error) {
 	var block bytes.Buffer
 
 	encoder := hpack.NewEncoder(&block)

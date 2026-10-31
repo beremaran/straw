@@ -273,7 +273,7 @@ func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, 
 		return target, upstreamProxyID, "", failure
 	}
 
-	failure = validateStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP)
 	if failure != nil {
 		return target, upstreamProxyID, "", failure
 	}
@@ -348,7 +348,7 @@ func (e *Executor) doRequestWithRetry(ctx context.Context, deploymentID string, 
 func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart, body []byte, attemptIdx int, isReplayable bool) (*http.Response, bool, *executionError) {
 	tr, client, pooled, key, hasKey := e.httpClient(ctx, deploymentID, target, start)
 
-	req, buildFailure := buildHTTPRequest(ctx, start, body)
+	req, buildFailure := buildOutboundRequest(ctx, start, body)
 	if buildFailure != nil {
 		if !pooled {
 			tr.CloseIdleConnections()
@@ -357,7 +357,7 @@ func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, targ
 		return nil, false, buildFailure
 	}
 
-	resp, err := client.Do(req)
+	resp, err := client.Do(req.request)
 	if err != nil {
 		retry, execErr := e.handleDoError(ctx, err, target.host, attemptIdx, isReplayable, pooled, tr, hasKey, key)
 
@@ -410,7 +410,7 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 		return nil, target, upstreamProxyID, failure
 	}
 
-	failure = validateTunnelStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure != nil {
 		return nil, target, "", failure
 	}

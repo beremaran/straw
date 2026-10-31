@@ -5,6 +5,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -15,55 +16,65 @@ import (
 
 const headerContentLength = "content-length"
 
-func validateStart(start *strawpb.RequestStart) *executionError {
+func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *executionError {
 	err := start.Validate()
 	if err != nil {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
+	if start.GetMode() != mode {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	}
+
+	if mode == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
+		failure := validateRequestMethod(start, true)
+		if failure != nil {
+			return failure
+		}
 	}
 
 	if start.GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	mode := start.GetDestinationPolicy().GetResolutionMode()
-	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL && mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, unsupportedModeFact)
+	failure := validateDestinationResolutionMode(start)
+	if failure != nil {
+		return failure
 	}
 
-	if strings.EqualFold(start.GetMethod(), http.MethodConnect) {
+	if mode == strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
+		failure := validateRequestMethod(start, false)
+		if failure != nil {
+			return failure
+		}
+	} else {
+		failure := validateTunnelStartFields(start)
+		if failure != nil {
+			return failure
+		}
+	}
+
+	return nil
+}
+
+func validateRequestMethod(start *strawpb.RequestStart, wantConnect bool) *executionError {
+	if strings.EqualFold(start.GetMethod(), http.MethodConnect) != wantConnect {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
 	return nil
 }
 
-func validateTunnelStart(start *strawpb.RequestStart) *executionError {
-	err := start.Validate()
-	if err != nil {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
-	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
-	if !strings.EqualFold(start.GetMethod(), http.MethodConnect) {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
-	if start.GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
+func validateDestinationResolutionMode(start *strawpb.RequestStart) *executionError {
 	mode := start.GetDestinationPolicy().GetResolutionMode()
 	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL && mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, unsupportedModeFact)
 	}
 
+	return nil
+}
+
+func validateTunnelStartFields(start *strawpb.RequestStart) *executionError {
 	if start.GetFingerprintInstruction() != "" {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
@@ -75,7 +86,12 @@ func validateTunnelStart(start *strawpb.RequestStart) *executionError {
 	return nil
 }
 
-func buildHTTPRequest(ctx context.Context, start *strawpb.RequestStart, body []byte) (*http.Request, *executionError) {
+type outboundRequest struct {
+	request     *http.Request
+	headerOrder []string
+}
+
+func buildOutboundRequest(ctx context.Context, start *strawpb.RequestStart, body []byte) (outboundRequest, *executionError) {
 	var reader io.Reader
 	if body != nil {
 		reader = bytes.NewReader(body)
@@ -83,26 +99,28 @@ func buildHTTPRequest(ctx context.Context, start *strawpb.RequestStart, body []b
 
 	req, err := http.NewRequestWithContext(ctx, start.GetMethod(), start.GetUrl(), reader)
 	if err != nil {
-		return nil, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+		return outboundRequest{}, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
+	order := make([]string, 0, len(start.GetHeaders())+len(start.GetInjectionOperations()))
 	for _, h := range start.GetHeaders() {
 		if !safeOutboundHeader(h.GetName(), h.GetValue()) {
-			return nil, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
+			return outboundRequest{}, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
 		}
 
 		req.Header.Add(h.GetName(), string(h.GetValue()))
+		appendOutboundHeaderOrder(&order, h.GetName())
 	}
 
-	failure := applyInjection(req.Header, start.GetInjectionOperations())
+	failure := applyInjection(req.Header, &order, start.GetInjectionOperations())
 	if failure != nil {
-		return nil, failure
+		return outboundRequest{}, failure
 	}
 
-	return req, nil
+	return outboundRequest{request: req, headerOrder: order}, nil
 }
 
-func applyInjection(headers http.Header, ops []*strawpb.InjectionOperation) *executionError {
+func applyInjection(headers http.Header, order *[]string, ops []*strawpb.InjectionOperation) *executionError {
 	seenSet := map[string]struct{}{}
 
 	for _, op := range ops {
@@ -122,16 +140,39 @@ func applyInjection(headers http.Header, ops []*strawpb.InjectionOperation) *exe
 			seenSet[key] = struct{}{}
 
 			headers.Set(name, string(op.GetValue()))
+			appendOutboundHeaderOrder(order, name)
 		case opAppend:
 			headers.Add(name, string(op.GetValue()))
+			appendOutboundHeaderOrder(order, name)
 		case opRemove:
 			headers.Del(name)
+			removeOutboundHeaderOrder(order, key)
 		default:
 			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
 		}
 	}
 
 	return nil
+}
+
+func appendOutboundHeaderOrder(order *[]string, name string) {
+	name = strings.ToLower(name)
+	if slices.Contains(*order, name) {
+		return
+	}
+
+	*order = append(*order, name)
+}
+
+func removeOutboundHeaderOrder(order *[]string, name string) {
+	filtered := (*order)[:0]
+	for _, existing := range *order {
+		if existing != name {
+			filtered = append(filtered, existing)
+		}
+	}
+
+	*order = filtered
 }
 
 func safeOutboundHeader(name string, value []byte) bool {
