@@ -430,7 +430,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 	}
 
 	t.Run("sequential", func(t *testing.T) {
-		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+		dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		counts := make(map[string]int)
 		for range 30 {
 			outcome := dispatcher.route(context.Background(), in, snapshot)
@@ -445,7 +445,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 	})
 
 	t.Run("concurrent", func(t *testing.T) {
-		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+		dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		var (
 			mu     sync.Mutex
 			counts = make(map[string]int)

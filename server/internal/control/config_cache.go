@@ -21,11 +21,12 @@ func NewConfigCache(snapshot config.Snapshot) *ConfigCache {
 
 // Snapshot returns an isolated copy of the deployment configuration.
 func (c *ConfigCache) Snapshot() config.Snapshot {
-	if c == nil || c.snapshot.Load() == nil {
+	snapshot := c.snapshot.Load()
+	if snapshot == nil {
 		return config.Snapshot{}
 	}
 
-	return c.snapshot.Load().Clone()
+	return snapshot.Clone()
 }
 
 // Replace atomically activates a validated immutable snapshot for new requests.

@@ -25,9 +25,15 @@ type ReceiptHandler struct {
 	auth    *Authenticator
 }
 
+var errReceiptHandlerDependencies = errors.New("receipt handler dependencies are required")
+
 // NewReceiptHandler creates the deployment-authenticated receipt API.
-func NewReceiptHandler(service *receipt.Service, auth *Authenticator) *ReceiptHandler {
-	return &ReceiptHandler{service: service, auth: auth}
+func NewReceiptHandler(service *receipt.Service, auth *Authenticator) (*ReceiptHandler, error) {
+	if service == nil || auth == nil {
+		return nil, errReceiptHandlerDependencies
+	}
+
+	return &ReceiptHandler{service: service, auth: auth}, nil
 }
 
 // Register adds receipt lifecycle and signed-object routes to mux.
@@ -191,12 +197,6 @@ func (h *ReceiptHandler) assignedObject(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *ReceiptHandler) deployment(w http.ResponseWriter, r *http.Request) (string, bool) {
-	if h.auth == nil {
-		h.error(w, http.StatusUnauthorized, "authentication required")
-
-		return "", false
-	}
-
 	_, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
 	if err != nil {
 		h.error(w, http.StatusUnauthorized, "invalid deployment token")

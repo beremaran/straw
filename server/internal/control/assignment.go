@@ -146,10 +146,6 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
-	if d.opts.NATS == nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
-	}
-
 	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
@@ -241,10 +237,6 @@ func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Conte
 func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
-
-	if d.opts.NATS == nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
-	}
 
 	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
 	if err != nil {

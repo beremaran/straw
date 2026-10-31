@@ -38,10 +38,6 @@ func NewDeploymentAuthenticator(token string) *Authenticator {
 
 // Authenticate checks the request and returns the single deployment identity.
 func (a *Authenticator) Authenticate(_ context.Context, authorizationHeader string) (Identity, error) {
-	if a == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
 	if a.token != "" {
 		const bearerPrefix = "Bearer "
 		if !strings.HasPrefix(authorizationHeader, bearerPrefix) {

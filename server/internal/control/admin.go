@@ -64,7 +64,7 @@ type AdminService struct {
 
 // NewAdminService loads durable configuration and activates it before serving requests.
 func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *WorkerRegistry, inflight *InFlightRegistry, publisher snapshotPublisher) (*AdminService, error) {
-	if store == nil || cache == nil || workers == nil {
+	if store == nil || cache == nil || workers == nil || inflight == nil {
 		return nil, errAdminDependencies
 	}
 

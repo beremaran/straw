@@ -2,12 +2,14 @@ package control
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 type receiptPreparerStub struct {
@@ -38,13 +40,31 @@ func TestRequestHandlerPreparesAndConsumesReceipt(t *testing.T) {
 	t.Parallel()
 	preparer := &receiptPreparerStub{}
 	dispatcher := &receiptDispatcherStub{}
-	handler := NewRequestHandler(4, 5000, NewDeploymentAuthenticator(""))
-	handler.SetDispatcher(dispatcher)
-	handler.SetReceiptPreparer(preparer)
+	handler := testRequestHandler(t, 4, 5000, NewDeploymentAuthenticator(""), dispatcher, NewConfigCache(config.NewSnapshot(1)), preparer)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/requests", strings.NewReader(`{"method":"POST","url":"https://example.com","body":{"mode":"receipt","receipt_id":"rcpt_1"}}`))
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !dispatcher.sawRef || !preparer.finished || !preparer.consumed {
 		t.Fatalf("status=%d saw_ref=%v finished=%v consumed=%v body=%s", rec.Code, dispatcher.sawRef, preparer.finished, preparer.consumed, rec.Body.String())
+	}
+}
+
+func TestRequestHandlerKeepsReceiptResponsesDisabledWithoutPreparer(t *testing.T) {
+	dispatcher := &receiptDispatcherStub{}
+	handler := testRequestHandler(t, 4, 5000, NewDeploymentAuthenticator(""), dispatcher, NewConfigCache(config.NewSnapshot(1)), nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/requests", strings.NewReader(`{"method":"POST","url":"https://example.com","response_body_mode":"receipt"}`))
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+
+	var response ErrorResponse
+	err := json.Unmarshal(rec.Body.Bytes(), &response)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusConflict || response.Code != errorCodeBodyRefUnavailable {
+		t.Fatalf("response = %d %+v, want body_ref_unavailable", rec.Code, response)
+	}
+	if dispatcher.sawRef {
+		t.Fatal("dispatcher ran while receipt responses were disabled")
 	}
 }

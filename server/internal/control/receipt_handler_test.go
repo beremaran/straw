@@ -26,7 +26,15 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	NewReceiptHandler(service, NewDeploymentAuthenticator("")).Register(mux)
+	handler, err := NewReceiptHandler(service, NewDeploymentAuthenticator(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = NewReceiptHandler(service, nil)
+	if err == nil {
+		t.Fatal("receipt handler accepted missing authentication")
+	}
+	handler.Register(mux)
 	body := []byte("receipt body")
 	sum := sha256.Sum256(body)
 	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"request","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)

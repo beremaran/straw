@@ -25,14 +25,20 @@ type ProxyHandler struct {
 	tunnelDispatcher    TunnelDispatcher
 }
 
+var errProxyHandlerDependencies = errors.New("proxy handler dependencies are required")
+
 // NewProxyHandler builds Control's forward-proxy ingress.
-func NewProxyHandler(maxRequestBodyBytes uint64, auth *Authenticator, raw RawResponseDispatcher, tunnels TunnelDispatcher) *ProxyHandler {
+func NewProxyHandler(maxRequestBodyBytes uint64, auth *Authenticator, raw RawResponseDispatcher, tunnels TunnelDispatcher) (*ProxyHandler, error) {
+	if auth == nil || raw == nil || tunnels == nil {
+		return nil, errProxyHandlerDependencies
+	}
+
 	return &ProxyHandler{
 		maxRequestBodyBytes: maxRequestBodyBytes,
 		authenticator:       auth,
 		rawDispatcher:       raw,
 		tunnelDispatcher:    tunnels,
-	}
+	}, nil
 }
 
 // Wrap selects proxy ingress by request-target form before an API mux can
@@ -84,12 +90,6 @@ func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if h.rawDispatcher == nil {
-		writePipelineError(w, requestID, &PipelineError{Code: ControlInternalError})
-
-		return
-	}
-
 	_, dispatchErr, wroteHeader := h.rawDispatcher.DispatchRaw(r.Context(), DispatchInput{
 		RequestID: requestID,
 		Identity:  identity,
@@ -117,12 +117,6 @@ func (h *ProxyHandler) serveConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if h.tunnelDispatcher == nil {
-		writePipelineError(w, requestID, &PipelineError{Code: ControlInternalError})
-
-		return
-	}
-
 	conn, rw, err := http.NewResponseController(w).Hijack()
 	if err != nil {
 		WriteError(w, http.StatusHTTPVersionNotSupported, ErrorResponseFromCode(UnsupportedIngressMode, requestID, nil))
@@ -144,10 +138,6 @@ func (h *ProxyHandler) serveConnect(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProxyHandler) authenticate(r *http.Request) (Identity, error) {
-	if h.authenticator == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
 	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Proxy-Authorization"))
 }
 

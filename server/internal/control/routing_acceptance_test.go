@@ -74,12 +74,11 @@ func TestIngressAdaptersUseEquivalentRoutingDecisions(t *testing.T) {
 	candidate.IPTypes = []string{routingIPType}
 	candidate.IngressModes = []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect}
 	workers := testRoutingCandidates{routingSharedPoolID: {candidate}}
-	routing := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+	routing := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 	dispatcher := &ingressRouteAcceptanceDispatcher{routing: routing, snapshot: snapshot}
 	auth := NewDeploymentAuthenticator("secret")
 
-	rest := NewRequestHandler(1<<20, 5000, auth)
-	rest.SetDispatcher(dispatcher)
+	rest := testRequestHandler(t, 1<<20, 5000, auth, dispatcher, NewConfigCache(snapshot), nil)
 	restRequest := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/requests", bytes.NewBufferString(`{"method":"GET","url":"https://example.com/","routing":{"tags":["residential"],"country":"au","region":"ap-southeast-2","ip_type":"residential","sticky_session_id":"checkout-42"}}`))
 	restRequest.Header.Set("Authorization", "Bearer secret")
 	restResponse := httptest.NewRecorder()
@@ -88,7 +87,7 @@ func TestIngressAdaptersUseEquivalentRoutingDecisions(t *testing.T) {
 		t.Fatalf("REST response = %d %q", restResponse.Code, restResponse.Body.String())
 	}
 
-	proxy := NewProxyHandler(1<<20, auth, dispatcher, dispatcher)
+	proxy := testProxyHandler(t, 1<<20, auth, dispatcher, dispatcher)
 	proxyRequest := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 	proxyRequest.Header.Set("Proxy-Authorization", "Bearer secret")
 	proxyRequest.Header.Set("X-Straw-Route-Tags", routingIPType)
@@ -146,7 +145,7 @@ func TestDestinationPolicyEnforcedAcrossIngressDispatchers(t *testing.T) {
 	snapshot.DenyRules = []config.DenyRule{{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "blocked.example"}}
 	candidate := routingCandidate("shared-worker")
 	candidate.IngressModes = []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect}
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{
 		ConfigCache: NewConfigCache(snapshot),
 		Workers:     testRoutingCandidates{routingSharedPoolID: {candidate}},
 	})

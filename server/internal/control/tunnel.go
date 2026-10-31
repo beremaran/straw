@@ -51,10 +51,6 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
-	if d.opts.NATS == nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
-	}
-
 	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
