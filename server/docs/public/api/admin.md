@@ -13,7 +13,7 @@ separate protected network. Errors use `{"error":"stable_or_diagnostic_value"}`.
 | `GET /api/v1/admin/rollouts` | Worker acknowledgement state | Read-only snapshot |
 | `GET /api/v1/admin/workers` | Workers ordered by worker ID | Read-only |
 | `POST /api/v1/admin/workers/{worker_id}/{action}` | `drain`, `undrain`, `disable`, or `enable` | Requires `If-Match`; validates worker/action and returns new record/ETag |
-| `GET /api/v1/admin/requests` | Active owned requests | Read-only; HA data depends on shared runtime state |
+| `GET /api/v1/admin/requests` | Active owned requests | Read-only; HA data depends on the shared JetStream KV bucket |
 | `DELETE /api/v1/admin/requests/{request_id}` | Request cancellation | Safe to repeat; ownership is resolved through shared state in HA |
 
 `ConfigRecord` contains `snapshot`, `actor`, `action`, `created_at`, and `revision`. History is `{"items":[ConfigRecord...]}`

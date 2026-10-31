@@ -23,16 +23,16 @@ type ingressRouteAcceptanceDispatcher struct {
 	ingresses []string
 }
 
-func (d *ingressRouteAcceptanceDispatcher) Dispatch(_ context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
-	if outcome := d.decide(in); !outcome.OK {
+func (d *ingressRouteAcceptanceDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
+	if outcome := d.decide(ctx, in); !outcome.OK {
 		return SuccessResponse{}, &PipelineError{Code: RouteUnavailable}
 	}
 
 	return SuccessResponse{Status: http.StatusOK}, nil
 }
 
-func (d *ingressRouteAcceptanceDispatcher) DispatchRaw(_ context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool) {
-	if outcome := d.decide(in); !outcome.OK {
+func (d *ingressRouteAcceptanceDispatcher) DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool) {
+	if outcome := d.decide(ctx, in); !outcome.OK {
 		return SuccessResponse{}, &PipelineError{Code: RouteUnavailable}, false
 	}
 
@@ -42,8 +42,8 @@ func (d *ingressRouteAcceptanceDispatcher) DispatchRaw(_ context.Context, in Dis
 	return SuccessResponse{Status: http.StatusOK}, nil, true
 }
 
-func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(_ context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
-	if outcome := d.decide(in); !outcome.OK {
+func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
+	if outcome := d.decide(ctx, in); !outcome.OK {
 		return SuccessResponse{}, &PipelineError{Code: RouteUnavailable}
 	}
 
@@ -52,9 +52,9 @@ func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(_ context.Context, in 
 	return SuccessResponse{Status: http.StatusOK}, nil
 }
 
-func (d *ingressRouteAcceptanceDispatcher) decide(in DispatchInput) RouteOutcome {
+func (d *ingressRouteAcceptanceDispatcher) decide(ctx context.Context, in DispatchInput) RouteOutcome {
 	d.ingresses = append(d.ingresses, in.Request.IngressType)
-	outcome := d.routing.route(in, d.snapshot)
+	outcome := d.routing.route(ctx, in, d.snapshot)
 	d.decisions = append(d.decisions, outcome)
 
 	return outcome

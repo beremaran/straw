@@ -223,7 +223,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	snapshot := d.opts.ConfigCache.Snapshot()
 
 	routeStart := d.opts.Now()
-	route := d.route(in, snapshot)
+	route := d.route(ctx, in, snapshot)
 	routeEnd := d.opts.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
@@ -279,7 +279,7 @@ func (d *DefaultRequestDispatcher) dispatchRaw(ctx context.Context, in DispatchI
 	snapshot := d.opts.ConfigCache.Snapshot()
 
 	routeStart := d.opts.Now()
-	route := d.route(in, snapshot)
+	route := d.route(ctx, in, snapshot)
 	routeEnd := d.opts.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
@@ -309,7 +309,7 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 	snapshot := d.opts.ConfigCache.Snapshot()
 
 	routeStart := d.opts.Now()
-	route := d.route(in, snapshot)
+	route := d.route(ctx, in, snapshot)
 	routeEnd := d.opts.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
@@ -411,11 +411,11 @@ func rawSuccessFromDispatch(requestID string, result dispatchResult, routingMs, 
 	}
 }
 
-func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot config.Snapshot) RouteOutcome {
-	return d.routeWithWorkers(in, snapshot, d.opts.Workers)
+func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot config.Snapshot) RouteOutcome {
+	return d.routeWithWorkers(ctx, in, snapshot, d.opts.Workers)
 }
 
-func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
+func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
 		snapshotRules{deploymentID: in.Identity.DeploymentID, rules: snapshot.RoutingRules},
 		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(in.Identity.DeploymentID, snapshot.ExecutorPools)),
@@ -425,7 +425,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot c
 		d.opts.Now,
 	)
 
-	return router.Evaluate(RouteRequest{
+	return router.EvaluateContext(ctx, RouteRequest{
 		DeploymentID:       in.Identity.DeploymentID,
 		Tags:               in.Request.Routing.Tags,
 		Country:            in.Request.Routing.Country,

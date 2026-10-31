@@ -20,15 +20,12 @@ import (
 
 const defaultRoutePriority = 100
 
-var (
-	errSharedRuntimeStateURLRequired = errors.New("shared runtime state Redis URL is required")
-	errS3CredentialsRequired         = errors.New("S3 credentials are required")
-)
+var errS3CredentialsRequired = errors.New("S3 credentials are required")
 
 // runDeploymentControl wires the self-hosted deployment runtime. Runtime state
-// is local by default and shared through Redis only in the opt-in HA profile.
+// is local by default and shared through JetStream in the opt-in HA profile.
 func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection) error {
-	state, instanceID, err := setupSharedRuntimeState(ctx, cfg)
+	state, instanceID, err := setupSharedRuntimeState(ctx, cfg, natsConn)
 	if err != nil {
 		return err
 	}
@@ -51,7 +48,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		return err
 	}
 
-	metricsRegistry, metrics := newMetricsRegistry(registry, state, receipts)
+	metricsRegistry, metrics := newMetricsRegistry(registry, receipts)
 
 	inflight := control.NewInFlightRegistry()
 
@@ -65,7 +62,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 			return fmt.Errorf("setup HA request cancellation: %w", err)
 		}
 
-		sticky = control.NewRedisStickyBackend(ctx, state)
+		sticky = control.NewSharedStickyBackend(state)
 	}
 
 	requestHandler, proxyHandler := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
@@ -87,7 +84,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 	return serveDeployment(ctx, cfg, proxyHandler.Wrap(mux), metricsRegistry, runtimeReadiness(state))
 }
 
-func newMetricsRegistry(registry *control.WorkerRegistry, state *control.RedisRuntimeState, receipts *receipt.Service) (*prometheus.Registry, *control.Metrics) {
+func newMetricsRegistry(registry *control.WorkerRegistry, receipts *receipt.Service) (*prometheus.Registry, *control.Metrics) {
 	metricsRegistry := prometheus.NewRegistry()
 	metrics := control.NewMetrics(metricsRegistry)
 	control.RegisterWorkerCollector(metricsRegistry, registry)
@@ -96,19 +93,20 @@ func newMetricsRegistry(registry *control.WorkerRegistry, state *control.RedisRu
 		control.RegisterReceiptCollector(metricsRegistry, receipts)
 	}
 
-	if state != nil {
-		control.RegisterRuntimeStateCollector(metricsRegistry, state)
-	}
-
 	return metricsRegistry, metrics
 }
 
-func runtimeReadiness(state *control.RedisRuntimeState) func() bool {
+func runtimeReadiness(state control.RuntimeState) func(context.Context) bool {
 	if state == nil {
 		return nil
 	}
 
-	return state.Available
+	return func(parent context.Context) bool {
+		ctx, cancel := context.WithTimeout(parent, time.Second)
+		defer cancel()
+
+		return state.Ping(ctx) == nil
+	}
 }
 
 func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler) {
@@ -163,29 +161,17 @@ func setupReceiptTransport(ctx context.Context, cfg config.ControlConfig) (*rece
 	return service, nil
 }
 
-func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig) (*control.RedisRuntimeState, string, error) {
-	if cfg.RuntimeState.Backend != "redis" {
+func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection) (control.RuntimeState, string, error) {
+	if cfg.RuntimeState.Backend != "jetstream" {
 		return nil, "", nil
-	}
-
-	redisURL := os.Getenv(cfg.RuntimeState.RedisURLEnv)
-	if redisURL == "" {
-		return nil, "", fmt.Errorf("setup shared runtime state: %w", errSharedRuntimeStateURLRequired)
 	}
 
 	operationTimeout := time.Duration(cfg.RuntimeState.OperationTimeoutMS) * time.Millisecond
 
-	client, err := control.NewRESPClient(redisURL, operationTimeout)
-	if err != nil {
-		return nil, "", fmt.Errorf("setup shared runtime state: %w", err)
-	}
-
-	state := control.NewRedisRuntimeState(client, cfg.RuntimeState.KeyPrefix)
 	probeCtx, cancel := context.WithTimeout(ctx, operationTimeout)
-	err = state.Ping(probeCtx)
+	defer cancel()
 
-	cancel()
-
+	state, err := control.NewJetStreamRuntimeState(probeCtx, natsConn.Conn, cfg.RuntimeState.Bucket, cfg.RuntimeState.Prefix)
 	if err != nil {
 		return nil, "", fmt.Errorf("setup shared runtime state: %w", err)
 	}

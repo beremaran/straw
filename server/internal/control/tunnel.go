@@ -31,7 +31,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 
 	routeFailure(d.opts.Workers, route.WorkerID)
 
-	fallback := d.routeWithWorkers(in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
+	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
 	if !fallback.OK {
 		return result, assignmentMs, perr, route
 	}

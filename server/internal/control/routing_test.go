@@ -179,7 +179,10 @@ func TestRouterCapacity(t *testing.T) {
 
 func TestRouterStickySelection(t *testing.T) {
 	sticky := NewStickyStore(nil)
-	sticky.Set(routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+	err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
 	rule := RoutingRule{ID: "sticky", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
 	router := NewRouter(
 		NewStaticRuleProvider([]RoutingRule{rule}),
@@ -198,7 +201,10 @@ func TestRouterStickySelection(t *testing.T) {
 
 func TestRouterStickyFallback(t *testing.T) {
 	sticky := NewStickyStore(nil)
-	sticky.Set(routingDeploymentID, routingSessionID, "gone", time.Minute)
+	err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, "gone", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
 	rule := RoutingRule{ID: "fallback", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
 	router := NewRouter(
 		NewStaticRuleProvider([]RoutingRule{rule}),
@@ -213,7 +219,8 @@ func TestRouterStickyFallback(t *testing.T) {
 	if !outcome.OK || outcome.WorkerID != "available" || !outcome.Sticky {
 		t.Fatalf("sticky fallback outcome = %+v", outcome)
 	}
-	if worker, ok := sticky.Get(routingDeploymentID, routingSessionID); !ok || worker != "available" {
+	worker, ok, err := sticky.Get(context.Background(), routingDeploymentID, routingSessionID)
+	if err != nil || !ok || worker != "available" {
 		t.Fatalf("sticky pin = %q, %v; want available", worker, ok)
 	}
 }
@@ -366,7 +373,10 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 		request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}
 		if sticky {
 			request.StickySessionID = routingSessionID
-			store.Set(routingDeploymentID, routingSessionID, stale.WorkerID, time.Minute)
+			err := store.Set(context.Background(), routingDeploymentID, routingSessionID, stale.WorkerID, time.Minute)
+			if err != nil {
+				t.Fatal(err)
+			}
 		}
 		router := NewRouter(
 			NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
@@ -423,7 +433,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		counts := make(map[string]int)
 		for range 30 {
-			outcome := dispatcher.route(in, snapshot)
+			outcome := dispatcher.route(context.Background(), in, snapshot)
 			if !outcome.OK {
 				t.Fatalf("route outcome = %+v, want OK", outcome)
 			}
@@ -445,7 +455,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		for range 3 {
 			wg.Go(func() {
 				for range 10 {
-					outcome := dispatcher.route(in, snapshot)
+					outcome := dispatcher.route(context.Background(), in, snapshot)
 					if !outcome.OK {
 						t.Errorf("route outcome = %+v, want OK", outcome)
 

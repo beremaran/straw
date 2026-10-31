@@ -8,6 +8,8 @@ are tagged.
 
 ### Changed
 
+- Replace Redis coordination with expiring JetStream KV records and remove the RESP client and Redis deployment setup.
+- Require JetStream per-key TTL support in the HA profile. Runtime-state TTLs must be at least one second.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
 
 ### Fixed
