@@ -7,17 +7,46 @@ this feature.
 
 One deployment is still one trust boundary. There are no accounts, tenants, billing controls, or per-user roles.
 
-## Start the local example
+## Enable the local example
 
-```sh
-docker compose -f deploy/local/docker-compose.yml \
-  -f deploy/local/docker-compose.runtime-admin.yml up -d --build
+The local stack has one Control JSON file and one Compose file. To enable runtime administration, edit
+`deploy/local/control.json` to include this Control object, and add the shown environment setting to the `control` service
+in `deploy/local/docker-compose.yml`:
+
+```json
+{
+  "config_version": "v1",
+  "control": {
+    "runtime_admin": {
+      "enabled": true,
+      "token_env": "STRAW_ADMIN_TOKEN",
+      "bucket": "STRAW_RUNTIME_CONFIG",
+      "history_limit": 64
+    }
+  }
+}
 ```
 
-This combines `deploy/local/docker-compose.yml` with `deploy/local/docker-compose.runtime-admin.yml`, enables
-JetStream persistence, and uses `local-admin` as the development-only admin token. Open
-`http://localhost:8080/admin/`, enter `local-admin`, and choose **Connect**. Set `STRAW_ADMIN_TOKEN` before the command
-to use a different token.
+Add `STRAW_ADMIN_TOKEN` to the Control service environment and persist NATS JetStream data. For example, adapt the
+services in the same Compose file:
+
+```text
+control:
+  environment:
+    STRAW_ADMIN_TOKEN: local-admin
+
+nats:
+  command: ["--config", "/etc/nats/nats-server.conf", "--jetstream", "--store_dir", "/data"]
+  volumes:
+    - ./nats-server.conf:/etc/nats/nats-server.conf:ro
+    - straw-runtime-data:/data
+
+volumes:
+  straw-runtime-data: {}
+```
+
+Use a private local token. Then run `make dev`. Open `http://localhost:8080/admin/`, enter the token, and choose
+**Connect**. The old runtime-admin overlay has been removed.
 
 To prove worker behavior changes while requests continue, start a slow request in one terminal, then drain the worker
 in another:
@@ -146,8 +175,7 @@ retained snapshot is still executable, while preserving compare-and-swap and the
 ## Back up and recover
 
 The default runtime-admin bucket is `STRAW_RUNTIME_CONFIG`; it stores the current record at the `deployment` key and
-the bounded history in the same file-backed JetStream KV bucket. The checked-in Compose overlays use the
-`straw-runtime-data` volume. Back up the NATS account or JetStream topology that owns this bucket—not just the
+the bounded history in the same file-backed JetStream KV bucket. The Compose service must mount its persistent JetStream data volume. Back up the NATS account or JetStream topology that owns this bucket—not just the
 application container filesystem.
 
 For an operator-managed NATS account, the NATS CLI account backup includes all streams in that account. Use a
