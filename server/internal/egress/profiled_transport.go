@@ -50,7 +50,7 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 	}
 
 	var dial func(context.Context, string, string) (net.Conn, error)
-	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		dial = e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy())
 	} else {
 		ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())

@@ -148,7 +148,7 @@ func (a *Assignment) OnAssignAck(code strawpb.AssignAckCode) bool {
 		return false
 	}
 
-	if code == strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if code == strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		a.state = LifecycleAccepted
 
 		return true

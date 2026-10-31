@@ -50,7 +50,7 @@ func TestResolveDestinationPolicy_AllowsOrdinaryPublicHost(t *testing.T) {
 		t.Fatalf("unexpected error: %+v", verr)
 	}
 
-	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL {
+	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL {
 		t.Fatalf("resolution mode = %v, want DIRECT_LOCAL", result.Policy.ResolutionMode)
 	}
 
@@ -524,7 +524,7 @@ func TestResolveDestinationPolicy_UpstreamProxyTrustedResolvesRemoteMode(t *test
 		t.Fatalf("unexpected error: %+v", verr)
 	}
 
-	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		t.Fatalf("resolution mode = %v, want UPSTREAM_PROXY_REMOTE", result.Policy.ResolutionMode)
 	}
 }

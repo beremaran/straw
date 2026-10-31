@@ -180,7 +180,7 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr
 	}
 
-	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode())
 	}
 
@@ -276,7 +276,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
 	}
 
-	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode()), false
 	}
 
@@ -357,7 +357,7 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 		SelectedRouteId:        route.RuleID,
 		SelectedPoolId:         route.PoolID,
 		Replayable:             in.Request.Replayable,
-		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_NONE,
+		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_UNSPECIFIED,
 		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
 		DestinationPolicy:      execution.policy.Policy,

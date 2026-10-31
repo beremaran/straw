@@ -162,19 +162,19 @@ func TestSDKAssignmentAdmissionAcceptsAndRejects(t *testing.T) {
 		Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 	}
 
-	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 2, ActiveRequests: 1, SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP}}); got != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 2, ActiveRequests: 1, SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP}}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		t.Fatalf("accepted assignment code = %v", got)
 	}
 
-	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 1, ActiveRequests: 1}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY {
+	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 1, ActiveRequests: 1}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY {
 		t.Fatalf("capacity rejection code = %v", got)
 	}
 
-	if got := EvaluateAssignment(req, Capacity{Draining: true}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_DRAINING {
+	if got := EvaluateAssignment(req, Capacity{Draining: true}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING {
 		t.Fatalf("draining rejection code = %v", got)
 	}
 
-	if got := EvaluateAssignment(req, Capacity{SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL}}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED {
+	if got := EvaluateAssignment(req, Capacity{SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL}}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED {
 		t.Fatalf("unsupported rejection code = %v", got)
 	}
 }
@@ -195,7 +195,7 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 		if got := published.GetProtocolMinor(); got != minor {
 			t.Fatalf("stream envelope minor = %d, want %d", got, minor)
 		}
-		if got := assignmentAckEnvelope(env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED}).GetProtocolMinor(); got != minor {
+		if got := assignmentAckEnvelope(env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED}).GetProtocolMinor(); got != minor {
 			t.Fatalf("assignment ack minor = %d, want %d", got, minor)
 		}
 	}
@@ -517,7 +517,7 @@ func rawTunnelStartFrame(seq uint64) *strawpb.StreamFrame {
 	return &strawpb.StreamFrame{StreamSeq: seq, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
 		Method:            http.MethodConnect,
 		Url:               "connect://" + testTunnelHost + ":443",
-		DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},
+		DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL},
 	}}}
 }
 

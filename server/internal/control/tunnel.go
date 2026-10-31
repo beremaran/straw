@@ -86,7 +86,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
 	}
 
-	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode()), false
 	}
 

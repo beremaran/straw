@@ -117,8 +117,8 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver, Pool: UpstreamConnectionPoolOptions{Enabled: true}})
 	base := requestStart("http://unit.test:8080", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.0/24"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	})
 	target, failure := parseTarget(base)
 	if failure != nil {
@@ -168,8 +168,8 @@ func TestExecutorOpenTunnelUsesDestinationPolicyDial(t *testing.T) {
 
 	conn, target, _, failure := exec.openTunnel(context.Background(), tunnelStart("connect://tunnel.test:443", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.10/32"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}))
 	if failure != nil {
 		t.Fatalf("openTunnel() failure = %v", failure)
@@ -807,8 +807,8 @@ func TestExecutorUpstreamConnectionPoolValidatesBeforeReuse(t *testing.T) {
 
 	frames = exec.ExecuteWithDeployment(context.Background(), testTenantA, requestStart(target, &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.77/32"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}), nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED {
 		t.Fatalf("code = %v, want fresh dial failure after stale pooled IP rejected", got)
@@ -838,8 +838,8 @@ func TestExecutorUpstreamConnectionPoolKeyIncludesIsolationFields(t *testing.T) 
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	base := requestStart("http://unit.test:8080", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.0/24"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	})
 
 	baseTarget, failure := parseTarget(base)
@@ -1181,8 +1181,8 @@ func tunnelStart(rawURL string, policy *strawpb.DestinationPolicy) *strawpb.Requ
 func directPolicy(allowLoopback bool) *strawpb.DestinationPolicy {
 	return &strawpb.DestinationPolicy{
 		AllowLoopback:  allowLoopback,
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}
 }
 

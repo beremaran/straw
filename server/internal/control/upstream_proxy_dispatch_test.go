@@ -35,7 +35,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	if perr != nil {
 		t.Fatalf("direct execution: %v", perr)
 	}
-	if direct.upstreamProxy != nil || direct.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL {
+	if direct.upstreamProxy != nil || direct.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL {
 		t.Fatalf("direct execution = %+v", direct)
 	}
 
@@ -47,7 +47,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	if perr != nil {
 		t.Fatalf("proxy execution: %v", perr)
 	}
-	if proxied.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if proxied.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		t.Fatalf("resolution mode = %v", proxied.policy.Policy.GetResolutionMode())
 	}
 	instruction := proxied.upstreamProxy

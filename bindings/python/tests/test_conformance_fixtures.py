@@ -20,7 +20,7 @@ class ConformanceFixtureTests(unittest.TestCase):
             protocol_major=fixture["protocol_major"],
             protocol_minor=fixture["protocol_minor"],
             attempt=fixture["attempt"],
-            assign_ack=pb.AssignAck(code=pb.ASSIGN_ACK_ACCEPTED),
+            assign_ack=pb.AssignAck(code=pb.ASSIGN_ACK_CODE_ACCEPTED),
         )
         self.assertEqual(env.SerializeToString(deterministic=True), bytes.fromhex(fixture["deterministic_wire_hex"]))
         decoded = pb.Envelope.FromString(bytes.fromhex(fixture["unknown_field_wire_hex"]))
@@ -40,13 +40,15 @@ class ConformanceFixtureTests(unittest.TestCase):
 
         direct = pb.RequestStart.FromString(bytes.fromhex(fixture["direct"]["wire_hex"]))
         self.assertFalse(direct.HasField("upstream_proxy"))
-        self.assertEqual(direct.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_DIRECT_LOCAL)
+        self.assertEqual(direct.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL)
 
         proxied = pb.RequestStart.FromString(bytes.fromhex(fixture["upstream_proxy"]["wire_hex"]))
         self.assertEqual(
             proxied.SerializeToString(deterministic=True), bytes.fromhex(fixture["upstream_proxy"]["wire_hex"])
         )
-        self.assertEqual(proxied.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE)
+        self.assertEqual(
+            proxied.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
+        )
         want = fixture["upstream_proxy"]["upstream_proxy_instruction"]
         inst = proxied.upstream_proxy
         self.assertEqual(inst.upstream_proxy_id, want["upstream_proxy_id"])
@@ -69,7 +71,9 @@ class ConformanceFixtureTests(unittest.TestCase):
         decoded = pb.RequestStart.FromString(old_form)
         self.assertFalse(decoded.HasField("upstream_proxy"))
         self.assertEqual(decoded.url, "https://www.coles.com.au/api/products")
-        self.assertEqual(decoded.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE)
+        self.assertEqual(
+            decoded.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
+        )
 
 
 if __name__ == "__main__":

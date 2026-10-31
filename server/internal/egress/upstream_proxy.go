@@ -817,7 +817,7 @@ func validateUpstreamProxyBinding(start *strawpb.RequestStart, profiles map[stri
 	}
 
 	mode := start.GetDestinationPolicy().GetResolutionMode()
-	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL && mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL && mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		return "", nil
 	}
 
@@ -833,7 +833,7 @@ func validateUpstreamProxyBinding(start *strawpb.RequestStart, profiles map[stri
 
 func validateBoundUpstreamProxy(mode strawpb.DestinationResolutionMode, boundID string, instruction *strawpb.UpstreamProxyInstruction, profiles map[string]UpstreamProxyProfile) (string, *executionError) {
 	profile, profileExists := profiles[boundID]
-	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE || instruction == nil || instruction.GetUpstreamProxyId() != boundID || !profileExists || profile.id != boundID {
+	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE || instruction == nil || instruction.GetUpstreamProxyId() != boundID || !profileExists || profile.id != boundID {
 		return boundID, upstreamProxyInstructionFailure()
 	}
 
@@ -841,7 +841,7 @@ func validateBoundUpstreamProxy(mode strawpb.DestinationResolutionMode, boundID 
 }
 
 func validateUnboundUpstreamProxy(mode strawpb.DestinationResolutionMode, instruction *strawpb.UpstreamProxyInstruction) (string, *executionError) {
-	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL || instruction != nil {
+	if mode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL || instruction != nil {
 		return instruction.GetUpstreamProxyId(), upstreamProxyInstructionFailure()
 	}
 
@@ -849,7 +849,7 @@ func validateUnboundUpstreamProxy(mode strawpb.DestinationResolutionMode, instru
 }
 
 func validateRemoteLiteralTarget(start *strawpb.RequestStart, target target) *executionError {
-	if start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		return nil
 	}
 

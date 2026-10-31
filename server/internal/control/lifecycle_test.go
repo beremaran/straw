@@ -12,7 +12,7 @@ func TestAssignmentLifecycle(t *testing.T) {
 
 	a := NewAssignment("req_1", "ten_a", "worker_1", "sess_1", 1, false)
 
-	if got := a.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY); got {
+	if got := a.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY); got {
 		t.Fatal("reject ack accepted, want false")
 	}
 	if a.State() != LifecycleTerminated || a.Terminal() != TerminalError {
@@ -23,10 +23,10 @@ func TestAssignmentLifecycle(t *testing.T) {
 	}
 
 	b := NewAssignment("req_1", "ten_a", "worker_1", "sess_1", 1, false)
-	if !b.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED) {
+	if !b.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED) {
 		t.Fatal("accepted ack rejected")
 	}
-	if b.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR) {
+	if b.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR) {
 		t.Fatal("duplicate assignment ack should be ignored")
 	}
 	if !b.MarkRequestStart() {
@@ -75,7 +75,7 @@ func TestAssignmentWorkerLossBeforeRequestStartAllowsFallback(t *testing.T) {
 	t.Parallel()
 
 	a := NewAssignment("req_1", "ten_a", "worker_1", "sess_1", 1, false)
-	if !a.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED) {
+	if !a.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED) {
 		t.Fatal("accepted ack rejected")
 	}
 	if !a.SynthesizeTerminal(strawpb.ErrorCode_ERROR_CODE_WORKER_DISCONNECTED) {
@@ -90,7 +90,7 @@ func TestAssignmentOutboundStartDoesNotRelaxFallbackBoundary(t *testing.T) {
 	t.Parallel()
 
 	nonReplayable := NewAssignment("req_1", "ten_a", "worker_1", "sess_1", 1, false)
-	if !nonReplayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED) || !nonReplayable.MarkRequestStart() {
+	if !nonReplayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED) || !nonReplayable.MarkRequestStart() {
 		t.Fatal("failed to start non-replayable assignment")
 	}
 	if nonReplayable.CanFallback() {
@@ -98,7 +98,7 @@ func TestAssignmentOutboundStartDoesNotRelaxFallbackBoundary(t *testing.T) {
 	}
 
 	replayable := NewAssignment("req_2", "ten_a", "worker_1", "sess_1", 1, true)
-	if !replayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED) || !replayable.MarkRequestStart() {
+	if !replayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED) || !replayable.MarkRequestStart() {
 		t.Fatal("failed to start replayable assignment")
 	}
 	if !replayable.CanFallback() {
@@ -144,7 +144,7 @@ func TestAssignmentFallbackBoundary(t *testing.T) {
 	}
 
 	replayable := NewAssignment("req_2", "ten_a", "worker_1", "sess_1", 1, true)
-	if !replayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED) || !replayable.MarkRequestStart() {
+	if !replayable.OnAssignAck(strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED) || !replayable.MarkRequestStart() {
 		t.Fatal("failed to start replayable assignment")
 	}
 	if !replayable.CanFallback() {

@@ -211,22 +211,22 @@ func (c Capacity) supportsMode(mode strawpb.RequestMode) bool {
 // AssignRequest.
 func EvaluateAssignment(req *strawpb.AssignRequest, capacity Capacity) strawpb.AssignAckCode {
 	if req == nil || req.Validate() != nil {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR
 	}
 
 	if capacity.Draining {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_DRAINING
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING
 	}
 
 	if !capacity.supportsMode(req.GetMode()) {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED
 	}
 
 	if !capacity.hasCapacity() {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY
 	}
 
-	return strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED
+	return strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED
 }
 
 // RegistrationSubject returns the NATS subject for worker registration.

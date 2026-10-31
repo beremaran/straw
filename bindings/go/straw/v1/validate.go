@@ -101,7 +101,7 @@ func (m *RequestStart) Validate() error {
 		return err
 	}
 
-	remote := m.DestinationPolicy.GetResolutionMode() == DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE
+	remote := m.DestinationPolicy.GetResolutionMode() == DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
 	switch {
 	case remote && m.UpstreamProxy == nil:
 		return errUpstreamProxyModeMismatch
@@ -293,11 +293,11 @@ func (e TimeoutType) Valid() bool {
 func (e AssignAckCode) Valid() bool {
 	switch e {
 	case AssignAckCode_ASSIGN_ACK_CODE_UNSPECIFIED,
-		AssignAckCode_ASSIGN_ACK_ACCEPTED,
-		AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY,
-		AssignAckCode_ASSIGN_ACK_REJECTED_DRAINING,
-		AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED,
-		AssignAckCode_ASSIGN_ACK_REJECTED_ERROR:
+		AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED,
+		AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY,
+		AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING,
+		AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED,
+		AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR:
 		return true
 	default:
 		return false
@@ -330,7 +330,7 @@ func (e WorkerHealth) Valid() bool {
 // Valid reports whether the SNI host mismatch policy is known.
 func (e SniHostMismatchPolicy) Valid() bool {
 	switch e {
-	case SniHostMismatchPolicy_SNI_HOST_MISMATCH_STRICT:
+	case SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED:
 		return true
 	default:
 		return false
@@ -340,7 +340,7 @@ func (e SniHostMismatchPolicy) Valid() bool {
 // Valid reports whether the redirect policy is known.
 func (e RedirectPolicy) Valid() bool {
 	switch e {
-	case RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
+	case RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		RedirectPolicy_REDIRECT_POLICY_FOLLOW_STRICT:
 		return true
 	default:
@@ -352,9 +352,9 @@ func (e RedirectPolicy) Valid() bool {
 func (e DestinationResolutionMode) Valid() bool {
 	switch e {
 	case DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UNSPECIFIED,
-		DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
-		DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE,
-		DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED:
+		DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
+		DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE,
+		DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED:
 		return true
 	default:
 		return false

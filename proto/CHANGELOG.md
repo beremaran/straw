@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Rename enum values to satisfy Buf's standard prefix and zero-value lint rules. Keep every wire number and zero-value
+  behavior: strict SNI mismatch, no-follow redirects, and no payload capture. Generated constant names and protobuf JSON
+  enum strings change.
 - Make registration and heartbeat acknowledgements choose a success or error result. Make `EndFrame` represent normal
   completion by its presence. Replace `ErrorFrame.retryable` and `retry_after_ms` with an optional `RetryInfo` message.
   Reserve the removed field numbers and names. This is a pre-1.0 wire change.
@@ -14,7 +17,7 @@
 - Remove unused worker registration signing fields and reserve their field numbers and names.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
-  execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct
+  execution. `DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct
   requests must not carry an instruction.
 - Bump the supported protocol minor from 1 to 2. Same-major minors 0 and 1 are accepted as older; minor 3 is
   rejected. A non-empty pool `upstream_proxy_id` claim requires minor 2.

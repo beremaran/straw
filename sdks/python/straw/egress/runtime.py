@@ -336,7 +336,7 @@ class Worker:
         req = env.assign_request
 
         code = self._evaluate(req)
-        if code != pb.ASSIGN_ACK_ACCEPTED:
+        if code != pb.ASSIGN_ACK_CODE_ACCEPTED:
             self._reply(msg, env, code)
             return
 
@@ -350,7 +350,7 @@ class Worker:
         c2e_sid = self._dispatch.subscribe(c2e_subject)
         self._dispatch.flush()
 
-        self._reply(msg, env, pb.ASSIGN_ACK_ACCEPTED)
+        self._reply(msg, env, pb.ASSIGN_ACK_CODE_ACCEPTED)
 
         self._active += 1
         try:
@@ -361,12 +361,12 @@ class Worker:
 
     def _evaluate(self, req: "pb.AssignRequest") -> int:
         if self._draining:
-            return pb.ASSIGN_ACK_REJECTED_DRAINING
+            return pb.ASSIGN_ACK_CODE_REJECTED_DRAINING
         if req.mode != pb.REQUEST_MODE_DECODED_HTTP:
-            return pb.ASSIGN_ACK_REJECTED_UNSUPPORTED
+            return pb.ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED
         if self._max_concurrency and self._active >= self._max_concurrency:
-            return pb.ASSIGN_ACK_REJECTED_CAPACITY
-        return pb.ASSIGN_ACK_ACCEPTED
+            return pb.ASSIGN_ACK_CODE_REJECTED_CAPACITY
+        return pb.ASSIGN_ACK_CODE_ACCEPTED
 
     def _reply(self, msg: NATSMessage, env: "pb.Envelope", code: int) -> None:
         reply = pb.Envelope(

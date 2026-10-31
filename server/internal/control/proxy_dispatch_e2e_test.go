@@ -182,9 +182,9 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 			}
 			attempts <- worker.id
 
-			code := strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED
+			code := strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED
 			if worker.id == proxyTestWorkerA && !committedFailure {
-				code = strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY
+				code = strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY
 			}
 			ack := &strawpb.Envelope{
 				RequestId: env.GetRequestId(), ProtocolMajor: ProtocolMajor, Attempt: env.GetAttempt(),
@@ -195,7 +195,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 				return
 			}
 			respondErr := msg.Respond(raw)
-			if respondErr != nil || code != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+			if respondErr != nil || code != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 				return
 			}
 

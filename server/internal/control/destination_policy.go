@@ -109,7 +109,7 @@ type DestinationPolicyRequest struct {
 	// UpstreamProxyEnabled/UpstreamProxyTrusted describe deployment config;
 	// P0 has no upstream-proxy config surface anywhere in this repo, so P0
 	// callers always pass UpstreamProxyEnabled=false and always get
-	// DESTINATION_RESOLUTION_DIRECT_LOCAL.
+	// DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL.
 	UpstreamProxyEnabled bool
 	UpstreamProxyTrusted bool
 
@@ -189,8 +189,8 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		AllowedCidrs:          allowedCidrs,
 		DeniedHostSuffixes:    deniedHostSuffixes,
 		DeniedCnameSuffixes:   deniedCNAMESuffixes,
-		SniHostMismatchPolicy: strawpb.SniHostMismatchPolicy_SNI_HOST_MISMATCH_STRICT,
-		RedirectPolicy:        strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
+		SniHostMismatchPolicy: strawpb.SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED,
+		RedirectPolicy:        strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		PolicyVersion:         strconv.FormatUint(req.Snapshot.ConfigVersion, 10),
 		ResolutionMode:        resolutionMode,
 	}
@@ -453,14 +453,14 @@ func destinationDeniedError() *ValidationError {
 // Untrusted upstream-proxy remote resolution is rejected before dispatch.
 func resolveDestinationMode(upstreamProxyEnabled, upstreamProxyTrusted bool) (strawpb.DestinationResolutionMode, *ValidationError) {
 	if !upstreamProxyEnabled {
-		return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL, nil
+		return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL, nil
 	}
 
 	if !upstreamProxyTrusted {
 		return 0, destinationDeniedError()
 	}
 
-	return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE, nil
+	return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE, nil
 }
 
 // resolveFingerprintProfile validates the requested (or deployment-default)

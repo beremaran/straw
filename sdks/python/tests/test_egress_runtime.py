@@ -258,7 +258,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
         ack_record = self.control.wait_for(lambda r: r[0] == "PUB" and r[1] == reply_to)
         self.assertLess(self.control.records.index(c2e_sub_record), self.control.records.index(ack_record))
         ack_env = protocol.unmarshal_envelope(ack_record[3])
-        self.assertEqual(ack_env.assign_ack.code, pb.ASSIGN_ACK_ACCEPTED)
+        self.assertEqual(ack_env.assign_ack.code, pb.ASSIGN_ACK_CODE_ACCEPTED)
 
         return c2e_subject, c2e_sub_record[2], e2c_subject
 
