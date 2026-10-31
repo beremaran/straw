@@ -37,6 +37,10 @@ type testRolloutSubscriber struct {
 	handler nats.MsgHandler
 }
 
+type testConfigInvalidationSubscriber struct {
+	handler nats.MsgHandler
+}
+
 type capturedRuntimeMessages map[string][]byte
 
 func (m capturedRuntimeMessages) Publish(subject string, data []byte) error {
@@ -76,6 +80,17 @@ func (s *testRolloutSubscriber) Subscribe(subject string, handler nats.MsgHandle
 }
 
 func (*testRolloutSubscriber) Flush() error { return nil }
+
+func (s *testConfigInvalidationSubscriber) Subscribe(subject string, handler nats.MsgHandler) (*nats.Subscription, error) {
+	if subject != runtimeConfigInvalidationSubject {
+		return nil, errors.New("unexpected subject")
+	}
+	s.handler = handler
+
+	return nil, nil
+}
+
+func (*testConfigInvalidationSubscriber) Flush() error { return nil }
 
 func newTestAdmin(t *testing.T) testAdminFixture {
 	t.Helper()
@@ -272,6 +287,60 @@ func TestNewAdminServiceRejectsInvalidStoredSnapshot(t *testing.T) {
 	}
 	if got := cache.Snapshot().ExecutorPools[0].ExecutorType; got != errorCategoryEgress {
 		t.Fatalf("active cache executor type = %q, want %q", got, errorCategoryEgress)
+	}
+}
+
+func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *testing.T) {
+	fixture := newTestAdmin(t)
+	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
+		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+	})
+	if err != nil || !registered.OK {
+		t.Fatalf("register = %+v, %v", registered, err)
+	}
+	subscriber := &testConfigInvalidationSubscriber{}
+	err = fixture.admin.SetupConfigInvalidation(subscriber)
+	if err != nil {
+		t.Fatalf("SetupConfigInvalidation() error = %v", err)
+	}
+
+	peerSnapshot := adminTestSnapshot()
+	peerSnapshot.ConfigVersion = 2
+	peerSnapshot.DefaultTimeoutMs = 0
+	peerSnapshot.DenyRules = []config.DenyRule{{
+		ID: "blocked", RuleType: "host", Action: "deny", Enabled: true,
+		RawPattern: "Blocked.Example.", NormalizedHost: testCNAMESuffix,
+	}}
+	peerSnapshot.WorkerSettings = []config.WorkerSetting{{WorkerID: sharedTestWorkerID, Enabled: false, Draining: true}}
+	raw, err := json.Marshal(peerSnapshot)
+	if err != nil {
+		t.Fatalf("marshal peer snapshot: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: raw})
+
+	active := fixture.admin.cache.Snapshot()
+	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DenyRules[0].NormalizedHost != testCNAMESuffix {
+		t.Fatalf("active peer snapshot = %+v", active)
+	}
+	workers := fixture.admin.Workers()
+	if len(workers) != 1 || workers[0].Enabled || !workers[0].Draining {
+		t.Fatalf("worker view after peer invalidation = %+v", workers)
+	}
+
+	stale := adminTestSnapshot()
+	stale.ConfigVersion = 1
+	staleRaw, err := json.Marshal(stale)
+	if err != nil {
+		t.Fatalf("marshal stale snapshot: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: staleRaw})
+	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
+		t.Fatalf("active version after stale invalidation = %d, want 2", got)
+	}
+
+	subscriber.handler(&nats.Msg{Data: []byte(`{"config_version":"invalid"}`)})
+	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
+		t.Fatalf("active version after malformed invalidation = %d, want 2", got)
 	}
 }
 
