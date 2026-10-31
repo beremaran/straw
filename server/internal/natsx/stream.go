@@ -31,9 +31,6 @@ const (
 	// FrameCreditExhausted means a DataFrame carried more bytes than the
 	// remaining granted credit: a protocol error.
 	FrameCreditExhausted
-	// FrameAttemptMismatch means the frame attempt did not equal the active
-	// attempt: a protocol error.
-	FrameAttemptMismatch
 	// FrameInvalid means the frame was nil or carried no payload.
 	FrameInvalid
 )
@@ -41,18 +38,18 @@ const (
 // IsProtocolError reports whether the outcome is a hard protocol violation
 // (as opposed to an ignored/counted duplicate or late frame).
 func (o FrameOutcome) IsProtocolError() bool {
-	return o == FrameSequenceGap || o == FrameOffsetMismatch || o == FrameCreditExhausted || o == FrameAttemptMismatch || o == FrameInvalid
+	return o == FrameSequenceGap || o == FrameOffsetMismatch || o == FrameCreditExhausted || o == FrameInvalid
 }
 
 // StreamValidator enforces the ordering, offset, credit, and terminal rules
 // for a single stream direction and attempt (docs/public/architecture.md). A validator
 // models the receiving side of one byte stream: it holds the data-byte credit
 // it has granted to the sender and rejects DataFrames that exceed it.
+// The caller validates Envelope.attempt before passing its StreamFrame here.
 //
 // stream_seq starts at 1 for each (attempt, direction). Credit applies only to
 // DataFrame payload bytes; control and terminal frames never consume credit.
 type StreamValidator struct {
-	attempt      uint32
 	expectedSeq  uint64
 	offset       uint64
 	credit       uint64
@@ -65,7 +62,6 @@ type StreamValidator struct {
 
 // StreamValidatorOptions configures a stream validator.
 type StreamValidatorOptions struct {
-	Attempt       uint32
 	InitialCredit uint64
 	IdleTimeout   time.Duration
 	Now           func() time.Time
@@ -76,9 +72,8 @@ type StreamValidatorOptions struct {
 // initialCredit is the data-byte credit initially granted to the sender
 // (AssignRequest initial upload/download credit). idleTimeout of zero disables
 // the idle check. now may be nil (defaults to time.Now).
-func NewStreamValidator(attempt uint32, initialCredit uint64, idleTimeout time.Duration, now func() time.Time) *StreamValidator {
+func NewStreamValidator(initialCredit uint64, idleTimeout time.Duration, now func() time.Time) *StreamValidator {
 	return NewStreamValidatorWithOptions(StreamValidatorOptions{
-		Attempt:       attempt,
 		InitialCredit: initialCredit,
 		IdleTimeout:   idleTimeout,
 		Now:           now,
@@ -94,7 +89,6 @@ func NewStreamValidatorWithOptions(opts StreamValidatorOptions) *StreamValidator
 	}
 
 	return &StreamValidator{
-		attempt:      opts.Attempt,
 		expectedSeq:  1,
 		credit:       opts.InitialCredit,
 		idleTimeout:  opts.IdleTimeout,
@@ -176,10 +170,6 @@ func (v *StreamValidator) validateFrameShell(f *strawpb.StreamFrame) FrameOutcom
 
 	if f.GetStreamSeq() == 0 {
 		return FrameInvalid
-	}
-
-	if f.GetAttempt() != v.attempt {
-		return FrameAttemptMismatch
 	}
 
 	return FrameAccepted

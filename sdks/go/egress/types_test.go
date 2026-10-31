@@ -156,7 +156,6 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 		Payload: &strawpb.Envelope_StreamFrame{
 			StreamFrame: &strawpb.StreamFrame{
 				StreamSeq: 1,
-				Attempt:   1,
 				Payload: &strawpb.StreamFrame_Data{
 					Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")},
 				},
@@ -174,6 +173,12 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 	}
 	if got.GetRequestId() != env.GetRequestId() || string(got.GetStreamFrame().GetData().GetData()) != "hello" {
 		t.Fatalf("round trip = %+v, want request/data preserved", got)
+	}
+	if decodeStreamFrame(raw, 1) == nil {
+		t.Fatal("stream frame with matching envelope attempt was rejected")
+	}
+	if decodeStreamFrame(raw, 2) != nil {
+		t.Fatal("stream frame with mismatched envelope attempt was accepted")
 	}
 	_, err = MarshalEnvelope(nil)
 	if err == nil {

@@ -234,8 +234,10 @@ message AssignAck {
 }
 
 message StreamFrame {
+  reserved 2;
+  reserved "attempt";
+
   uint64 stream_seq = 1;
-  uint32 attempt = 2;
 
   oneof payload {
     RequestStart request_start = 10;
@@ -371,10 +373,12 @@ message FingerprintInstruction {
 }
 
 message OutboundStartFrame {
+  reserved 4;
+  reserved "attempt";
+
   string target_host = 1;
   uint32 target_port = 2;
   string upstream_proxy_id = 3;
-  uint32 attempt = 4;
   int64 worker_timestamp_ms = 5;
   string executed_fingerprint_profile = 6;
 }

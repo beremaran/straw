@@ -29,11 +29,10 @@ type conformanceExecutor struct {
 	errorMode bool
 }
 
-func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if e.errorMode {
 		return []*strawpb.StreamFrame{{
 			StreamSeq: 1,
-			Attempt:   attempt,
 			Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{
 				Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
 				Fact: "conformance_stub_refused",
@@ -42,12 +41,12 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 	}
 
 	return []*strawpb.StreamFrame{
-		{StreamSeq: 1, Attempt: attempt, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
+		{StreamSeq: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
 			Status:  200,
 			Headers: []*strawpb.Header{{Name: "X-Conformance", Value: []byte("static")}},
 		}}},
-		{StreamSeq: 2, Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
-		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+		{StreamSeq: 2, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
+		{StreamSeq: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 }
 
@@ -262,7 +261,6 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 
 	start := &strawpb.StreamFrame{
 		StreamSeq: 1,
-		Attempt:   1,
 		Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
 			Method:            "GET",
 			Url:               "http://example.invalid/conformance",

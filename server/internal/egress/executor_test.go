@@ -68,7 +68,7 @@ func TestExecutorEmitsSuccessfulHTTPFramesAndAppliesInjection(t *testing.T) {
 	if len(frames) != 4 {
 		t.Fatalf("len(frames) = %d, want 4", len(frames))
 	}
-	if got := frames[0].GetOutboundStart(); got == nil || got.GetTargetHost() != unitTestHost || got.GetAttempt() != 3 {
+	if got := frames[0].GetOutboundStart(); got == nil || got.GetTargetHost() != unitTestHost {
 		t.Fatalf("outbound start = %#v", got)
 	}
 	if got := frames[1].GetResponseStart(); got == nil || got.GetStatus() != http.StatusTeapot {

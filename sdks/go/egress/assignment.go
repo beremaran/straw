@@ -228,7 +228,7 @@ func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subs
 
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)
 
-	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data) })
+	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data, env.GetAttempt()) })
 	if err != nil {
 		return "", nil, nil, false
 	}
@@ -278,7 +278,6 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	defer cancel()
 
 	validator := newStreamValidator(streamValidatorOptions{
-		attempt:       env.GetAttempt(),
 		initialCredit: req.GetInitialUploadCreditBytes(),
 		idleTimeout:   frameIdleTimeout,
 		allowBodyRef:  w.bodyRefs != nil,
@@ -290,7 +289,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	}
 
 	if failure != nil {
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(env.GetAttempt(), failure)})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(failure)})
 
 		return
 	}
@@ -302,7 +301,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(env.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -342,7 +341,7 @@ func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignR
 
 func (w *Worker) publishResponseProgress(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, frame *strawpb.StreamFrame) uint64 {
 	if data := frame.GetData(); data != nil {
-		return w.publishResponseData(ctx, subject, env, credit, seq, frame.GetAttempt(), data)
+		return w.publishResponseData(ctx, subject, env, credit, seq, data)
 	}
 
 	seq++
@@ -352,7 +351,7 @@ func (w *Worker) publishResponseProgress(ctx context.Context, subject string, en
 	return seq
 }
 
-func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, attempt uint32, data *strawpb.DataFrame) uint64 {
+func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, data *strawpb.DataFrame) uint64 {
 	offset := data.GetOffset()
 	remaining := data.GetData()
 
@@ -366,7 +365,6 @@ func (w *Worker) publishResponseData(ctx context.Context, subject string, env *s
 		chunk := remaining[:n]
 		w.publish(subject, env, []*strawpb.StreamFrame{{
 			StreamSeq: seq,
-			Attempt:   attempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: append([]byte(nil), chunk...)}},
 		}})
 		offset += uint64(len(chunk))
@@ -380,7 +378,7 @@ func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, re
 	defer cancel()
 
 	conn, target, failure := w.tunnels.OpenTunnel(ctx, start)
-	builder := newTunnelFrameBuilder(env.GetAttempt())
+	builder := newTunnelFrameBuilder()
 
 	if failure != nil {
 		w.publish(e2cSubject, env, []*strawpb.StreamFrame{builder.outboundStart(target), builder.error(failure)})
@@ -530,13 +528,12 @@ func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCr
 }
 
 type tunnelFrameBuilder struct {
-	mu      sync.Mutex
-	attempt uint32
-	seq     uint64
+	mu  sync.Mutex
+	seq uint64
 }
 
-func newTunnelFrameBuilder(attempt uint32) *tunnelFrameBuilder {
-	return &tunnelFrameBuilder{attempt: attempt}
+func newTunnelFrameBuilder() *tunnelFrameBuilder {
+	return &tunnelFrameBuilder{}
 }
 
 func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFrame {
@@ -545,13 +542,12 @@ func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFra
 
 	b.seq++
 	frame.StreamSeq = b.seq
-	frame.Attempt = b.attempt
 
 	return frame
 }
 
 func (b *tunnelFrameBuilder) outboundStart(target TunnelTarget) *strawpb.StreamFrame {
-	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, Attempt: b.attempt, WorkerTimestampMs: time.Now().UnixMilli()}}})
+	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, WorkerTimestampMs: time.Now().UnixMilli()}}})
 }
 
 func (b *tunnelFrameBuilder) responseStart() *strawpb.StreamFrame {
@@ -794,7 +790,6 @@ func applyCancellation(frames []*strawpb.StreamFrame, reason string) []*strawpb.
 
 	frames[len(frames)-1] = &strawpb.StreamFrame{
 		StreamSeq: last.GetStreamSeq(),
-		Attempt:   last.GetAttempt(),
 		Payload:   &strawpb.StreamFrame_Cancelled{Cancelled: &strawpb.CancelledFrame{Reason: reason}},
 	}
 
@@ -826,9 +821,9 @@ func (w *Worker) publish(subject string, env *strawpb.Envelope, frames []*strawp
 	}
 }
 
-func decodeStreamFrame(raw []byte) *strawpb.StreamFrame {
+func decodeStreamFrame(raw []byte, expectedAttempt uint32) *strawpb.StreamFrame {
 	env, err := UnmarshalEnvelope(raw)
-	if err != nil {
+	if err != nil || env.GetAttempt() != expectedAttempt {
 		return nil
 	}
 
@@ -858,8 +853,8 @@ func assignmentAckEnvelope(env *strawpb.Envelope, ack *strawpb.AssignAck) *straw
 	return reply
 }
 
-func errorFrame(attempt uint32, errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {
-	return &strawpb.StreamFrame{StreamSeq: 1, Attempt: attempt, Payload: &strawpb.StreamFrame_Error{Error: errFrame}}
+func errorFrame(errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {
+	return &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Error{Error: errFrame}}
 }
 
 func intFromUint64(n uint64) int {

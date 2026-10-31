@@ -178,7 +178,6 @@ class EnvelopeRoundTripTests(unittest.TestCase):
 
         frame = pb.StreamFrame(
             stream_seq=1,
-            attempt=1,
             data=pb.DataFrame(offset=0, data=b"hello"),
         )
         frame_env = pb.Envelope(request_id="req-1", deployment_id="tenant-1", attempt=1, stream_frame=frame)

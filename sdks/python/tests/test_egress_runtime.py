@@ -9,13 +9,22 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from straw.egress import Capabilities, Identity, NATSClient  # noqa: E402
 from straw.egress.protocol import DIRECTION_CONTROL_TO_EXECUTOR, DIRECTION_EXECUTOR_TO_CONTROL  # noqa: E402
-from straw.egress.runtime import DecodedRequest, DecodedResponse, Runtime  # noqa: E402
+from straw.egress.runtime import DecodedRequest, DecodedResponse, ProtocolError, Runtime, _StreamValidator  # noqa: E402
 from straw.egress import protocol  # noqa: E402
 from straw_protos.straw.v1 import straw_pb2 as pb  # noqa: E402
 
 
 def _identity(worker_id="worker-1") -> Identity:
     return Identity(worker_id=worker_id, executor_type="egress")
+
+
+class StreamValidatorTests(unittest.TestCase):
+    def test_attempt_is_read_from_the_envelope(self):
+        validator = _StreamValidator(attempt=1, initial_credit=0)
+        env = pb.Envelope(attempt=2, stream_frame=pb.StreamFrame(stream_seq=1, end=pb.EndFrame()))
+
+        with self.assertRaisesRegex(ProtocolError, "attempt mismatch: expected 1, got 2"):
+            validator.accept(env)
 
 
 class _FakeControl:
@@ -254,7 +263,7 @@ class RuntimeAssignmentTests(unittest.TestCase):
         return c2e_subject, c2e_sub_record[2], e2c_subject
 
     def _send_c2e(self, subject, sid, seq, attempt, **frame_kwargs):
-        frame = pb.StreamFrame(stream_seq=seq, attempt=attempt, **frame_kwargs)
+        frame = pb.StreamFrame(stream_seq=seq, **frame_kwargs)
         env = pb.Envelope(request_id="req-1", deployment_id="tenant-1", attempt=attempt, stream_frame=frame)
         self.control.send_msg(subject, sid, protocol.marshal_envelope(env))
 

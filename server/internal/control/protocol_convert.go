@@ -112,7 +112,7 @@ func headersFromProto(headers []*strawpb.Header) []HeaderPair {
 
 func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame {
 	env, err := natsx.UnmarshalEnvelope(raw)
-	if err != nil || env.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
+	if err != nil || env.GetProtocolMajor() != ProtocolMajor || env.GetAttempt() != defaultRequestAttempt || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
 		return nil
 	}
 

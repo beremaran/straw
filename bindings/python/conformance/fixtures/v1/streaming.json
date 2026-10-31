@@ -9,32 +9,27 @@
   "valid_stream": [
     {
       "seq": 1,
-      "attempt": 1,
       "kind": "request_start"
     },
     {
       "seq": 2,
-      "attempt": 1,
       "kind": "data",
       "offset": 0,
       "data_hex": "68656c6c6f"
     },
     {
       "seq": 3,
-      "attempt": 1,
       "kind": "credit",
       "upload_bytes": 5,
       "download_bytes": 8
     },
     {
       "seq": 4,
-      "attempt": 1,
       "kind": "cancel",
       "reason": "fixture cancellation"
     },
     {
       "seq": 5,
-      "attempt": 1,
       "kind": "cancelled",
       "reason": "fixture cancellation"
     }
@@ -103,5 +98,6 @@
     "sha256_hex": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
     "expires_unix_ms": 1700000060000,
     "expired_at_unix_ms": 1700000060000
-  }
+  },
+  "envelope_attempt": 1
 }

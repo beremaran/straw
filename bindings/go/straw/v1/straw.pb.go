@@ -1551,7 +1551,6 @@ func (x *AssignAck) GetCode() AssignAckCode {
 type StreamFrame struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	StreamSeq uint64                 `protobuf:"varint,1,opt,name=stream_seq,json=streamSeq,proto3" json:"stream_seq,omitempty"`
-	Attempt   uint32                 `protobuf:"varint,2,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	// Types that are valid to be assigned to Payload:
 	//
 	//	*StreamFrame_RequestStart
@@ -1603,13 +1602,6 @@ func (*StreamFrame) Descriptor() ([]byte, []int) {
 func (x *StreamFrame) GetStreamSeq() uint64 {
 	if x != nil {
 		return x.StreamSeq
-	}
-	return 0
-}
-
-func (x *StreamFrame) GetAttempt() uint32 {
-	if x != nil {
-		return x.Attempt
 	}
 	return 0
 }
@@ -2850,7 +2842,6 @@ type OutboundStartFrame struct {
 	TargetHost                 string                 `protobuf:"bytes,1,opt,name=target_host,json=targetHost,proto3" json:"target_host,omitempty"`
 	TargetPort                 uint32                 `protobuf:"varint,2,opt,name=target_port,json=targetPort,proto3" json:"target_port,omitempty"`
 	UpstreamProxyId            string                 `protobuf:"bytes,3,opt,name=upstream_proxy_id,json=upstreamProxyId,proto3" json:"upstream_proxy_id,omitempty"`
-	Attempt                    uint32                 `protobuf:"varint,4,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	WorkerTimestampMs          int64                  `protobuf:"varint,5,opt,name=worker_timestamp_ms,json=workerTimestampMs,proto3" json:"worker_timestamp_ms,omitempty"`
 	ExecutedFingerprintProfile string                 `protobuf:"bytes,6,opt,name=executed_fingerprint_profile,json=executedFingerprintProfile,proto3" json:"executed_fingerprint_profile,omitempty"`
 	unknownFields              protoimpl.UnknownFields
@@ -2906,13 +2897,6 @@ func (x *OutboundStartFrame) GetUpstreamProxyId() string {
 		return x.UpstreamProxyId
 	}
 	return ""
-}
-
-func (x *OutboundStartFrame) GetAttempt() uint32 {
-	if x != nil {
-		return x.Attempt
-	}
-	return 0
 }
 
 func (x *OutboundStartFrame) GetWorkerTimestampMs() int64 {
@@ -3118,11 +3102,10 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x1bmax_inflight_download_bytes\x18\x0e \x01(\x04R\x18maxInflightDownloadBytesJ\x04\b\a\x10\bJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\b\x10\vR\x16stable_egress_identityR\x10deadline_unix_msR\x11selected_route_idR\x10selected_pool_idR\n" +
 	"replayableR\aattemptR\x0epolicy_version\"E\n" +
 	"\tAssignAck\x12+\n" +
-	"\x04code\x18\x01 \x01(\x0e2\x17.straw.v1.AssignAckCodeR\x04codeJ\x04\b\x02\x10\x03R\x05error\"\xa2\x05\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x17.straw.v1.AssignAckCodeR\x04codeJ\x04\b\x02\x10\x03R\x05error\"\x97\x05\n" +
 	"\vStreamFrame\x12\x1d\n" +
 	"\n" +
-	"stream_seq\x18\x01 \x01(\x04R\tstreamSeq\x12\x18\n" +
-	"\aattempt\x18\x02 \x01(\rR\aattempt\x12=\n" +
+	"stream_seq\x18\x01 \x01(\x04R\tstreamSeq\x12=\n" +
 	"\rrequest_start\x18\n" +
 	" \x01(\v2\x16.straw.v1.RequestStartH\x00R\frequestStart\x12E\n" +
 	"\x0eoutbound_start\x18\v \x01(\v2\x1c.straw.v1.OutboundStartFrameH\x00R\routboundStart\x12@\n" +
@@ -3135,7 +3118,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\btrailers\x18\x12 \x01(\v2\x17.straw.v1.TrailersFrameH\x00R\btrailers\x12&\n" +
 	"\x03end\x18\x13 \x01(\v2\x12.straw.v1.EndFrameH\x00R\x03end\x128\n" +
 	"\tcancelled\x18\x14 \x01(\v2\x18.straw.v1.CancelledFrameH\x00R\tcancelledB\t\n" +
-	"\apayload\"2\n" +
+	"\apayloadJ\x04\b\x02\x10\x03R\aattempt\"2\n" +
 	"\x06Header\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\fR\x05value\"7\n" +
@@ -3228,16 +3211,15 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x01\x10\x02J\x04\b\b\x10\tJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x04modeR\x10deadline_unix_msR\x0fredirect_policyR\x0epolicy_version\";\n" +
 	"\x16FingerprintInstruction\x12!\n" +
-	"\fprofile_name\x18\x01 \x01(\tR\vprofileName\"\x8e\x02\n" +
+	"\fprofile_name\x18\x01 \x01(\tR\vprofileName\"\x83\x02\n" +
 	"\x12OutboundStartFrame\x12\x1f\n" +
 	"\vtarget_host\x18\x01 \x01(\tR\n" +
 	"targetHost\x12\x1f\n" +
 	"\vtarget_port\x18\x02 \x01(\rR\n" +
 	"targetPort\x12*\n" +
-	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyId\x12\x18\n" +
-	"\aattempt\x18\x04 \x01(\rR\aattempt\x12.\n" +
+	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyId\x12.\n" +
 	"\x13worker_timestamp_ms\x18\x05 \x01(\x03R\x11workerTimestampMs\x12@\n" +
-	"\x1cexecuted_fingerprint_profile\x18\x06 \x01(\tR\x1aexecutedFingerprintProfile\"S\n" +
+	"\x1cexecuted_fingerprint_profile\x18\x06 \x01(\tR\x1aexecutedFingerprintProfileJ\x04\b\x04\x10\x05R\aattempt\"S\n" +
 	"\rResponseStart\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\rR\x06status\x12*\n" +
 	"\aheaders\x18\x02 \x03(\v2\x10.straw.v1.HeaderR\aheaders*\xd5\t\n" +

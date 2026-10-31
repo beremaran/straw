@@ -321,9 +321,8 @@ class AssignAck(_message.Message):
     def __init__(self, code: _Optional[_Union[AssignAckCode, str]] = ...) -> None: ...
 
 class StreamFrame(_message.Message):
-    __slots__ = ("stream_seq", "attempt", "request_start", "outbound_start", "response_start", "data", "credit", "body_ref", "cancel", "error", "trailers", "end", "cancelled")
+    __slots__ = ("stream_seq", "request_start", "outbound_start", "response_start", "data", "credit", "body_ref", "cancel", "error", "trailers", "end", "cancelled")
     STREAM_SEQ_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
     REQUEST_START_FIELD_NUMBER: _ClassVar[int]
     OUTBOUND_START_FIELD_NUMBER: _ClassVar[int]
     RESPONSE_START_FIELD_NUMBER: _ClassVar[int]
@@ -336,7 +335,6 @@ class StreamFrame(_message.Message):
     END_FIELD_NUMBER: _ClassVar[int]
     CANCELLED_FIELD_NUMBER: _ClassVar[int]
     stream_seq: int
-    attempt: int
     request_start: RequestStart
     outbound_start: OutboundStartFrame
     response_start: ResponseStart
@@ -348,7 +346,7 @@ class StreamFrame(_message.Message):
     trailers: TrailersFrame
     end: EndFrame
     cancelled: CancelledFrame
-    def __init__(self, stream_seq: _Optional[int] = ..., attempt: _Optional[int] = ..., request_start: _Optional[_Union[RequestStart, _Mapping]] = ..., outbound_start: _Optional[_Union[OutboundStartFrame, _Mapping]] = ..., response_start: _Optional[_Union[ResponseStart, _Mapping]] = ..., data: _Optional[_Union[DataFrame, _Mapping]] = ..., credit: _Optional[_Union[CreditFrame, _Mapping]] = ..., body_ref: _Optional[_Union[BodyRefFrame, _Mapping]] = ..., cancel: _Optional[_Union[CancelFrame, _Mapping]] = ..., error: _Optional[_Union[ErrorFrame, _Mapping]] = ..., trailers: _Optional[_Union[TrailersFrame, _Mapping]] = ..., end: _Optional[_Union[EndFrame, _Mapping]] = ..., cancelled: _Optional[_Union[CancelledFrame, _Mapping]] = ...) -> None: ...
+    def __init__(self, stream_seq: _Optional[int] = ..., request_start: _Optional[_Union[RequestStart, _Mapping]] = ..., outbound_start: _Optional[_Union[OutboundStartFrame, _Mapping]] = ..., response_start: _Optional[_Union[ResponseStart, _Mapping]] = ..., data: _Optional[_Union[DataFrame, _Mapping]] = ..., credit: _Optional[_Union[CreditFrame, _Mapping]] = ..., body_ref: _Optional[_Union[BodyRefFrame, _Mapping]] = ..., cancel: _Optional[_Union[CancelFrame, _Mapping]] = ..., error: _Optional[_Union[ErrorFrame, _Mapping]] = ..., trailers: _Optional[_Union[TrailersFrame, _Mapping]] = ..., end: _Optional[_Union[EndFrame, _Mapping]] = ..., cancelled: _Optional[_Union[CancelledFrame, _Mapping]] = ...) -> None: ...
 
 class Header(_message.Message):
     __slots__ = ("name", "value")
@@ -543,20 +541,18 @@ class FingerprintInstruction(_message.Message):
     def __init__(self, profile_name: _Optional[str] = ...) -> None: ...
 
 class OutboundStartFrame(_message.Message):
-    __slots__ = ("target_host", "target_port", "upstream_proxy_id", "attempt", "worker_timestamp_ms", "executed_fingerprint_profile")
+    __slots__ = ("target_host", "target_port", "upstream_proxy_id", "worker_timestamp_ms", "executed_fingerprint_profile")
     TARGET_HOST_FIELD_NUMBER: _ClassVar[int]
     TARGET_PORT_FIELD_NUMBER: _ClassVar[int]
     UPSTREAM_PROXY_ID_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
     WORKER_TIMESTAMP_MS_FIELD_NUMBER: _ClassVar[int]
     EXECUTED_FINGERPRINT_PROFILE_FIELD_NUMBER: _ClassVar[int]
     target_host: str
     target_port: int
     upstream_proxy_id: str
-    attempt: int
     worker_timestamp_ms: int
     executed_fingerprint_profile: str
-    def __init__(self, target_host: _Optional[str] = ..., target_port: _Optional[int] = ..., upstream_proxy_id: _Optional[str] = ..., attempt: _Optional[int] = ..., worker_timestamp_ms: _Optional[int] = ..., executed_fingerprint_profile: _Optional[str] = ...) -> None: ...
+    def __init__(self, target_host: _Optional[str] = ..., target_port: _Optional[int] = ..., upstream_proxy_id: _Optional[str] = ..., worker_timestamp_ms: _Optional[int] = ..., executed_fingerprint_profile: _Optional[str] = ...) -> None: ...
 
 class ResponseStart(_message.Message):
     __slots__ = ("status", "headers")

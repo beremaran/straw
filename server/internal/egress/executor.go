@@ -204,9 +204,9 @@ func (e *Executor) Execute(ctx context.Context, start *strawpb.RequestStart, bod
 // once here keeps every one of them counted without a metrics call per return.
 // Request bytes are the body handed to the executor, so they are counted for
 // an attempt that failed before reaching the wire too.
-func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	started := e.now()
-	frames := e.executeWithDeployment(ctx, deploymentID, start, body, attempt, send)
+	frames := e.executeWithDeployment(ctx, deploymentID, start, body, send)
 
 	e.metrics.AddRequestBytes(uint64FromInt(len(body)))
 	e.metrics.ObserveRequest(terminalErrorCode(frames), e.now().Sub(started))
@@ -214,8 +214,8 @@ func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID strin
 	return frames
 }
 
-func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
-	frames := newFrameBuilder(attempt)
+func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+	frames := newFrameBuilder()
 
 	target, upstreamProxyID, executedProfile, failure := e.validateExecutionStart(start)
 	if failure != nil {

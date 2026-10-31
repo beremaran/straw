@@ -368,7 +368,6 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 
 	err := d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_RequestStart{RequestStart: start},
 	})
 	if err != nil {
@@ -378,7 +377,7 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 	if in.Request.BodyRef != nil {
 		seq++
 
-		err = d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{StreamSeq: seq, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_BodyRef{BodyRef: in.Request.BodyRef}})
+		err = d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{StreamSeq: seq, Payload: &strawpb.StreamFrame_BodyRef{BodyRef: in.Request.BodyRef}})
 		if err != nil {
 			return 0, err
 		}

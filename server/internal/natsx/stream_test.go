@@ -11,17 +11,16 @@ func TestStreamValidatorRules(t *testing.T) {
 	t.Parallel()
 
 	now := time.Unix(100, 0)
-	v := NewStreamValidator(3, 5, time.Second, func() time.Time { return now })
+	v := NewStreamValidator(5, time.Second, func() time.Time { return now })
 
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 2, Attempt: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameSequenceGap {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameSequenceGap {
 		t.Fatalf("gap outcome = %v, want FrameSequenceGap", got)
 	}
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 0, Attempt: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameInvalid {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 0, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameInvalid {
 		t.Fatalf("zero seq outcome = %v, want FrameInvalid", got)
 	}
 	frame := &strawpb.StreamFrame{
 		StreamSeq: 1,
-		Attempt:   3,
 		Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("abc")}},
 	}
 	if got := v.Accept(frame); got != FrameAccepted {
@@ -33,10 +32,10 @@ func TestStreamValidatorRules(t *testing.T) {
 	if v.RemainingCredit() != 2 || v.ExpectedSeq() != 2 {
 		t.Fatalf("state after data = credit %d seq %d, want 2/2", v.RemainingCredit(), v.ExpectedSeq())
 	}
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 2, Attempt: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameAccepted || !v.Terminated() {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}); got != FrameAccepted || !v.Terminated() {
 		t.Fatalf("terminal outcome = %v terminated=%v, want accepted/true", got, v.Terminated())
 	}
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 3, Attempt: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 3, Data: []byte("z")}}}); got != FrameAfterTerminal {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 3, Data: []byte("z")}}}); got != FrameAfterTerminal {
 		t.Fatalf("late frame outcome = %v, want FrameAfterTerminal", got)
 	}
 }
@@ -46,12 +45,12 @@ func TestStreamValidatorCreditOffsetAndIdle(t *testing.T) {
 
 	now := time.Unix(200, 0)
 	current := now
-	v := NewStreamValidator(1, 1, time.Second, func() time.Time { return current })
+	v := NewStreamValidator(1, time.Second, func() time.Time { return current })
 
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 1, Data: []byte("x")}}}); got != FrameOffsetMismatch {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 1, Data: []byte("x")}}}); got != FrameOffsetMismatch {
 		t.Fatalf("offset mismatch outcome = %v, want FrameOffsetMismatch", got)
 	}
-	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("xy")}}}); got != FrameCreditExhausted {
+	if got := v.Accept(&strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("xy")}}}); got != FrameCreditExhausted {
 		t.Fatalf("credit exhaustion outcome = %v, want FrameCreditExhausted", got)
 	}
 	current = current.Add(time.Second)
@@ -63,10 +62,9 @@ func TestStreamValidatorCreditOffsetAndIdle(t *testing.T) {
 func TestStreamValidatorRejectsP0BodyRef(t *testing.T) {
 	t.Parallel()
 
-	v := NewStreamValidator(1, 0, 0, nil)
+	v := NewStreamValidator(0, 0, nil)
 	frame := &strawpb.StreamFrame{
 		StreamSeq: 1,
-		Attempt:   1,
 		Payload: &strawpb.StreamFrame_BodyRef{
 			BodyRef: &strawpb.BodyRefFrame{ExpectedSizeBytes: 10},
 		},

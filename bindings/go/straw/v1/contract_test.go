@@ -115,7 +115,7 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 		t.Fatalf("supported fingerprint profiles = %v, want [chrome_120]", got)
 	}
 
-	outbound := &strawpb.OutboundStartFrame{TargetHost: "example.test", Attempt: 1}
+	outbound := &strawpb.OutboundStartFrame{TargetHost: "example.test"}
 	outbound.ProtoReflect().Set(executed, protoreflect.ValueOfString(chrome120Profile))
 	outboundWire, err := proto.Marshal(outbound)
 	if err != nil {
@@ -169,14 +169,18 @@ func stringList(message proto.Message, field protoreflect.FieldDescriptor) []str
 }
 
 func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) {
+	const attemptFieldName protoreflect.Name = "attempt"
+
 	for _, test := range []struct {
 		message protoreflect.ProtoMessage
 		fields  []protoreflect.Name
 		numbers []protoreflect.FieldNumber
 	}{
 		{message: &strawpb.RegisterRequest{}, fields: []protoreflect.Name{"protocol_major", "protocol_minor"}, numbers: []protoreflect.FieldNumber{5, 6}},
-		{message: &strawpb.AssignRequest{}, fields: []protoreflect.Name{"deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", "attempt", "policy_version"}, numbers: []protoreflect.FieldNumber{2, 4, 5, 8, 9, 10}},
+		{message: &strawpb.AssignRequest{}, fields: []protoreflect.Name{"deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", attemptFieldName, "policy_version"}, numbers: []protoreflect.FieldNumber{2, 4, 5, 8, 9, 10}},
 		{message: &strawpb.RequestStart{}, fields: []protoreflect.Name{"mode", "deadline_unix_ms", "redirect_policy", "policy_version"}, numbers: []protoreflect.FieldNumber{1, 8, 13, 15}},
+		{message: &strawpb.StreamFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{2}},
+		{message: &strawpb.OutboundStartFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{4}},
 	} {
 		desc := test.message.ProtoReflect().Descriptor()
 		for _, name := range test.fields {

@@ -236,15 +236,15 @@ func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string
 	var frame *strawpb.StreamFrame
 	switch payload := payload.(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_ResponseStart:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_Data:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_Error:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_End:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	default:
 		return
 	}

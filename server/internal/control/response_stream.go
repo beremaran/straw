@@ -29,7 +29,7 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 
 	state := decodedResponseStreamState{
 		dispatcher:    d,
-		validator:     natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:     natsx.NewStreamValidator(d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
 		route:         route,
 		deadline:      deadline,
 		c2eSubject:    c2eSubject,
@@ -149,7 +149,6 @@ func (d *DefaultRequestDispatcher) sendCancel(c2eSubject string, in DispatchInpu
 
 	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
 	})
 }
@@ -161,7 +160,6 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 
 	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: bytes}},
 	})
 	_ = d.opts.NATS.Flush()

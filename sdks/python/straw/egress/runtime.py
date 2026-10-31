@@ -97,11 +97,15 @@ class _StreamValidator:
             and (time.monotonic() - self._last_activity) >= self._idle_timeout
         )
 
-    def accept(self, frame: "pb.StreamFrame") -> str:
+    def accept(self, env: "pb.Envelope") -> str:
         """Returns "accepted", "duplicate" (late/redundant, ignore), or
         raises ProtocolError for a gap, attempt mismatch, frame-after-
         terminal, or credit-exhausted violation.
         """
+        if env.attempt != self._attempt:
+            raise ProtocolError(f"attempt mismatch: expected {self._attempt}, got {env.attempt}")
+
+        frame = env.stream_frame
         if frame is None or frame.WhichOneof("payload") is None:
             raise ProtocolError("stream frame missing payload")
 
@@ -110,9 +114,6 @@ class _StreamValidator:
 
         if frame.stream_seq == 0:
             raise ProtocolError("stream frame missing stream_seq")
-
-        if frame.attempt != self._attempt:
-            raise ProtocolError(f"attempt mismatch: expected {self._attempt}, got {frame.attempt}")
 
         if frame.stream_seq < self._expected_seq:
             return "duplicate"
@@ -419,7 +420,7 @@ class Worker:
 
             env = protocol.unmarshal_envelope(msg.data)
             frame = env.stream_frame
-            outcome = validator.accept(frame)
+            outcome = validator.accept(env)
             if outcome == "duplicate":
                 continue
 
@@ -489,7 +490,6 @@ class Worker:
         self, env: "pb.Envelope", subject: str, seq_state: "_SeqCounter", attempt: int, frame: "pb.StreamFrame"
     ) -> None:
         frame.stream_seq = seq_state.next()
-        frame.attempt = attempt
         out = pb.Envelope(
             request_id=env.request_id,
             deployment_id=env.deployment_id,
@@ -544,7 +544,7 @@ class _CreditGate:
 
         env = protocol.unmarshal_envelope(msg.data)
         frame = env.stream_frame
-        outcome = self._validator.accept(frame)
+        outcome = self._validator.accept(env)
         if outcome == "duplicate":
             return
 

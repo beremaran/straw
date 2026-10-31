@@ -15,12 +15,10 @@ const (
 	frameSequenceGap
 	frameOffsetMismatch
 	frameCreditExhausted
-	frameAttemptMismatch
 	frameInvalid
 )
 
 type streamValidator struct {
-	attempt      uint32
 	expectedSeq  uint64
 	offset       uint64
 	credit       uint64
@@ -32,7 +30,6 @@ type streamValidator struct {
 }
 
 type streamValidatorOptions struct {
-	attempt       uint32
 	initialCredit uint64
 	idleTimeout   time.Duration
 	now           func() time.Time
@@ -46,7 +43,6 @@ func newStreamValidator(opts streamValidatorOptions) *streamValidator {
 	}
 
 	return &streamValidator{
-		attempt:      opts.attempt,
 		expectedSeq:  1,
 		credit:       opts.initialCredit,
 		idleTimeout:  opts.idleTimeout,
@@ -102,10 +98,6 @@ func (v *streamValidator) validateFrameShell(f *strawpb.StreamFrame) frameOutcom
 
 	if f.GetStreamSeq() == 0 {
 		return frameInvalid
-	}
-
-	if f.GetAttempt() != v.attempt {
-		return frameAttemptMismatch
 	}
 
 	return frameAccepted

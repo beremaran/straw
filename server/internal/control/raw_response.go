@@ -13,7 +13,7 @@ import (
 func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, w http.ResponseWriter) (dispatchResult, *PipelineError, bool) {
 	state := rawResponseStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:  natsx.NewStreamValidator(d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,

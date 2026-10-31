@@ -93,12 +93,12 @@ type scriptedExecutor struct {
 	outboundProfile string
 }
 
-func (e *scriptedExecutor) Execute(ctx context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *scriptedExecutor) Execute(ctx context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if e.started != nil {
 		close(e.started)
 	}
 	if send != nil {
-		send(&strawpb.StreamFrame{Attempt: attempt, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 80, ExecutedFingerprintProfile: e.outboundProfile}}})
+		send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 80, ExecutedFingerprintProfile: e.outboundProfile}}})
 		for _, frame := range e.stream {
 			send(frame)
 		}
@@ -106,7 +106,7 @@ func (e *scriptedExecutor) Execute(ctx context.Context, _ *strawpb.RequestStart,
 	if e.block != nil {
 		select {
 		case <-ctx.Done():
-			return []*strawpb.StreamFrame{{Attempt: attempt, Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_CANCELLED}}}}
+			return []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_CANCELLED}}}}
 		case <-e.block:
 		}
 	}
@@ -204,19 +204,19 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 func TestSDKStreamValidatorRejectsSequenceGapAndAcceptsDuplicate(t *testing.T) {
 	t.Parallel()
 
-	validator := newStreamValidator(streamValidatorOptions{attempt: 1, initialCredit: 4})
-	first := &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
+	validator := newStreamValidator(streamValidatorOptions{initialCredit: 4})
+	first := &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
 
 	if got := validator.accept(first); got != frameAccepted {
 		t.Fatalf("first frame outcome = %v", got)
 	}
 
-	duplicate := &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
+	duplicate := &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
 	if got := validator.accept(duplicate); got != frameDuplicate {
 		t.Fatalf("duplicate frame outcome = %v", got)
 	}
 
-	gap := &strawpb.StreamFrame{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
+	gap := &strawpb.StreamFrame{StreamSeq: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
 	if got := validator.accept(gap); got != frameSequenceGap {
 		t.Fatalf("gap frame outcome = %v", got)
 	}
@@ -229,7 +229,7 @@ func TestSDKDecodedRuntimeStreamsResponseAndHonorsDownloadCredit(t *testing.T) {
 	worker, err := NewWorker(WorkerOptions{
 		Conn:      conn,
 		Identity:  Identity{WorkerID: sdkTestWorker},
-		Executor:  &scriptedExecutor{stream: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Data: []byte("ab")}}}}, result: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}},
+		Executor:  &scriptedExecutor{stream: []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Data: []byte("ab")}}}}, result: []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}},
 		SessionID: sdkTestSession,
 	})
 	if err != nil {
@@ -262,7 +262,7 @@ func TestSDKDecodedRuntimeStreamsResponseAndHonorsDownloadCredit(t *testing.T) {
 		t.Fatalf("unexpected frame without credit on %s: %#v", c2e, frame)
 	case <-time.After(50 * time.Millisecond):
 	}
-	frames <- &strawpb.StreamFrame{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: 1}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: 1}}}
 	if got := string(conn.nextFrame(t).GetData().GetData()); got != "b" {
 		t.Fatalf("data = %q, want b", got)
 	}
@@ -302,7 +302,7 @@ func TestSDKDecodedRuntimePreservesExecutedFingerprintOnWire(t *testing.T) {
 	if got := first.GetOutboundStart().GetExecutedFingerprintProfile(); got != assignmentTestChrome120 {
 		t.Fatalf("executed fingerprint = %q, want chrome_120", got)
 	}
-	frames <- &strawpb.StreamFrame{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
 	<-done
 }
 
@@ -328,7 +328,7 @@ func TestSDKDecodedRuntimeCancellationAndExecutorError(t *testing.T) {
 	}()
 	frames <- requestStartFrame(1, "http://example.com/")
 	<-started
-	frames <- &strawpb.StreamFrame{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
 
 	var cancelled *strawpb.StreamFrame
 	for cancelled == nil {
@@ -344,7 +344,7 @@ func TestSDKDecodedRuntimeCancellationAndExecutorError(t *testing.T) {
 
 	conn = newAssignmentFakeConn()
 	worker.conn = conn
-	worker.executor = &scriptedExecutor{result: []*strawpb.StreamFrame{{Attempt: 1, Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE}}}}}
+	worker.executor = &scriptedExecutor{result: []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE}}}}}
 	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
 	worker.runDecodedRequest(ctx, cancel, req, env, framesWith(requestStartFrame(1, "http://example.com/")), "e2c")
@@ -395,7 +395,7 @@ func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
 		t.Fatalf("second frame = %#v, want 200 ResponseStart", frame)
 	}
 
-	frames <- &strawpb.StreamFrame{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("up")}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("up")}}}
 	buf := make([]byte, 2)
 	_, err = io.ReadFull(remote, buf)
 	if err != nil {
@@ -462,12 +462,12 @@ func TestSDKRawTunnelRuntimeDownloadCreditAndCancellation(t *testing.T) {
 		t.Fatalf("unexpected frame before credit: %#v", frame)
 	case <-time.After(50 * time.Millisecond):
 	}
-	frames <- &strawpb.StreamFrame{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: 1}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 2, Payload: &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: 1}}}
 	if got := string(nextPublishedData(t, conn).GetData().GetData()); got != "b" {
 		t.Fatalf("second download = %q, want b", got)
 	}
 
-	frames <- &strawpb.StreamFrame{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
+	frames <- &strawpb.StreamFrame{StreamSeq: 3, Payload: &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: testCancel}}}
 	if got := nextPublishedCancelled(t, conn).GetCancelled().GetReason(); got != testCancel {
 		t.Fatalf("cancel reason = %q, want %s", got, testCancel)
 	}
@@ -487,7 +487,7 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 		env:     assignmentEnvelope(&strawpb.AssignRequest{}),
 		subject: "e2c",
 		conn:    local,
-		builder: newTunnelFrameBuilder(1),
+		builder: newTunnelFrameBuilder(),
 	}
 	if !stream.handleData(context.Background(), &strawpb.DataFrame{Data: []byte("write")}) {
 		t.Fatal("write failure did not terminate the stream")
@@ -510,11 +510,11 @@ func assignmentEnvelope(req *strawpb.AssignRequest) *strawpb.Envelope {
 }
 
 func requestStartFrame(seq uint64, url string) *strawpb.StreamFrame {
-	return &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{Method: http.MethodGet, Url: url}}}
+	return &strawpb.StreamFrame{StreamSeq: seq, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{Method: http.MethodGet, Url: url}}}
 }
 
 func rawTunnelStartFrame(seq uint64) *strawpb.StreamFrame {
-	return &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
+	return &strawpb.StreamFrame{StreamSeq: seq, Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
 		Method:            http.MethodConnect,
 		Url:               "connect://" + testTunnelHost + ":443",
 		DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},

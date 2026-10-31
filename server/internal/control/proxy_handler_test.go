@@ -230,15 +230,15 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	var client bytes.Buffer
 	state := tunnelStreamState{
 		dispatcher: dispatcher,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now),
+		validator:  natsx.NewStreamValidator(16, time.Second, time.Now),
 		rw:         &client,
 	}
 
 	frames := []*strawpb.StreamFrame{
-		{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
-		{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
-		{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+		{StreamSeq: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
+		{StreamSeq: 2, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
+		{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
+		{StreamSeq: 4, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 
 	for i, frame := range frames {
