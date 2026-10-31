@@ -22,8 +22,8 @@ const (
 	defaultRequestAttempt         = uint32(1)
 	defaultPayloadCaptureDecision = "none"
 	defaultMaxFrameDataBytes      = 1048576
-	defaultRequestTimeoutFallback = 120000
 	defaultRequestTimeoutMS       = 60000
+	maxTimeoutDurationMs          = uint64((1<<63 - 1) / int64(time.Millisecond))
 	responseFrameCheckInterval    = 100 * time.Millisecond
 	timeoutTypeAssignment         = "assignment_timeout"
 	timeoutTypeTotalDeadline      = "total_deadline_timeout"
@@ -82,13 +82,6 @@ type RequestDispatcherOptions struct {
 	MaxInlineResponseBodyBytes uint64
 	MaxFrameDataBytes          uint64
 	MaxTimeoutMs               uint64
-	AssignmentAckTimeout       time.Duration
-	InitialUploadCreditBytes   uint64
-	InitialDownloadCreditBytes uint64
-	MaxInflightUploadBytes     uint64
-	MaxInflightDownloadBytes   uint64
-	FrameIdleTimeout           time.Duration
-	Now                        func() time.Time
 	// InFlight tracks request-scoped cancellation and client disconnects.
 	InFlight *InFlightRegistry
 	// Metrics records Prometheus request and transport series.
@@ -105,40 +98,12 @@ type DefaultRequestDispatcher struct {
 
 // NewDefaultRequestDispatcher builds the real Control request dispatcher.
 func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) *DefaultRequestDispatcher {
-	if opts.AssignmentAckTimeout == 0 {
-		opts.AssignmentAckTimeout = defaultAssignmentAckTimeout
-	}
-
-	if opts.InitialUploadCreditBytes == 0 {
-		opts.InitialUploadCreditBytes = defaultInitialStreamCredit
-	}
-
-	if opts.InitialDownloadCreditBytes == 0 {
-		opts.InitialDownloadCreditBytes = defaultInitialStreamCredit
-	}
-
-	if opts.MaxInflightUploadBytes == 0 {
-		opts.MaxInflightUploadBytes = defaultMaxInflightStreamBytes
-	}
-
-	if opts.MaxInflightDownloadBytes == 0 {
-		opts.MaxInflightDownloadBytes = defaultMaxInflightStreamBytes
-	}
-
 	if opts.MaxFrameDataBytes == 0 {
 		opts.MaxFrameDataBytes = defaultMaxFrameDataBytes
 	}
 
-	if opts.FrameIdleTimeout == 0 {
-		opts.FrameIdleTimeout = defaultFrameIdleTimeout
-	}
-
 	if opts.Sticky == nil {
-		opts.Sticky = NewStickyStore(opts.Now)
-	}
-
-	if opts.Now == nil {
-		opts.Now = time.Now
+		opts.Sticky = NewStickyStore(time.Now)
 	}
 
 	return &DefaultRequestDispatcher{opts: opts, cursor: newRoundRobinCursor()}
@@ -149,7 +114,7 @@ func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) *DefaultRequestD
 // straw_requests_total, and straw_request_duration_seconds metrics
 // (docs/public/architecture.md) around the attempt.
 func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
-	started := d.opts.Now()
+	started := time.Now()
 
 	d.opts.Metrics.IncActiveRequests()
 	defer d.opts.Metrics.DecActiveRequests()
@@ -161,7 +126,7 @@ func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInpu
 		code = perr.Code
 	}
 
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), d.opts.Now().Sub(started))
+	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
 
 	return resp, perr
 }
@@ -171,7 +136,7 @@ func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInpu
 // upstream response header has been written, so callers do not try to render a
 // second HTTP error after a partial raw response.
 func (d *DefaultRequestDispatcher) DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool) {
-	started := d.opts.Now()
+	started := time.Now()
 
 	d.opts.Metrics.IncActiveRequests()
 	defer d.opts.Metrics.DecActiveRequests()
@@ -183,7 +148,7 @@ func (d *DefaultRequestDispatcher) DispatchRaw(ctx context.Context, in DispatchI
 		code = perr.Code
 	}
 
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), d.opts.Now().Sub(started))
+	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
 
 	return resp, perr, wroteHeader
 }
@@ -192,7 +157,7 @@ func (d *DefaultRequestDispatcher) DispatchRaw(ctx context.Context, in DispatchI
 // The CONNECT success response is written only after Egress has opened the
 // validated upstream socket.
 func (d *DefaultRequestDispatcher) DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
-	started := d.opts.Now()
+	started := time.Now()
 
 	d.opts.Metrics.IncActiveRequests()
 	defer d.opts.Metrics.DecActiveRequests()
@@ -204,7 +169,7 @@ func (d *DefaultRequestDispatcher) DispatchTunnel(ctx context.Context, in Dispat
 		code = perr.Code
 	}
 
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), d.opts.Now().Sub(started))
+	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
 
 	return resp, perr
 }
@@ -222,9 +187,9 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 
 	snapshot := d.opts.ConfigCache.Snapshot()
 
-	routeStart := d.opts.Now()
+	routeStart := time.Now()
 	route := d.route(in, snapshot)
-	routeEnd := d.opts.Now()
+	routeEnd := time.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
 
@@ -249,7 +214,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 
 // finalizeDispatch builds the buffered response envelope.
 func (d *DefaultRequestDispatcher) finalizeDispatch(_ context.Context, in DispatchInput, _ config.Snapshot, result dispatchResult, _ RouteOutcome, routingMs, assignmentMs int64, started time.Time) (SuccessResponse, *PipelineError) {
-	resp := successFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
+	resp := successFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, time.Now()))
 	setProfileFieldsOnResponse(&resp, result)
 
 	return resp, nil
@@ -278,9 +243,9 @@ func (d *DefaultRequestDispatcher) dispatchRaw(ctx context.Context, in DispatchI
 
 	snapshot := d.opts.ConfigCache.Snapshot()
 
-	routeStart := d.opts.Now()
+	routeStart := time.Now()
 	route := d.route(in, snapshot)
-	routeEnd := d.opts.Now()
+	routeEnd := time.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
 
@@ -308,9 +273,9 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 
 	snapshot := d.opts.ConfigCache.Snapshot()
 
-	routeStart := d.opts.Now()
+	routeStart := time.Now()
 	route := d.route(in, snapshot)
-	routeEnd := d.opts.Now()
+	routeEnd := time.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
 
@@ -325,12 +290,12 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 	if perr != nil {
 		perr = d.withTiming(perr, routingMs, assignmentMs, started)
 		perr.EgressMs = result.egressMs
-		resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
+		resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, time.Now()))
 
 		return resp, perr
 	}
 
-	resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
+	resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, time.Now()))
 
 	return resp, nil
 }
@@ -343,13 +308,13 @@ func (d *DefaultRequestDispatcher) finalizeRawDispatch(_ context.Context, in Dis
 		perr.EgressMs = result.egressMs
 		setProfileFields(perr, result)
 
-		resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
+		resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, time.Now()))
 		setProfileFieldsOnResponse(&resp, result)
 
 		return resp, perr, wroteHeader
 	}
 
-	resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
+	resp := rawSuccessFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, time.Now()))
 	setProfileFieldsOnResponse(&resp, result)
 
 	return resp, nil, wroteHeader
@@ -359,7 +324,7 @@ func (d *DefaultRequestDispatcher) finalizeRawDispatch(_ context.Context, in Dis
 func (d *DefaultRequestDispatcher) withTiming(perr *PipelineError, routingMs, assignmentMs int64, started time.Time) *PipelineError {
 	perr.RoutingMs = routingMs
 	perr.AssignmentMs = assignmentMs
-	perr.TotalMs = millisSince(started, d.opts.Now())
+	perr.TotalMs = millisSince(started, time.Now())
 
 	return perr
 }
@@ -422,7 +387,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot c
 		workers,
 		d.opts.Sticky,
 		d.cursor,
-		d.opts.Now,
+		time.Now,
 	)
 
 	return router.Evaluate(RouteRequest{

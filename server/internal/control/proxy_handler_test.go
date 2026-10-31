@@ -226,7 +226,7 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Now: time.Now})
+	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
 	var client bytes.Buffer
 	state := tunnelStreamState{
 		dispatcher: dispatcher,

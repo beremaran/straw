@@ -134,7 +134,7 @@ func (d *DefaultRequestDispatcher) startStreamingRequestBody(ctx context.Context
 		return nil
 	}
 
-	gate := newTunnelUploadGate(d.opts.InitialUploadCreditBytes)
+	gate := newTunnelUploadGate(defaultInitialStreamCredit)
 	errs := make(chan error, 1)
 	upload := &requestBodyUpload{
 		gate: gate,

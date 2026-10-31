@@ -141,7 +141,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 }
 
 func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (dispatchResult, int64, *PipelineError) {
-	assignmentStarted := d.opts.Now()
+	assignmentStarted := time.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
 	if d.opts.NATS == nil {
@@ -178,14 +178,14 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), perr
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode())
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), assignRejectError(ack.GetCode())
 	}
 
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
+	assignmentMs := millisSince(assignmentStarted, time.Now())
 
 	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
 	if err != nil {
@@ -237,7 +237,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Conte
 }
 
 func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
-	assignmentStarted := d.opts.Now()
+	assignmentStarted := time.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
 	if d.opts.NATS == nil {
@@ -274,14 +274,14 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), perr, false
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode()), false
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), assignRejectError(ack.GetCode()), false
 	}
 
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
+	assignmentMs := millisSince(assignmentStarted, time.Now())
 
 	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
 	if err != nil {
@@ -310,19 +310,19 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	timeout := time.Until(ackDeadline(d.opts.Now(), d.opts.AssignmentAckTimeout, deadline))
+	timeout := time.Until(ackDeadline(time.Now(), defaultAssignmentAckTimeout, deadline))
 	if timeout <= 0 {
 		return nil, &PipelineError{Code: AssignmentTimeout, TimeoutType: timeoutTypeTotalDeadline}
 	}
 
-	natsStarted := d.opts.Now()
+	natsStarted := time.Now()
 	msg, err := d.opts.NATS.Request(subject, raw, timeout)
-	d.opts.Metrics.ObserveNATSRequest(d.opts.Now().Sub(natsStarted))
+	d.opts.Metrics.ObserveNATSRequest(time.Since(natsStarted))
 
 	if err != nil {
 		if errors.Is(err, nats.ErrTimeout) {
 			timeoutType := timeoutTypeAssignment
-			if !d.opts.Now().Before(deadline) {
+			if !time.Now().Before(deadline) {
 				timeoutType = timeoutTypeTotalDeadline
 			}
 

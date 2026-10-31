@@ -48,7 +48,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 }
 
 func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, rw io.ReadWriter) (dispatchResult, int64, *PipelineError, bool) {
-	assignmentStarted := d.opts.Now()
+	assignmentStarted := time.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
 	if d.opts.NATS == nil {
@@ -83,14 +83,14 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, d.assignRequest(in, route, configVersion, deadline), route.ProtocolMinor, deadline)
 	if perr != nil {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), perr, false
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode()), false
+		return dispatchResult{}, millisSince(assignmentStarted, time.Now()), assignRejectError(ack.GetCode()), false
 	}
 
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
+	assignmentMs := millisSince(assignmentStarted, time.Now())
 
 	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
 	if err != nil {
@@ -106,7 +106,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, rw io.Writer) (dispatchResult, *PipelineError, bool) {
 	state := tunnelStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -218,7 +218,7 @@ func (s *tunnelStreamState) acceptCredit(credit *strawpb.CreditFrame) {
 func (s *tunnelStreamState) acceptPayload(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	switch p := frame.GetPayload().(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		s.egressStart = s.dispatcher.opts.Now()
+		s.egressStart = time.Now()
 	case *strawpb.StreamFrame_ResponseStart:
 		return false, s.acceptResponseStart(p.ResponseStart)
 	case *strawpb.StreamFrame_Data:
@@ -285,7 +285,7 @@ func (s *tunnelStreamState) acceptEnd() (bool, *PipelineError) {
 		return true, &PipelineError{Code: ProtocolError}
 	}
 
-	s.result.egressMs = egressMillis(s.egressStart, s.dispatcher.opts.Now())
+	s.result.egressMs = egressMillis(s.egressStart, time.Now())
 
 	return true, nil
 }

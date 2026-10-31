@@ -7,6 +7,7 @@ are tagged.
 
 ### Fixed
 
+- Control caps request deadlines at Go's maximum representable duration, so large millisecond values cannot wrap into the past.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
