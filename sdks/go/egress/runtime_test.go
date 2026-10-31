@@ -140,7 +140,13 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	err = Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	err = Heartbeat(context.Background(), conn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: 1,
+		MaxConcurrency:    1,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}

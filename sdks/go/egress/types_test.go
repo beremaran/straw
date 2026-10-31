@@ -22,10 +22,11 @@ const (
 func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	t.Parallel()
 
+	poolRef := &strawpb.RegisterRequest_PoolRef{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}
 	req, err := BuildRegisterRequest(
 		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{
-			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
+			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{poolRef, nil},
 			Tags:                  []string{"local"},
 			Countries:             []string{"AU"},
 			Regions:               []string{"wa"},
@@ -48,6 +49,12 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	}
 	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
+	}
+	if req.GetAllowedPools()[0] != poolRef {
+		t.Fatal("allowed pool reference was copied")
+	}
+	if req.GetAllowedPools()[1] == nil || req.GetAllowedPools()[1].GetPoolId() != "" {
+		t.Fatalf("nil allowed pool reference = %v, want an empty reference", req.GetAllowedPools()[1])
 	}
 	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS || !slices.Equal(req.GetSupportedIngressModes(), []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}) {
 		t.Fatalf("typed capabilities = executor %v, ingress %v", req.GetExecutorType(), req.GetSupportedIngressModes())
@@ -91,7 +98,16 @@ func TestBuildRegisterRequestRejectsUnknownCapabilityLabels(t *testing.T) {
 func TestBuildHeartbeat(t *testing.T) {
 	t.Parallel()
 
-	hb := BuildHeartbeat(Identity{WorkerID: testWorker1}, "sess_1", strawpb.WorkerHealth_WORKER_HEALTH_READY, 2, 6, 8, true)
+	args := HeartbeatArgs{
+		Identity:          Identity{WorkerID: testWorker1},
+		SessionID:         "sess_1",
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		ActiveRequests:    2,
+		AvailableCapacity: 6,
+		MaxConcurrency:    8,
+		Draining:          true,
+	}
+	hb := BuildHeartbeat(args)
 	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_READY {
 		t.Fatalf("heartbeat = %+v, unexpected identity/session/health", hb)
 	}

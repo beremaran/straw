@@ -25,6 +25,9 @@ type Capabilities = sdkegress.Capabilities
 // Capacity describes the executor's current admission state when an AssignRequest arrives.
 type Capacity = sdkegress.Capacity
 
+// HeartbeatArgs holds the worker state sent with a heartbeat.
+type HeartbeatArgs = sdkegress.HeartbeatArgs
+
 const chrome120FingerprintProfile = "chrome_120"
 
 // SupportedFingerprintProfiles returns the exact named profiles executable by
@@ -44,8 +47,8 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 }
 
 // BuildHeartbeat assembles a HeartbeatRequest for the given active session.
-func BuildHeartbeat(id Identity, sessionID string, health strawpb.WorkerHealth, activeRequests, availableCapacity, maxConcurrency uint32, draining bool) *strawpb.HeartbeatRequest {
-	return sdkegress.BuildHeartbeat(id, sessionID, health, activeRequests, availableCapacity, maxConcurrency, draining)
+func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
+	return sdkegress.BuildHeartbeat(args)
 }
 
 // EvaluateAssignment implements the executor-side admission decision for an AssignRequest.
@@ -64,8 +67,8 @@ func Register(ctx context.Context, conn *natsx.Connection, id Identity, caps Cap
 }
 
 // Heartbeat sends a worker heartbeat request over NATS.
-func Heartbeat(ctx context.Context, conn *natsx.Connection, id Identity, sessionID string, health strawpb.WorkerHealth, activeRequests, availableCapacity, maxConcurrency uint32, draining bool) error {
-	err := sdkegress.Heartbeat(ctx, conn, id, sessionID, health, activeRequests, availableCapacity, maxConcurrency, draining)
+func Heartbeat(ctx context.Context, conn *natsx.Connection, args HeartbeatArgs) error {
+	err := sdkegress.Heartbeat(ctx, conn, args)
 	if err != nil {
 		return fmt.Errorf("sdk heartbeat: %w", err)
 	}

@@ -96,6 +96,17 @@ type Capacity struct {
 	SupportedModes []strawpb.RequestMode
 }
 
+// HeartbeatArgs holds the worker state sent with a heartbeat.
+type HeartbeatArgs struct {
+	Identity          Identity
+	SessionID         string
+	Health            strawpb.WorkerHealth
+	ActiveRequests    uint32
+	AvailableCapacity uint32
+	MaxConcurrency    uint32
+	Draining          bool
+}
+
 // StreamDirection identifies the direction of a stream subject.
 type StreamDirection string
 
@@ -118,13 +129,14 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 		return nil, errUnsupportedIngressMode
 	}
 
-	pools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(caps.AllowedPools))
-	for _, p := range caps.AllowedPools {
-		pools = append(pools, &strawpb.RegisterRequest_PoolRef{
-			DeploymentId:    p.GetDeploymentId(),
-			PoolId:          p.GetPoolId(),
-			UpstreamProxyId: p.GetUpstreamProxyId(),
-		})
+	pools := caps.AllowedPools
+	if slices.Contains(pools, nil) {
+		pools = slices.Clone(pools)
+		for i, pool := range pools {
+			if pool == nil {
+				pools[i] = &strawpb.RegisterRequest_PoolRef{}
+			}
+		}
 	}
 
 	req := &strawpb.RegisterRequest{
@@ -174,15 +186,15 @@ func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
 }
 
 // BuildHeartbeat assembles a HeartbeatRequest for the given active session.
-func BuildHeartbeat(id Identity, sessionID string, health strawpb.WorkerHealth, activeRequests, availableCapacity, maxConcurrency uint32, draining bool) *strawpb.HeartbeatRequest {
+func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
 	return &strawpb.HeartbeatRequest{
-		WorkerId:          id.WorkerID,
-		SessionId:         sessionID,
-		Health:            health,
-		ActiveRequests:    activeRequests,
-		AvailableCapacity: availableCapacity,
-		MaxConcurrency:    maxConcurrency,
-		Draining:          draining,
+		WorkerId:          args.Identity.WorkerID,
+		SessionId:         args.SessionID,
+		Health:            args.Health,
+		ActiveRequests:    args.ActiveRequests,
+		AvailableCapacity: args.AvailableCapacity,
+		MaxConcurrency:    args.MaxConcurrency,
+		Draining:          args.Draining,
 		WorkerTimestampMs: time.Now().UnixMilli(),
 	}
 }
