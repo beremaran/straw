@@ -93,7 +93,7 @@ type excludeWorkers struct {
 func (e excludeWorkers) CandidatesForPool(deploymentID, poolID string) []PoolCandidate {
 	candidates := e.base.CandidatesForPool(deploymentID, poolID)
 
-	out := candidates[:0]
+	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		if candidate.WorkerID != e.workerID {
 			out = append(out, candidate)

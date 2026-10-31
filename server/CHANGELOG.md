@@ -7,6 +7,8 @@ are tagged.
 
 ### Fixed
 
+- Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
+  worker.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
