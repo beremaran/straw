@@ -101,10 +101,6 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
 
-Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
-product gates, not release-end cleanup.
-
 ## Pull requests
 
 Explain the problem, the chosen boundary, verification performed, and any compatibility or operational effect. Add
