@@ -20,14 +20,16 @@ type routeExecution struct {
 	upstreamProxy *strawpb.UpstreamProxyInstruction
 }
 
-func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot config.Snapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
+func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot *cachedSnapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
 	requestedFingerprint := in.Request.Fingerprint
 	if rawTunnel {
 		requestedFingerprint = ""
 	}
 
 	policy, verr := ResolveDestinationPolicy(DestinationPolicyRequest{
-		Snapshot:                    snapshot,
+		Snapshot:                    snapshot.config,
+		compiledDeny:                &snapshot.deny,
+		normalizedTargetHost:        in.Request.URL.Hostname(),
 		TargetURL:                   in.Request.URL,
 		RequestedFingerprintProfile: requestedFingerprint,
 		MaxInjectedHeaderBytes:      d.opts.MaxFrameDataBytes,
@@ -57,13 +59,13 @@ func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snaps
 	return execution, nil
 }
 
-func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time) (dispatchResult, int64, *PipelineError, RouteOutcome) {
+func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time) (dispatchResult, int64, *PipelineError, RouteOutcome) {
 	execution, perr := d.resolveRouteExecution(in, snapshot, route, false)
 	if perr != nil {
 		return dispatchResult{}, 0, perr, route
 	}
 
-	result, assignmentMs, perr := d.executeAttempt(ctx, in, route, execution, snapshot.ConfigVersion, deadline)
+	result, assignmentMs, perr := d.executeAttempt(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline)
 	if perr == nil || !canFallbackBeforeRequestStart(perr.Code) {
 		return result, assignmentMs, perr, route
 	}
@@ -80,7 +82,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return result, assignmentMs, fallbackPlanErr, fallback
 	}
 
-	fallbackResult, fallbackAssignmentMs, fallbackErr := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline)
+	fallbackResult, fallbackAssignmentMs, fallbackErr := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline)
 
 	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallback
 }
@@ -208,13 +210,13 @@ func (d *DefaultRequestDispatcher) executeRawAttempt(ctx context.Context, in Dis
 // executeRawAttemptOrFallback gives absolute-form proxy requests the same
 // assignment-time worker exclusion behavior as REST. A retry is possible only
 // before the first upstream response header is written to the client.
-func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool, RouteOutcome) {
+func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool, RouteOutcome) {
 	execution, perr := d.resolveRouteExecution(in, snapshot, route, false)
 	if perr != nil {
 		return dispatchResult{}, 0, perr, false, route
 	}
 
-	result, assignmentMs, perr, wroteHeader := d.executeRawAttempt(ctx, in, route, execution, snapshot.ConfigVersion, deadline, w)
+	result, assignmentMs, perr, wroteHeader := d.executeRawAttempt(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline, w)
 	if perr == nil || wroteHeader || !canFallbackBeforeRequestStart(perr.Code) {
 		return result, assignmentMs, perr, wroteHeader, route
 	}
@@ -231,7 +233,7 @@ func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Conte
 		return result, assignmentMs, fallbackPlanErr, wroteHeader, fallback
 	}
 
-	fallbackResult, fallbackAssignmentMs, fallbackErr, fallbackWroteHeader := d.executeRawAttempt(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline, w)
+	fallbackResult, fallbackAssignmentMs, fallbackErr, fallbackWroteHeader := d.executeRawAttempt(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline, w)
 
 	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallbackWroteHeader, fallback
 }

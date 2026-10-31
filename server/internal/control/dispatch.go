@@ -5,10 +5,8 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
@@ -220,7 +218,10 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
-	snapshot := d.opts.ConfigCache.Snapshot()
+	snapshot := d.opts.ConfigCache.load()
+	if snapshot == nil {
+		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started)
+	}
 
 	routeStart := d.opts.Now()
 	route := d.route(in, snapshot)
@@ -248,7 +249,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 }
 
 // finalizeDispatch builds the buffered response envelope.
-func (d *DefaultRequestDispatcher) finalizeDispatch(_ context.Context, in DispatchInput, _ config.Snapshot, result dispatchResult, _ RouteOutcome, routingMs, assignmentMs int64, started time.Time) (SuccessResponse, *PipelineError) {
+func (d *DefaultRequestDispatcher) finalizeDispatch(_ context.Context, in DispatchInput, _ *cachedSnapshot, result dispatchResult, _ RouteOutcome, routingMs, assignmentMs int64, started time.Time) (SuccessResponse, *PipelineError) {
 	resp := successFromDispatch(in.RequestID, result, routingMs, assignmentMs, millisSince(started, d.opts.Now()))
 	setProfileFieldsOnResponse(&resp, result)
 
@@ -276,7 +277,10 @@ func (d *DefaultRequestDispatcher) dispatchRaw(ctx context.Context, in DispatchI
 	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
-	snapshot := d.opts.ConfigCache.Snapshot()
+	snapshot := d.opts.ConfigCache.load()
+	if snapshot == nil {
+		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started), false
+	}
 
 	routeStart := d.opts.Now()
 	route := d.route(in, snapshot)
@@ -306,7 +310,10 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
-	snapshot := d.opts.ConfigCache.Snapshot()
+	snapshot := d.opts.ConfigCache.load()
+	if snapshot == nil {
+		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started)
+	}
 
 	routeStart := d.opts.Now()
 	route := d.route(in, snapshot)
@@ -337,7 +344,7 @@ func (d *DefaultRequestDispatcher) dispatchTunnel(ctx context.Context, in Dispat
 
 // finalizeRawDispatch mirrors finalizeDispatch for the raw-response path and
 // attaches routing and timing details to the result.
-func (d *DefaultRequestDispatcher) finalizeRawDispatch(_ context.Context, in DispatchInput, _ config.Snapshot, _ RouteOutcome, result dispatchResult, perr *PipelineError, routingMs, assignmentMs int64, started time.Time, wroteHeader bool) (SuccessResponse, *PipelineError, bool) {
+func (d *DefaultRequestDispatcher) finalizeRawDispatch(_ context.Context, in DispatchInput, _ *cachedSnapshot, _ RouteOutcome, result dispatchResult, perr *PipelineError, routingMs, assignmentMs int64, started time.Time, wroteHeader bool) (SuccessResponse, *PipelineError, bool) {
 	if perr != nil {
 		perr = d.withTiming(perr, routingMs, assignmentMs, started)
 		perr.EgressMs = result.egressMs
@@ -411,14 +418,14 @@ func rawSuccessFromDispatch(requestID string, result dispatchResult, routingMs, 
 	}
 }
 
-func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot config.Snapshot) RouteOutcome {
+func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
 	return d.routeWithWorkers(in, snapshot, d.opts.Workers)
 }
 
-func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
+func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshotRules{deploymentID: in.Identity.DeploymentID, rules: snapshot.RoutingRules},
-		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(in.Identity.DeploymentID, snapshot.ExecutorPools)),
+		snapshot,
+		snapshot,
 		workers,
 		d.opts.Sticky,
 		d.cursor,
@@ -432,7 +439,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot c
 		Region:             in.Request.Routing.Region,
 		IPType:             in.Request.Routing.IPType,
 		IngressType:        in.Request.IngressType,
-		TargetHost:         strings.ToLower(in.Request.URL.Hostname()),
+		TargetHost:         in.Request.URL.Hostname(),
 		StickySessionID:    in.Request.Routing.StickySessionID,
 		FingerprintProfile: in.Request.Fingerprint,
 	})

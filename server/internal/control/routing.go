@@ -106,6 +106,10 @@ type RuleProvider interface {
 	RulesForDeployment(deploymentID string) []RoutingRule
 }
 
+type immutableRuleProvider interface {
+	immutableRules() []RoutingRule
+}
+
 // PoolPolicyProvider returns the routing policy for a deployment and pool. Unknown
 // pools default to AllowDegradedWorkers=false.
 type PoolPolicyProvider interface {
@@ -327,11 +331,20 @@ func deriveProviderSessionID(deploymentID string, route RouteOutcome, country, r
 // matchingRules returns enabled rules for the deployment whose match conditions
 // are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	all := rt.rules.RulesForDeployment(req.DeploymentID)
+	var all []RoutingRule
+
+	deploymentScoped := true
+
+	if immutable, ok := rt.rules.(immutableRuleProvider); ok {
+		all = immutable.immutableRules()
+		deploymentScoped = false
+	} else {
+		all = rt.rules.RulesForDeployment(req.DeploymentID)
+	}
 
 	out := make([]RoutingRule, 0, len(all))
 	for _, r := range all {
-		if r.DeploymentID != req.DeploymentID || !r.Enabled {
+		if (deploymentScoped && r.DeploymentID != req.DeploymentID) || !r.Enabled {
 			continue
 		}
 

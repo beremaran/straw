@@ -168,12 +168,12 @@ func (h *RequestHandler) effectiveMaxTimeout() uint64 {
 		return h.maxTimeoutMs
 	}
 
-	snapshot := h.configCache.Snapshot()
-	if snapshot.MaxTimeoutMs == 0 || snapshot.MaxTimeoutMs > h.maxTimeoutMs {
+	maxTimeout := h.configCache.maxTimeout()
+	if maxTimeout == 0 || maxTimeout > h.maxTimeoutMs {
 		return h.maxTimeoutMs
 	}
 
-	return snapshot.MaxTimeoutMs
+	return maxTimeout
 }
 
 func readRequestBody(r *http.Request) ([]byte, error) {

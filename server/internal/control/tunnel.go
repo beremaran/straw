@@ -9,20 +9,19 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 // executeTunnelAttemptOrFallback retries only assignment-time failures. Once
 // Egress has opened the target and Control has written 200 Connection
 // Established, the tunnel is opaque and its route cannot change.
-func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time, rw io.ReadWriter) (dispatchResult, int64, *PipelineError, RouteOutcome) {
+func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time, rw io.ReadWriter) (dispatchResult, int64, *PipelineError, RouteOutcome) {
 	execution, perr := d.resolveRouteExecution(in, snapshot, route, true)
 	if perr != nil {
 		return dispatchResult{}, 0, perr, route
 	}
 
-	result, assignmentMs, perr, established := d.executeTunnelAttemptUnmeasured(ctx, in, route, execution, snapshot.ConfigVersion, deadline, rw)
+	result, assignmentMs, perr, established := d.executeTunnelAttemptUnmeasured(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline, rw)
 	d.opts.Metrics.ObserveAssignment(time.Duration(assignmentMs) * time.Millisecond)
 
 	if perr == nil || established || !canFallbackBeforeRequestStart(perr.Code) {
@@ -41,7 +40,7 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptOrFallback(ctx context.Co
 		return result, assignmentMs, fallbackPlanErr, fallback
 	}
 
-	fallbackResult, fallbackAssignmentMs, fallbackErr, _ := d.executeTunnelAttemptUnmeasured(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline, rw)
+	fallbackResult, fallbackAssignmentMs, fallbackErr, _ := d.executeTunnelAttemptUnmeasured(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline, rw)
 	d.opts.Metrics.ObserveAssignment(time.Duration(fallbackAssignmentMs) * time.Millisecond)
 
 	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallback

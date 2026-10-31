@@ -7,7 +7,6 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
@@ -53,10 +52,10 @@ func expectedUploadBytes(req *ValidatedRequest) int64 {
 	return int64(len(req.BodyData))
 }
 
-func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot config.Snapshot) time.Time {
+func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cachedSnapshot) time.Time {
 	timeoutMs := req.TimeoutMs
 	if timeoutMs == 0 {
-		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.DefaultTimeoutMs)
+		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
 	}
 
 	if timeoutMs == 0 {
