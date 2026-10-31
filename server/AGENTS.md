@@ -1,7 +1,8 @@
 # Agent guide
 
-Straw is a Go distributed HTTP/HTTPS egress proxy. One deployment is one trust boundary. NATS is the only required
-backing service; do not add tenants, RBAC, quotas, billing, administration APIs, or mandatory databases.
+Straw is a Go distributed HTTP/HTTPS egress proxy. One deployment is one trust boundary. The optional `runtime_admin`
+profile ships `/api/v1/admin/*` and `/admin/` as deployment-scoped controls for a single operator. NATS is the only
+required backing service; do not add tenants, RBAC, quotas, billing, or required databases.
 
 ## Start here
 

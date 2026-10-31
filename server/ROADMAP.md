@@ -1,8 +1,9 @@
 # Straw roadmap
 
-Straw remains a small, self-hosted HTTP/HTTPS egress proxy. One deployment is one trust boundary and NATS is the only
-required backing service. JetStream and object storage are optional profiles. Hosted tenants, RBAC, quotas,
-billing, administration platforms, and mandatory databases are outside the product boundary.
+Straw remains a small, self-hosted HTTP/HTTPS egress proxy. One deployment is one trust boundary. The optional
+`runtime_admin` profile ships `/api/v1/admin/*` and `/admin/` as deployment-scoped controls for a single operator. NATS
+is the only required backing service; JetStream and object storage are optional profiles. Hosted tenants, RBAC, quotas,
+billing, multi-deployment administration platforms, and required databases are outside the product boundary.
 
 ## Before 1.0
 
