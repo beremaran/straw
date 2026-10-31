@@ -283,17 +283,18 @@ func TestRunRepublisherDoesNotReloadOrRevalidateSnapshot(t *testing.T) {
 	}
 	publisher := &periodicSnapshotPublisher{published: make(chan string, 2)}
 	service.publisher = publisher
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	go service.RunRepublisher(ctx)
+	go service.RunRepublisher(t.Context())
 
-	select {
-	case subject := <-publisher.published:
-		if subject != runtimeConfigInvalidationSubject {
-			t.Fatalf("periodic publish subject = %q, want %q", subject, runtimeConfigInvalidationSubject)
+	wantSubjects := []string{runtimeConfigInvalidationSubject, RuntimeSnapshotSubject}
+	for _, want := range wantSubjects {
+		select {
+		case subject := <-publisher.published:
+			if subject != want {
+				t.Fatalf("periodic publish subject = %q, want %q", subject, want)
+			}
+		case <-time.After(republishInterval + time.Second):
+			t.Fatal("republisher did not publish the active snapshot")
 		}
-	case <-time.After(republishInterval + time.Second):
-		t.Fatal("republisher did not publish the active snapshot")
 	}
 
 	if got := store.currentCalls.Load(); got != 1 {

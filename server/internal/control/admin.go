@@ -320,17 +320,6 @@ func (s *AdminService) RunRepublisher(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			record, err := s.store.Current()
-			if err == nil {
-				prepared, prepareErr := prepareRuntimeSnapshot(record.Snapshot)
-				if prepareErr == nil && prepared.ConfigVersion > s.cache.Snapshot().ConfigVersion {
-					s.activate(prepared)
-
-					continue
-				}
-			}
-			// The active cache is already current, or the durable record was
-			// rejected. Publication never activates an unvalidated snapshot.
 			s.publishCurrent()
 		}
 	}
