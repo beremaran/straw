@@ -10,8 +10,8 @@ new-issue template.
 
 API, configuration, and security pages require runtime or security-owner review; deployment and operations pages
 require an operator review. Runnable examples state prerequisites, expected output, and cleanup, and public-surface
-changes update the changelog and compatibility policy. `public-surface-check` verifies both source-declared names and
-selected semantic anchors for high-risk API, security, deployment, operations, and integration contracts. Run
+changes update the changelog and compatibility policy. `public-surface-check` verifies that source-declared names
+appear in the public docs. Run
 `make docs-check` and `make doc-ownership-check`, plus the applicable examples.
 
 Report a problem through the [documentation issue template](https://git.kwilabs.net/straw/straw-monorepo/issues/new?template=.forgejo%2FISSUE_TEMPLATE%2Fdocumentation.yml)
