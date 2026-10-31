@@ -86,3 +86,38 @@ func TestAdminPutInvalidSnapshotReturns422AndDoesNotActivate(t *testing.T) {
 		t.Fatal("invalid PUT changed durable or active configuration")
 	}
 }
+
+func TestAdminPutUsesAuthenticatedActorInsteadOfRequestHeader(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	auth, err := NewAdminAuthenticator("admin-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	NewAdminHandler(fixture.admin, auth).Register(mux)
+	current, err := fixture.admin.Current()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(current.Snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPut, "/api/v1/admin/config", bytes.NewReader(raw))
+	req.Header.Set("Authorization", "Bearer admin-secret")
+	req.Header.Set("If-Match", "1")
+	req.Header.Set("X-Straw-Actor", "forged-operator")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("PUT code = %d, body = %s; want 200", rec.Code, rec.Body.String())
+	}
+	var updated ConfigRecord
+	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil {
+		t.Fatal(err)
+	}
+	if updated.Actor != "admin" || updated.Action != "update" {
+		t.Fatalf("audit record = actor %q, action %q; want authenticated admin update", updated.Actor, updated.Action)
+	}
+}
