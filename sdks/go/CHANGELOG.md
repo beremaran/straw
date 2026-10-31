@@ -7,6 +7,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Build registration with typed executor and ingress values, and consume typed fingerprint and error facts.
 - Remove unused worker registration signing and its identity key fields.
 - Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
 - Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.

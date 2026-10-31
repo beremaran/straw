@@ -104,12 +104,7 @@ func (a bodyRefAdapter) DownloadBodyRef(ctx context.Context, frame *strawpb.Body
 		return body, nil
 	}
 
-	details := map[string]string{errorFactDetailKey: failure.fact}
-	if failure.timeoutType != strawpb.TimeoutType_TIMEOUT_TYPE_UNSPECIFIED {
-		details["timeout_type"] = failure.timeoutType.String()
-	}
-
-	return nil, &strawpb.ErrorFrame{Code: failure.code, Details: details}
+	return nil, &strawpb.ErrorFrame{Code: failure.code, Fact: failure.fact, TimeoutType: timeoutTypePointer(failure.timeoutType)}
 }
 
 type tunnelAdapter struct {
@@ -128,16 +123,19 @@ func (a tunnelAdapter) OpenTunnel(ctx context.Context, start *strawpb.RequestSta
 
 	a.executor.metrics.ObserveTunnel(errorCodeLabel(failure.code))
 
-	details := map[string]string{errorFactDetailKey: failure.fact}
-	if failure.timeoutType != strawpb.TimeoutType_TIMEOUT_TYPE_UNSPECIFIED {
-		details["timeout_type"] = failure.timeoutType.String()
-	}
-
-	errFrame := &strawpb.ErrorFrame{Code: failure.code, Details: details}
+	errFrame := &strawpb.ErrorFrame{Code: failure.code, Fact: failure.fact, TimeoutType: timeoutTypePointer(failure.timeoutType)}
 	if failure.upstreamStatus != nil {
 		status := *failure.upstreamStatus
 		errFrame.UpstreamStatus = &status
 	}
 
 	return nil, out, errFrame
+}
+
+func timeoutTypePointer(value strawpb.TimeoutType) *strawpb.TimeoutType {
+	if value == strawpb.TimeoutType_TIMEOUT_TYPE_UNSPECIFIED {
+		return nil
+	}
+
+	return &value
 }

@@ -27,7 +27,7 @@ from straw_protos.straw.v1 import straw_pb2 as pb
 
 
 def _identity(worker_id="worker-1") -> Identity:
-    return Identity(worker_id=worker_id, executor_type="http")
+    return Identity(worker_id=worker_id, executor_type="egress")
 
 
 class SubjectTokenTests(unittest.TestCase):
@@ -87,9 +87,23 @@ class RegistrationTests(unittest.TestCase):
         req = build_register_request(identity, caps)
 
         self.assertEqual(req.worker_id, "worker-1")
-        self.assertEqual(req.executor_type, "http")
+        self.assertEqual(req.executor_type, pb.ExecutorType.EXECUTOR_TYPE_EGRESS)
         self.assertEqual(req.protocol_major, 1)
         self.assertEqual(req.tags, ["pool-a"])
+
+    def test_register_request_encodes_ingress_modes_as_enums(self):
+        req = build_register_request(_identity(), Capabilities(supported_ingress_modes=["rest", "connect"]))
+
+        self.assertEqual(
+            req.supported_ingress_modes,
+            [pb.IngressMode.INGRESS_MODE_REST, pb.IngressMode.INGRESS_MODE_CONNECT],
+        )
+
+    def test_register_request_rejects_unknown_capability_labels(self):
+        with self.assertRaises(ValueError):
+            build_register_request(Identity(worker_id="worker-1", executor_type="http"), Capabilities())
+        with self.assertRaises(ValueError):
+            build_register_request(_identity(), Capabilities(supported_ingress_modes=["mitm"]))
 
     def test_pool_refs_carried_through(self):
         identity = _identity()

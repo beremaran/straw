@@ -166,11 +166,14 @@ func TestUpstreamStatusPublicErrorPresence(t *testing.T) {
 	status := uint32(407)
 	perr := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE, &strawpb.ErrorFrame{
 		Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE, UpstreamStatus: &status,
-		Details: map[string]string{"fact": "upstream_proxy_authentication_failed"},
+		Fact: "upstream_proxy_authentication_failed",
 	})
 	response := pipelineErrorResponse("request-1", perr)
 	if response.UpstreamStatus == nil || *response.UpstreamStatus != status {
 		t.Fatalf("upstream status = %v", response.UpstreamStatus)
+	}
+	if response.Details["fact"] != "upstream_proxy_authentication_failed" {
+		t.Fatalf("public error details = %v, want fact retained", response.Details)
 	}
 	raw, err := json.Marshal(response)
 	if err != nil {
@@ -188,6 +191,18 @@ func TestUpstreamStatusPublicErrorPresence(t *testing.T) {
 	absent := pipelineErrorResponse("request-2", &PipelineError{Code: UpstreamProxyFailure})
 	if absent.UpstreamStatus != nil {
 		t.Fatal("absent upstream status became present")
+	}
+}
+
+func TestErrorFrameTimeoutTypeRemainsPublic(t *testing.T) {
+	t.Parallel()
+	timeoutType := strawpb.TimeoutType_TIMEOUT_TYPE_CONNECT_TIMEOUT
+
+	perr := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, &strawpb.ErrorFrame{
+		Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, TimeoutType: &timeoutType,
+	})
+	if perr.TimeoutType != "connect_timeout" {
+		t.Fatalf("timeout type = %q, want connect_timeout", perr.TimeoutType)
 	}
 }
 

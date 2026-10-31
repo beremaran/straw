@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Use typed protocol fields for worker capabilities, request policy, injection operations, and Egress error facts.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
 
 ### Fixed

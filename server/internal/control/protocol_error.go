@@ -1,6 +1,7 @@
 package control
 
 import (
+	"maps"
 	"math"
 	"strconv"
 
@@ -50,6 +51,10 @@ func errorFramePipelineError(code strawpb.ErrorCode, frame *strawpb.ErrorFrame) 
 		RetryAfterMs: retryAfterMs(frame.GetRetryAfterMs()),
 		Details:      frame.GetDetails(),
 	}
+	if frame.GetFact() != "" {
+		perr.Details = cloneErrorDetails(perr.Details)
+		perr.Details["fact"] = frame.GetFact()
+	}
 
 	if frame.TimeoutType != nil {
 		perr.TimeoutType = timeoutTypeName(frame.GetTimeoutType())
@@ -61,6 +66,13 @@ func errorFramePipelineError(code strawpb.ErrorCode, frame *strawpb.ErrorFrame) 
 	}
 
 	return perr
+}
+
+func cloneErrorDetails(details map[string]string) map[string]string {
+	cloned := make(map[string]string, len(details)+1)
+	maps.Copy(cloned, details)
+
+	return cloned
 }
 
 func retryAfterMs(v uint64) int64 {

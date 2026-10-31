@@ -16,7 +16,7 @@ import (
 func runtimeTestIdentity(t *testing.T, workerID string) Identity {
 	t.Helper()
 
-	return Identity{WorkerID: workerID, ExecutorType: "egress"}
+	return Identity{WorkerID: workerID, ExecutorType: executorTypeEgress}
 }
 
 type fakeNATSConn struct {

@@ -34,8 +34,6 @@ HEARTBEAT_TIMEOUT = 5.0
 FRAME_IDLE_TIMEOUT = 15.0
 RESPONSE_FRAME_DATA_BYTES = 32 * 1024
 
-_ERROR_FACT_DETAIL_KEY = "fact"
-
 
 class ProtocolError(RuntimeError):
     """Raised on a stream protocol violation: sequence gap, attempt
@@ -484,7 +482,7 @@ class Worker:
             e2c_subject,
             seq_state,
             attempt,
-            pb.StreamFrame(error=pb.ErrorFrame(code=code, message=message, details={_ERROR_FACT_DETAIL_KEY: message})),
+            pb.StreamFrame(error=pb.ErrorFrame(code=code, message=message, fact=message)),
         )
 
     def _publish_frame(

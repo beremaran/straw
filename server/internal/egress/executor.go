@@ -24,8 +24,6 @@ import (
 const (
 	schemeHTTPS             = "https"
 	defaultFallbackCacheTTL = 5 * time.Minute
-	errorFactDetailKey      = "fact"
-
 	injectionFactFailed     = "header_injection_failed"
 	invalidRequestStartFact = "invalid_request_start"
 	invalidDestinationFact  = "invalid_destination_policy"
@@ -41,9 +39,9 @@ const (
 	executorInternalFact    = "executor_internal_error"
 	unsupportedFingerprint  = "unsupported_fingerprint_profile"
 	requestCancelledFact    = "request_cancelled"
-	opSet                   = "set"
-	opAppend                = "append"
-	opRemove                = "remove"
+	opSet                   = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_SET
+	opAppend                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_APPEND
+	opRemove                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
 	responseFrameDataBytes  = 32 << 10
@@ -234,7 +232,7 @@ func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID strin
 
 	emit := emitOrBatch(frames.outboundStart(target.host, target.port, executedProfile, upstreamProxyID), send)
 
-	if start.GetFingerprintInstruction() != "" {
+	if start.GetFingerprintInstruction().GetProfileName() != "" {
 		return e.executeProfiled(reqCtx, target, start, body, frames, emit, send)
 	}
 
@@ -278,7 +276,7 @@ func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, 
 		return target, upstreamProxyID, "", failure
 	}
 
-	executedProfile, failure := resolveFingerprintInstruction(start.GetFingerprintInstruction())
+	executedProfile, failure := resolveFingerprintInstruction(start.GetFingerprintInstruction().GetProfileName())
 	if failure != nil {
 		return target, upstreamProxyID, "", failure
 	}
@@ -322,7 +320,7 @@ func (e *Executor) downloadBodyRef(ctx context.Context, frame *strawpb.BodyRefFr
 
 	body, failure := resolver.DownloadBodyRef(ctx, frame)
 	if failure != nil {
-		return nil, executorFailure(failure.GetCode(), failure.GetDetails()[errorFactDetailKey])
+		return nil, executorFailure(failure.GetCode(), failure.GetFact())
 	}
 
 	return body, nil
@@ -637,7 +635,7 @@ func (e *Executor) poolKey(ctx context.Context, deploymentID string, target targ
 		host:               target.host,
 		port:               target.port,
 		dialIP:             ips[0].String(),
-		fingerprintProfile: start.GetFingerprintInstruction(),
+		fingerprintProfile: start.GetFingerprintInstruction().GetProfileName(),
 		useHTTP2:           useHTTP2,
 	}
 
