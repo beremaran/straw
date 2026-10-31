@@ -352,10 +352,14 @@ Profile constraints are:
 - secret values are read once from the environment at startup. JSON contains environment-variable names, never values;
 - a Basic `username_template` defaults to `{{.Username}}`. Only `lower` and `upper` functions and the fields
   `Username`, `Session`, `Country`, `Region`, and `IPType` are available;
+- the worker validates template syntax and functions at startup, then renders the template for each request. It does not
+  check whether the template uses `.Session`;
 - effective `Country`, `Region`, and `IPType` values use the per-request Control instruction first, then the profile's
   `defaults`. `Username` comes from `username_env`, and `Session` is Control's pseudonymous provider session value;
 - defaults must be normalized and cannot contradict the worker's advertised capabilities. Use conditionals to avoid
-  provider delimiters when optional values are empty.
+  provider delimiters when optional values are empty. Include `.Session` when a provider requires a per-session sticky
+  username; otherwise the rendered username can stay the same across sessions when the other template fields stay the
+  same.
 
 Straw never consults process `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or equivalent variables. It always opens an HTTP
 CONNECT tunnel for decoded HTTP, decoded HTTPS, named TLS fingerprints, HTTP/2 targets, and raw CONNECT ingress. A TLS
