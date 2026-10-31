@@ -43,7 +43,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	profiles, err := internalegress.ResolveUpstreamProxyProfiles([]internalegress.UpstreamProxyConfig{{
 		ID: integrationProxyProfileID, Endpoint: proxyURL,
 		Auth: internalegress.UpstreamProxyAuthConfig{Type: "none"},
-	}})
+	}}, internalegress.UpstreamProxyCapabilities{})
 	if err != nil {
 		t.Fatalf("resolve profiles: %v", err)
 	}

@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
+
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -45,28 +47,6 @@ func snapshotError(message string) error {
 func wrapSnapshotError(err error) error {
 	return fmt.Errorf("%w: %w", errSnapshotFieldInvalid, err)
 }
-
-var snapshotIDAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte{'-', '_', '.', ':'} {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
 
 var snapshotHTTPTokenAllowed = func() [256]bool {
 	var allowed [256]bool
@@ -777,17 +757,7 @@ func validSnapshotString(value string, maxBytes int) bool {
 }
 
 func validSnapshotID(value string) bool {
-	if value == "" || len(value) > MaxUpstreamProxyIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotIDAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return strawpb.ValidUpstreamProxyID(value)
 }
 
 func validHTTPHeaderName(value string) bool {
