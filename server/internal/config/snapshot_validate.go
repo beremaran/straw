@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -30,7 +32,6 @@ const (
 	snapshotIngressConnect   = "connect"
 	snapshotIngressREST      = "rest"
 	snapshotIngressHTTPProxy = "http_proxy"
-	metadataIP169254169254   = "169.254.169.254"
 	maxSnapshotStringBytes   = 1024
 	maxSnapshotListBytes     = 128
 	maxSnapshotTagBytes      = 64
@@ -484,7 +485,7 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
@@ -585,7 +586,7 @@ func validateNormalizedIP(rule DenyRule) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
@@ -818,14 +819,4 @@ func asciiLetters(value string) bool {
 	}
 
 	return true
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }
