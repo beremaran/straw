@@ -506,7 +506,7 @@ func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolC
 		}
 	}
 
-	slices.SortFunc(tied, func(a, b PoolCandidate) int {
+	slices.SortStableFunc(tied, func(a, b PoolCandidate) int {
 		return cmp.Compare(a.WorkerID, b.WorkerID)
 	})
 
