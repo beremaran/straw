@@ -32,7 +32,7 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
 - Protocol source, generated bindings, and the Go/Python SDKs live in their own tagged repositories listed in
   [Public components and provenance](components.md); never copy or hand-edit generated bindings here.
 
-`make dependency-check` enforces the direct-import graph and exact external module pins.
+`make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
 ## The normal loop
 

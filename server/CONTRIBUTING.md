@@ -41,9 +41,9 @@ Commands contain flags, process lifecycle, health, and composition. Runtime beha
 source and generated bindings also live in their own tagged repositories; do not copy or hand-edit generated
 bindings here.
 
-`make dependency-check` uses `go list` to enforce the direct-import graph and exact external module pins. Stop before
-adding a dependency. If a new boundary is genuinely required, explain it in an issue and update the relevant ADR
-and compatibility documentation as part of the same reviewed change.
+`make lint` applies the depguard rules in the root `.golangci.yml` to enforce internal package direction. If a new
+boundary is genuinely required, explain it in an issue and update the relevant ADR and compatibility documentation
+as part of the same reviewed change.
 
 ## Making a change
 

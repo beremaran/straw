@@ -11,6 +11,7 @@ linters:
     - bodyclose
     - contextcheck
     - cyclop
+    - depguard
     - dogsled
     - durationcheck
     - err113
@@ -59,6 +60,98 @@ linters:
     - whitespace
     - wrapcheck
     - wsl_v5
+
+  settings:
+    depguard:
+      rules:
+        control-command:
+          list-mode: lax
+          files: ["**/server/cmd/control/*.go", "!**/server/cmd/control/*_test.go"]
+          deny: &server-internal-deny
+            - pkg: git.kwilabs.net/straw/straw-monorepo/server/internal
+              desc: follow the server package dependency direction
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/control
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/logging
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/receipt
+        egress-command:
+          list-mode: lax
+          files: ["**/server/cmd/egress/*.go", "!**/server/cmd/egress/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/logging
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+        straw-command:
+          list-mode: lax
+          files: ["**/server/cmd/straw/*.go", "!**/server/cmd/straw/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/cli
+        cli:
+          list-mode: lax
+          files: ["**/server/internal/cli/*.go", "!**/server/internal/cli/*_test.go"]
+          deny: *server-internal-deny
+        config:
+          list-mode: lax
+          files: ["**/server/internal/config/*.go", "!**/server/internal/config/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
+            # Config may use the egress types shared with worker configuration.
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
+        control:
+          list-mode: lax
+          files: ["**/server/internal/control/*.go", "!**/server/internal/control/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/receipt
+        egress:
+          list-mode: lax
+          files: ["**/server/internal/egress/*.go", "!**/server/internal/egress/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
+        profile-catalog:
+          list-mode: lax
+          files: ["**/server/internal/egress/profilecatalog/*.go", "!**/server/internal/egress/profilecatalog/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            # Profile catalog may share egress's public profile types.
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
+        fingerprint:
+          list-mode: lax
+          files: ["**/server/internal/fingerprint/*.go", "!**/server/internal/fingerprint/*_test.go"]
+          deny: *server-internal-deny
+        natsx:
+          list-mode: lax
+          files: ["**/server/internal/natsx/*.go", "!**/server/internal/natsx/*_test.go"]
+          deny: *server-internal-deny
+        proxytemplate:
+          list-mode: lax
+          files: ["**/server/internal/proxytemplate/*.go", "!**/server/internal/proxytemplate/*_test.go"]
+          deny: *server-internal-deny
+        receipt:
+          list-mode: lax
+          files: ["**/server/internal/receipt/*.go", "!**/server/internal/receipt/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore
+        objectstore:
+          list-mode: lax
+          files: ["**/server/internal/objectstore/*.go", "!**/server/internal/objectstore/*_test.go"]
+          deny: *server-internal-deny
 
   exclusions:
     rules:

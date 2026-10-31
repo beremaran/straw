@@ -9,7 +9,7 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
 | Protocol compatibility | Versioned manifest and cross-repository consumers | `make conformance` | compatibility |
 | Public dependency graph | Empty private-module settings and exact tags | `make clean-room-check` | CI |
-| Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
+| Package direction | Depguard rules for direct internal imports | `make lint` | CI |
 | Secret residue | Tracked-tree credential pattern scan | `make security-check` | CI |
 | Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
 | HA deployment | two-worker scale check, Control loss, Redis degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
