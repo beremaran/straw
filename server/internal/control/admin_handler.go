@@ -19,11 +19,11 @@ var errSingleJSONValue = errors.New("request must contain one JSON value")
 // AdminHandler exposes the deployment-scoped runtime administration surface.
 type AdminHandler struct {
 	service *AdminService
-	auth    *AdminAuthenticator
+	auth    *Authenticator
 }
 
 // NewAdminHandler binds a service to its dedicated authenticator.
-func NewAdminHandler(service *AdminService, auth *AdminAuthenticator) *AdminHandler {
+func NewAdminHandler(service *AdminService, auth *Authenticator) *AdminHandler {
 	return &AdminHandler{service: service, auth: auth}
 }
 
@@ -54,7 +54,7 @@ func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) (Ident
 		return Identity{}, false
 	}
 
-	identity, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	identity, err := h.auth.Authenticate(r.Header.Get("Authorization"))
 	if err != nil {
 		writeAdminError(w, http.StatusUnauthorized, "admin_auth_required")
 
