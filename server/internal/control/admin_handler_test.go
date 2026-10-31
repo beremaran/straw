@@ -114,7 +114,8 @@ func TestAdminPutUsesAuthenticatedActorInsteadOfRequestHeader(t *testing.T) {
 		t.Fatalf("PUT code = %d, body = %s; want 200", rec.Code, rec.Body.String())
 	}
 	var updated ConfigRecord
-	if err := json.Unmarshal(rec.Body.Bytes(), &updated); err != nil {
+	err = json.Unmarshal(rec.Body.Bytes(), &updated)
+	if err != nil {
 		t.Fatal(err)
 	}
 	if updated.Actor != "admin" || updated.Action != "update" {
