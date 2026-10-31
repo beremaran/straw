@@ -68,6 +68,18 @@ func TestValidateRequestAcceptsRoutingHints(t *testing.T) {
 	}
 }
 
+func TestValidateRoutingHintsDoesNotModifyCountry(t *testing.T) {
+	t.Parallel()
+
+	hints := &RoutingHints{Country: "au"}
+	if err := validateRoutingHints(hints); err != nil {
+		t.Fatalf("validateRoutingHints() error = %v", err)
+	}
+	if hints.Country != "au" {
+		t.Fatalf("country = %q, want unchanged input %q", hints.Country, "au")
+	}
+}
+
 func TestValidateRequestRejectsInvalidRoutingHints(t *testing.T) {
 	t.Parallel()
 
