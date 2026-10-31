@@ -63,7 +63,6 @@ func replyWorkerRegister(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
 		Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: ack},
 	})
 
@@ -102,7 +101,6 @@ func replyWorkerHeartbeat(ctx context.Context, reg *WorkerRegistry, msg *nats.Ms
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
 		Payload:       &strawpb.Envelope_HeartbeatAck{HeartbeatAck: ack},
 	})
 

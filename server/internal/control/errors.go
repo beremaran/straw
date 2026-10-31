@@ -35,9 +35,6 @@ const (
 	statusTooEarly              = http.StatusTooEarly
 	statusClientClosedRequest   = 499
 
-	// errorDetailReasonKey is the ErrorResponse.Details reason key.
-	// to explain an invalid_request rejection.
-	errorDetailReasonKey     = "reason"
 	errorDetailDirectionKey  = "direction"
 	errorDetailLimitBytesKey = "limit_bytes"
 
