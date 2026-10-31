@@ -5,7 +5,6 @@ import unittest
 
 import straw
 from straw.egress import protocol
-from straw_protos.signing import registration_signing_payload
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 
@@ -26,10 +25,6 @@ class TaggedPythonSDKIntegrationTests(unittest.TestCase):
         self.assertEqual(
             envelope.SerializeToString(deterministic=True), bytes.fromhex(fixture["unknown_field_wire_hex"])
         )
-
-    def test_sdk_uses_binding_signing_helper(self):
-        request = pb.RegisterRequest(worker_id="worker", credential_id="credential", executor_type="http")
-        self.assertEqual(protocol.registration_signing_payload(request), registration_signing_payload(request))
 
 
 if __name__ == "__main__":

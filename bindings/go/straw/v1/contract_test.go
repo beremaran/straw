@@ -11,6 +11,8 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
+const chrome120Profile = "chrome_120"
+
 func TestStreamFrameBodyRefCompiles(t *testing.T) {
 	frame := &strawpb.StreamFrame{
 		Payload: &strawpb.StreamFrame_BodyRef{

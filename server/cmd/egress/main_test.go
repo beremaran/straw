@@ -48,7 +48,7 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 		if sessions == nil {
 			t.Fatal("session tracker = nil, want the collector source")
 		}
-		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" || len(id.PrivateKey) == 0 {
+		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" {
 			t.Fatalf("identity = %+v", id)
 		}
 		if executor == nil || heartbeat != 250*time.Millisecond {

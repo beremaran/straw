@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"crypto/ed25519"
 	"slices"
 	"testing"
 )
@@ -9,17 +8,10 @@ import (
 func TestFingerprintProfileRegistrationAdvertisesCapabilities(t *testing.T) {
 	t.Parallel()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
 	caps := Capabilities{SupportedFingerprintProfiles: SupportedFingerprintProfiles()}
 	req, err := BuildRegisterRequest(Identity{
 		WorkerID:     "worker-1",
-		CredentialID: "wcred_1",
 		ExecutorType: "egress",
-		PrivateKey:   priv,
 	}, caps)
 	if err != nil {
 		t.Fatalf("BuildRegisterRequest: %v", err)

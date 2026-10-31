@@ -33,7 +33,7 @@ func SupportedFingerprintProfiles() []string {
 	return fingerprint.Names()
 }
 
-// BuildRegisterRequest assembles and signs a RegisterRequest for the worker.
+// BuildRegisterRequest assembles a RegisterRequest for the worker.
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
 	req, err := sdkegress.BuildRegisterRequest(id, caps)
 	if err != nil {

@@ -1,9 +1,7 @@
 package egress
 
 import (
-	"bytes"
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"sync"
 	"sync/atomic"
@@ -18,12 +16,7 @@ import (
 func runtimeTestIdentity(t *testing.T, workerID string) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: workerID, CredentialID: "cred_runtime", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: workerID, ExecutorType: "egress"}
 }
 
 type fakeNATSConn struct {
@@ -63,28 +56,11 @@ func (c *fakeNATSConn) Publish(string, []byte) error {
 	return errors.New("publish not implemented")
 }
 
-func assertDistinctNonces(t *testing.T, nonces [][]byte) {
-	t.Helper()
-
-	for i := range nonces {
-		if len(nonces[i]) == 0 {
-			t.Fatalf("registration attempt %d carried an empty nonce", i+1)
-		}
-
-		for j := i + 1; j < len(nonces); j++ {
-			if bytes.Equal(nonces[i], nonces[j]) {
-				t.Fatalf("registration attempts %d and %d reused the same nonce", i+1, j+1)
-			}
-		}
-	}
-}
-
 func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	t.Parallel()
 
 	var (
 		mu       sync.Mutex
-		nonces   [][]byte
 		attempts int
 	)
 
@@ -94,15 +70,13 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 			t.Fatalf("subject = %q, want %q", subject, RegistrationSubject())
 		}
 
-		env, err := UnmarshalEnvelope(data)
-		if err != nil {
+		if _, err := UnmarshalEnvelope(data); err != nil {
 			return nil, err
 		}
 
 		mu.Lock()
 		attempts++
 		n := attempts
-		nonces = append(nonces, append([]byte(nil), env.GetRegisterRequest().GetNonce()...))
 		mu.Unlock()
 
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor}
@@ -132,7 +106,6 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 		t.Fatalf("attempts = %d, want 3", attempts)
 	}
 
-	assertDistinctNonces(t, nonces)
 }
 
 func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
@@ -195,7 +168,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 
 	var (
 		mu             sync.Mutex
-		nonces         [][]byte
 		registrations  int
 		liveHeartbeats int
 		drainingSeen   bool
@@ -218,7 +190,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 				sessionID = "sess_live"
 			}
 
-			nonces = append(nonces, append([]byte(nil), env.GetRegisterRequest().GetNonce()...))
 			mu.Unlock()
 
 			return &strawpb.Envelope{
@@ -285,7 +256,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 		t.Fatal("final draining heartbeat was not sent")
 	}
 
-	assertDistinctNonces(t, nonces)
 }
 
 type fakeAssignmentServer struct{}

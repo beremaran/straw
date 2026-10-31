@@ -5,6 +5,10 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
+
 ### Fixed
 
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
