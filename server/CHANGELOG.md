@@ -5,6 +5,11 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Remove the duplicate `mms_ios_1`, `mesh_ios_1`, and `mesh_android_1` fingerprint aliases from the advertised
+  catalogue.
+
 ### Fixed
 
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
