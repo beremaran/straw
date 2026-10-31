@@ -26,21 +26,14 @@ const (
 	injectionOpSet                = "set"
 	injectionOpAppend             = "append"
 	injectionOpRemove             = "remove"
-	deniedInjectionHeaderPrefix   = "x-straw-"
+	strawControlHeaderPrefix      = "x-straw-"
 	fingerprintProfileChrome120   = "chrome_120"
 	fingerprintProfileScopeGlobal = "global"
 )
 
 var (
-	denyRuleCIDRTypes            = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
-	denyRuleHostTypes            = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
-	alwaysDeniedInjectionHeaders = map[string]bool{
-		denyRuleTypeHost:             true,
-		headerNameContentLength:      true,
-		headerNameTransferEncoding:   true,
-		headerNameConnection:         true,
-		headerNameProxyAuthorization: true,
-	}
+	denyRuleCIDRTypes = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
+	denyRuleHostTypes = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
 )
 
 func denyRuleValue(rule config.DenyRule) string {
@@ -530,7 +523,7 @@ func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]
 	}
 
 	lower := strings.ToLower(op.HeaderName)
-	if alwaysDeniedInjectionHeaders[lower] || strings.HasPrefix(lower, deniedInjectionHeaderPrefix) {
+	if !headerAllowed(op.HeaderName, headerPolicyInjection, nil) {
 		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation targets a denied header"}
 	}
 

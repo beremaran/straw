@@ -328,13 +328,7 @@ func proxyHeaderValues(header http.Header, name string) []string {
 }
 
 func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
-	connectionHeaders := map[string]struct{}{}
-
-	for _, value := range proxyHeaderValues(header, "connection") {
-		for name := range strings.SplitSeq(value, ",") {
-			connectionHeaders[strings.ToLower(strings.TrimSpace(name))] = struct{}{}
-		}
-	}
+	connectionHeaders := connectionHeaderNames(proxyHeaderValues(header, headerNameConnection))
 
 	keys := make([]string, 0, len(header))
 	for name := range header {
@@ -346,7 +340,7 @@ func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
 	out := make([]HeaderPair, 0, len(header))
 
 	for _, name := range keys {
-		if proxyHopByHopHeader(name, connectionHeaders) || isStrawControlHeader(name) {
+		if !headerAllowed(name, headerPolicyProxyRequest, connectionHeaders) {
 			continue
 		}
 
@@ -356,24 +350,6 @@ func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
 	}
 
 	return validateHeaders(out)
-}
-
-func isStrawControlHeader(name string) bool {
-	return strings.HasPrefix(strings.ToLower(name), "x-straw-")
-}
-
-func proxyHopByHopHeader(name string, connectionHeaders map[string]struct{}) bool {
-	lower := strings.ToLower(name)
-	if _, ok := connectionHeaders[lower]; ok {
-		return true
-	}
-
-	switch lower {
-	case "connection", "content-length", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade":
-		return true
-	default:
-		return false
-	}
 }
 
 func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *ValidationError) {

@@ -421,20 +421,24 @@ func TestResolveDestinationPolicy_InjectionOrderedAndSafe(t *testing.T) {
 }
 
 func TestResolveDestinationPolicy_InjectionDeniedHeaderRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: headerCanonicalContentLength, ValueBase64: b64("0")},
-			}},
-		},
-	}
+	for _, name := range []string{"hOsT", headerCanonicalContentLength, headerNameTransferEncoding, headerNameConnection, headerNameProxyAuthorization, testStrawInternalHeaderName} {
+		t.Run(name, func(t *testing.T) {
+			snap := config.Snapshot{
+				FingerprintProfiles: fingerprintSnapshot(),
+				InjectionPolicies: []config.InjectionPolicy{
+					{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
+						{Op: injectionOpSet, HeaderName: name, ValueBase64: b64("value")},
+					}},
+				},
+			}
 
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
+			req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
 
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
+			_, verr := ResolveDestinationPolicy(req)
+			if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+				t.Fatalf("verr = %+v, want header_injection_failed", verr)
+			}
+		})
 	}
 }
 
