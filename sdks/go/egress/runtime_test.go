@@ -31,6 +31,28 @@ type fakeNATSConn struct {
 	handler func(subject string, data []byte) (*strawpb.Envelope, error)
 }
 
+type cancellationNATSConn struct {
+	fakeNATSConn
+	started chan struct{}
+	release chan struct{}
+}
+
+func (c *cancellationNATSConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+	close(c.started)
+	<-c.release
+	return &nats.Msg{Data: []byte("reply")}, nil
+}
+
+func (c *cancellationNATSConn) RequestWithContext(ctx context.Context, _ string, _ []byte) (*nats.Msg, error) {
+	close(c.started)
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-c.release:
+		return &nats.Msg{Data: []byte("reply")}, nil
+	}
+}
+
 func (c *fakeNATSConn) Request(subject string, data []byte, _ time.Duration) (*nats.Msg, error) {
 	c.mu.Lock()
 	handler := c.handler
@@ -61,6 +83,37 @@ func (c *fakeNATSConn) Flush() error { return nil }
 
 func (c *fakeNATSConn) Publish(string, []byte) error {
 	return errors.New("publish not implemented")
+}
+
+func TestRequestStopsWhenContextIsCancelledInFlight(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	type result struct {
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		_, err := request(ctx, conn, "subject", nil, time.Second)
+		done <- result{err: err}
+	}()
+
+	<-conn.started
+	cancel()
+
+	select {
+	case got := <-done:
+		if !errors.Is(got.err, context.Canceled) {
+			t.Fatalf("request error = %v, want context.Canceled", got.err)
+		}
+	case <-time.After(100 * time.Millisecond):
+		close(conn.release)
+		<-done
+		t.Fatal("request did not stop after its context was cancelled")
+	}
 }
 
 func assertDistinctNonces(t *testing.T, nonces [][]byte) {
