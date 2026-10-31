@@ -1,6 +1,8 @@
 package control
 
 import (
+	"sort"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
@@ -20,19 +22,21 @@ type dispatchResult struct {
 }
 
 type cachedSnapshot struct {
-	config       config.Snapshot
-	routingRules []RoutingRule
-	poolPolicies map[string]PoolPolicy
-	deny         compiledDenyPolicy
+	config              config.Snapshot
+	routingRules        []RoutingRule
+	poolPolicies        map[string]PoolPolicy
+	deny                compiledDenyPolicy
+	injectionOperations []strawpb.InjectionOperation
 }
 
 func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
 	cloned := snapshot.Clone()
 	prepared := &cachedSnapshot{
-		config:       cloned,
-		routingRules: make([]RoutingRule, 0, len(cloned.RoutingRules)),
-		poolPolicies: make(map[string]PoolPolicy, len(cloned.ExecutorPools)),
-		deny:         compileDenyRules(cloned.DenyRules),
+		config:              cloned,
+		routingRules:        make([]RoutingRule, 0, len(cloned.RoutingRules)),
+		poolPolicies:        make(map[string]PoolPolicy, len(cloned.ExecutorPools)),
+		deny:                compileDenyRules(cloned.DenyRules),
+		injectionOperations: prepareCachedInjectionOperations(cloned.InjectionPolicies),
 	}
 
 	for _, rule := range cloned.RoutingRules {
@@ -52,6 +56,29 @@ func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
 	}
 
 	return prepared
+}
+
+func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []strawpb.InjectionOperation {
+	sorted := append([]config.InjectionPolicy(nil), policies...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
+
+	var operations []strawpb.InjectionOperation
+
+	for _, policy := range sorted {
+		if !policy.Enabled {
+			continue
+		}
+
+		for _, operation := range policy.Operations {
+			operations = append(operations, strawpb.InjectionOperation{
+				Op:         operation.Op,
+				HeaderName: operation.HeaderName,
+				Value:      operation.PreparedValue(),
+			})
+		}
+	}
+
+	return operations
 }
 
 func (s *cachedSnapshot) RulesForDeployment(string) []RoutingRule {
