@@ -7,8 +7,9 @@ A maintainer pushes the release tag, and the release workflow does the rest. Pac
 observation are owner actions.
 
 1. Confirm that `make check` passes on `main`. Confirm the release checklist and compatibility matrix.
-2. Release Go and Python bindings, then Go and Python SDKs, when their versions change. Tag
-   `<project-path>/v<version>` on `main`. Then bump the pins in the consumers to the tagged versions.
+2. Release Go and Python bindings before publishing SDK versions that pin them. Tag each changed project as
+   `<project-path>/v<version>` on `main`. The server builds from the repository workspace and does not pin released
+   versions of the in-repo Go modules.
 3. Move `Unreleased` notes to the chosen semantic version and document migrations and profile-specific upgrade order.
    Then tag `server/vX.Y.Z` on `main`.
 4. The release workflow runs the checks and builds Linux and macOS amd64/arm64 binaries. It publishes them with

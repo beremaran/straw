@@ -2,8 +2,8 @@
 # over compose.yml because each Control needs a distinct instance identity.
 x-control: &control
   build:
-    context: ../..
-    dockerfile: deploy/docker/Dockerfile.control
+    context: ../../..
+    dockerfile: server/deploy/docker/Dockerfile.control
   environment:
     STRAW_AUTH_TOKEN: ${STRAW_AUTH_TOKEN:?set STRAW_AUTH_TOKEN}
     STRAW_ADMIN_TOKEN: ${STRAW_ADMIN_TOKEN:?set STRAW_ADMIN_TOKEN}
@@ -74,8 +74,8 @@ services:
 
   egress:
     build:
-      context: ../..
-      dockerfile: deploy/docker/Dockerfile.egress
+      context: ../../..
+      dockerfile: server/deploy/docker/Dockerfile.egress
     environment:
       STRAW_NATS_USER: ${NATS_USER:?set NATS_USER}
       STRAW_NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
