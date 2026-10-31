@@ -5,6 +5,10 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Admin and receipt API errors now use the common error envelope. Strict request decoding rejects trailing JSON values.
+
 ### Fixed
 
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests

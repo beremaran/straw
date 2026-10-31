@@ -99,6 +99,16 @@ func TestValidateRequestRejectsUnsupportedLegacyHints(t *testing.T) {
 	}
 }
 
+func TestValidateRequestRejectsTrailingJSON(t *testing.T) {
+	t.Parallel()
+
+	raw := []byte(`{"method":"GET","url":"https://example.com/"} {}`)
+	_, err := ValidateRequest(raw, 1<<20, 5000)
+	if err == nil {
+		t.Fatal("ValidateRequest() error = nil, want trailing JSON to be rejected")
+	}
+}
+
 func TestValidateRequestAllowsDefaultFingerprintAlias(t *testing.T) {
 	t.Parallel()
 

@@ -1,7 +1,6 @@
 package control
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,8 +12,6 @@ import (
 )
 
 const adminItemsKey = "items"
-
-var errSingleJSONValue = errors.New("request must contain one JSON value")
 
 // AdminHandler exposes the deployment-scoped runtime administration surface.
 type AdminHandler struct {
@@ -49,7 +46,7 @@ func (h *AdminHandler) dashboard(w http.ResponseWriter, _ *http.Request) {
 
 func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) bool {
 	if h.auth == nil || !h.auth.Authorize(r.Context(), r.Header.Get("Authorization")) {
-		writeAdminError(w, http.StatusUnauthorized, "admin_auth_required")
+		writeAPIError(w, http.StatusUnauthorized, "admin_auth_required", "admin_auth_required")
 
 		return false
 	}
@@ -64,13 +61,13 @@ func (h *AdminHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 
 	record, err := h.service.store.Current()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read current runtime configuration: %w", err).Error())
+		writeAPIError(w, http.StatusInternalServerError, "admin_internal_error", fmt.Errorf("read current runtime configuration: %w", err).Error())
 
 		return
 	}
 
 	w.Header().Set("ETag", fmt.Sprintf("\"%d\"", record.Revision))
-	writeAdminJSON(w, http.StatusOK, record)
+	writeJSON(w, http.StatusOK, record)
 }
 
 func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
@@ -85,9 +82,9 @@ func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
 
 	var snapshot config.Snapshot
 
-	err := decodeAdminJSON(r, &snapshot)
+	err := decodeStrict(http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes), &snapshot)
 	if err != nil {
-		writeAdminError(w, http.StatusBadRequest, err.Error())
+		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
 
 		return
 	}
@@ -103,12 +100,12 @@ func (h *AdminHandler) history(w http.ResponseWriter, r *http.Request) {
 
 	records, err := h.service.store.History()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read runtime configuration history: %w", err).Error())
+		writeAPIError(w, http.StatusInternalServerError, "admin_internal_error", fmt.Errorf("read runtime configuration history: %w", err).Error())
 
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: records})
+	writeJSON(w, http.StatusOK, map[string]any{adminItemsKey: records})
 }
 
 func (h *AdminHandler) rollback(w http.ResponseWriter, r *http.Request) {
@@ -125,9 +122,9 @@ func (h *AdminHandler) rollback(w http.ResponseWriter, r *http.Request) {
 		ConfigVersion uint64 `json:"config_version"`
 	}
 
-	err := decodeAdminJSON(r, &body)
+	err := decodeStrict(http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes), &body)
 	if err != nil {
-		writeAdminError(w, http.StatusBadRequest, err.Error())
+		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
 
 		return
 	}
@@ -141,7 +138,7 @@ func (h *AdminHandler) rollout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, h.service.Rollout())
+	writeJSON(w, http.StatusOK, h.service.Rollout())
 }
 
 func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
@@ -149,7 +146,7 @@ func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.workers.Workers()})
+	writeJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.workers.Workers()})
 }
 
 func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
@@ -171,7 +168,7 @@ func (h *AdminHandler) requests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.inflight.Requests(r.Context())})
+	writeJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.inflight.Requests(r.Context())})
 }
 
 func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
@@ -180,7 +177,7 @@ func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if !h.service.inflight.Cancel(r.Context(), r.PathValue("request_id")) {
-		writeAdminError(w, http.StatusNotFound, "request_not_found")
+		writeAPIError(w, http.StatusNotFound, "request_not_found", "request_not_found")
 
 		return
 	}
@@ -191,14 +188,14 @@ func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
 func expectedRevision(w http.ResponseWriter, r *http.Request) (uint64, bool) {
 	raw := strings.Trim(r.Header.Get("If-Match"), "\"")
 	if raw == "" {
-		writeAdminError(w, http.StatusPreconditionRequired, "if_match_required")
+		writeAPIError(w, http.StatusPreconditionRequired, "if_match_required", "if_match_required")
 
 		return 0, false
 	}
 
 	revision, err := strconv.ParseUint(raw, 10, 64)
 	if err != nil {
-		writeAdminError(w, http.StatusBadRequest, "invalid_if_match")
+		writeAPIError(w, http.StatusBadRequest, "invalid_if_match", "invalid_if_match")
 
 		return 0, false
 	}
@@ -206,59 +203,27 @@ func expectedRevision(w http.ResponseWriter, r *http.Request) (uint64, bool) {
 	return revision, true
 }
 
-func decodeAdminJSON(r *http.Request, dst any) error {
-	r.Body = http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes)
-	decoder := json.NewDecoder(r.Body)
-	decoder.DisallowUnknownFields()
-
-	err := decoder.Decode(dst)
-	if err != nil {
-		return fmt.Errorf("decode administrative request: %w", err)
-	}
-
-	err = decoder.Decode(&struct{}{})
-	if !errors.Is(err, io.EOF) {
-		return errSingleJSONValue
-	}
-
-	return nil
-}
-
 func writeMutation(w http.ResponseWriter, record ConfigRecord, err error) {
 	if errors.Is(err, ErrConfigConflict) {
-		writeAdminError(w, http.StatusConflict, "revision_conflict")
+		writeAPIError(w, http.StatusConflict, "revision_conflict", "revision_conflict")
 
 		return
 	}
 
 	if errors.Is(err, config.ErrInvalidSnapshot) {
-		writeAdminError(w, http.StatusUnprocessableEntity, err.Error())
+		writeAPIError(w, http.StatusUnprocessableEntity, "invalid_snapshot", err.Error())
 
 		return
 	}
 
 	if err != nil {
-		writeAdminError(w, http.StatusBadRequest, err.Error())
+		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
 
 		return
 	}
 
 	w.Header().Set("ETag", fmt.Sprintf("\"%d\"", record.Revision))
-	writeAdminJSON(w, http.StatusOK, record)
-}
-
-func writeAdminJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-
-	encodeErr := json.NewEncoder(w).Encode(value)
-	if encodeErr != nil {
-		return
-	}
-}
-
-func writeAdminError(w http.ResponseWriter, status int, message string) {
-	writeAdminJSON(w, status, map[string]string{"error": message})
+	writeJSON(w, http.StatusOK, record)
 }
 
 const adminDashboardHTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Straw runtime administration</title><style>

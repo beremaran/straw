@@ -2,7 +2,7 @@
 
 The Admin API exists only when runtime administration is enabled. Every request requires
 `Authorization: Bearer <admin-token>`; use `X-Straw-Actor` on mutations for audit attribution. Keep this surface on a
-separate protected network. Errors use `{"error":"stable_or_diagnostic_value"}`.
+separate protected network. Errors use the [common error envelope](requests.md#errors) with category `control`.
 
 | Method and path | Purpose | Concurrency and result |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ draining, executor type, active/available/max capacity, last seen, and pools. Ac
 
 Mutation bodies are limited to 4 MiB and must be one strict JSON value without unknown fields or trailing data.
 Missing `If-Match` returns 428 `if_match_required`; malformed values return 400 `invalid_if_match`; stale revisions
-return 409 `revision_conflict`; invalid snapshots return 422; missing cancellation targets return 404
+return 409 `revision_conflict`; invalid snapshots return 422 `invalid_snapshot`; missing cancellation targets return 404
 `request_not_found`; bad/missing auth returns 401 `admin_auth_required`. Successful cancellation returns 204 without
 a body. Store/backend failures are non-2xx and do not activate partial configuration.
 The dashboard at `/admin/` is an API client, not an additional security boundary.
@@ -91,12 +91,12 @@ curl -fsS -X POST \
 | `200` | record/list/rollout | The read or mutation succeeded; mutation responses include a new quoted `ETag`. |
 | `204` | cancellation | The active request was cancelled; there is no response body. |
 | `401` | `admin_auth_required` | The admin token is missing or invalid. |
-| `400` | `invalid_if_match`, JSON decode error, unknown action, or store diagnostic | Fix the request or inspect the server diagnostic; no snapshot is activated. |
+| `400` | `invalid_if_match`, `invalid_request` | Fix the request or inspect the message; no snapshot is activated. |
 | `404` | `request_not_found` | The cancellation target is not active in the owned runtime state. |
 | `409` | `revision_conflict` | Re-read the current config, merge deliberately, and retry with its `ETag`. |
-| `422` | invalid runtime snapshot | Fix the complete snapshot against [Configuration](../configuration.md); durable and published state is unchanged. |
+| `422` | `invalid_snapshot` | Fix the complete snapshot against [Configuration](../configuration.md); durable and published state is unchanged. |
 | `428` | `if_match_required` | Add the current `ETag` value as `If-Match`. |
-| `500` | backend/configuration diagnostic | Repair the enabled JetStream/runtime-state dependency and retry only after checking whether the request committed. |
+| `500` | `admin_internal_error` | Repair the enabled JetStream/runtime-state dependency and retry only after checking whether the request committed. |
 
 `If-Match` accepts either the quoted `ETag` value or its numeric contents. A successful worker action can create a
 durable setting for a worker ID that is not currently registered; it still does not make that worker eligible until it

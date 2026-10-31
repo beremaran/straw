@@ -2,7 +2,6 @@ package control
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -112,7 +111,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.finishReceipt(r.Context(), identity, requestID, validated, true)
-	writeSuccessResponse(w, response)
+	writeJSON(w, http.StatusOK, response)
 }
 
 func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, requestID string, request *ValidatedRequest) *PipelineError {
@@ -185,16 +184,6 @@ func readRequestBody(r *http.Request) ([]byte, error) {
 	}
 
 	return body, nil
-}
-
-func writeSuccessResponse(w http.ResponseWriter, response SuccessResponse) {
-	w.Header().Set(headerCanonicalContentType, "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	err := json.NewEncoder(w).Encode(response)
-	if err != nil {
-		return
-	}
 }
 
 func writePipelineError(w http.ResponseWriter, requestID string, err *PipelineError) {

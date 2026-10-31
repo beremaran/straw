@@ -3,11 +3,29 @@ package control
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
+
+func TestWriteJSONMarshalingFailureUsesCommonErrorEnvelope(t *testing.T) {
+	t.Parallel()
+	rec := httptest.NewRecorder()
+	writeJSON(rec, http.StatusOK, make(chan int))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	var response ErrorResponse
+	err := json.Unmarshal(rec.Body.Bytes(), &response)
+	if err != nil {
+		t.Fatalf("decode error response: %v", err)
+	}
+	if response.Code != errorCodeControlInternalError || response.RequestID == "" {
+		t.Fatalf("error response = %+v", response)
+	}
+}
 
 // TestErrorRegistryRows pins the canonical category/HTTP/retryable mapping for
 // every row in docs/public/architecture.md REST uses 404 for
