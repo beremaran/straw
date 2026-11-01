@@ -13,15 +13,18 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"google.golang.org/protobuf/encoding/protojson"
 
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
-	// RuntimeSnapshotSubject distributes validated deployment snapshots to workers.
+	// RuntimeSnapshotSubject distributes worker lifecycle snapshots.
 	RuntimeSnapshotSubject = "straw.v1.config.snapshot"
 	// RuntimeSnapshotAckSubject receives worker rollout acknowledgements.
-	RuntimeSnapshotAckSubject = "straw.v1.config.ack"
+	RuntimeSnapshotAckSubject        = "straw.v1.config.ack"
+	runtimeConfigInvalidationSubject = "straw.v1.config.invalidate"
 
 	rolloutApplied    = "applied"
 	republishInterval = 5 * time.Second
@@ -94,26 +97,6 @@ func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *Work
 	return service, nil
 }
 
-// Current returns the active durable configuration record.
-func (s *AdminService) Current() (ConfigRecord, error) {
-	record, err := s.store.Current()
-	if err != nil {
-		return ConfigRecord{}, fmt.Errorf("read current runtime configuration: %w", err)
-	}
-
-	return record, nil
-}
-
-// History returns newest-first retained activation history.
-func (s *AdminService) History() ([]ConfigRecord, error) {
-	records, err := s.store.History()
-	if err != nil {
-		return nil, fmt.Errorf("read runtime configuration history: %w", err)
-	}
-
-	return records, nil
-}
-
 // Update validates, persists with compare-and-swap, and activates a snapshot.
 func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot, actor, action string) (ConfigRecord, error) {
 	s.mu.Lock()
@@ -147,9 +130,9 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 
 // Rollback activates a retained snapshot as a new monotonically increasing version.
 func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor string) (ConfigRecord, error) {
-	history, err := s.History()
+	history, err := s.store.History()
 	if err != nil {
-		return ConfigRecord{}, err
+		return ConfigRecord{}, fmt.Errorf("read runtime configuration history: %w", err)
 	}
 
 	for _, record := range history {
@@ -167,9 +150,9 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 		return ConfigRecord{}, errWorkerIDRequired
 	}
 
-	current, err := s.Current()
+	current, err := s.store.Current()
 	if err != nil {
-		return ConfigRecord{}, err
+		return ConfigRecord{}, fmt.Errorf("read current runtime configuration: %w", err)
 	}
 
 	setting := config.WorkerSetting{WorkerID: workerID, Enabled: true}
@@ -225,19 +208,16 @@ func (s *AdminService) Rollout() RolloutStatus {
 // SetupRolloutAcks subscribes to worker acknowledgements for published snapshots.
 func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 	_, err := conn.Subscribe(RuntimeSnapshotAckSubject, func(msg *nats.Msg) {
-		var ack struct {
-			WorkerID      string `json:"worker_id"`
-			ConfigVersion uint64 `json:"config_version"`
-			Status        string `json:"status"`
-		}
+		var ack strawpb.RuntimeConfigAck
 
-		decodeErr := json.Unmarshal(msg.Data, &ack)
-		if decodeErr != nil || ack.WorkerID == "" || ack.Status != rolloutApplied {
+		decodeErr := protojson.Unmarshal(msg.Data, &ack)
+
+		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetStatus() != rolloutApplied {
 			return
 		}
 
 		s.mu.Lock()
-		s.acked[ack.WorkerID] = ack.ConfigVersion
+		s.acked[ack.GetWorkerId()] = ack.GetConfigVersion()
 		s.mu.Unlock()
 	})
 	if err != nil {
@@ -255,7 +235,7 @@ func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 // SetupConfigInvalidation applies newer snapshots on every Control. The
 // durable store remains authoritative; this subject is only fast invalidation.
 func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
-	_, err := conn.Subscribe(RuntimeSnapshotSubject, func(msg *nats.Msg) {
+	_, err := conn.Subscribe(runtimeConfigInvalidationSubject, func(msg *nats.Msg) {
 		var snapshot config.Snapshot
 		if json.Unmarshal(msg.Data, &snapshot) != nil {
 			return
@@ -282,19 +262,6 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 	}
 
 	return nil
-}
-
-// Workers returns the administrative worker view.
-func (s *AdminService) Workers() []WorkerInfo { return s.workers.Workers() }
-
-// Requests returns active request identifiers.
-func (s *AdminService) Requests(ctx context.Context) []InFlightRequest {
-	return s.inflight.Requests(ctx)
-}
-
-// CancelRequest safely cancels an active request through its normal stream path.
-func (s *AdminService) CancelRequest(ctx context.Context, requestID string) bool {
-	return s.inflight.Cancel(ctx, requestID)
 }
 
 // RunRepublisher makes rollout delivery resilient to worker startup and reconnects.
@@ -352,9 +319,23 @@ func (s *AdminService) publishCurrent() {
 		return
 	}
 
-	raw, err := json.Marshal(s.cache.Snapshot())
+	snapshot := s.cache.Snapshot()
+
+	controlRaw, err := json.Marshal(snapshot)
 	if err == nil {
-		_ = s.publisher.Publish(RuntimeSnapshotSubject, raw)
+		_ = s.publisher.Publish(runtimeConfigInvalidationSubject, controlRaw)
+	}
+
+	workerSnapshot := &strawpb.RuntimeConfigSnapshot{ConfigVersion: snapshot.ConfigVersion}
+	for _, setting := range snapshot.WorkerSettings {
+		workerSnapshot.WorkerSettings = append(workerSnapshot.WorkerSettings, &strawpb.RuntimeWorkerSetting{
+			WorkerId: setting.WorkerID, Enabled: setting.Enabled, Draining: setting.Draining,
+		})
+	}
+
+	workerRaw, err := protojson.Marshal(workerSnapshot)
+	if err == nil {
+		_ = s.publisher.Publish(RuntimeSnapshotSubject, workerRaw)
 	}
 }
 

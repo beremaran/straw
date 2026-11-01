@@ -1,10 +1,12 @@
 package control
 
 import (
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -47,6 +49,9 @@ func (h *AdminHandler) dashboard(w http.ResponseWriter, _ *http.Request) {
 	_, _ = io.WriteString(w, adminDashboardHTML)
 }
 
+//go:embed dashboard.html
+var adminDashboardHTML string
+
 func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) (Identity, bool) {
 	if h.auth == nil {
 		writeAdminError(w, http.StatusUnauthorized, "admin_auth_required")
@@ -69,9 +74,9 @@ func (h *AdminHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Current()
+	record, err := h.service.store.Current()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, err.Error())
+		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read current runtime configuration: %w", err).Error())
 
 		return
 	}
@@ -109,9 +114,9 @@ func (h *AdminHandler) history(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	records, err := h.service.History()
+	records, err := h.service.store.History()
 	if err != nil {
-		writeAdminError(w, http.StatusInternalServerError, err.Error())
+		writeAdminError(w, http.StatusInternalServerError, fmt.Errorf("read runtime configuration history: %w", err).Error())
 
 		return
 	}
@@ -158,7 +163,7 @@ func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.Workers()})
+	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.workers.Workers()})
 }
 
 func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
@@ -181,7 +186,7 @@ func (h *AdminHandler) requests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.Requests(r.Context())})
+	writeAdminJSON(w, http.StatusOK, map[string]any{adminItemsKey: h.service.inflight.Requests(r.Context())})
 }
 
 func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
@@ -189,7 +194,7 @@ func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.service.CancelRequest(r.Context(), r.PathValue("request_id")) {
+	if !h.service.inflight.Cancel(r.Context(), r.PathValue("request_id")) {
 		writeAdminError(w, http.StatusNotFound, "request_not_found")
 
 		return
@@ -263,25 +268,10 @@ func writeAdminJSON(w http.ResponseWriter, status int, value any) {
 
 	encodeErr := json.NewEncoder(w).Encode(value)
 	if encodeErr != nil {
-		return
+		slog.Debug("write admin response failed", "error", encodeErr)
 	}
 }
 
 func writeAdminError(w http.ResponseWriter, status int, message string) {
 	writeAdminJSON(w, status, map[string]string{"error": message})
 }
-
-const adminDashboardHTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Straw runtime administration</title><style>
-:root{color-scheme:light dark;font:15px system-ui}body{max-width:1100px;margin:2rem auto;padding:0 1rem}header{display:flex;gap:.7rem;align-items:center;flex-wrap:wrap}input,button,textarea{font:inherit;padding:.55rem}input{min-width:20rem}button{cursor:pointer}textarea{width:100%;min-height:25rem;font-family:ui-monospace,monospace}section{margin:2rem 0;border-top:1px solid #888;padding-top:1rem}.row{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}.card{padding:.8rem;margin:.5rem 0;border:1px solid #888;border-radius:.4rem}pre{white-space:pre-wrap}.error{color:#e44}</style></head><body>
-<header><h1>Straw runtime administration</h1><input id="token" type="password" placeholder="Admin bearer token"><button onclick="loadAll()">Connect</button></header><p id="message"></p>
-<section><h2>Configuration</h2><div class="row"><button onclick="saveConfig()">Validate and activate</button><span id="version"></span></div><textarea id="config"></textarea></section>
-<section><h2>Workers</h2><div id="workers"></div></section><section><h2>In-flight requests</h2><div id="requests"></div></section>
-<section><h2>Rollout</h2><pre id="rollout"></pre></section><section><h2>Audit and rollback</h2><div id="history"></div></section>
-<script>
-let revision=0;const token=()=>document.querySelector('#token').value;async function api(path,options={}){options.headers={...(options.headers||{}),Authorization:'Bearer '+token()};const r=await fetch(path,options);if(!r.ok){let x=await r.text();throw new Error(r.status+' '+x)}return r.status===204?null:r.json()}
-async function loadAll(){try{let c=await api('/api/v1/admin/config');revision=c.revision;version.textContent='version '+c.snapshot.config_version+' · revision '+revision;config.value=JSON.stringify(c.snapshot,null,2);let [w,q,o,h]=await Promise.all([api('/api/v1/admin/workers'),api('/api/v1/admin/requests'),api('/api/v1/admin/rollouts'),api('/api/v1/admin/config/history')]);workers.innerHTML=w.items.map(x=>card(x,['drain','undrain','disable','enable'].map(a=>'<button onclick="worker(\''+x.worker_id+'\',\''+a+'\')">'+a+'</button>').join(''))).join('')||'<p>No workers registered.</p>';requests.innerHTML=q.items.map(x=>card(x,'<button onclick="cancelReq(\''+x.request_id+'\')">cancel safely</button>')).join('')||'<p>No active requests.</p>';rollout.textContent=JSON.stringify(o,null,2);history.innerHTML=h.items.map(x=>card({version:x.snapshot.config_version,revision:x.revision,actor:x.actor,action:x.action,created_at:x.created_at},'<button onclick="rollback('+x.snapshot.config_version+')">rollback</button>')).join('');message.textContent='';}catch(e){message.className='error';message.textContent=e.message}}
-function card(x,buttons){return '<div class="card"><pre>'+esc(JSON.stringify(x,null,2))+'</pre><div>'+buttons+'</div></div>'}function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-async function mutate(path,method='POST',body){await api(path,{method,headers:{'If-Match':String(revision),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});await loadAll()}
-async function saveConfig(){try{await mutate('/api/v1/admin/config','PUT',JSON.parse(config.value))}catch(e){message.className='error';message.textContent=e.message}}
-async function worker(id,a){await mutate('/api/v1/admin/workers/'+encodeURIComponent(id)+'/'+a)}async function rollback(v){await mutate('/api/v1/admin/config/rollback','POST',{config_version:v})}async function cancelReq(id){await api('/api/v1/admin/requests/'+encodeURIComponent(id),{method:'DELETE'});await loadAll()}
-</script></body></html>`

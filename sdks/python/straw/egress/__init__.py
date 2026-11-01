@@ -23,13 +23,10 @@ from .protocol import (
     heartbeat_subject,
     marshal_envelope,
     register_envelope,
-    registration_signing_payload,
     registration_subject,
-    sign_registration,
     stream_subject,
     unmarshal_envelope,
     validate_subject_token,
-    verify_registration_signature,
     worker_inbox_prefix,
 )
 from .runtime import (
@@ -66,12 +63,9 @@ __all__ = [
     "heartbeat_subject",
     "marshal_envelope",
     "register_envelope",
-    "registration_signing_payload",
     "registration_subject",
-    "sign_registration",
     "stream_subject",
     "unmarshal_envelope",
     "validate_subject_token",
-    "verify_registration_signature",
     "worker_inbox_prefix",
 ]
