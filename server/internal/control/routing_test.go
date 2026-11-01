@@ -12,6 +12,34 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
+// StaticRuleProvider serves deployment-scoped rules from memory in tests.
+type StaticRuleProvider struct {
+	mu           sync.Mutex
+	byDeployment map[string][]RoutingRule
+}
+
+// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
+func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
+	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
+	for _, rule := range rules {
+		p.byDeployment[rule.DeploymentID] = append(p.byDeployment[rule.DeploymentID], rule)
+	}
+
+	return p
+}
+
+// RulesForDeployment returns a copy of the registered deployment rules.
+func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	rules := p.byDeployment[deploymentID]
+	out := make([]RoutingRule, len(rules))
+	copy(out, rules)
+
+	return out
+}
+
 const (
 	routingDeploymentID  = defaultFingerprintProfileName
 	routingExecutorType  = errorCategoryEgress
