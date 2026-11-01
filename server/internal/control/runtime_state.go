@@ -400,8 +400,3 @@ func (s *RedisStickyBackend) Get(deploymentID, sessionID string) (string, bool) 
 func (s *RedisStickyBackend) Set(deploymentID, sessionID, workerID string, ttl time.Duration) {
 	_ = s.state.setSticky(s.ctx, deploymentID, sessionID, workerID, ttl)
 }
-
-// Refresh extends a shared sticky-session pin.
-func (s *RedisStickyBackend) Refresh(deploymentID, sessionID, workerID string, ttl time.Duration) {
-	s.Set(deploymentID, sessionID, workerID, ttl)
-}

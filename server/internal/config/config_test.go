@@ -117,6 +117,23 @@ func TestDecodeFileBoundsInput(t *testing.T) {
 	}
 }
 
+func TestLoadRejectsOversizedFile(t *testing.T) {
+	t.Parallel()
+
+	path := filepath.Join(t.TempDir(), "config.json")
+	raw := make([]byte, maxConfigFileBytes+1)
+	copy(raw, `{"config_version":"v1","control":{}}`)
+	err := os.WriteFile(path, raw, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = LoadControl(path)
+	if !errors.Is(err, errConfigTooLarge) {
+		t.Fatalf("LoadControl() error = %v, want size bound", err)
+	}
+}
+
 func TestLoadRedisRuntimeState(t *testing.T) {
 	t.Parallel()
 	cfg, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"runtime_state":{"backend":"redis","redis_url_env":"REDIS_URL","key_prefix":"test"}}}`))
