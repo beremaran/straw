@@ -33,7 +33,6 @@ type RoutingRule struct {
 	TargetPoolID            string
 	StickySessionTTLSeconds uint32
 	AllowStickyFallback     bool
-	ConfigVersion           uint64
 }
 
 // PoolPolicy is the per-pool routing policy (docs/public/architecture.md: "health is

@@ -259,7 +259,6 @@ type SuccessResponse struct {
 type ResponseBody struct {
 	Mode       string `json:"mode"`
 	DataBase64 string `json:"data_base64,omitempty"`
-	Truncated  bool   `json:"truncated"`
 	ReceiptID  string `json:"receipt_id,omitempty"`
 	SizeBytes  uint64 `json:"size_bytes,omitempty"`
 	SHA256Hex  string `json:"sha256_hex,omitempty"`
