@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove unused worker registration signing fields and reserve their field numbers and names.
 - Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
@@ -9,7 +10,7 @@
   requests must not carry an instruction.
 - Bump the supported protocol minor from 1 to 2. Same-major minors 0 and 1 are accepted as older; minor 3 is
   rejected. A non-empty pool `upstream_proxy_id` claim requires minor 2.
-- Update envelope, registration-signing, negotiation, and streaming fixtures for minor 2, including one direct and
+- Update envelope, negotiation, and streaming fixtures for minor 2, including one direct and
   one upstream-proxy `RequestStart` wire example.
 
 ## v0.3.0 - pre-1.0 release

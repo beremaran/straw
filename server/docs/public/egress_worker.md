@@ -131,7 +131,7 @@ following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
   tokens;
-- publish a signed registration with protocol range, executor type, pool claims, tags/locations/IP modes, supported
+- publish a registration with protocol range, executor type, pool claims, tags/locations/IP modes, supported
   ingress modes, fingerprint names, and maximum concurrency;
 - for a proxy pool, advertise protocol minor 2 and its exact `upstream_proxy_id`; direct pool claims keep that field
   empty;
