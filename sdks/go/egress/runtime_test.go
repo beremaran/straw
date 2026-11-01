@@ -32,7 +32,35 @@ type fakeNATSConn struct {
 	handler func(subject string, data []byte) (*strawpb.Envelope, error)
 }
 
-func (c *fakeNATSConn) Request(subject string, data []byte, _ time.Duration) (*nats.Msg, error) {
+type cancellationNATSConn struct {
+	fakeNATSConn
+	started chan struct{}
+	release chan struct{}
+}
+
+func (c *cancellationNATSConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+	close(c.started)
+	<-c.release
+
+	return &nats.Msg{Data: []byte("reply")}, nil
+}
+
+func (c *cancellationNATSConn) RequestWithContext(ctx context.Context, _ string, _ []byte) (*nats.Msg, error) {
+	close(c.started)
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-c.release:
+		return &nats.Msg{Data: []byte("reply")}, nil
+	}
+}
+
+func (c *fakeNATSConn) RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error) {
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
+
 	c.mu.Lock()
 	handler := c.handler
 	c.mu.Unlock()
@@ -62,6 +90,44 @@ func (c *fakeNATSConn) Flush() error { return nil }
 
 func (c *fakeNATSConn) Publish(string, []byte) error {
 	return errors.New("publish not implemented")
+}
+
+func TestRequestStopsWhenContextIsCancelledInFlight(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := request(ctx, conn, "subject", nil, time.Second)
+		done <- err
+	}()
+
+	<-conn.started
+	cancel()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("request error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		close(conn.release)
+		<-done
+		t.Fatal("request did not stop after its context was cancelled")
+	}
+}
+
+func TestRequestUsesTimeoutWhenContextHasNoDeadline(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	_, err := request(context.Background(), conn, "subject", nil, 10*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want context.DeadlineExceeded", err)
+	}
 }
 
 func assertDistinctNonces(t *testing.T, nonces [][]byte) {
