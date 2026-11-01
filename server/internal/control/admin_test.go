@@ -5,7 +5,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/nats-io/nats.go"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -35,10 +37,35 @@ type testRolloutSubscriber struct {
 	handler nats.MsgHandler
 }
 
+type testConfigInvalidationSubscriber struct {
+	handler nats.MsgHandler
+}
+
 type capturedRuntimeMessages map[string][]byte
 
 func (m capturedRuntimeMessages) Publish(subject string, data []byte) error {
 	m[subject] = append([]byte(nil), data...)
+
+	return nil
+}
+
+type countingRuntimeConfigStore struct {
+	RuntimeConfigStore
+	currentCalls atomic.Int32
+}
+
+func (s *countingRuntimeConfigStore) Current() (ConfigRecord, error) {
+	s.currentCalls.Add(1)
+
+	return s.RuntimeConfigStore.Current()
+}
+
+type periodicSnapshotPublisher struct {
+	published chan string
+}
+
+func (p *periodicSnapshotPublisher) Publish(subject string, _ []byte) error {
+	p.published <- subject
 
 	return nil
 }
@@ -53,6 +80,17 @@ func (s *testRolloutSubscriber) Subscribe(subject string, handler nats.MsgHandle
 }
 
 func (*testRolloutSubscriber) Flush() error { return nil }
+
+func (s *testConfigInvalidationSubscriber) Subscribe(subject string, handler nats.MsgHandler) (*nats.Subscription, error) {
+	if subject != runtimeConfigInvalidationSubject {
+		return nil, errors.New("unexpected subject")
+	}
+	s.handler = handler
+
+	return nil, nil
+}
+
+func (*testConfigInvalidationSubscriber) Flush() error { return nil }
 
 func newTestAdmin(t *testing.T) testAdminFixture {
 	t.Helper()
@@ -288,6 +326,102 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 	}
 	if fixture.admin.cache.Snapshot().ConfigVersion != current.Snapshot.ConfigVersion {
 		t.Fatal("invalid update changed active cache")
+	}
+}
+
+func TestNewAdminServiceRejectsInvalidStoredSnapshot(t *testing.T) {
+	t.Parallel()
+	invalid := adminTestSnapshot()
+	invalid.ExecutorPools[0].ExecutorType = "unsupported"
+	cache := NewConfigCache(adminTestSnapshot())
+
+	_, err := NewAdminService(NewMemoryConfigStore(invalid), cache, NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil), NewInFlightRegistry(), nil)
+	if !errors.Is(err, config.ErrInvalidSnapshot) {
+		t.Fatalf("NewAdminService() error = %v, want invalid stored snapshot", err)
+	}
+	if got := cache.Snapshot().ExecutorPools[0].ExecutorType; got != errorCategoryEgress {
+		t.Fatalf("active cache executor type = %q, want %q", got, errorCategoryEgress)
+	}
+}
+
+func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *testing.T) {
+	fixture := newTestAdmin(t)
+	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
+		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+	})
+	if err != nil || !registered.OK {
+		t.Fatalf("register = %+v, %v", registered, err)
+	}
+	subscriber := &testConfigInvalidationSubscriber{}
+	err = fixture.admin.SetupConfigInvalidation(subscriber)
+	if err != nil {
+		t.Fatalf("SetupConfigInvalidation() error = %v", err)
+	}
+
+	peerSnapshot := adminTestSnapshot()
+	peerSnapshot.ConfigVersion = 2
+	peerSnapshot.DefaultTimeoutMs = 0
+	peerSnapshot.DenyRules = []config.DenyRule{{
+		ID: "blocked", RuleType: "host", Action: "deny", Enabled: true,
+		RawPattern: "Blocked.Example.", NormalizedHost: testCNAMESuffix,
+	}}
+	peerSnapshot.WorkerSettings = []config.WorkerSetting{{WorkerID: sharedTestWorkerID, Enabled: false, Draining: true}}
+	raw, err := json.Marshal(peerSnapshot)
+	if err != nil {
+		t.Fatalf("marshal peer snapshot: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: raw})
+
+	active := fixture.admin.cache.Snapshot()
+	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DenyRules[0].NormalizedHost != testCNAMESuffix {
+		t.Fatalf("active peer snapshot = %+v", active)
+	}
+	workers := fixture.admin.workers.Workers()
+	if len(workers) != 1 || workers[0].Enabled || !workers[0].Draining {
+		t.Fatalf("worker view after peer invalidation = %+v", workers)
+	}
+
+	stale := adminTestSnapshot()
+	stale.ConfigVersion = 1
+	staleRaw, err := json.Marshal(stale)
+	if err != nil {
+		t.Fatalf("marshal stale snapshot: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: staleRaw})
+	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
+		t.Fatalf("active version after stale invalidation = %d, want 2", got)
+	}
+
+	subscriber.handler(&nats.Msg{Data: []byte(`{"config_version":"invalid"}`)})
+	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
+		t.Fatalf("active version after malformed invalidation = %d, want 2", got)
+	}
+}
+
+func TestRunRepublisherDoesNotReloadOrRevalidateSnapshot(t *testing.T) {
+	store := &countingRuntimeConfigStore{RuntimeConfigStore: NewMemoryConfigStore(adminTestSnapshot())}
+	service, err := NewAdminService(store, NewConfigCache(adminTestSnapshot()), NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil), NewInFlightRegistry(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publisher := &periodicSnapshotPublisher{published: make(chan string, 2)}
+	service.publisher = publisher
+	go service.RunRepublisher(t.Context())
+
+	wantSubjects := []string{runtimeConfigInvalidationSubject, RuntimeSnapshotSubject}
+	for _, want := range wantSubjects {
+		select {
+		case subject := <-publisher.published:
+			if subject != want {
+				t.Fatalf("periodic publish subject = %q, want %q", subject, want)
+			}
+		case <-time.After(republishInterval + time.Second):
+			t.Fatal("republisher did not publish the active snapshot")
+		}
+	}
+
+	if got := store.currentCalls.Load(); got != 1 {
+		t.Fatalf("durable configuration reads = %d, want only the initial load", got)
 	}
 }
 

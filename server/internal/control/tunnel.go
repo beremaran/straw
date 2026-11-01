@@ -13,7 +13,7 @@ import (
 func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, rw io.Writer) (dispatchResult, *PipelineError, bool) {
 	state := tunnelStreamState{
 		dispatcher: d,
-		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -124,7 +124,7 @@ func (s *tunnelStreamState) acceptCredit(credit *strawpb.CreditFrame) {
 func (s *tunnelStreamState) acceptPayload(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	switch p := frame.GetPayload().(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		s.egressStart = s.dispatcher.opts.Now()
+		s.egressStart = time.Now()
 	case *strawpb.StreamFrame_ResponseStart:
 		return false, s.acceptResponseStart(p.ResponseStart)
 	case *strawpb.StreamFrame_Data:
@@ -191,7 +191,7 @@ func (s *tunnelStreamState) acceptEnd() (bool, *PipelineError) {
 		return true, &PipelineError{Code: ProtocolError}
 	}
 
-	s.result.egressMs = egressMillis(s.egressStart, s.dispatcher.opts.Now())
+	s.result.egressMs = egressMillis(s.egressStart, time.Now())
 
 	return true, nil
 }

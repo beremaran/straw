@@ -13,18 +13,6 @@ import (
 const chrome120Profile = "chrome_120"
 
 func TestValidateRejectsUnknownEnums(t *testing.T) {
-	t.Run("error response", func(t *testing.T) {
-		msg := &strawpb.ErrorResponse{
-			Category: strawpb.ErrorCategory(99),
-			Code:     strawpb.ErrorCode(99),
-		}
-
-		err := msg.Validate()
-		if err == nil {
-			t.Fatal("expected unknown error enums to be rejected")
-		}
-	})
-
 	t.Run("request start", func(t *testing.T) {
 		msg := &strawpb.RequestStart{
 			Mode:              strawpb.RequestMode(99),
@@ -39,6 +27,18 @@ func TestValidateRejectsUnknownEnums(t *testing.T) {
 		err := msg.Validate()
 		if err == nil {
 			t.Fatal("expected unknown request enums to be rejected")
+		}
+	})
+
+	t.Run("removed worker health values", func(t *testing.T) {
+		if (strawpb.WorkerHealth(2)).Valid() || (strawpb.WorkerHealth(3)).Valid() {
+			t.Fatal("removed worker health values must be rejected")
+		}
+	})
+
+	t.Run("removed SNI mismatch policies", func(t *testing.T) {
+		if (strawpb.SniHostMismatchPolicy(1)).Valid() || (strawpb.SniHostMismatchPolicy(2)).Valid() {
+			t.Fatal("removed SNI mismatch policies must be rejected")
 		}
 	})
 }

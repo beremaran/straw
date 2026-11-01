@@ -76,8 +76,8 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 func TestBuildHeartbeat(t *testing.T) {
 	t.Parallel()
 
-	hb := BuildHeartbeat(Identity{WorkerID: testWorker1}, "sess_1", strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED, 2, 6, 8, true)
-	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED {
+	hb := BuildHeartbeat(Identity{WorkerID: testWorker1}, "sess_1", strawpb.WorkerHealth_WORKER_HEALTH_READY, 2, 6, 8, true)
+	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_READY {
 		t.Fatalf("heartbeat = %+v, unexpected identity/session/health", hb)
 	}
 	if hb.GetActiveRequests() != 2 || hb.GetAvailableCapacity() != 6 || hb.GetMaxConcurrency() != 8 || !hb.GetDraining() {

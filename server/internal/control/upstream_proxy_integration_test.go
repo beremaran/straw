@@ -100,7 +100,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	snapshot.RoutingRules = []config.RoutingRule{{ID: "integration-proxy-route", Enabled: true, TargetPoolID: integrationProxyPoolID}}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{
 		ConfigCache: NewConfigCache(snapshot), Workers: testRoutingCandidates{integrationProxyPoolID: {candidate}}, NATS: conn,
-		MaxInlineResponseBodyBytes: 1024, FrameIdleTimeout: time.Second,
+		MaxInlineResponseBodyBytes: 1024,
 	})
 
 	destinationURL, err := url.Parse(destination.URL)
