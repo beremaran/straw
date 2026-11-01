@@ -86,7 +86,7 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 func TestAdminUpdateLeavesAuditDefaultsToCaller(t *testing.T) {
 	t.Parallel()
 	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	current, _ := admin.store.Current()
 	updated, err := admin.Update(current.Revision, current.Snapshot, "", "")
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)

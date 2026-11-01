@@ -96,7 +96,7 @@ func TestAdminPutUsesAuthenticatedActorInsteadOfRequestHeader(t *testing.T) {
 	}
 	mux := http.NewServeMux()
 	NewAdminHandler(fixture.admin, auth).Register(mux)
-	current, err := fixture.admin.Current()
+	current, err := fixture.admin.store.Current()
 	if err != nil {
 		t.Fatal(err)
 	}
