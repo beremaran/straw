@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 )
 
@@ -33,14 +34,23 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 
 	err := json.NewEncoder(&body).Encode(value)
 	if err != nil {
+		slog.Debug("encode JSON response failed", "error", err)
+
 		status = http.StatusInternalServerError
 
 		body.Reset()
-		encodeErr := json.NewEncoder(&body).Encode(ErrorResponseFromCode(ControlInternalError, generateRequestID(), nil))
-		_ = encodeErr
+
+		fallbackErr := json.NewEncoder(&body).Encode(ErrorResponseFromCode(ControlInternalError, generateRequestID(), nil))
+		if fallbackErr != nil {
+			slog.Debug("encode JSON error response failed", "error", fallbackErr)
+		}
 	}
 
 	w.Header().Set(headerCanonicalContentType, "application/json")
 	w.WriteHeader(status)
-	_, _ = io.Copy(w, &body)
+
+	_, writeErr := io.Copy(w, &body)
+	if writeErr != nil {
+		slog.Debug("write JSON response failed", "error", writeErr)
+	}
 }

@@ -2,13 +2,13 @@ package control
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"net/http"
-	"strconv"
-	"sync/atomic"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -18,8 +18,6 @@ const (
 	maxHandlerBodyBytes  = 4 << 20
 	receiptFinishTimeout = 5 * time.Second
 )
-
-var requestSequence atomic.Uint64
 
 // RequestHandler handles POST /api/v1/requests.
 type RequestHandler struct {
@@ -128,17 +126,17 @@ func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, 
 	}
 
 	bodyRef, err := h.receipts.PrepareRequest(ctx, identity.DeploymentID, request.BodyReceiptID, requestID)
-	if err != nil || bodyRef.GetExpectedSizeBytes() > math.MaxInt64 {
+	if err != nil {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
-	bodySize, sizeErr := strconv.ParseInt(strconv.FormatUint(bodyRef.GetExpectedSizeBytes(), 10), 10, 64)
-	if sizeErr != nil {
+	expectedSize := bodyRef.GetExpectedSizeBytes()
+	if expectedSize > math.MaxInt64 {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
 	request.BodyRef = bodyRef
-	request.BodySizeBytes = bodySize
+	request.BodySizeBytes = int64(expectedSize)
 
 	return nil
 }
@@ -159,7 +157,7 @@ func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, ErrAuthFailure
 	}
 
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
 }
 
 func (h *RequestHandler) effectiveMaxTimeout() uint64 {
@@ -248,7 +246,6 @@ type SuccessResponse struct {
 type ResponseBody struct {
 	Mode       string `json:"mode"`
 	DataBase64 string `json:"data_base64,omitempty"`
-	Truncated  bool   `json:"truncated"`
 	ReceiptID  string `json:"receipt_id,omitempty"`
 	SizeBytes  uint64 `json:"size_bytes,omitempty"`
 	SHA256Hex  string `json:"sha256_hex,omitempty"`
@@ -263,5 +260,12 @@ type RequestTiming struct {
 }
 
 func generateRequestID() string {
-	return fmt.Sprintf("req_%d_%d", time.Now().UnixNano(), requestSequence.Add(1))
+	var value [16]byte
+
+	_, err := rand.Read(value[:])
+	if err != nil {
+		panic(fmt.Errorf("generate request ID: %w", err))
+	}
+
+	return "req_" + hex.EncodeToString(value[:])
 }

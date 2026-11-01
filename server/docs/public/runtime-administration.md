@@ -66,8 +66,8 @@ prevents two operators from silently overwriting one another.
 | Inspect active request IDs | `GET /api/v1/admin/requests` | Request cards |
 | Safely cancel a request | `DELETE /api/v1/admin/requests/{request_id}` | Cancel button |
 
-Set `X-Straw-Actor` to a stable operator or automation identity. It is recorded in history for attribution; bearer
-authentication remains the authorization decision.
+Mutations are recorded under the authenticated `admin` principal. The shared deployment-wide token does not identify
+individual operators.
 
 How an accepted change reaches the fleet:
 
@@ -94,7 +94,6 @@ jq '.snapshot.max_timeout_ms = 90000 | .snapshot' record.json > snapshot.json
 
 curl -sS -X PUT \
   -H 'Authorization: Bearer local-admin' \
-  -H 'X-Straw-Actor: local-example' \
   -H "If-Match: $revision" \
   -H 'Content-Type: application/json' \
   --data-binary @snapshot.json \

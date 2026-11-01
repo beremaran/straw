@@ -192,7 +192,7 @@ func (h *ReceiptHandler) deployment(w http.ResponseWriter, r *http.Request) (str
 		return "", false
 	}
 
-	identity, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	identity, err := h.auth.Authenticate(r.Header.Get("Authorization"))
 	if err != nil {
 		writeAPIError(w, http.StatusUnauthorized, "receipt_error", "invalid deployment token")
 

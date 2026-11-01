@@ -2,8 +2,6 @@ import json
 from pathlib import Path
 import unittest
 
-from straw_protos import _ed25519
-from straw_protos.signing import registration_signing_payload, sign_registration, verify_registration_signature
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 
@@ -13,26 +11,6 @@ FIXTURES = Path(__file__).parents[1] / "conformance" / "fixtures" / "v1"
 class ConformanceFixtureTests(unittest.TestCase):
     def load(self, name):
         return json.loads((FIXTURES / name).read_text())
-
-    def test_registration_signing(self):
-        fixture = self.load("registration-signing.json")
-        request = fixture["request"]
-        req = pb.RegisterRequest(
-            worker_id=request["worker_id"],
-            credential_id=request["credential_id"],
-            executor_type=request["executor_type"],
-            protocol_major=request["protocol_major"],
-            protocol_minor=request["protocol_minor"],
-            nonce=bytes.fromhex(request["nonce_hex"]),
-            issued_at_unix_ms=request["issued_at_unix_ms"],
-            supported_fingerprint_profiles=request["supported_fingerprint_profiles"],
-        )
-        seed = bytes.fromhex(fixture["seed_hex"])
-        self.assertEqual(registration_signing_payload(req), bytes.fromhex(fixture["payload_hex"]))
-        self.assertEqual(_ed25519.public_key(seed), bytes.fromhex(fixture["public_key_hex"]))
-        signature = sign_registration(seed, req)
-        self.assertEqual(signature, bytes.fromhex(fixture["signature_hex"]))
-        self.assertTrue(verify_registration_signature(_ed25519.public_key(seed), req, signature))
 
     def test_envelope_unknown_field_and_enum(self):
         fixture = self.load("envelope.json")
