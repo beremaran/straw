@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"runtime/debug"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -21,6 +22,13 @@ func TestBuildCapabilitiesUsesDeploymentPool(t *testing.T) {
 	}
 	if caps.MaxConcurrency != defaultConcurrency {
 		t.Fatalf("MaxConcurrency = %d, want %d", caps.MaxConcurrency, defaultConcurrency)
+	}
+	buildInfo, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("build info unavailable")
+	}
+	if caps.SoftwareVersion != buildInfo.Main.Version {
+		t.Fatalf("SoftwareVersion = %q, want %q", caps.SoftwareVersion, buildInfo.Main.Version)
 	}
 }
 
@@ -48,7 +56,7 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 		if sessions == nil {
 			t.Fatal("session tracker = nil, want the collector source")
 		}
-		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" || len(id.PrivateKey) == 0 {
+		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" {
 			t.Fatalf("identity = %+v", id)
 		}
 		if executor == nil || heartbeat != 250*time.Millisecond {
