@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -170,6 +171,54 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	err = Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
+	}
+}
+
+func TestRegisterIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unsupported_worker_version"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{
+				Ok:    false,
+				Error: rejectionReason,
+			}},
+		}, nil
+	}
+
+	_, err := Register(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), Capabilities{MaxConcurrency: 1})
+	if !errors.Is(err, errRegistrationRejected) {
+		t.Fatalf("Register error = %v, want errRegistrationRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Register error = %q, want it to include %q", err, rejectionReason)
+	}
+}
+
+func TestHeartbeatIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unknown_worker_session"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{
+				Ok:    false,
+				Error: rejectionReason,
+			}},
+		}, nil
+	}
+
+	err := Heartbeat(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), "session", strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	if !errors.Is(err, errHeartbeatRejected) {
+		t.Fatalf("Heartbeat error = %v, want errHeartbeatRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Heartbeat error = %q, want it to include %q", err, rejectionReason)
 	}
 }
 
