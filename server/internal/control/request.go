@@ -196,7 +196,7 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 		Headers:          headers,
 		BodyData:         bodyData,
 		BodyReceiptID:    bodyReceiptID,
-		Routing:          routing,
+		Routing:          normalizedRoutingHints(routing),
 		IngressType:      IngressTypeREST,
 		Fingerprint:      env.FingerprintProto,
 		TimeoutMs:        timeoutMs,
@@ -222,7 +222,7 @@ func validateRoutingHints(hints *RoutingHints) *ValidationError {
 		return err
 	}
 
-	err = validateRoutingCountry(&hints.Country)
+	err = validateRoutingCountry(hints.Country)
 	if err != nil {
 		return err
 	}
@@ -272,18 +272,22 @@ func validateRoutingTags(tags []string) *ValidationError {
 	return nil
 }
 
-func validateRoutingCountry(country *string) *ValidationError {
-	if *country == "" {
+func validateRoutingCountry(country string) *ValidationError {
+	if country == "" {
 		return nil
 	}
 
-	if len(*country) != 2 || !isASCIIAlpha((*country)[0]) || !isASCIIAlpha((*country)[1]) {
+	if len(country) != 2 || !isASCIIAlpha(country[0]) || !isASCIIAlpha(country[1]) {
 		return invalidRoutingError("routing.country must be a two-letter ISO country code")
 	}
 
-	*country = strings.ToUpper(*country)
-
 	return nil
+}
+
+func normalizedRoutingHints(hints RoutingHints) RoutingHints {
+	hints.Country = strings.ToUpper(hints.Country)
+
+	return hints
 }
 
 func validateRoutingValue(field, value string, maxBytes int) *ValidationError {
