@@ -537,34 +537,6 @@ func load(c PoolCandidate) float64 {
 
 // ---- rule/policy providers (P0 in-memory) ----
 
-// StaticRuleProvider serves deployment-scoped rules from memory.
-type StaticRuleProvider struct {
-	mu           sync.Mutex
-	byDeployment map[string][]RoutingRule
-}
-
-// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
-func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
-	for _, r := range rules {
-		p.byDeployment[r.DeploymentID] = append(p.byDeployment[r.DeploymentID], r)
-	}
-
-	return p
-}
-
-// RulesForDeployment returns a copy of the registered deployment rules.
-func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	rules := p.byDeployment[deploymentID]
-	out := make([]RoutingRule, len(rules))
-	copy(out, rules)
-
-	return out
-}
-
 // StaticPoolPolicyProvider serves an in-memory pool-policy set.
 type StaticPoolPolicyProvider struct {
 	mu       sync.Mutex

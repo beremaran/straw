@@ -47,18 +47,25 @@ func (h *AdminHandler) dashboard(w http.ResponseWriter, _ *http.Request) {
 	_, _ = io.WriteString(w, adminDashboardHTML)
 }
 
-func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) bool {
-	if h.auth == nil || !h.auth.Authorize(r.Context(), r.Header.Get("Authorization")) {
+func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) (Identity, bool) {
+	if h.auth == nil {
 		writeAdminError(w, http.StatusUnauthorized, "admin_auth_required")
 
-		return false
+		return Identity{}, false
 	}
 
-	return true
+	identity, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	if err != nil {
+		writeAdminError(w, http.StatusUnauthorized, "admin_auth_required")
+
+		return Identity{}, false
+	}
+
+	return identity, true
 }
 
 func (h *AdminHandler) getConfig(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -74,7 +81,8 @@ func (h *AdminHandler) getConfig(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	identity, ok := h.authorized(w, r)
+	if !ok {
 		return
 	}
 
@@ -92,12 +100,12 @@ func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Update(revision, snapshot, r.Header.Get("X-Straw-Actor"), "update")
+	record, err := h.service.Update(revision, snapshot, identity.APIKeyID, "update")
 	writeMutation(w, record, err)
 }
 
 func (h *AdminHandler) history(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -112,7 +120,8 @@ func (h *AdminHandler) history(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) rollback(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	identity, ok := h.authorized(w, r)
+	if !ok {
 		return
 	}
 
@@ -132,12 +141,12 @@ func (h *AdminHandler) rollback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Rollback(revision, body.ConfigVersion, r.Header.Get("X-Straw-Actor"))
+	record, err := h.service.Rollback(revision, body.ConfigVersion, identity.APIKeyID)
 	writeMutation(w, record, err)
 }
 
 func (h *AdminHandler) rollout(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -145,7 +154,7 @@ func (h *AdminHandler) rollout(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -153,7 +162,8 @@ func (h *AdminHandler) workers(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	identity, ok := h.authorized(w, r)
+	if !ok {
 		return
 	}
 
@@ -162,12 +172,12 @@ func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), r.PathValue("action"), r.Header.Get("X-Straw-Actor"))
+	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), r.PathValue("action"), identity.APIKeyID)
 	writeMutation(w, record, err)
 }
 
 func (h *AdminHandler) requests(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -175,7 +185,7 @@ func (h *AdminHandler) requests(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AdminHandler) cancelRequest(w http.ResponseWriter, r *http.Request) {
-	if !h.authorized(w, r) {
+	if _, ok := h.authorized(w, r); !ok {
 		return
 	}
 
@@ -268,7 +278,7 @@ const adminDashboardHTML = `<!doctype html><html lang="en"><head><meta charset="
 <section><h2>Workers</h2><div id="workers"></div></section><section><h2>In-flight requests</h2><div id="requests"></div></section>
 <section><h2>Rollout</h2><pre id="rollout"></pre></section><section><h2>Audit and rollback</h2><div id="history"></div></section>
 <script>
-let revision=0;const token=()=>document.querySelector('#token').value;async function api(path,options={}){options.headers={...(options.headers||{}),Authorization:'Bearer '+token(),'X-Straw-Actor':'dashboard'};const r=await fetch(path,options);if(!r.ok){let x=await r.text();throw new Error(r.status+' '+x)}return r.status===204?null:r.json()}
+let revision=0;const token=()=>document.querySelector('#token').value;async function api(path,options={}){options.headers={...(options.headers||{}),Authorization:'Bearer '+token()};const r=await fetch(path,options);if(!r.ok){let x=await r.text();throw new Error(r.status+' '+x)}return r.status===204?null:r.json()}
 async function loadAll(){try{let c=await api('/api/v1/admin/config');revision=c.revision;version.textContent='version '+c.snapshot.config_version+' · revision '+revision;config.value=JSON.stringify(c.snapshot,null,2);let [w,q,o,h]=await Promise.all([api('/api/v1/admin/workers'),api('/api/v1/admin/requests'),api('/api/v1/admin/rollouts'),api('/api/v1/admin/config/history')]);workers.innerHTML=w.items.map(x=>card(x,['drain','undrain','disable','enable'].map(a=>'<button onclick="worker(\''+x.worker_id+'\',\''+a+'\')">'+a+'</button>').join(''))).join('')||'<p>No workers registered.</p>';requests.innerHTML=q.items.map(x=>card(x,'<button onclick="cancelReq(\''+x.request_id+'\')">cancel safely</button>')).join('')||'<p>No active requests.</p>';rollout.textContent=JSON.stringify(o,null,2);history.innerHTML=h.items.map(x=>card({version:x.snapshot.config_version,revision:x.revision,actor:x.actor,action:x.action,created_at:x.created_at},'<button onclick="rollback('+x.snapshot.config_version+')">rollback</button>')).join('');message.textContent='';}catch(e){message.className='error';message.textContent=e.message}}
 function card(x,buttons){return '<div class="card"><pre>'+esc(JSON.stringify(x,null,2))+'</pre><div>'+buttons+'</div></div>'}function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
 async function mutate(path,method='POST',body){await api(path,{method,headers:{'If-Match':String(revision),'Content-Type':'application/json'},body:body&&JSON.stringify(body)});await loadAll()}
