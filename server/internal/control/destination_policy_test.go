@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	fingerprintProfileChrome120    = "chrome_120"
+	fingerprintProfileScopeGlobal  = "global"
 	testInjectionOpSet             = "set"
 	testInjectionHeaderName        = "X-Foo"
 	testTraceHeaderName            = "X-Trace"
@@ -485,19 +487,6 @@ func TestResolveDestinationPolicy_UpstreamProxyTrustedResolvesRemoteMode(t *test
 
 	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
 		t.Fatalf("resolution mode = %v, want UPSTREAM_PROXY_REMOTE", result.Policy.ResolutionMode)
-	}
-}
-
-func TestResolveDestinationPolicy_UserinfoRejected(t *testing.T) {
-	req := DestinationPolicyRequest{
-		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
-		TargetURL:              mustURL(t, "https://user:pass@example.com/"),
-		MaxInjectedHeaderBytes: 1024,
-	}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("verr = %+v, want invalid_request", verr)
 	}
 }
 

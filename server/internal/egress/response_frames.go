@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -102,14 +101,14 @@ func (b *frameBuilder) end() *strawpb.StreamFrame {
 	return &strawpb.StreamFrame{
 		StreamSeq: b.seq,
 		Attempt:   b.attempt,
-		Payload:   &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}},
+		Payload:   &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}},
 	}
 }
 
 func (b *frameBuilder) error(failure *executionError) *strawpb.StreamFrame {
 	errFrame := &strawpb.ErrorFrame{
-		Code:    failure.code,
-		Details: map[string]string{errorFactDetailKey: failure.fact},
+		Code: failure.code,
+		Fact: failure.fact,
 	}
 	if failure.timeoutType != strawpb.TimeoutType_TIMEOUT_TYPE_UNSPECIFIED {
 		errFrame.TimeoutType = &failure.timeoutType
@@ -134,10 +133,5 @@ func uint64FromInt(v int) uint64 {
 		return 0
 	}
 
-	out, err := strconv.ParseUint(strconv.Itoa(v), 10, 64)
-	if err != nil {
-		return 0
-	}
-
-	return out
+	return uint64(v)
 }

@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/idna"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 const (
@@ -18,7 +20,6 @@ const (
 	denyRuleTypePrivateRange = "private_range"
 	denyRuleActionDeny       = "deny"
 	denyRuleActionAllow      = "allow_override"
-	metadataIP169254169254   = "169.254.169.254"
 )
 
 var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
@@ -66,19 +67,6 @@ func normalizeDestinationRules(rules []DenyRule) error {
 }
 
 func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		if !hasNormalizedDestination(*rule) {
-			return snapshotError("raw_pattern is required")
-		}
-
-		err := canonicalizeLegacyDestination(rule)
-		if err != nil {
-			return fmt.Errorf("invalid legacy normalization: %w", err)
-		}
-
-		return nil
-	}
-
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
 		return snapshotError("raw_pattern is invalid")
@@ -165,33 +153,13 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
 	rule.NormalizedIP = addr.String()
 
 	return nil
-}
-
-func canonicalizeLegacyDestination(rule *DenyRule) error {
-	host, cidr, ip, name := rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, host)
-	case denyRuleTypeHostSuffix:
-		return normalizeRawSuffix(rule, host)
-	case denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, name)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, cidr)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, ip)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
 }
 
 func validateNormalizedDestination(rule DenyRule) error {
@@ -266,15 +234,11 @@ func validateNormalizedIP(rule DenyRule) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
 	return nil
-}
-
-func hasNormalizedDestination(rule DenyRule) bool {
-	return rule.NormalizedHost != "" || rule.NormalizedCIDR != "" || rule.NormalizedIP != "" || rule.NormalizedName != ""
 }
 
 func normalizeHostPattern(raw string) (string, error) {
@@ -328,14 +292,4 @@ func validateHostnameLabel(label string) error {
 	}
 
 	return nil
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }

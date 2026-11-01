@@ -87,7 +87,8 @@ remote resolution and must set `trusted_remote_resolution: true`; it never silen
 In direct-local mode, Control performs a fail-fast check for literal IPs and host rules. Egress remains authoritative:
 immediately before a connection it resolves every address, validates every resolved IP, checks the configured CNAME
 suffix policy, and only then dials the first validated address. A policy failure returns `destination_denied`; it never
-falls back to an unvalidated address.
+falls back to an unvalidated address. When `denied_cname_suffixes` is configured, a CNAME lookup error also returns
+`destination_denied` because Egress cannot verify the hostname's canonical name.
 
 In trusted upstream-proxy remote mode, Control and Egress still validate the URL, hostname and suffix rules, port, and
 every literal target IP. Hostname targets are sent to the statically configured proxy endpoint without local target DNS,
@@ -173,12 +174,12 @@ hosted multi-tenant platform.
 
 - `cmd/control`, `internal/control`: public API, proxy ingress, and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and HTTP executor
-- `internal/natsx`: NATS connection and subjects
+- `internal/natsx`: NATS connection lifecycle
+- `sdks/go/egress`: shared NATS subjects, envelopes, payload validation, and stream validation
 - [`proto/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/proto): canonical language-neutral worker protocol
 - [`bindings/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/go): Go bindings consumed by this runtime
-- [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): Python bindings consumed by the
-  Python SDK
+- [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): generated Python protocol bindings, separate from the REST SDK
 - [`sdks/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go): Go client and common worker SDK machinery
-- [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/python): Python client and common worker SDK machinery
+- [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/python): Python REST client
 - `deploy/local`: supported development stack
 - `deploy/production`: production-pattern example

@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"net/url"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -10,6 +11,34 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
+
+// StaticRuleProvider serves deployment-scoped rules from memory in tests.
+type StaticRuleProvider struct {
+	mu           sync.Mutex
+	byDeployment map[string][]RoutingRule
+}
+
+// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
+func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
+	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
+	for _, rule := range rules {
+		p.byDeployment[rule.DeploymentID] = append(p.byDeployment[rule.DeploymentID], rule)
+	}
+
+	return p
+}
+
+// RulesForDeployment returns a copy of the registered deployment rules.
+func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	rules := p.byDeployment[deploymentID]
+	out := make([]RoutingRule, len(rules))
+	copy(out, rules)
+
+	return out
+}
 
 const (
 	routingDeploymentID  = defaultFingerprintProfileName
@@ -77,6 +106,39 @@ func TestRouterRulePriority(t *testing.T) {
 	outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, TargetHost: "example.com"})
 	if !outcome.OK || outcome.RuleID != routingPreferredID || outcome.WorkerID != "preferred-worker" {
 		t.Fatalf("route outcome = %+v, want preferred rule and worker", outcome)
+	}
+}
+
+func TestRouterPreservesInputOrderForEqualPriorityRules(t *testing.T) {
+	firstRuleID := "first"
+	secondRuleID := "second"
+	router := testRouter([]RoutingRule{
+		{ID: firstRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: firstRuleID},
+		{ID: secondRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: secondRuleID},
+	}, testRoutingCandidates{
+		firstRuleID:  {routingCandidate("first-worker")},
+		secondRuleID: {routingCandidate("second-worker")},
+	})
+
+	if outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); !outcome.OK || outcome.RuleID != firstRuleID {
+		t.Fatalf("equal-priority outcome = %+v, want first rule %q", outcome, firstRuleID)
+	}
+}
+
+func TestRouterOrdersTiedWorkersByID(t *testing.T) {
+	router := testRouter([]RoutingRule{
+		{ID: "tie-rule", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID},
+	}, testRoutingCandidates{routingPoolID: {
+		routingCandidate("worker-c"),
+		routingCandidate("worker-a"),
+		routingCandidate("worker-b"),
+	}})
+
+	for i, want := range []string{proxyTestWorkerA, routingWorkerB, "worker-c"} {
+		outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
+		if !outcome.OK || outcome.WorkerID != want {
+			t.Fatalf("selection %d = %+v, want worker %q", i, outcome, want)
+		}
 	}
 }
 
@@ -218,6 +280,38 @@ func TestRouterStickyFallback(t *testing.T) {
 	}
 }
 
+func TestStickyStoreDeletesExpiredEntryOnGet(t *testing.T) {
+	now := time.Unix(0, 0)
+	store := NewStickyStore(func() time.Time { return now })
+	store.Set(routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+
+	now = now.Add(time.Minute + time.Nanosecond)
+	if worker, ok := store.Get(routingDeploymentID, routingSessionID); ok {
+		t.Fatalf("expired sticky worker = %q, want a miss", worker)
+	}
+	if got := len(store.entries); got != 0 {
+		t.Fatalf("retained expired entries = %d, want 0", got)
+	}
+}
+
+func TestStickyStoreSweepsExpiredEntries(t *testing.T) {
+	now := time.Unix(0, 0)
+	store := NewStickyStore(func() time.Time { return now })
+	for i := range 10_000 {
+		store.Set(routingDeploymentID, "session-"+strconv.Itoa(i), routingWorkerB, time.Minute)
+	}
+
+	now = now.Add(2 * time.Minute)
+	store.Set(routingDeploymentID, "active-session", routingWorkerB, time.Minute)
+
+	if got := len(store.entries); got != 1 {
+		t.Fatalf("retained sticky entries = %d, want only the active session", got)
+	}
+	if worker, ok := store.Get(routingDeploymentID, "active-session"); !ok || worker != routingWorkerB {
+		t.Fatalf("active sticky worker = %q, %v; want %q, true", worker, ok, routingWorkerB)
+	}
+}
+
 func TestRouterOmittedHintsUseUnconstrainedRule(t *testing.T) {
 	rules := []RoutingRule{
 		{ID: "country-only", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: "country", Match: MatchConditions{Country: "AU"}},
@@ -308,7 +402,7 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	register := func(id string, refs ...*strawpb.RegisterRequest_PoolRef) string {
-		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []string{IngressTypeREST}})
+		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}})
 		if err != nil || !outcome.OK {
 			t.Fatalf("register %s = %+v, %v", id, outcome, err)
 		}

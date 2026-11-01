@@ -9,7 +9,6 @@ package egress
 
 import (
 	"context"
-	"crypto/ed25519"
 	"testing"
 	"time"
 
@@ -36,8 +35,8 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 			StreamSeq: 1,
 			Attempt:   attempt,
 			Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{
-				Code:    strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
-				Details: map[string]string{"fact": "conformance_stub_refused"},
+				Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
+				Fact: "conformance_stub_refused",
 			}},
 		}}
 	}
@@ -48,7 +47,7 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 			Headers: []*strawpb.Header{{Name: "X-Conformance", Value: []byte("static")}},
 		}}},
 		{StreamSeq: 2, Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
-		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 }
 
@@ -137,12 +136,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: conformanceWorkerID, CredentialID: "cred_conform", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: executorTypeEgress}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {
@@ -165,7 +159,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err := controlConn.Subscribe(RegistrationSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_RegisterAck{
-			RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: conformanceSessionID},
+			RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: conformanceSessionID}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)
@@ -181,7 +175,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err = controlConn.Subscribe(HeartbeatSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_HeartbeatAck{
-			HeartbeatAck: &strawpb.HeartbeatAck{Ok: true},
+			HeartbeatAck: &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)

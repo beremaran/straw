@@ -38,7 +38,7 @@ The roadmap is ordered by dependency. Product features should not outrun trust-b
 | Work item | Deliverable | Acceptance condition |
 |---|---|---|
 | Product category | Public positioning as a self-hosted BYO-provider egress control plane | README, website, and architecture docs use the same category |
-| Supported surfaces | Stability table for REST, Go/Python REST SDKs, Go worker SDK, and Python worker SDK | Python worker is marked experimental; no conflicting support claims remain |
+| Supported surfaces | Stability table for REST, Go/Python REST SDKs, and Go worker SDK | Python supports the REST API only; custom workers use Go |
 | Claims audit | Correct signed-worker, CNAME, CIDR, retry, header-order, readiness, and fingerprint claims | Every claim has a linked implementation or test |
 | Provider support policy | Distinguish tested adapters from example profiles | Examples cannot be interpreted as guaranteed integration support |
 | Release ownership | Named owners for runtime, protocol, Go SDK, Python SDK, security, and release process | Every v1 blocker has an owner and target release |
@@ -85,7 +85,7 @@ The roadmap is ordered by dependency. Product features should not outrun trust-b
 
 ### P0 Contract Work
 
-- Mark Python Egress runtime experimental.
+- Remove the unsupported Python Egress runtime and direct custom-worker users to Go.
 - Reject trailing JSON as documented.
 - Correct request and byte metric semantics.
 - Correct deployment readiness port instructions.
@@ -194,7 +194,7 @@ Recommended labels for the first stable REST release:
 | Go REST SDK | Stable v1 candidate |
 | Python REST SDK | Stable v1 candidate after PyPI and parity work |
 | Go worker SDK | Advanced beta |
-| Python worker SDK | Experimental |
+| Python worker SDK | Not offered; use the Go worker SDK |
 
 The Go worker SDK can become stable only after:
 
@@ -207,17 +207,7 @@ The Go worker SDK can become stable only after:
 - Large body references are streamed or spooled.
 - Real Control/NATS end-to-end tests pass.
 
-The Python worker SDK can become beta only after:
-
-- Authenticated TLS NATS support.
-- Cluster discovery and reconnect.
-- Managed registration and heartbeat loop.
-- Deadline and cancellation enforcement.
-- Graceful drain.
-- Honest bounded concurrency.
-- Complete request policy context.
-- Sanitized errors.
-- Real end-to-end conformance tests.
+Python custom-worker support is out of scope. Revisit it only through a separate product decision and a complete worker lifecycle design.
 
 ### Static Configuration
 
@@ -502,7 +492,7 @@ The following should not be core roadmap commitments unless Straw intentionally 
 - Every declared Python version is tested.
 - Go and Python REST SDKs have supported feature parity.
 - Released artifacts, not source checkouts, pass end-to-end tests.
-- Python worker remains visibly experimental unless all worker gates pass.
+- Python custom-worker support remains out of scope; the Go worker SDK is the supported custom-worker path.
 
 ### Provider Support
 
