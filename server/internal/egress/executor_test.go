@@ -507,6 +507,33 @@ func TestExecutorRejectsDeniedCNAMESuffix(t *testing.T) {
 	}
 }
 
+func TestExecutorRejectsDeniedCNAMESuffixWhenLookupFails(t *testing.T) {
+	t.Parallel()
+
+	policy := directPolicy(true)
+	policy.DeniedCnameSuffixes = []string{"denied-cdn.example"}
+
+	exec := NewExecutor(ExecutorOptions{
+		Resolver: errorCNAMEResolver{
+			staticResolver: staticResolver{"cname-lookup-failure.test": netip.MustParseAddr("127.0.0.1")},
+		},
+		DialContext: func(context.Context, string, string) (net.Conn, error) {
+			t.Fatal("executor dialed a target after its CNAME lookup failed")
+
+			return nil, errors.New("unexpected dial")
+		},
+	})
+
+	frames := exec.Execute(context.Background(), requestStart("http://cname-lookup-failure.test", policy), nil, 1, nil)
+	errFrame := terminalError(t, frames)
+	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
+		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
+	}
+	if got := errFrame.GetDetails()["fact"]; got != "cname_lookup_failed" {
+		t.Fatalf("fact = %q, want cname_lookup_failed", got)
+	}
+}
+
 func TestExecutorRejectsDeniedCNAMESuffixIntermediate(t *testing.T) {
 	t.Parallel()
 
@@ -1110,6 +1137,14 @@ func (r staticResolver) LookupCNAME(_ context.Context, host string) ([]string, e
 type cnameResolver struct {
 	staticResolver
 	cnames []string
+}
+
+type errorCNAMEResolver struct {
+	staticResolver
+}
+
+func (r errorCNAMEResolver) LookupCNAME(context.Context, string) ([]string, error) {
+	return nil, errors.New("injected CNAME lookup failure")
 }
 
 func (r cnameResolver) LookupCNAME(context.Context, string) ([]string, error) {
