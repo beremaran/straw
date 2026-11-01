@@ -2,11 +2,38 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestLoadRejectsMaxTimeoutOutsideDurationRange(t *testing.T) {
+	t.Parallel()
+
+	maxTimeoutMS := uint64(math.MaxInt64 / int64(time.Millisecond))
+	requestTTLMS := maxTimeoutMS + 2
+	raw := fmt.Sprintf(`{"config_version":"v1","control":{"request":{"max_timeout_ms":%d},"runtime_state":{"request_ttl_ms":%d}}}`, maxTimeoutMS+1, requestTTLMS)
+	_, err := LoadControl(writeConfig(t, raw))
+	if err == nil || !strings.Contains(err.Error(), "request.max_timeout_ms") {
+		t.Fatalf("LoadControl() error = %v, want request timeout range error", err)
+	}
+}
+
+func TestLoadAcceptsMaxTimeoutWithinDurationRange(t *testing.T) {
+	t.Parallel()
+
+	maxTimeoutMS := uint64(math.MaxInt64 / int64(time.Millisecond))
+	requestTTLMS := maxTimeoutMS + 1
+	raw := fmt.Sprintf(`{"config_version":"v1","control":{"request":{"max_timeout_ms":%d},"runtime_state":{"request_ttl_ms":%d}}}`, maxTimeoutMS, requestTTLMS)
+	cfg, err := LoadControl(writeConfig(t, raw))
+	if err != nil || cfg.Request.MaxTimeoutMs != maxTimeoutMS {
+		t.Fatalf("LoadControl() = (max timeout %d, error %v), want %d and no error", cfg.Request.MaxTimeoutMs, err, maxTimeoutMS)
+	}
+}
 
 func TestLoadMinimalControl(t *testing.T) {
 	t.Parallel()

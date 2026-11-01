@@ -2,11 +2,119 @@ package control
 
 import (
 	"encoding/json"
+	"net/http"
 	"strconv"
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
+
+func TestFrameChunkSizeClampsLargeLimitsToBodyLength(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		limit uint64
+		want  int
+	}{
+		{name: "zero means no limit", limit: 0, want: 8},
+		{name: "smaller limit", limit: 3, want: 3},
+		{name: "larger limit", limit: 9, want: 8},
+		{name: "maximum limit", limit: ^uint64(0), want: 8},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := frameChunkSize(8, tt.limit); got != tt.want {
+				t.Fatalf("frameChunkSize(8, %d) = %d, want %d", tt.limit, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUint64FromIntPreservesNonnegativeSizes(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		value int
+		want  uint64
+	}{{value: -1, want: 0}, {value: 0, want: 0}, {value: 7, want: 7}} {
+		if got := uint64FromInt(tt.value); got != tt.want {
+			t.Errorf("uint64FromInt(%d) = %d, want %d", tt.value, got, tt.want)
+		}
+	}
+}
+
+// TestErrorRegistryRows pins the canonical category/HTTP/retryable mapping for
+// every row in docs/public/architecture.md REST uses 404 for
+// route_no_match and 499 for cancelled.
+func TestErrorRegistryRows(t *testing.T) {
+	rows := []struct {
+		code       ErrorCode
+		name       string
+		category   string
+		httpStatus int
+		retryable  bool
+	}{
+		{AuthFailure, "auth_failure", errorCategoryClient, http.StatusUnauthorized, false},
+		{InvalidRequest, "invalid_request", errorCategoryClient, http.StatusBadRequest, false},
+		{DestinationDenied, errorCodeDestinationDenied, errorCategoryClient, http.StatusForbidden, false},
+		{HeaderInjectionFailed, "header_injection_failed", errorCategoryClient, http.StatusBadRequest, false},
+		{UnsupportedIngressMode, "unsupported_ingress_mode", errorCategoryClient, http.StatusBadRequest, false},
+		{RouteNoMatch, "route_no_match", errorCategoryRouting, http.StatusNotFound, false},
+		{RouteUnavailable, "route_unavailable", errorCategoryRouting, http.StatusServiceUnavailable, true},
+		{StickySessionUnavailable, "sticky_session_unavailable", errorCategoryRouting, http.StatusServiceUnavailable, false},
+		{ExecutorCapacityExhausted, "executor_capacity_exhausted", errorCategoryRouting, http.StatusServiceUnavailable, true},
+		{AssignmentTimeout, "assignment_timeout", errorCategoryTransport, http.StatusGatewayTimeout, true},
+		{WorkerDisconnected, "worker_disconnected", errorCategoryTransport, http.StatusBadGateway, true},
+		{TransportUnavailable, "transport_unavailable", errorCategoryTransport, http.StatusGatewayTimeout, true},
+		{ProtocolError, "protocol_error", errorCategoryTransport, http.StatusBadGateway, false},
+		{TimeoutExceeded, "timeout_exceeded", errorCategoryTransport, http.StatusGatewayTimeout, false},
+		{UnsupportedFingerprint, "unsupported_fingerprint", errorCategoryTransport, http.StatusBadRequest, false},
+		{UpstreamDNSFailure, "upstream_dns_failure", errorCategoryEgress, http.StatusBadGateway, true},
+		{UpstreamTLSFailure, "upstream_tls_failure", errorCategoryEgress, http.StatusBadGateway, true},
+		{UpstreamConnectionRefused, "upstream_connection_refused", errorCategoryEgress, http.StatusBadGateway, true},
+		{UpstreamConnectTimeout, "upstream_connect_timeout", errorCategoryEgress, http.StatusGatewayTimeout, true},
+		{UpstreamReset, "upstream_reset", errorCategoryEgress, http.StatusBadGateway, true},
+		{UpstreamProxyFailure, "upstream_proxy_failure", errorCategoryEgress, http.StatusBadGateway, true},
+		{StreamUploadAborted, "stream_upload_aborted", errorCategoryStreaming, http.StatusBadGateway, false},
+		{StreamDownloadAborted, "stream_download_aborted", errorCategoryStreaming, http.StatusBadGateway, false},
+		{BodyRefUnavailable, "body_ref_unavailable", errorCategoryStreaming, http.StatusConflict, false},
+		{BodyTooLarge, "body_too_large", errorCategoryStreaming, http.StatusRequestEntityTooLarge, false},
+		{ControlInternalError, "control_internal_error", errorCategoryControl, http.StatusInternalServerError, false},
+		{ExecutorInternalError, "executor_internal_error", errorCategoryEgress, http.StatusBadGateway, false},
+		{Cancelled, "cancelled", errorCategoryClient, statusClientClosedRequest, false},
+	}
+
+	if len(rows) != len(ErrorRegistry) {
+		t.Fatalf("test table has %d rows, registry has %d entries", len(rows), len(ErrorRegistry))
+	}
+
+	for _, row := range rows {
+		entry, ok := ErrorRegistry[row.code]
+		if !ok {
+			t.Errorf("%s (%d): missing registry entry", row.name, row.code)
+
+			continue
+		}
+
+		if entry.Code != row.name {
+			t.Errorf("%d: code name = %q, want %q", row.code, entry.Code, row.name)
+		}
+
+		if entry.Category != row.category {
+			t.Errorf("%s: category = %q, want %q", row.name, entry.Category, row.category)
+		}
+
+		if entry.HTTPStatus != row.httpStatus {
+			t.Errorf("%s: http = %d, want %d", row.name, entry.HTTPStatus, row.httpStatus)
+		}
+
+		if entry.Retryable != row.retryable {
+			t.Errorf("%s: retryable = %v, want %v", row.name, entry.Retryable, row.retryable)
+		}
+	}
+}
 
 // TestErrorResponseIsPublicSafe checks that the ErrorResponse envelope never
 // carries worker_id or session_id, that details are string-valued, and that
