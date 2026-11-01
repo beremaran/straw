@@ -2,7 +2,6 @@ import json
 from pathlib import Path
 import unittest
 
-import straw
 from straw.egress import protocol
 from straw_protos.signing import registration_signing_payload
 from straw_protos.straw.v1 import straw_pb2 as pb
