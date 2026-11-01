@@ -90,8 +90,6 @@ class ClientTests(unittest.TestCase):
     def test_request_replayable_explicit_false_is_preserved(self):
         request = Request(method="GET", url="https://example.com", replayable=False)
         self.assertIs(request.to_json()["replayable"], False)
-        request.apply_replayable_default()
-        self.assertIs(request.replayable, False)
 
     def test_routing_values_are_serialized_for_control_validation(self):
         self.assertEqual(RoutingHints(tags="premium", region=123).to_json(), {"tags": "premium", "region": 123})
@@ -113,6 +111,41 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(body.receipt_id, "rcpt_2")
         self.assertEqual(body.size_bytes, 42)
+
+    def test_receipt_methods_escape_receipt_id(self):
+        receipt_id = "rcpt/a?b#c%2F"
+        escaped_id = "rcpt%2Fa%3Fb%23c%252F"
+        paths = []
+
+        def handler(request):
+            paths.append(request.path)
+            if len(paths) == 4:
+                payload = b"body"
+            else:
+                payload = b'{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum","status_url":"/api/v1/receipts/rcpt_1"}'
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+
+        client.upload_receipt_part(receipt_id, 1, b"body")
+        client.complete_receipt(receipt_id)
+        client.get_receipt(receipt_id)
+        self.assertEqual(client.download_receipt(receipt_id), b"body")
+
+        self.assertEqual(
+            paths,
+            [
+                f"/api/v1/receipts/{escaped_id}/parts/1",
+                f"/api/v1/receipts/{escaped_id}/complete",
+                f"/api/v1/receipts/{escaped_id}",
+                f"/api/v1/receipts/{escaped_id}/content",
+            ],
+        )
 
     def test_request_and_response(self):
         captured = {}

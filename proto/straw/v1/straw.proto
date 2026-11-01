@@ -69,6 +69,29 @@ enum RequestMode {
   REQUEST_MODE_RAW_TUNNEL = 2;
 }
 
+enum ExecutorType {
+  EXECUTOR_TYPE_UNSPECIFIED = 0;
+  EXECUTOR_TYPE_EGRESS = 1;
+}
+
+enum IngressMode {
+  INGRESS_MODE_UNSPECIFIED = 0;
+  INGRESS_MODE_REST = 1;
+  INGRESS_MODE_HTTP_PROXY = 2;
+  INGRESS_MODE_CONNECT = 3;
+}
+
+enum PayloadCaptureDecision {
+  PAYLOAD_CAPTURE_DECISION_NONE = 0;
+}
+
+enum InjectionOperationType {
+  INJECTION_OPERATION_TYPE_UNSPECIFIED = 0;
+  INJECTION_OPERATION_TYPE_SET = 1;
+  INJECTION_OPERATION_TYPE_APPEND = 2;
+  INJECTION_OPERATION_TYPE_REMOVE = 3;
+}
+
 enum WorkerHealth {
   reserved 2, 3;
   reserved "WORKER_HEALTH_DEGRADED", "WORKER_HEALTH_UNHEALTHY";
@@ -132,7 +155,7 @@ message RegisterRequest {
   }
 
   string worker_id = 1;
-  string executor_type = 2;
+  ExecutorType executor_type = 2;
   uint32 protocol_major = 5;
   uint32 protocol_minor = 6;
   string software_version = 7;
@@ -141,7 +164,7 @@ message RegisterRequest {
   repeated string countries = 10;
   repeated string regions = 11;
   repeated string ip_types = 12;
-  repeated string supported_ingress_modes = 13;
+  repeated IngressMode supported_ingress_modes = 13;
   uint32 max_concurrency = 15;
   bool initial_draining = 16;
   repeated string supported_fingerprint_profiles = 19;
@@ -171,6 +194,23 @@ message HeartbeatRequest {
 message HeartbeatAck {
   bool ok = 1;
   string error = 2;
+}
+
+message RuntimeConfigSnapshot {
+  uint64 config_version = 1;
+  repeated RuntimeWorkerSetting worker_settings = 2;
+}
+
+message RuntimeWorkerSetting {
+  string worker_id = 1;
+  bool enabled = 2;
+  bool draining = 3;
+}
+
+message RuntimeConfigAck {
+  string worker_id = 1;
+  uint64 config_version = 2;
+  string status = 3;
 }
 
 message AssignRequest {
@@ -244,6 +284,7 @@ message ErrorFrame {
   optional uint32 upstream_status = 6;
   optional TimeoutType timeout_type = 7;
   map<string, string> details = 8;
+  string fact = 9;
 }
 
 message EndFrame {
@@ -263,7 +304,7 @@ message TrailersFrame {
 }
 
 message InjectionOperation {
-  string op = 1;
+  InjectionOperationType op = 1;
   string header_name = 2;
   bytes value = 3;
 }
@@ -319,13 +360,18 @@ message RequestStart {
   string selected_pool_id = 7;
   int64 deadline_unix_ms = 8;
   bool replayable = 9;
-  string payload_capture_decision = 10;
-  string fingerprint_instruction = 11;
+  PayloadCaptureDecision payload_capture_decision = 10;
+  FingerprintInstruction fingerprint_instruction = 11;
   repeated InjectionOperation injection_operations = 12;
   RedirectPolicy redirect_policy = 13;
   DestinationPolicy destination_policy = 14;
   string policy_version = 15;
   UpstreamProxyInstruction upstream_proxy = 16;
+}
+
+message FingerprintInstruction {
+  // Empty selects the baseline TLS profile; otherwise this is a catalogue name.
+  string profile_name = 1;
 }
 
 message OutboundStartFrame {
