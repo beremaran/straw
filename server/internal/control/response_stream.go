@@ -3,11 +3,10 @@ package control
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
@@ -29,7 +28,7 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 
 	state := decodedResponseStreamState{
 		dispatcher:    d,
-		validator:     natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:     sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:         route,
 		deadline:      deadline,
 		c2eSubject:    c2eSubject,
@@ -45,8 +44,11 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if perr != nil {
 			if responseUpload != nil {
 				responseUpload.Abort(context.WithoutCancel(ctx))
@@ -73,14 +75,13 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
-	responseSize, err := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if err != nil {
+	if record.SizeBytes < 0 {
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
 	result.responseReceiptID = record.ID
 	result.responseReceiptSHA256 = record.SHA256Hex
-	result.size = responseSize
+	result.size = uint64(record.SizeBytes)
 	result.responseUpload = nil
 
 	return result, nil
@@ -88,7 +89,7 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 
 type decodedResponseStreamState struct {
 	dispatcher      *DefaultRequestDispatcher
-	validator       *natsx.StreamValidator
+	validator       *sdkegress.StreamValidator
 	route           RouteOutcome
 	deadline        time.Time
 	c2eSubject      string
@@ -102,7 +103,7 @@ type decodedResponseStreamState struct {
 	responseStarted bool
 }
 
-func (s *decodedResponseStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *decodedResponseStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "client_cancelled")
@@ -112,14 +113,14 @@ func (s *decodedResponseStreamState) next(ctx context.Context, ticks <-chan time
 		s.uploadErr = nil
 
 		return s.uploadEvent(err)
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
 	case <-ticks:
 		return false, s.dispatcher.responseStreamTick(s.validator, s.route, s.c2eSubject, s.in, s.deadline, s.c2eSeq)
-	case frame, ok := <-frames:
-		return s.frameEvent(frame, ok)
+	case frame := <-frames:
+		return s.frameEvent(frame)
 	}
 }
 
@@ -134,11 +135,7 @@ func (s *decodedResponseStreamState) uploadEvent(err error) (bool, *PipelineErro
 	return true, perr
 }
 
-func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame, ok bool) (bool, *PipelineError) {
-	if !ok {
-		return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-	}
-
+func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	return s.dispatcher.acceptResponseFrame(s.validator, frame, s.route, &s.result, &s.egressStarted, &s.outboundStarted, &s.responseStarted, s.c2eSubject, s.in, s.deadline, &s.c2eSeq, s.upload)
 }
 
@@ -170,10 +167,10 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 }
 
 func (d *DefaultRequestDispatcher) initialDownloadCredit() uint64 {
-	return min(d.opts.InitialDownloadCreditBytes, d.opts.MaxInflightDownloadBytes)
+	return min(defaultInitialStreamCredit, defaultMaxInflightStreamBytes)
 }
 
-func (d *DefaultRequestDispatcher) acceptResponseFrame(validator *natsx.StreamValidator, frame *strawpb.StreamFrame, route RouteOutcome, result *dispatchResult, egressStarted *time.Time, outboundStarted, responseStarted *bool, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
+func (d *DefaultRequestDispatcher) acceptResponseFrame(validator *sdkegress.StreamValidator, frame *strawpb.StreamFrame, route RouteOutcome, result *dispatchResult, egressStarted *time.Time, outboundStarted, responseStarted *bool, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
 	ok, done, perr := acceptedResponseFrame(validator.Accept(frame))
 	if !ok || done {
 		return done, perr
@@ -190,10 +187,10 @@ func (d *DefaultRequestDispatcher) acceptResponseFrame(validator *natsx.StreamVa
 	return d.acceptResponseTerminal(frame, route, result, egressStarted)
 }
 
-func (d *DefaultRequestDispatcher) acceptResponseProgress(frame *strawpb.StreamFrame, result *dispatchResult, egressStarted *time.Time, validator *natsx.StreamValidator, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
+func (d *DefaultRequestDispatcher) acceptResponseProgress(frame *strawpb.StreamFrame, result *dispatchResult, egressStarted *time.Time, validator *sdkegress.StreamValidator, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
 	switch p := frame.GetPayload().(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		*egressStarted = d.opts.Now()
+		*egressStarted = time.Now()
 		result.executedFingerprintProfile = p.OutboundStart.GetExecutedFingerprintProfile()
 
 		if !validateExecutedFingerprint(result.selectedFingerprintProfile, result.executedFingerprintProfile) {
@@ -224,7 +221,7 @@ func (d *DefaultRequestDispatcher) acceptResponseTerminal(frame *strawpb.StreamF
 	case *strawpb.StreamFrame_Cancelled:
 		return true, &PipelineError{Code: Cancelled}
 	case *strawpb.StreamFrame_End:
-		result.egressMs = egressMillis(*egressStarted, d.opts.Now())
+		result.egressMs = egressMillis(*egressStarted, time.Now())
 
 		return true, nil
 	case *strawpb.StreamFrame_Trailers:
@@ -237,7 +234,7 @@ func (d *DefaultRequestDispatcher) acceptResponseTerminal(frame *strawpb.StreamF
 }
 
 func (s *rawResponseStreamState) acceptOutboundStart(frame *strawpb.OutboundStartFrame) (bool, *PipelineError) {
-	s.egressStart = s.dispatcher.opts.Now()
+	s.egressStart = time.Now()
 	s.result.executedFingerprintProfile = frame.GetExecutedFingerprintProfile()
 
 	if !validateExecutedFingerprint(s.result.selectedFingerprintProfile, s.result.executedFingerprintProfile) {
@@ -312,19 +309,19 @@ func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, mess
 	return &PipelineError{Code: ProtocolError, Message: message}
 }
 
-func acceptedResponseFrame(outcome natsx.FrameOutcome) (bool, bool, *PipelineError) {
-	if outcome == natsx.FrameDuplicate || outcome == natsx.FrameAfterTerminal {
+func acceptedResponseFrame(outcome sdkegress.FrameOutcome) (bool, bool, *PipelineError) {
+	if outcome == sdkegress.FrameDuplicate || outcome == sdkegress.FrameAfterTerminal {
 		return false, false, nil
 	}
 
-	if outcome != natsx.FrameAccepted {
+	if outcome != sdkegress.FrameAccepted {
 		return false, true, &PipelineError{Code: ProtocolError}
 	}
 
 	return true, false, nil
 }
 
-func (d *DefaultRequestDispatcher) acceptResponseData(data *strawpb.DataFrame, result *dispatchResult, validator *natsx.StreamValidator, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
+func (d *DefaultRequestDispatcher) acceptResponseData(data *strawpb.DataFrame, result *dispatchResult, validator *sdkegress.StreamValidator, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
 	if result.responseUpload != nil {
 		err := result.responseUpload.Write(data.GetData())
 		if err != nil {
@@ -361,7 +358,7 @@ func (d *DefaultRequestDispatcher) executorError(route RouteOutcome, frame *stra
 	return errorFramePipelineError(code, frame)
 }
 
-func (d *DefaultRequestDispatcher) responseStreamTick(validator *natsx.StreamValidator, route RouteOutcome, c2eSubject string, in DispatchInput, deadline time.Time, cancelSeq uint64) *PipelineError {
+func (d *DefaultRequestDispatcher) responseStreamTick(validator *sdkegress.StreamValidator, route RouteOutcome, c2eSubject string, in DispatchInput, deadline time.Time, cancelSeq uint64) *PipelineError {
 	if d.natsDisconnected() {
 		return d.streamLost(route, TransportUnavailable)
 	}

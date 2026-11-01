@@ -5,4 +5,5 @@ compatibility matrix. Older tags are best-effort; use the coordinated versions l
 
 | SDK | Protocol bindings | Worker protocol | Scope |
 |---|---|---|---|
-| `v0.2.1` | `straw-protos v0.4.0` | `1.1` | Direct decoded-HTTP workers; decodes additive minor-2 fields but does not claim proxy pools |
+| Current source, proposed `v0.3.0` | none | none | REST client only; use the Go SDK for custom workers |
+| `v0.2.1` | `straw-protos v0.4.0` | `1.1` | Legacy worker package is unsupported; do not use it to run workers |

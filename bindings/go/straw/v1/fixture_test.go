@@ -2,7 +2,6 @@ package strawpb_test
 
 import (
 	"bytes"
-	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -12,51 +11,6 @@ import (
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
-
-type registrationFixture struct {
-	SeedHex      string `json:"seed_hex"`
-	PublicKeyHex string `json:"public_key_hex"`
-	PayloadHex   string `json:"payload_hex"`
-	SignatureHex string `json:"signature_hex"`
-	Request      struct {
-		WorkerID                     string   `json:"worker_id"`
-		CredentialID                 string   `json:"credential_id"`
-		ExecutorType                 string   `json:"executor_type"`
-		ProtocolMajor                uint32   `json:"protocol_major"`
-		ProtocolMinor                uint32   `json:"protocol_minor"`
-		NonceHex                     string   `json:"nonce_hex"`
-		IssuedAtUnixMS               int64    `json:"issued_at_unix_ms"`
-		SupportedFingerprintProfiles []string `json:"supported_fingerprint_profiles"`
-	} `json:"request"`
-}
-
-func TestRegistrationSigningFixture(t *testing.T) {
-	var fixture registrationFixture
-	readFixture(t, "registration-signing.json", &fixture)
-	seed := decodeHex(t, fixture.SeedHex)
-	nonce := decodeHex(t, fixture.Request.NonceHex)
-	req := &strawpb.RegisterRequest{
-		WorkerId: fixture.Request.WorkerID, CredentialId: fixture.Request.CredentialID,
-		ExecutorType: fixture.Request.ExecutorType, ProtocolMajor: fixture.Request.ProtocolMajor,
-		ProtocolMinor: fixture.Request.ProtocolMinor, Nonce: nonce,
-		IssuedAtUnixMs:               fixture.Request.IssuedAtUnixMS,
-		SupportedFingerprintProfiles: fixture.Request.SupportedFingerprintProfiles,
-	}
-	privateKey := ed25519.NewKeyFromSeed(seed)
-	if got, want := strawpb.RegistrationSigningPayload(req), decodeHex(t, fixture.PayloadHex); !bytes.Equal(got, want) {
-		t.Fatalf("signing payload = %x, want %x", got, want)
-	}
-	if got, want := privateKey.Public().(ed25519.PublicKey), decodeHex(t, fixture.PublicKeyHex); !bytes.Equal(got, want) {
-		t.Fatalf("public key = %x, want %x", got, want)
-	}
-	signature := strawpb.SignRegistration(privateKey, req)
-	if want := decodeHex(t, fixture.SignatureHex); !bytes.Equal(signature, want) {
-		t.Fatalf("signature = %x, want %x", signature, want)
-	}
-	if !strawpb.VerifyRegistrationSignature(privateKey.Public().(ed25519.PublicKey), req, signature) {
-		t.Fatal("fixture signature did not verify")
-	}
-}
 
 func TestEnvelopeAndUnknownValueFixture(t *testing.T) {
 	var fixture struct {
@@ -108,8 +62,6 @@ func readFixture(t *testing.T, name string, target any) {
 		err  error
 	)
 	switch name {
-	case "registration-signing.json":
-		data, err = os.ReadFile("../../conformance/fixtures/v1/registration-signing.json")
 	case "envelope.json":
 		data, err = os.ReadFile("../../conformance/fixtures/v1/envelope.json")
 	case "streaming.json":

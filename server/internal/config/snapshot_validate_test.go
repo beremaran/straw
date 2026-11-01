@@ -22,25 +22,45 @@ func validRuntimeSnapshot() Snapshot {
 	return s
 }
 
-func TestValidateSnapshotRejectsUnknownRoutePool(t *testing.T) {
+func TestPrepareSnapshotRejectsUnknownRoutePool(t *testing.T) {
 	t.Parallel()
 	s := validRuntimeSnapshot()
 	s.RoutingRules[0].TargetPoolID = "missing"
-	err := ValidateSnapshot(s)
+	_, err := PrepareSnapshot(s)
 	if !errors.Is(err, ErrInvalidSnapshot) {
-		t.Fatalf("ValidateSnapshot() error = %v, want ErrInvalidSnapshot", err)
+		t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 	}
 }
 
-func TestValidateSnapshotAcceptsDeploymentPolicy(t *testing.T) {
+func TestPrepareSnapshotAcceptsDeploymentPolicy(t *testing.T) {
 	t.Parallel()
-	err := ValidateSnapshot(validRuntimeSnapshot())
+	_, err := PrepareSnapshot(validRuntimeSnapshot())
 	if err != nil {
-		t.Fatalf("ValidateSnapshot() error = %v", err)
+		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
 }
 
-func TestValidateSnapshotUpstreamProxy(t *testing.T) {
+func TestPrepareSnapshotRejectsInvalidInjectionHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, operation := range map[string]InjectionOperation{
+		"invalid name":       {Op: injectionOpSet, HeaderName: "X Bad", ValueBase64: "eA=="},
+		"control byte value": {Op: injectionOpSet, HeaderName: "X-Test", ValueBase64: "AA=="},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			snapshot := validRuntimeSnapshot()
+			snapshot.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{operation}}}
+			_, err := PrepareSnapshot(snapshot)
+			if !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
+func TestPrepareSnapshotUpstreamProxy(t *testing.T) {
 	t.Parallel()
 
 	for name, upstreamProxy := range map[string]*ExecutorPoolUpstreamProxy{
@@ -54,12 +74,12 @@ func TestValidateSnapshotUpstreamProxy(t *testing.T) {
 			s := validRuntimeSnapshot()
 			s.ExecutorPools[0].UpstreamProxy = upstreamProxy
 
-			err := ValidateSnapshot(s)
+			_, err := PrepareSnapshot(s)
 			if name == validUpstreamProxySnapshotCase && err != nil {
-				t.Fatalf("ValidateSnapshot() error = %v", err)
+				t.Fatalf("PrepareSnapshot() error = %v", err)
 			}
 			if name != validUpstreamProxySnapshotCase && !errors.Is(err, ErrInvalidSnapshot) {
-				t.Fatalf("ValidateSnapshot() error = %v, want ErrInvalidSnapshot", err)
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 			}
 		})
 	}
@@ -67,9 +87,9 @@ func TestValidateSnapshotUpstreamProxy(t *testing.T) {
 	s := validRuntimeSnapshot()
 	s.ExecutorPools[0].UpstreamProxy = &ExecutorPoolUpstreamProxy{ID: "shared", TrustedRemoteResolution: true}
 	s.ExecutorPools = append(s.ExecutorPools, ExecutorPool{ID: "secondary", ExecutorType: "egress", Enabled: true, UpstreamProxy: &ExecutorPoolUpstreamProxy{ID: "shared", TrustedRemoteResolution: true}})
-	err := ValidateSnapshot(s)
+	_, err := PrepareSnapshot(s)
 	if err != nil {
-		t.Fatalf("ValidateSnapshot() with shared profile error = %v", err)
+		t.Fatalf("PrepareSnapshot() with shared profile error = %v", err)
 	}
 }
 
@@ -134,6 +154,23 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 		if rule.ID != want[i].ID || rule.NormalizedHost != want[i].NormalizedHost || rule.NormalizedCIDR != want[i].NormalizedCIDR || rule.NormalizedIP != want[i].NormalizedIP || rule.NormalizedName != want[i].NormalizedName {
 			t.Fatalf("rule %q = %+v, want derived fields from %+v", rule.ID, rule, want[i])
 		}
+	}
+}
+
+func TestPrepareSnapshotRequiresRawPatternForDestinationRules(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.DenyRules = []DenyRule{{
+		ID:             "normalized-only-host-rule",
+		RuleType:       denyRuleTypeHost,
+		Action:         denyRuleActionDeny,
+		NormalizedHost: "example.com",
+	}}
+
+	_, err := PrepareSnapshot(s)
+	if !errors.Is(err, ErrInvalidSnapshot) {
+		t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 	}
 }
 

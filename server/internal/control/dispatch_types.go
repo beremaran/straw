@@ -71,7 +71,7 @@ func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []straw
 
 		for _, operation := range policy.Operations {
 			operations = append(operations, strawpb.InjectionOperation{
-				Op:         operation.Op,
+				Op:         injectionOperationType(operation.Op),
 				HeaderName: operation.HeaderName,
 				Value:      operation.PreparedValue(),
 			})

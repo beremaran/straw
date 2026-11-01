@@ -102,7 +102,7 @@ func (u *ResponseUpload) Commit(ctx context.Context) (Record, error) {
 
 	record := Record{ID: u.id, DeploymentID: u.deploymentID, Direction: DirectionResponse, State: StateVerified, SizeBytes: u.size, SHA256Hex: checksum, CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(u.service.cfg.Retention)}
 
-	err = u.service.save(ctx, record)
+	err = u.service.records.Save(ctx, record)
 	if err != nil {
 		return Record{}, err
 	}

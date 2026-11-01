@@ -13,17 +13,18 @@ import (
 )
 
 const (
-	denyRuleTypeHost              = "host"
-	denyRuleTypeHostSuffix        = "host_suffix"
-	denyRuleTypeCIDR              = "cidr"
-	denyRuleTypeIP                = "ip"
-	denyRuleTypeCNAMESuffix       = "cname_suffix"
-	denyRuleTypeMetadataIP        = "metadata_ip"
-	denyRuleTypePrivateRange      = "private_range"
-	denyRuleActionDeny            = "deny"
-	denyRuleActionAllowOverride   = "allow_override"
-	fingerprintProfileChrome120   = "chrome_120"
-	fingerprintProfileScopeGlobal = "global"
+	denyRuleTypeHost            = "host"
+	denyRuleTypeHostSuffix      = "host_suffix"
+	denyRuleTypeCIDR            = "cidr"
+	denyRuleTypeIP              = "ip"
+	denyRuleTypeCNAMESuffix     = "cname_suffix"
+	denyRuleTypeMetadataIP      = "metadata_ip"
+	denyRuleTypePrivateRange    = "private_range"
+	denyRuleActionDeny          = "deny"
+	denyRuleActionAllowOverride = "allow_override"
+	injectionOpSet              = "set"
+	injectionOpAppend           = "append"
+	injectionOpRemove           = "remove"
 )
 
 var (
@@ -425,7 +426,7 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Pr
 		return destinationDeniedError()
 	}
 
-	if containsAddr(metadataIPs, addr) {
+	if slices.Contains(metadataIPs, addr) {
 		return destinationDeniedError()
 	}
 
@@ -463,10 +464,6 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 	}
 
 	return false
-}
-
-func containsAddr(addrs []netip.Addr, addr netip.Addr) bool {
-	return slices.Contains(addrs, addr)
 }
 
 func destinationDeniedError() *ValidationError {
@@ -534,4 +531,17 @@ func resolveInjectionOperations(operations []strawpb.InjectionOperation, maxByte
 	}
 
 	return out, nil
+}
+
+func injectionOperationType(op string) strawpb.InjectionOperationType {
+	switch op {
+	case injectionOpSet:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_SET
+	case injectionOpAppend:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_APPEND
+	case injectionOpRemove:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
+	default:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_UNSPECIFIED
+	}
 }

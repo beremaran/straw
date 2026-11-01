@@ -117,21 +117,22 @@ exit affinity; replace it only with syntax supported by the account.
 
 ## Custom workers
 
-[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) and the tagged Python SDK expose worker machinery
+[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) exposes worker machinery
 for specialized executors. The canonical Egress implementation in this repository exercises the Go SDK base. Custom
 workers must keep protocol versions, heartbeats, assignment acknowledgements, capacity, deadlines, and stream framing
-correct. Treat this as an advanced integration surface and pin exact SDK and binding tags.
+correct. Treat this as an advanced integration surface and pin exact SDK and binding tags. The supported Python SDK
+contract is REST only. The tagged `v0.2.1` artifact contains incomplete, unsupported worker code; current source removes
+it.
 
 ### Protocol and admission checklist
 
-Start with the exact compatibility set: protocol bindings `v0.4.0`, Go SDK `v0.4.0`, or Python SDK `v0.2.1` as listed
-in [Compatibility and versioning](compatibility.md). The Python worker runtime remains direct-only at protocol minor 1;
-use the minor-2 Go worker contract for upstream-proxy pool claims. Before a custom worker is admitted, verify all of the
-following:
+Start with protocol bindings `v0.4.0` and Go SDK `v0.4.0` as listed in
+[Compatibility and versioning](compatibility.md). Use the minor-2 Go worker contract for upstream-proxy pool claims.
+Before a custom worker is admitted, verify all of the following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
   tokens;
-- publish a signed registration with protocol range, executor type, pool claims, tags/locations/IP modes, supported
+- publish a registration with protocol range, executor type, pool claims, tags/locations/IP modes, supported
   ingress modes, fingerprint names, and maximum concurrency;
 - for a proxy pool, advertise protocol minor 2 and its exact `upstream_proxy_id`; direct pool claims keep that field
   empty;
