@@ -11,7 +11,6 @@ import (
 	"log/slog"
 	"math"
 	"net/http"
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -129,17 +128,17 @@ func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, 
 	}
 
 	bodyRef, err := h.receipts.PrepareRequest(ctx, identity.DeploymentID, request.BodyReceiptID, requestID)
-	if err != nil || bodyRef.GetExpectedSizeBytes() > math.MaxInt64 {
+	if err != nil {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
-	bodySize, sizeErr := strconv.ParseInt(strconv.FormatUint(bodyRef.GetExpectedSizeBytes(), 10), 10, 64)
-	if sizeErr != nil {
+	expectedSize := bodyRef.GetExpectedSizeBytes()
+	if expectedSize > math.MaxInt64 {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
 	request.BodyRef = bodyRef
-	request.BodySizeBytes = bodySize
+	request.BodySizeBytes = int64(expectedSize)
 
 	return nil
 }

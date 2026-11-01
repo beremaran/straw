@@ -3,7 +3,6 @@ package control
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -76,14 +75,13 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
-	responseSize, err := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if err != nil {
+	if record.SizeBytes < 0 {
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
 	result.responseReceiptID = record.ID
 	result.responseReceiptSHA256 = record.SHA256Hex
-	result.size = responseSize
+	result.size = uint64(record.SizeBytes)
 	result.responseUpload = nil
 
 	return result, nil

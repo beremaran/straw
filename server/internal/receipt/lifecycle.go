@@ -91,12 +91,11 @@ func (s *Service) PrepareRequest(ctx context.Context, deploymentID, id, requestI
 	values.Set("signature", s.signature(id, values))
 	signedURL := strings.TrimRight(s.cfg.DownloadBaseURL, "/") + "/api/v1/receipt-objects/" + url.PathEscape(id) + "?" + values.Encode()
 
-	expectedSize, sizeErr := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if sizeErr != nil {
-		return nil, fmt.Errorf("encode receipt size: %w", sizeErr)
+	if record.SizeBytes < 0 {
+		return nil, fmt.Errorf("encode receipt size: %w", strconv.ErrSyntax)
 	}
 
-	return &strawpb.BodyRefFrame{Ref: &strawpb.BodyRefFrame_S3{S3: &strawpb.S3BodyRef{ObjectKey: "deployment/" + deploymentID + "/request/" + requestID + "/request/" + id, SignedUrl: signedURL, ExpiresUnixMs: expires.UnixMilli()}}, ExpectedSizeBytes: expectedSize, Sha256Hex: record.SHA256Hex}, nil
+	return &strawpb.BodyRefFrame{Ref: &strawpb.BodyRefFrame_S3{S3: &strawpb.S3BodyRef{ObjectKey: "deployment/" + deploymentID + "/request/" + requestID + "/request/" + id, SignedUrl: signedURL, ExpiresUnixMs: expires.UnixMilli()}}, ExpectedSizeBytes: uint64(record.SizeBytes), Sha256Hex: record.SHA256Hex}, nil
 }
 
 func releaseExpiredAssignment(s *Service, record *Record) {

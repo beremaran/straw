@@ -111,6 +111,7 @@ useful snapshot for a deployment with one official Egress pool and a default rou
 `config_version` is numeric inside a runtime snapshot and is advanced by Control. The static file envelope uses the
 separate string literal `"config_version": "v1"`; do not copy the file envelope into the Admin API. Snapshot timeout
 values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`.
+The static `request.max_timeout_ms` must fit in Go's `time.Duration` range.
 
 ### Runtime header injection
 

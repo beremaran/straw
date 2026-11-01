@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
+	"time"
 	"unicode/utf8"
 )
 
@@ -26,6 +28,9 @@ const (
 	defaultReceiptCleanupSeconds    = int64(3600)
 )
 
+// MaxRequestTimeoutMS is the largest whole-millisecond timeout representable by time.Duration.
+const MaxRequestTimeoutMS = uint64(math.MaxInt64 / int64(time.Millisecond))
+
 const maxConfigFileBytes = 4 << 20
 
 var (
@@ -37,6 +42,7 @@ var (
 	errInvalidConfigVersion   = errors.New("invalid config_version")
 	errInvalidAPIPort         = errors.New("server.api_port must be between 1 and 65535")
 	errInvalidMetricsPort     = errors.New("server.metrics_port must be between 1 and 65535")
+	errInvalidRequestTimeout  = errors.New("request.max_timeout_ms exceeds the time.Duration range")
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
@@ -475,6 +481,10 @@ func (c ControlConfig) validate() error {
 
 	if c.Server.MetricsPort < 1 || c.Server.MetricsPort > 65535 {
 		return fmt.Errorf("%w: %d", errInvalidMetricsPort, c.Server.MetricsPort)
+	}
+
+	if c.Request.MaxTimeoutMs > MaxRequestTimeoutMS {
+		return errInvalidRequestTimeout
 	}
 
 	if c.RuntimeAdmin.Enabled && (c.RuntimeAdmin.HistoryLimit < 1 || c.RuntimeAdmin.HistoryLimit > 64) {
