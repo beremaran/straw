@@ -248,6 +248,25 @@ class ClientTests(unittest.TestCase):
             Client(server.url, "wrong").do(Request(method="GET", url="https://example.com"))
         self.assertEqual(error.exception.response.code, "auth_failure")
 
+    def test_api_error_with_non_json_body(self):
+        body = b"<html><body>Bad Gateway</body></html>"
+
+        def handler(request):
+            length = int(request.headers.get("Content-Length", 0))
+            request.rfile.read(length)
+            request.send_response(502)
+            request.send_header("Content-Type", "text/html")
+            request.send_header("Content-Length", str(len(body)))
+            request.end_headers()
+            request.wfile.write(body)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+        self.assertEqual(error.exception.http_status, 502)
+        self.assertEqual(error.exception.response.message, body.decode())
+
     def test_api_error_preserves_upstream_status_presence(self):
         def handler(request):
             length = int(request.headers.get("Content-Length", 0))

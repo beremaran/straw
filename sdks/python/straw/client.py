@@ -248,22 +248,14 @@ class Client:
         self._timeout = timeout
 
     def do(self, request: Request) -> Response:
-        headers = {"Content-Type": "application/json"}
-        if self._token:
-            headers["Authorization"] = f"Bearer {self._token}"
-        url_request = _URLRequest(
-            self._base_url + REQUESTS_PATH,
-            data=json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
-            headers=headers,
-            method="POST",
+        return Response.from_json(
+            self._json_request(
+                "POST",
+                REQUESTS_PATH,
+                json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
+                "application/json",
+            )
         )
-        try:
-            with urlopen(url_request, timeout=self._timeout) as response:
-                raw = response.read()
-        except HTTPError as exc:
-            raise APIError(exc.code, ErrorResponse.from_json(json.loads(exc.read()))) from exc
-
-        return Response.from_json(json.loads(raw))
 
     def create_receipt(self, direction: str, size_bytes: int, sha256_hex: str, idempotency_key: str = "") -> Receipt:
         payload = {"direction": direction, "size_bytes": size_bytes, "sha256_hex": sha256_hex}
