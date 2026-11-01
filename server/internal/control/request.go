@@ -48,19 +48,15 @@ const (
 	IngressTypeREST      = "rest"
 	IngressTypeHTTPProxy = "http_proxy"
 	IngressTypeConnect   = "connect"
-	IngressTypeMITM      = "mitm"
 )
 
 const (
-	headerNameAuthorization      = "authorization"
 	headerNameProxyAuthorization = "proxy-authorization"
 	headerNameContentLength      = "content-length"
 	headerNameTransferEncoding   = "transfer-encoding"
 	headerNameConnection         = "connection"
 	headerCanonicalContentType   = "Content-Type"
 	headerCanonicalContentLength = "Content-Length"
-	headerCanonicalConnection    = "Connection"
-	mediaTypeTextPlain           = "text/plain"
 	requestBodyExceedsLimit      = "request body exceeds limit"
 	errorDetailDirectionRequest  = "request"
 )
@@ -90,9 +86,10 @@ var httpTokenAllowed = func() [256]bool {
 var idnaLookup = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 const (
-	maxRequestHeaderCount = 64
-	maxRequestHeaderBytes = 16384
-	minRequestTimeoutMs   = 1000
+	maxRequestHeaderCount     = 64
+	maxRequestHeaderNameBytes = 64
+	maxRequestHeaderBytes     = 16384
+	minRequestTimeoutMs       = 1000
 )
 
 // RequestEnvelope is the JSON shape for POST /api/v1/requests.
@@ -195,7 +192,7 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 		Headers:          headers,
 		BodyData:         bodyData,
 		BodyReceiptID:    bodyReceiptID,
-		Routing:          routing,
+		Routing:          normalizedRoutingHints(routing),
 		IngressType:      IngressTypeREST,
 		Fingerprint:      env.FingerprintProto,
 		TimeoutMs:        timeoutMs,
@@ -221,7 +218,7 @@ func validateRoutingHints(hints *RoutingHints) *ValidationError {
 		return err
 	}
 
-	err = validateRoutingCountry(&hints.Country)
+	err = validateRoutingCountry(hints.Country)
 	if err != nil {
 		return err
 	}
@@ -271,18 +268,22 @@ func validateRoutingTags(tags []string) *ValidationError {
 	return nil
 }
 
-func validateRoutingCountry(country *string) *ValidationError {
-	if *country == "" {
+func validateRoutingCountry(country string) *ValidationError {
+	if country == "" {
 		return nil
 	}
 
-	if len(*country) != 2 || !isASCIIAlpha((*country)[0]) || !isASCIIAlpha((*country)[1]) {
+	if len(country) != 2 || !isASCIIAlpha(country[0]) || !isASCIIAlpha(country[1]) {
 		return invalidRoutingError("routing.country must be a two-letter ISO country code")
 	}
 
-	*country = strings.ToUpper(*country)
-
 	return nil
+}
+
+func normalizedRoutingHints(hints RoutingHints) RoutingHints {
+	hints.Country = strings.ToUpper(hints.Country)
+
+	return hints
 }
 
 func validateRoutingValue(field, value string, maxBytes int) *ValidationError {
@@ -626,7 +627,7 @@ func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 }
 
 func validateHeaderPair(h HeaderPair) (int, error) {
-	if len(h.Name) > maxRequestHeaderCount {
+	if len(h.Name) > maxRequestHeaderNameBytes {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
 	}
 

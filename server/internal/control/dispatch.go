@@ -390,7 +390,6 @@ func responseBodyFromDispatch(result dispatchResult) ResponseBody {
 	return ResponseBody{
 		Mode:       bodyModeInlineBase64,
 		DataBase64: base64.StdEncoding.EncodeToString(result.body),
-		Truncated:  false,
 	}
 }
 
