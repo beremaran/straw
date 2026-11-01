@@ -15,6 +15,8 @@ are tagged.
 ### Fixed
 
 - Control caps request deadlines at Go's maximum representable duration, so large millisecond values cannot wrap into the past.
+- Runtime constructors use validated configuration defaults for connection pools, HTTP/2 fallback, NATS, receipts, and
+  worker capabilities.
 - Reject HTTP header values with control bytes other than horizontal tab.
 - Egress denies hostname requests when a configured CNAME suffix policy cannot be checked because DNS lookup failed.
 - Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.

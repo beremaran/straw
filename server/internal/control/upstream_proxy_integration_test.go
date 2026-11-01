@@ -53,7 +53,13 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	})
 
 	server := testutil.NewFakeNATSServer(t, 1<<20)
-	conn, err := natsx.Connect(natsx.ConnectOptions{Servers: []string{server.URL()}})
+	conn, err := natsx.Connect(natsx.ConnectOptions{
+		Servers:           []string{server.URL()},
+		ReconnectAttempts: 10,
+		ReconnectWait:     25 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
+	})
 	if err != nil {
 		t.Fatalf("connect fake NATS: %v", err)
 	}

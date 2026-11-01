@@ -1341,6 +1341,7 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"fallback.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
+		FallbackCacheTTL:   5 * time.Minute,
 		RootCAs:            certPool,
 		InsecureSkipVerify: true,
 	})
@@ -1366,6 +1367,26 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 
 	if !exec.isHTTP11Only("fallback.test") {
 		t.Fatalf("expected fallback.test to be cached as HTTP/1.1-only")
+	}
+}
+
+func TestNewExecutorUsesConfiguredPoolAndFallbackCacheValues(t *testing.T) {
+	t.Parallel()
+
+	exec := NewExecutor(ExecutorOptions{
+		FallbackCacheTTL: 17 * time.Second,
+		Pool: UpstreamConnectionPoolOptions{
+			Enabled:             true,
+			MaxIdleConnsPerHost: 8,
+			IdleTimeout:         30 * time.Second,
+			MaxLifetime:         5 * time.Minute,
+		},
+	})
+	if exec.fallbackCacheTTL != 17*time.Second {
+		t.Fatalf("fallback cache TTL = %s, want 17s", exec.fallbackCacheTTL)
+	}
+	if exec.pool.maxIdle != 8 || exec.pool.idleTimeout != 30*time.Second || exec.pool.maxLifetime != 5*time.Minute {
+		t.Fatalf("pool = %+v, want configured values", exec.pool)
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 const (
 	Version                         = "v1"
 	defaultEgressHealthPort         = 8090
+	defaultEgressConcurrency        = 4
 	defaultNATSServer               = "nats://127.0.0.1:4222"
 	objectStorageBackendLocal       = "local"
 	objectStorageBackendS3          = "s3"
@@ -705,6 +706,10 @@ func (e EgressConfig) validateUsedUpstreamProxies(usedProfiles map[string]struct
 }
 
 func (c *EgressCapabilities) applyDefaults() {
+	if c.MaxConcurrency == 0 {
+		c.MaxConcurrency = defaultEgressConcurrency
+	}
+
 	if len(c.SupportedIngressModes) == 0 {
 		c.SupportedIngressModes = []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
 	}

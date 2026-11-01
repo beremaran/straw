@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,29 @@ const (
 	proxyTestWorkerB = "worker-b"
 	proxyTestPool    = "proxy"
 )
+
+func TestDispatchAssignmentFallbackReturnsBufferedResponse(t *testing.T) {
+	conn, dispatcher, attempts := newProxyDispatchE2E(t, false, IngressTypeHTTPProxy)
+	defer conn.Close()
+
+	request := &ValidatedRequest{
+		Method:      http.MethodGet,
+		URL:         &url.URL{Scheme: "http", Host: "buffered.test", Path: "/"},
+		Routing:     RoutingHints{Country: "AU"},
+		IngressType: IngressTypeHTTPProxy,
+	}
+	response, perr := dispatcher.Dispatch(context.Background(), DispatchInput{
+		RequestID: "buffered-fallback",
+		Identity:  Identity{DeploymentID: config.DefaultDeploymentID},
+		Request:   request,
+	})
+	if perr != nil || response.Status != http.StatusOK || response.Body.DataBase64 != base64.StdEncoding.EncodeToString([]byte("ok")) {
+		t.Fatalf("buffered response=%+v err=%v", response, perr)
+	}
+	if got := []string{<-attempts, <-attempts}; got[0] != proxyTestWorkerA || got[1] != proxyTestWorkerB {
+		t.Fatalf("assignment attempts = %v, want [%s %s]", got, proxyTestWorkerA, proxyTestWorkerB)
+	}
+}
 
 func TestProxyHTTPAssignmentFallbackPreservesHintsAndStickySelection(t *testing.T) {
 	conn, dispatcher, attempts := newProxyDispatchE2E(t, false, IngressTypeHTTPProxy)
@@ -132,7 +156,13 @@ func newProxyDispatchE2E(t *testing.T, committedFailure bool, ingress string) (*
 	t.Helper()
 
 	server := testutil.NewFakeNATSServer(t, 1<<20)
-	conn, err := natsx.Connect(natsx.ConnectOptions{Servers: []string{server.URL()}})
+	conn, err := natsx.Connect(natsx.ConnectOptions{
+		Servers:           []string{server.URL()},
+		ReconnectAttempts: 10,
+		ReconnectWait:     25 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
+	})
 	if err != nil {
 		t.Fatalf("connect fake NATS: %v", err)
 	}

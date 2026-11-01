@@ -341,37 +341,14 @@ func (s *AdminService) publishCurrent() {
 
 const adminIdentityID = "admin"
 
-// AdminAuthenticator always requires a dedicated deployment-wide token.
-type AdminAuthenticator struct{ token string }
-
 // NewAdminAuthenticator rejects an empty administrative token.
-func NewAdminAuthenticator(token string) (*AdminAuthenticator, error) {
+func NewAdminAuthenticator(token string) (*Authenticator, error) {
 	if strings.TrimSpace(token) == "" {
 		return nil, errAdminTokenRequired
 	}
 
-	return &AdminAuthenticator{token: token}, nil
-}
-
-// Authenticate validates the administrative bearer token and returns its principal.
-func (a *AdminAuthenticator) Authenticate(ctx context.Context, header string) (Identity, error) {
-	if a == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
-	identity, err := NewDeploymentAuthenticator(a.token).Authenticate(ctx, header)
-	if err != nil {
-		return Identity{}, err
-	}
-
-	identity.APIKeyID = adminIdentityID
-
-	return identity, nil
-}
-
-// Authorize validates the administrative bearer token in constant time.
-func (a *AdminAuthenticator) Authorize(ctx context.Context, header string) bool {
-	_, err := a.Authenticate(ctx, header)
-
-	return err == nil
+	return newAuthenticator(token, Identity{
+		APIKeyID:     adminIdentityID,
+		DeploymentID: config.DefaultDeploymentID,
+	}), nil
 }

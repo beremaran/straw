@@ -21,9 +21,8 @@ import (
 )
 
 const (
-	schemeHTTPS             = "https"
-	defaultFallbackCacheTTL = 5 * time.Minute
-	errorFactDetailKey      = "fact"
+	schemeHTTPS        = "https"
+	errorFactDetailKey = "fact"
 
 	injectionFactFailed     = "header_injection_failed"
 	invalidRequestStartFact = "invalid_request_start"
@@ -47,8 +46,6 @@ const (
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
 	responseFrameDataBytes  = 32 << 10
-	defaultPoolIdleTimeout  = 30 * time.Second
-	defaultPoolMaxLifetime  = 5 * time.Minute
 	profileHTTP11           = "http/1.1"
 	httpProtocol11          = "HTTP/1.1"
 	httpProtocol20          = "HTTP/2.0"
@@ -531,12 +528,7 @@ func (e *Executor) isHTTP11Only(host string) bool {
 }
 
 func (e *Executor) cacheHTTP11Only(host string) {
-	ttl := defaultFallbackCacheTTL
-	if e.fallbackCacheTTL > 0 {
-		ttl = e.fallbackCacheTTL
-	}
-
-	e.http11Cache.store(host, e.now().Add(ttl))
+	e.http11Cache.store(host, e.now().Add(e.fallbackCacheTTL))
 }
 
 func (e *Executor) configureHTTP2(tr *http.Transport, useHTTP2 bool, host string, onFallback func(), dialContext func(context.Context, string, string) (net.Conn, error)) {
