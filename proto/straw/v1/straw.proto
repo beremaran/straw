@@ -209,8 +209,7 @@ message HeartbeatAck {
   }
 }
 
-message HeartbeatAckSuccess {
-}
+message HeartbeatAckSuccess {}
 
 message RuntimeConfigSnapshot {
   uint64 config_version = 1;
