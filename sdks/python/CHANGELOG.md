@@ -2,6 +2,7 @@
 
 ## Unreleased (proposed v0.2.1)
 
+- Encode worker executor and ingress capabilities as protocol enums, and emit error facts in the typed field.
 - Remove unused worker registration signing helpers and identity key fields.
 - Escape receipt IDs in status, upload, completion, and download URL paths.
 - Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime continues to advertise protocol minor 1.

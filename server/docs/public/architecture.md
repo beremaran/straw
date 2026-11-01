@@ -174,7 +174,8 @@ hosted multi-tenant platform.
 
 - `cmd/control`, `internal/control`: public API, proxy ingress, and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and HTTP executor
-- `internal/natsx`: NATS connection and subjects
+- `internal/natsx`: NATS connection lifecycle
+- `sdks/go/egress`: shared NATS subjects, envelopes, payload validation, and stream validation
 - [`proto/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/proto): canonical language-neutral worker protocol
 - [`bindings/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/go): Go bindings consumed by this runtime
 - [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/python): Python bindings consumed by the

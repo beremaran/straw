@@ -14,6 +14,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/testutil"
@@ -204,7 +205,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 	attempts := make(chan string, 8)
 	for _, worker := range []struct{ id, session string }{{proxyTestWorkerA, "session-a"}, {proxyTestWorkerB, "session-b"}} {
 		_, err := conn.Subscribe("assign."+worker.id, func(msg *nats.Msg) {
-			env, err := natsx.UnmarshalEnvelope(msg.Data)
+			env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 			if err != nil || env.GetAssignRequest() == nil {
 				return
 			}
@@ -218,7 +219,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 				RequestId: env.GetRequestId(), ProtocolMajor: ProtocolMajor, Attempt: env.GetAttempt(),
 				Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: code}},
 			}
-			raw, err := natsx.MarshalEnvelope(ack)
+			raw, err := sdkegress.MarshalEnvelope(ack)
 			if err != nil {
 				return
 			}
@@ -257,7 +258,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 }
 
 func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string, seq uint64, payload any) {
-	subject, err := natsx.StreamSubject(requestID, worker, session, natsx.DirectionExecutorToControl)
+	subject, err := sdkegress.StreamSubject(requestID, worker, session, sdkegress.DirectionExecutorToControl)
 	if err != nil {
 		return
 	}
@@ -280,7 +281,7 @@ func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string
 		RequestId: requestID, DeploymentId: config.DefaultDeploymentID, ProtocolMajor: ProtocolMajor, Attempt: 1,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err == nil {
 		_ = conn.Publish(subject, raw)
 	}

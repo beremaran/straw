@@ -258,7 +258,7 @@ func TestExecutorHTTP2HTTP11RequiredNotReplayable(t *testing.T) {
 
 	frames := exec.Execute(context.Background(), reqStart, nil, 1, nil)
 	errFrame := terminalError(t, frames)
-	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetDetails()["fact"] != "http_1_1_required" {
+	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetFact() != "http_1_1_required" {
 		t.Fatalf("unexpected error frame: %+v", errFrame)
 	}
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"slices"
+	"strings"
 	"time"
 	"unicode"
 
@@ -20,7 +21,8 @@ const (
 	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
 	// ProtocolMinor is the worker protocol minor version this SDK speaks.
-	ProtocolMinor uint32 = 2
+	ProtocolMinor      uint32 = 2
+	executorTypeEgress        = "egress"
 )
 
 var (
@@ -32,6 +34,8 @@ var (
 	errFrameBodyLimitTooLarge     = errors.New("configured frame/body limit exceeds nats max payload")
 	errNATSServersRequired        = errors.New("nats servers are required")
 	errNATSServerEmpty            = errors.New("nats server is empty")
+	errUnsupportedExecutorType    = errors.New("unsupported executor type")
+	errUnsupportedIngressMode     = errors.New("unsupported ingress mode")
 )
 
 // Executor is the public execution seam for SDK-built workers.
@@ -105,6 +109,16 @@ const (
 
 // BuildRegisterRequest assembles a RegisterRequest for the worker.
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
+	executorType, ok := executorType(id.ExecutorType)
+	if !ok {
+		return nil, fmt.Errorf("%w %q", errUnsupportedExecutorType, id.ExecutorType)
+	}
+
+	modes, ok := ingressModes(caps.SupportedIngressModes)
+	if !ok {
+		return nil, errUnsupportedIngressMode
+	}
+
 	pools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(caps.AllowedPools))
 	for _, p := range caps.AllowedPools {
 		pools = append(pools, &strawpb.RegisterRequest_PoolRef{
@@ -116,7 +130,7 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 
 	req := &strawpb.RegisterRequest{
 		WorkerId:                     id.WorkerID,
-		ExecutorType:                 id.ExecutorType,
+		ExecutorType:                 executorType,
 		ProtocolMajor:                ProtocolMajor,
 		ProtocolMinor:                ProtocolMinor,
 		SoftwareVersion:              caps.SoftwareVersion,
@@ -125,13 +139,39 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 		Countries:                    caps.Countries,
 		Regions:                      caps.Regions,
 		IpTypes:                      caps.IPTypes,
-		SupportedIngressModes:        caps.SupportedIngressModes,
+		SupportedIngressModes:        modes,
 		SupportedFingerprintProfiles: slices.Clone(caps.SupportedFingerprintProfiles),
 		MaxConcurrency:               caps.MaxConcurrency,
 		InitialDraining:              caps.InitialDraining,
 	}
 
 	return req, nil
+}
+
+func executorType(value string) (strawpb.ExecutorType, bool) {
+	if value == executorTypeEgress {
+		return strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, true
+	}
+
+	return strawpb.ExecutorType_EXECUTOR_TYPE_UNSPECIFIED, false
+}
+
+func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
+	modes := make([]strawpb.IngressMode, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case "rest":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_REST)
+		case "http_proxy":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY)
+		case "connect":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_CONNECT)
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
 }
 
 // BuildHeartbeat assembles a HeartbeatRequest for the given active session.
@@ -295,7 +335,7 @@ func ValidateServers(servers []string) error {
 	}
 
 	for i, server := range servers {
-		if server == "" {
+		if strings.TrimSpace(server) == "" {
 			return fmt.Errorf("%w: %d", errNATSServerEmpty, i)
 		}
 	}

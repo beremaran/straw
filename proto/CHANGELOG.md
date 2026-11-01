@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replace live operation, executor, ingress, and payload-capture strings with enums. Represent fingerprint instructions
+  as a typed profile-name message, and move error facts and timeout types to dedicated `ErrorFrame` fields. Control
+  continues to expose the fact as HTTP `details.fact`. This is a pre-1.0 wire change.
 - Remove unused `LogEvent`, `ErrorResponse`, `DirectStreamRef`, and `ErrorCategory` protocol types, along with
   `ErrorFrame.category`, unused identity, queue-depth, assignment-error, SNI-policy, and worker-health fields or
   values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.

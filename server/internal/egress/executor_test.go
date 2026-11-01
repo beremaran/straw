@@ -153,7 +153,7 @@ func TestProfileConformanceEmitsExecutedAfterLocalResolutionBeforeDNS(t *testing
 	resolver := &profileOrderResolver{addr: loopbackIP(t, server.URL)}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart(rewriteHost(t, server.URL, "ordered.profile.test"), directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	var sawOutbound bool
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -181,7 +181,7 @@ func TestExecutorRejectsUnknownFingerprintBeforeOutboundOrDNS(t *testing.T) {
 	resolver := &profileOrderResolver{addr: netip.MustParseAddr("127.0.0.1")}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart("http://unsupported.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 
 	sawOutbound := false
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -276,7 +276,7 @@ func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
 			if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR {
 				t.Fatalf("code = %v, want executor_internal_error", errFrame.GetCode())
 			}
-			if got := errFrame.GetDetails()["fact"]; got != "header_injection_failed" {
+			if got := errFrame.GetFact(); got != "header_injection_failed" {
 				t.Fatalf("fact = %q, want header_injection_failed", got)
 			}
 		})

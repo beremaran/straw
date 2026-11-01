@@ -85,8 +85,8 @@ func TestExecutorRejectsResolvedDeniedIPAndRedactsDetails(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails(); len(got) != 1 || got["fact"] != "dns_denied_ip" {
-		t.Fatalf("details = %#v, want only fact=dns_denied_ip", got)
+	if got := errFrame.GetFact(); got != "dns_denied_ip" {
+		t.Fatalf("fact = %q, want dns_denied_ip", got)
 	}
 }
 
@@ -140,7 +140,7 @@ func TestExecutorAllowedCIDRsOverridePrivateAndMetadataDenials(t *testing.T) {
 				t.Fatal("executor did not dial the allowed_cidrs-overridden address")
 			}
 			errFrame := terminalError(t, frames)
-			if errFrame.GetDetails()["fact"] == dnsDeniedIPFact {
+			if errFrame.GetFact() == dnsDeniedIPFact {
 				t.Fatalf("details = %#v, want no destination-denied rejection", errFrame.GetDetails())
 			}
 		})
@@ -190,7 +190,7 @@ func TestExecutorRejectsDeniedHostSuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "host_denied_suffix" {
+	if got := errFrame.GetFact(); got != "host_denied_suffix" {
 		t.Fatalf("fact = %q, want host_denied_suffix", got)
 	}
 }
@@ -218,7 +218,7 @@ func TestExecutorRejectsDeniedCNAMESuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
 	}
 }
@@ -245,7 +245,7 @@ func TestExecutorRejectsDeniedCNAMESuffixWhenLookupFails(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_lookup_failed" {
+	if got := errFrame.GetFact(); got != "cname_lookup_failed" {
 		t.Fatalf("fact = %q, want cname_lookup_failed", got)
 	}
 }
@@ -273,7 +273,7 @@ func TestExecutorRejectsDeniedCNAMESuffixIntermediate(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
 	}
 }

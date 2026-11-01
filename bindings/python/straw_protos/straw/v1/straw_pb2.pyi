@@ -66,6 +66,29 @@ class RequestMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     REQUEST_MODE_DECODED_HTTP: _ClassVar[RequestMode]
     REQUEST_MODE_RAW_TUNNEL: _ClassVar[RequestMode]
 
+class ExecutorType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EXECUTOR_TYPE_UNSPECIFIED: _ClassVar[ExecutorType]
+    EXECUTOR_TYPE_EGRESS: _ClassVar[ExecutorType]
+
+class IngressMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    INGRESS_MODE_UNSPECIFIED: _ClassVar[IngressMode]
+    INGRESS_MODE_REST: _ClassVar[IngressMode]
+    INGRESS_MODE_HTTP_PROXY: _ClassVar[IngressMode]
+    INGRESS_MODE_CONNECT: _ClassVar[IngressMode]
+
+class PayloadCaptureDecision(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    PAYLOAD_CAPTURE_DECISION_NONE: _ClassVar[PayloadCaptureDecision]
+
+class InjectionOperationType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    INJECTION_OPERATION_TYPE_UNSPECIFIED: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_SET: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_APPEND: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_REMOVE: _ClassVar[InjectionOperationType]
+
 class WorkerHealth(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     WORKER_HEALTH_UNSPECIFIED: _ClassVar[WorkerHealth]
@@ -133,6 +156,17 @@ ASSIGN_ACK_REJECTED_ERROR: AssignAckCode
 REQUEST_MODE_UNSPECIFIED: RequestMode
 REQUEST_MODE_DECODED_HTTP: RequestMode
 REQUEST_MODE_RAW_TUNNEL: RequestMode
+EXECUTOR_TYPE_UNSPECIFIED: ExecutorType
+EXECUTOR_TYPE_EGRESS: ExecutorType
+INGRESS_MODE_UNSPECIFIED: IngressMode
+INGRESS_MODE_REST: IngressMode
+INGRESS_MODE_HTTP_PROXY: IngressMode
+INGRESS_MODE_CONNECT: IngressMode
+PAYLOAD_CAPTURE_DECISION_NONE: PayloadCaptureDecision
+INJECTION_OPERATION_TYPE_UNSPECIFIED: InjectionOperationType
+INJECTION_OPERATION_TYPE_SET: InjectionOperationType
+INJECTION_OPERATION_TYPE_APPEND: InjectionOperationType
+INJECTION_OPERATION_TYPE_REMOVE: InjectionOperationType
 WORKER_HEALTH_UNSPECIFIED: WorkerHealth
 WORKER_HEALTH_READY: WorkerHealth
 SNI_HOST_MISMATCH_STRICT: SniHostMismatchPolicy
@@ -203,7 +237,7 @@ class RegisterRequest(_message.Message):
     INITIAL_DRAINING_FIELD_NUMBER: _ClassVar[int]
     SUPPORTED_FINGERPRINT_PROFILES_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
-    executor_type: str
+    executor_type: ExecutorType
     protocol_major: int
     protocol_minor: int
     software_version: str
@@ -212,11 +246,11 @@ class RegisterRequest(_message.Message):
     countries: _containers.RepeatedScalarFieldContainer[str]
     regions: _containers.RepeatedScalarFieldContainer[str]
     ip_types: _containers.RepeatedScalarFieldContainer[str]
-    supported_ingress_modes: _containers.RepeatedScalarFieldContainer[str]
+    supported_ingress_modes: _containers.RepeatedScalarFieldContainer[IngressMode]
     max_concurrency: int
     initial_draining: bool
     supported_fingerprint_profiles: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[str] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[str]] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[_Union[ExecutorType, str]] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[_Union[IngressMode, str]]] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class RegisterAck(_message.Message):
     __slots__ = ("ok", "session_id", "error")
@@ -377,7 +411,7 @@ class CreditFrame(_message.Message):
     def __init__(self, upload_credit_bytes: _Optional[int] = ..., download_credit_bytes: _Optional[int] = ...) -> None: ...
 
 class ErrorFrame(_message.Message):
-    __slots__ = ("code", "message", "retryable", "retry_after_ms", "upstream_status", "timeout_type", "details")
+    __slots__ = ("code", "message", "retryable", "retry_after_ms", "upstream_status", "timeout_type", "details", "fact")
     class DetailsEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -392,6 +426,7 @@ class ErrorFrame(_message.Message):
     UPSTREAM_STATUS_FIELD_NUMBER: _ClassVar[int]
     TIMEOUT_TYPE_FIELD_NUMBER: _ClassVar[int]
     DETAILS_FIELD_NUMBER: _ClassVar[int]
+    FACT_FIELD_NUMBER: _ClassVar[int]
     code: ErrorCode
     message: str
     retryable: bool
@@ -399,7 +434,8 @@ class ErrorFrame(_message.Message):
     upstream_status: int
     timeout_type: TimeoutType
     details: _containers.ScalarMap[str, str]
-    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., message: _Optional[str] = ..., retryable: _Optional[bool] = ..., retry_after_ms: _Optional[int] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    fact: str
+    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., message: _Optional[str] = ..., retryable: _Optional[bool] = ..., retry_after_ms: _Optional[int] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ..., fact: _Optional[str] = ...) -> None: ...
 
 class EndFrame(_message.Message):
     __slots__ = ("success",)
@@ -430,10 +466,10 @@ class InjectionOperation(_message.Message):
     OP_FIELD_NUMBER: _ClassVar[int]
     HEADER_NAME_FIELD_NUMBER: _ClassVar[int]
     VALUE_FIELD_NUMBER: _ClassVar[int]
-    op: str
+    op: InjectionOperationType
     header_name: str
     value: bytes
-    def __init__(self, op: _Optional[str] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, op: _Optional[_Union[InjectionOperationType, str]] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class DestinationPolicy(_message.Message):
     __slots__ = ("allow_private_ranges", "allow_loopback", "allow_link_local", "allow_multicast", "allow_metadata_ips", "denied_cidrs", "allowed_cidrs", "denied_host_suffixes", "denied_cname_suffixes", "sni_host_mismatch_policy", "redirect_policy", "policy_version", "resolution_mode")
@@ -533,14 +569,20 @@ class RequestStart(_message.Message):
     selected_pool_id: str
     deadline_unix_ms: int
     replayable: bool
-    payload_capture_decision: str
-    fingerprint_instruction: str
+    payload_capture_decision: PayloadCaptureDecision
+    fingerprint_instruction: FingerprintInstruction
     injection_operations: _containers.RepeatedCompositeFieldContainer[InjectionOperation]
     redirect_policy: RedirectPolicy
     destination_policy: DestinationPolicy
     policy_version: str
     upstream_proxy: UpstreamProxyInstruction
-    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., method: _Optional[str] = ..., url: _Optional[str] = ..., headers: _Optional[_Iterable[_Union[Header, _Mapping]]] = ..., routing_metadata: _Optional[_Mapping[str, str]] = ..., selected_route_id: _Optional[str] = ..., selected_pool_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., replayable: _Optional[bool] = ..., payload_capture_decision: _Optional[str] = ..., fingerprint_instruction: _Optional[str] = ..., injection_operations: _Optional[_Iterable[_Union[InjectionOperation, _Mapping]]] = ..., redirect_policy: _Optional[_Union[RedirectPolicy, str]] = ..., destination_policy: _Optional[_Union[DestinationPolicy, _Mapping]] = ..., policy_version: _Optional[str] = ..., upstream_proxy: _Optional[_Union[UpstreamProxyInstruction, _Mapping]] = ...) -> None: ...
+    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., method: _Optional[str] = ..., url: _Optional[str] = ..., headers: _Optional[_Iterable[_Union[Header, _Mapping]]] = ..., routing_metadata: _Optional[_Mapping[str, str]] = ..., selected_route_id: _Optional[str] = ..., selected_pool_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., replayable: _Optional[bool] = ..., payload_capture_decision: _Optional[_Union[PayloadCaptureDecision, str]] = ..., fingerprint_instruction: _Optional[_Union[FingerprintInstruction, _Mapping]] = ..., injection_operations: _Optional[_Iterable[_Union[InjectionOperation, _Mapping]]] = ..., redirect_policy: _Optional[_Union[RedirectPolicy, str]] = ..., destination_policy: _Optional[_Union[DestinationPolicy, _Mapping]] = ..., policy_version: _Optional[str] = ..., upstream_proxy: _Optional[_Union[UpstreamProxyInstruction, _Mapping]] = ...) -> None: ...
+
+class FingerprintInstruction(_message.Message):
+    __slots__ = ("profile_name",)
+    PROFILE_NAME_FIELD_NUMBER: _ClassVar[int]
+    profile_name: str
+    def __init__(self, profile_name: _Optional[str] = ...) -> None: ...
 
 class OutboundStartFrame(_message.Message):
     __slots__ = ("target_host", "target_port", "upstream_proxy_id", "attempt", "worker_timestamp_ms", "executed_fingerprint_profile")

@@ -89,7 +89,7 @@ func TestExecutorUpstreamConnectionPoolReusesExactKey(t *testing.T) {
 	}
 
 	start := requestStart(target, directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 	frames = exec.ExecuteWithDeployment(context.Background(), testTenantA, start, nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
 		t.Fatalf("code = %v, want unsupported_fingerprint", got)
@@ -212,7 +212,7 @@ func TestExecutorUpstreamConnectionPoolKeyIncludesIsolationFields(t *testing.T) 
 		"scheme":         {tenant: testTenantA, start: requestStart("https://unit.test:8080", base.GetDestinationPolicy())},
 		"fingerprint": {tenant: testTenantA, start: func() *strawpb.RequestStart {
 			start := requestStart("http://unit.test:8080", base.GetDestinationPolicy())
-			start.FingerprintInstruction = "chrome_120"
+			start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "chrome_120"}
 
 			return start
 		}()},
@@ -460,7 +460,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("empty baseline poolKey() failure = %v", failure)
 	}
 	defaultAlias := proto.Clone(base).(*strawpb.RequestStart)
-	defaultAlias.FingerprintInstruction = ""
+	defaultAlias.FingerprintInstruction = nil
 	defaultKey, failure := exec.poolKey(context.Background(), testTenantA, target, defaultAlias)
 	if failure != nil {
 		t.Fatalf("default baseline poolKey() failure = %v", failure)
@@ -469,7 +469,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("baseline aliases split pool key: empty=%+v default=%+v", emptyKey, defaultKey)
 	}
 	named := proto.Clone(base).(*strawpb.RequestStart)
-	named.FingerprintInstruction = chrome120FingerprintProfile
+	named.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	namedKey, failure := exec.poolKey(context.Background(), testTenantA, target, named)
 	if failure != nil {
 		t.Fatalf("named poolKey() failure = %v", failure)
