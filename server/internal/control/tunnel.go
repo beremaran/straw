@@ -124,8 +124,11 @@ func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-ch
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if done || perr != nil {
 			return state.result, perr, state.established
 		}
@@ -150,7 +153,7 @@ type tunnelStreamState struct {
 	responseStarted bool
 }
 
-func (s *tunnelStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *tunnelStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.cancel("client_cancelled")
@@ -165,7 +168,7 @@ func (s *tunnelStreamState) next(ctx context.Context, ticks <-chan time.Time, fr
 		}
 
 		return false, nil
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.cancel("deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
