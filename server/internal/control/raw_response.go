@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/http/httpguts"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
@@ -65,9 +67,6 @@ func (s *rawResponseSink) onTrailers(_ *responseStreamState, trailers *strawpb.T
 func (s *rawResponseSink) onEnd(_ *responseStreamState) *PipelineError { return nil }
 func (s *rawResponseSink) committed() bool                             { return s.wroteHeader }
 
-// sendCancel publishes a best-effort CancelFrame to the c2e subject.
-// Cancellation is best-effort per docs/public/architecture.md; errors are silently
-// dropped.
 func writeRawResponseStart(w http.ResponseWriter, status uint32, headers []*strawpb.Header) {
 	if stream, ok := w.(interface {
 		WriteRawResponseStart(status uint32, headers []*strawpb.Header)
@@ -127,7 +126,7 @@ func responseConnectionHeaders(headers []*strawpb.Header) map[string]struct{} {
 }
 
 func rawResponseHeaderAllowed(name string, connectionHeaders map[string]struct{}) bool {
-	if !isValidHTTPToken(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
+	if !httpguts.ValidHeaderFieldName(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
 		return false
 	}
 

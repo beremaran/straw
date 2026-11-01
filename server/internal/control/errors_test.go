@@ -3,11 +3,65 @@ package control
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
+
+func TestWriteJSONMarshalingFailureUsesCommonErrorEnvelope(t *testing.T) {
+	t.Parallel()
+	rec := httptest.NewRecorder()
+	writeJSON(rec, http.StatusOK, make(chan int))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+	var response ErrorResponse
+	err := json.Unmarshal(rec.Body.Bytes(), &response)
+	if err != nil {
+		t.Fatalf("decode error response: %v", err)
+	}
+	if response.Code != errorCodeControlInternalError || response.RequestID == "" {
+		t.Fatalf("error response = %+v", response)
+	}
+}
+
+func TestFrameChunkSizeClampsLargeLimitsToBodyLength(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		limit uint64
+		want  int
+	}{
+		{name: "zero means no limit", limit: 0, want: 8},
+		{name: "smaller limit", limit: 3, want: 3},
+		{name: "larger limit", limit: 9, want: 8},
+		{name: "maximum limit", limit: ^uint64(0), want: 8},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := frameChunkSize(8, tt.limit); got != tt.want {
+				t.Fatalf("frameChunkSize(8, %d) = %d, want %d", tt.limit, got, tt.want)
+			}
+		})
+	}
+}
+
+func TestUint64FromIntPreservesNonnegativeSizes(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		value int
+		want  uint64
+	}{{value: -1, want: 0}, {value: 0, want: 0}, {value: 7, want: 7}} {
+		if got := uint64FromInt(tt.value); got != tt.want {
+			t.Errorf("uint64FromInt(%d) = %d, want %d", tt.value, got, tt.want)
+		}
+	}
+}
 
 // TestErrorRegistryRows pins the canonical category/HTTP/retryable mapping for
 // every row in docs/public/architecture.md REST uses 404 for

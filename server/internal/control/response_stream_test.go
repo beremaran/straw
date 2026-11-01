@@ -25,7 +25,7 @@ func TestResponseStreamSinksShareFrameLifecycle(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()
 
-			dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Now: time.Now, MaxInlineResponseBodyBytes: 1024})
+			dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{MaxInlineResponseBodyBytes: 1024})
 			state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
 			state.result.status = http.StatusOK
 			var raw *httptest.ResponseRecorder

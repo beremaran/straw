@@ -3,11 +3,10 @@ package control
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
 
@@ -57,7 +56,7 @@ type responseStreamSink interface {
 
 type responseStreamState struct {
 	dispatcher          *DefaultRequestDispatcher
-	validator           *natsx.StreamValidator
+	validator           *sdkegress.StreamValidator
 	route               RouteOutcome
 	deadline            time.Time
 	c2eSubject          string
@@ -81,7 +80,7 @@ func newResponseStreamState(d *DefaultRequestDispatcher, route RouteOutcome, dea
 
 	return responseStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -181,7 +180,7 @@ func (s *responseStreamState) accept(frame *strawpb.StreamFrame) (bool, *Pipelin
 func (s *responseStreamState) acceptPayload(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	switch payload := frame.GetPayload().(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		s.egressStarted = s.dispatcher.opts.Now()
+		s.egressStarted = time.Now()
 		if s.validateFingerprint {
 			s.result.executedFingerprintProfile = payload.OutboundStart.GetExecutedFingerprintProfile()
 		}
@@ -236,7 +235,7 @@ func (s *responseStreamState) acceptTerminal(frame *strawpb.StreamFrame) (bool, 
 			return true, perr
 		}
 
-		s.result.egressMs = egressMillis(s.egressStarted, s.dispatcher.opts.Now())
+		s.result.egressMs = egressMillis(s.egressStarted, time.Now())
 
 		return true, nil
 	default:
@@ -288,14 +287,13 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
-	responseSize, err := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if err != nil {
+	if record.SizeBytes < 0 {
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
 	result.responseReceiptID = record.ID
 	result.responseReceiptSHA256 = record.SHA256Hex
-	result.size = responseSize
+	result.size = uint64(record.SizeBytes)
 	result.responseUpload = nil
 
 	return result, nil
@@ -329,7 +327,7 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 }
 
 func (d *DefaultRequestDispatcher) initialDownloadCredit() uint64 {
-	return min(d.opts.InitialDownloadCreditBytes, d.opts.MaxInflightDownloadBytes)
+	return min(defaultInitialStreamCredit, defaultMaxInflightStreamBytes)
 }
 
 func (d *DefaultRequestDispatcher) validateRouteResponseFrame(route RouteOutcome, frame *strawpb.StreamFrame, outboundStarted, responseStarted *bool) *PipelineError {
@@ -397,12 +395,12 @@ func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, mess
 	return &PipelineError{Code: ProtocolError, Message: message}
 }
 
-func acceptedResponseFrame(outcome natsx.FrameOutcome) (bool, bool, *PipelineError) {
-	if outcome == natsx.FrameDuplicate || outcome == natsx.FrameAfterTerminal {
+func acceptedResponseFrame(outcome sdkegress.FrameOutcome) (bool, bool, *PipelineError) {
+	if outcome == sdkegress.FrameDuplicate || outcome == sdkegress.FrameAfterTerminal {
 		return false, false, nil
 	}
 
-	if outcome != natsx.FrameAccepted {
+	if outcome != sdkegress.FrameAccepted {
 		return false, true, &PipelineError{Code: ProtocolError}
 	}
 
