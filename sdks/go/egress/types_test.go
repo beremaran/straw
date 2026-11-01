@@ -162,6 +162,20 @@ func TestValidateServersRejectsWhitespaceOnly(t *testing.T) {
 	}
 }
 
+func TestValidateServersAcceptsConfiguredListAndRejectsEmptyList(t *testing.T) {
+	t.Parallel()
+
+	err := ValidateServers([]string{"nats://nats:4222"})
+	if err != nil {
+		t.Fatalf("ValidateServers() error = %v", err)
+	}
+
+	err = ValidateServers(nil)
+	if err == nil {
+		t.Fatal("ValidateServers(nil) = nil, want error")
+	}
+}
+
 func TestEnvelopeRoundTrip(t *testing.T) {
 	t.Parallel()
 
