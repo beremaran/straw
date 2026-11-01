@@ -224,7 +224,13 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	err = Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	err = Heartbeat(context.Background(), conn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: 1,
+		MaxConcurrency:    1,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}
@@ -267,7 +273,13 @@ func TestHeartbeatIncludesRejectionReason(t *testing.T) {
 		}, nil
 	}
 
-	err := Heartbeat(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), "session", strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	err := Heartbeat(context.Background(), conn, HeartbeatArgs{
+		Identity:          runtimeTestIdentity(t, "rejected_worker"),
+		SessionID:         "session",
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: 1,
+		MaxConcurrency:    1,
+	})
 	if !errors.Is(err, errHeartbeatRejected) {
 		t.Fatalf("Heartbeat error = %v, want errHeartbeatRejected", err)
 	}

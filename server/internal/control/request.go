@@ -52,9 +52,6 @@ const (
 )
 
 const (
-	headerNameProxyAuthorization = "proxy-authorization"
-	headerNameContentLength      = "content-length"
-	headerNameTransferEncoding   = "transfer-encoding"
 	headerNameConnection         = "connection"
 	headerCanonicalHost          = "Host"
 	headerCanonicalContentType   = "Content-Type"
