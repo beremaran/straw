@@ -1,8 +1,9 @@
 # Admin API reference
 
 The Admin API exists only when runtime administration is enabled. Every request requires
-`Authorization: Bearer <admin-token>`; use `X-Straw-Actor` on mutations for audit attribution. Keep this surface on a
-separate protected network. Errors use `{"error":"stable_or_diagnostic_value"}`.
+`Authorization: Bearer <admin-token>`. Mutations record the authenticated `admin` principal as the audit actor; the
+shared token does not identify individual operators. Keep this surface on a separate protected network. Errors use
+`{"error":"stable_or_diagnostic_value"}`.
 
 | Method and path | Purpose | Concurrency and result |
 | --- | --- | --- |
@@ -49,7 +50,6 @@ Send the complete `snapshot` object—not the outer record—when updating it:
 ```sh
 curl -fsS -X PUT \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "X-Straw-Actor: operator@example.com" \
   -H "If-Match: $etag" \
   -H 'Content-Type: application/json' \
   --data-binary @snapshot.json \
@@ -71,7 +71,6 @@ mutation and use a new request if another operator changed the revision:
 ```sh
 curl -fsS -X POST \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "X-Straw-Actor: operator@example.com" \
   -H "If-Match: $etag" \
   -H 'Content-Type: application/json' \
   -d '{"config_version":3}' \
@@ -79,7 +78,6 @@ curl -fsS -X POST \
 
 curl -fsS -X POST \
   -H "Authorization: Bearer $ADMIN_TOKEN" \
-  -H "X-Straw-Actor: operator@example.com" \
   -H "If-Match: $etag" \
   "$ADMIN_URL/api/v1/admin/workers/egress-1/drain"
 ```

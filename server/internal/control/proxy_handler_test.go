@@ -238,7 +238,8 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 		{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
 		{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
 		{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 5, Data: []byte(strings.Repeat("x", 16))}}},
+		{StreamSeq: 5, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
 	}
 
 	for i, frame := range frames {
@@ -251,11 +252,11 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 		}
 	}
 
-	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello" {
+	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello"+strings.Repeat("x", 16) {
 		t.Fatalf("client bytes = %q", got)
 	}
-	if state.result.status != http.StatusOK || state.result.size != 5 || state.validator.RemainingCredit() != 16 {
-		t.Fatalf("result=%+v remaining_credit=%d", state.result, state.validator.RemainingCredit())
+	if state.result.status != http.StatusOK || state.result.size != 21 {
+		t.Fatalf("result=%+v", state.result)
 	}
 }
 

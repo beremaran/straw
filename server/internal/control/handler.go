@@ -2,6 +2,8 @@ package control
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +12,6 @@ import (
 	"math"
 	"net/http"
 	"strconv"
-	"sync/atomic"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -20,8 +21,6 @@ const (
 	maxHandlerBodyBytes  = 4 << 20
 	receiptFinishTimeout = 5 * time.Second
 )
-
-var requestSequence atomic.Uint64
 
 // RequestHandler handles POST /api/v1/requests.
 type RequestHandler struct {
@@ -271,5 +270,12 @@ type RequestTiming struct {
 }
 
 func generateRequestID() string {
-	return fmt.Sprintf("req_%d_%d", time.Now().UnixNano(), requestSequence.Add(1))
+	var value [16]byte
+
+	_, err := rand.Read(value[:])
+	if err != nil {
+		panic(fmt.Errorf("generate request ID: %w", err))
+	}
+
+	return "req_" + hex.EncodeToString(value[:])
 }
