@@ -193,8 +193,6 @@ func newProxyDispatchE2E(t *testing.T, committedFailure bool, ingress string) (*
 		NATS:                       conn,
 		MaxInlineResponseBodyBytes: 1024,
 		MaxTimeoutMs:               5000,
-		FrameIdleTimeout:           time.Second,
-		Now:                        time.Now,
 	})
 
 	return conn, dispatcher, subscribeProxyAssignments(t, conn, committedFailure, ingress)

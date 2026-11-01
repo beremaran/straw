@@ -177,7 +177,7 @@ func poolPoliciesFromSnapshot(deploymentID string, pools []config.ExecutorPool) 
 
 // executeAttempt runs one assignment-and-stream attempt and records its duration.
 func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, streamer responseStreamer) attemptOutcome {
-	assignmentStarted := d.opts.Now()
+	assignmentStarted := time.Now()
 	outcome := attemptOutcome{route: route}
 
 	defer func() {
@@ -200,19 +200,19 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
 		outcome.perr = perr
-		outcome.assignmentMs = millisSince(assignmentStarted, d.opts.Now())
+		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
 
 		return outcome
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
 		outcome.perr = assignRejectError(ack.GetCode())
-		outcome.assignmentMs = millisSince(assignmentStarted, d.opts.Now())
+		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
 
 		return outcome
 	}
 
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
+	assignmentMs := millisSince(assignmentStarted, time.Now())
 	outcome.assignmentMs = assignmentMs
 
 	nextSeq, err := d.sendRequestStart(ctx, stream.c2eSubject, in, route, execution, configVersion, deadline)
@@ -277,19 +277,19 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	timeout := time.Until(ackDeadline(d.opts.Now(), d.opts.AssignmentAckTimeout, deadline))
+	timeout := time.Until(ackDeadline(time.Now(), defaultAssignmentAckTimeout, deadline))
 	if timeout <= 0 {
 		return nil, &PipelineError{Code: AssignmentTimeout, TimeoutType: timeoutTypeTotalDeadline}
 	}
 
-	natsStarted := d.opts.Now()
+	natsStarted := time.Now()
 	msg, err := d.opts.NATS.Request(subject, raw, timeout)
-	d.opts.Metrics.ObserveNATSRequest(d.opts.Now().Sub(natsStarted))
+	d.opts.Metrics.ObserveNATSRequest(time.Since(natsStarted))
 
 	if err != nil {
 		if errors.Is(err, nats.ErrTimeout) {
 			timeoutType := timeoutTypeAssignment
-			if !d.opts.Now().Before(deadline) {
+			if !time.Now().Before(deadline) {
 				timeoutType = timeoutTypeTotalDeadline
 			}
 

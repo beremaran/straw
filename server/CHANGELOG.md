@@ -15,6 +15,7 @@ are tagged.
 
 ### Fixed
 
+- Control caps request deadlines at Go's maximum representable duration, so large millisecond values cannot wrap into the past.
 - Runtime constructors use validated configuration defaults for connection pools, HTTP/2 fallback, NATS, receipts, and
   worker capabilities.
 - Reject HTTP header values with control bytes other than horizontal tab.

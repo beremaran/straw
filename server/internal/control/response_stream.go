@@ -28,7 +28,7 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 
 	state := decodedResponseStreamState{
 		dispatcher:    d,
-		validator:     natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:     natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:         route,
 		deadline:      deadline,
 		c2eSubject:    c2eSubject,
@@ -167,7 +167,7 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 }
 
 func (d *DefaultRequestDispatcher) initialDownloadCredit() uint64 {
-	return min(d.opts.InitialDownloadCreditBytes, d.opts.MaxInflightDownloadBytes)
+	return min(defaultInitialStreamCredit, defaultMaxInflightStreamBytes)
 }
 
 func (d *DefaultRequestDispatcher) acceptResponseFrame(validator *natsx.StreamValidator, frame *strawpb.StreamFrame, route RouteOutcome, result *dispatchResult, egressStarted *time.Time, outboundStarted, responseStarted *bool, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
@@ -190,7 +190,7 @@ func (d *DefaultRequestDispatcher) acceptResponseFrame(validator *natsx.StreamVa
 func (d *DefaultRequestDispatcher) acceptResponseProgress(frame *strawpb.StreamFrame, result *dispatchResult, egressStarted *time.Time, validator *natsx.StreamValidator, c2eSubject string, in DispatchInput, deadline time.Time, c2eSeq *uint64, upload *requestBodyUpload) (bool, *PipelineError) {
 	switch p := frame.GetPayload().(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		*egressStarted = d.opts.Now()
+		*egressStarted = time.Now()
 		result.executedFingerprintProfile = p.OutboundStart.GetExecutedFingerprintProfile()
 
 		if !validateExecutedFingerprint(result.selectedFingerprintProfile, result.executedFingerprintProfile) {
@@ -221,7 +221,7 @@ func (d *DefaultRequestDispatcher) acceptResponseTerminal(frame *strawpb.StreamF
 	case *strawpb.StreamFrame_Cancelled:
 		return true, &PipelineError{Code: Cancelled}
 	case *strawpb.StreamFrame_End:
-		result.egressMs = egressMillis(*egressStarted, d.opts.Now())
+		result.egressMs = egressMillis(*egressStarted, time.Now())
 
 		return true, nil
 	case *strawpb.StreamFrame_Trailers:
@@ -234,7 +234,7 @@ func (d *DefaultRequestDispatcher) acceptResponseTerminal(frame *strawpb.StreamF
 }
 
 func (s *rawResponseStreamState) acceptOutboundStart(frame *strawpb.OutboundStartFrame) (bool, *PipelineError) {
-	s.egressStart = s.dispatcher.opts.Now()
+	s.egressStart = time.Now()
 	s.result.executedFingerprintProfile = frame.GetExecutedFingerprintProfile()
 
 	if !validateExecutedFingerprint(s.result.selectedFingerprintProfile, s.result.executedFingerprintProfile) {
