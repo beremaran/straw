@@ -1,7 +1,7 @@
 # Straw monorepo
 
-This repository holds the Straw egress proxy, its protocol, SDKs,
-and the tools around them. Each directory was a separate repository. Its full
+This repository holds the Straw egress proxy, its protocol, and SDKs. Each
+directory was a separate repository. Its full
 history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 
 | Path | Former repository | What it is |
@@ -13,7 +13,6 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
 | `sdks/python/` | straw-sdk-python | Python client and egress SDK |
 | `docs/research/` | straw-metadocs | Research notes |
-| `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
 
 The Swift bindings, the iOS SDK, and the macOS and iPad egress apps moved on to
 [straw-apple](https://git.kwilabs.net/straw/straw-apple) with their history.
@@ -56,16 +55,9 @@ directory.
 ## CI
 
 Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and
-every pull request. Its first job checks `.tool-versions` and action pins,
-then `scripts/ci/changed.sh` picks the job groups the change touches:
-
-- `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
-  build files. It runs `make check-libraries` and `make -C server check`.
-- `playwright` covers `tools/playwright_stealth/`.
-
-Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
-`ok` job always runs and fails if any job failed, so make `CI / ok` the one
-required check.
+every pull request. It runs `make check-libraries`, the supported Python
+version checks, and the server checks on every change. The `ok` job always runs
+and fails if any job failed, so make `CI / ok` the one required check.
 
 Tool versions live in `.tool-versions` and `.python-version`.
 
@@ -80,7 +72,7 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | --- | --- |
 | `server/v` | `straw-control` and `straw-egress` images, plus binaries in the generic package `straw` |
 | `bindings/go/v`, `sdks/go/v` | Nothing to upload. The tag is the Go module version |
-| `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
+| `bindings/python/v`, `sdks/python/v` | Python packages |
 
 A release fails if the tag disagrees with the version in the project's
 manifest. It also fails if the project does not build and pass its tests
