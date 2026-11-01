@@ -37,7 +37,7 @@ func newAssignmentFakeConn() *assignmentFakeConn {
 	return &assignmentFakeConn{publishCh: make(chan *strawpb.StreamFrame, 16), subHandlers: make(map[string]nats.MsgHandler)}
 }
 
-func (c *assignmentFakeConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+func (c *assignmentFakeConn) RequestWithContext(context.Context, string, []byte) (*nats.Msg, error) {
 	return nil, errors.New("request not implemented")
 }
 
