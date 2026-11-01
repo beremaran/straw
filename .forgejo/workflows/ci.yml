@@ -108,28 +108,6 @@ jobs:
       - if: always()
         run: docker rm --force renderer-worker-ci-${{ github.run_id }}
 
-  harvester-edge:
-    needs: [harvester, harvester-image]
-    runs-on: docker
-    timeout-minutes: 90
-    # Forgejo leaves a job-level event condition waiting forever on pull
-    # requests, which blocks `ok`. Guard the steps so the job resolves.
-    steps:
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - if: github.event_name == 'push'
-        run: scripts/ci/install-docker.sh
-      - if: github.event_name == 'push'
-        name: Push edge image
-        env:
-          PACKAGES_USER: ${{ vars.PACKAGES_USER }}
-          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-        run: |
-          echo "$PACKAGES_TOKEN" | docker login git.kwilabs.net -u "$PACKAGES_USER" --password-stdin
-          version=$(node -p "require('./tools/harvester/package.json').version")+${GITHUB_SHA::7}
-          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg "APP_VERSION=$version" \
-            -t git.kwilabs.net/straw/harvester:edge -t "git.kwilabs.net/straw/harvester:sha-${GITHUB_SHA::7}" tools/harvester
-
   playwright-stealth:
     needs: changes
     if: needs.changes.outputs.playwright == 'true'
@@ -164,7 +142,7 @@ jobs:
       - run: pip install 'black>=25.9.0' && black --check tools/playwright_stealth
 
   ok:
-    needs: [changes, libraries, server, harvester, harvester-image, harvester-edge, playwright-stealth, playwright-stealth-lint]
+    needs: [changes, libraries, server, harvester, harvester-image, playwright-stealth, playwright-stealth-lint]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
