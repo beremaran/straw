@@ -1,15 +1,14 @@
 # Agent guide
 
 This monorepo holds the Straw egress proxy (`server/`), its protocol (`proto/`), generated bindings
-(`bindings/go`, `bindings/python`), SDKs (`sdks/go`, `sdks/python`), and tools (`tools/harvester`,
-`tools/playwright_stealth`). Each project keeps its own README and `Makefile`. Protocol and binding release history
+(`bindings/go`, `bindings/python`), SDKs (`sdks/go`, `sdks/python`), and the harvester tool (`tools/harvester`).
+Each project keeps its own README and `Makefile`. Protocol and binding release history
 lives in `proto/CHANGELOG.md`; other projects keep their own changelogs. Read the project's `AGENTS.md` when it has one.
 
 ## How projects connect
 
 - Go modules live at `git.kwilabs.net/straw/straw-monorepo/<dir>`. `go.work` builds them from this checkout.
 - Python projects form one uv workspace in the root `pyproject.toml` with one `uv.lock` and one `.venv`.
-  `tools/playwright_stealth` stays outside it and uses Poetry.
 - A change to `proto/` reaches every consumer in the same commit. Run `make generate`, then commit the regenerated
   bindings.
 - `go.mod` and `pyproject.toml` pin the released version of each in-repo dependency. Bump a pin only to a version that

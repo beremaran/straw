@@ -15,7 +15,6 @@ shared='^(\.forgejo/workflows/ci\.yml|\.tool-versions|scripts/ci/)'
 declare -A groups=(
   [straw]="$shared|^(proto|bindings|sdks|server)/|^(go\.work|go\.work\.sum|pyproject\.toml|uv\.lock|\.python-version|Makefile|\.golangci\.yml)$|^scripts/"
   [harvester]="$shared|^tools/harvester/"
-  [playwright]="$shared|^tools/playwright_stealth/|^\.python-version$"
 )
 for group in "${!groups[@]}"; do
   if [ "$files" = ALL ] || grep -qE "${groups[$group]}" <<<"$files"; then

@@ -98,6 +98,5 @@ case "$project" in
   bindings/go | sdks/go) publish_go ;;
   bindings/python) make -C "$project" check; publish_python straw_protos ;;
   sdks/python) make -C "$project" check; scripts/check-published-deps.sh "$project"; publish_python straw ;;
-  tools/playwright_stealth) publish_python playwright_stealth ;;
   *) echo "no release recipe for $project" >&2; exit 1 ;;
 esac
