@@ -9,6 +9,7 @@ import (
 // HeaderPolicy names the path that classifies a header. Each path denies a different set of headers.
 type HeaderPolicy uint8
 
+// Header policies. Each one is a bit so a header can be denied on several paths at once.
 const (
 	HeaderProxyRequest HeaderPolicy = 1 << iota
 	HeaderRawResponse
