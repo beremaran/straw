@@ -115,11 +115,11 @@ jobs:
     # Forgejo leaves a job-level event condition waiting forever on pull
     # requests, which blocks `ok`. Guard the steps so the job resolves.
     steps:
-      - if: github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push'
         uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - if: github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push'
         run: scripts/ci/install-docker.sh
-      - if: github.ref == 'refs/heads/main'
+      - if: github.event_name == 'push'
         name: Push edge image
         env:
           PACKAGES_USER: ${{ vars.PACKAGES_USER }}
