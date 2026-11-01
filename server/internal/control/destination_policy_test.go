@@ -12,6 +12,8 @@ import (
 )
 
 const (
+	fingerprintProfileChrome120    = "chrome_120"
+	fingerprintProfileScopeGlobal  = "global"
 	testInjectionHeaderName        = "X-Foo"
 	testTraceHeaderName            = "X-Trace"
 	testDisabledFingerprintProfile = "disabled_profile"

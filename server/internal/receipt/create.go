@@ -39,13 +39,13 @@ func (s *Service) Create(ctx context.Context, deploymentID string, in CreateInpu
 
 	record := Record{ID: id, DeploymentID: deploymentID, Direction: in.Direction, State: StateUploading, SizeBytes: in.SizeBytes, SHA256Hex: strings.ToLower(in.SHA256Hex), CreatedAt: now, UpdatedAt: now, ExpiresAt: now.Add(s.cfg.Retention), IdempotencyKey: in.IdempotencyKey}
 
-	err = s.save(ctx, record)
+	err = s.records.Save(ctx, record)
 	if err != nil {
 		return Record{}, err
 	}
 
 	if in.IdempotencyKey != "" {
-		err = s.saveIdempotency(ctx, record)
+		err = s.records.SaveIdempotency(ctx, record)
 		if err != nil {
 			return Record{}, err
 		}
@@ -107,7 +107,7 @@ func (s *Service) PutPart(ctx context.Context, deploymentID, id string, number i
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return Record{}, err
 	}
@@ -138,7 +138,7 @@ func (s *Service) PutPart(ctx context.Context, deploymentID, id string, number i
 	record.UpdatedAt = s.cfg.Now().UTC()
 	s.parts.Add(1)
 
-	return record, s.save(ctx, record)
+	return record, s.records.Save(ctx, record)
 }
 
 func validatePartInput(s *Service, id string, number int, size int64, checksum string) error {

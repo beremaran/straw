@@ -1,36 +1,19 @@
 package egress
 
 import (
+	"maps"
+
 	utls "github.com/bogdanfinn/utls"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
 )
 
 const baselineFingerprintProfile = "baseline"
 
 const profileSessionCacheCapacity = 32
 
-var executableFingerprintProfiles = buildExecutableFingerprintProfiles()
-
-func buildExecutableFingerprintProfiles() map[string]profilecatalog.ClientProfile {
-	profiles := make(map[string]profilecatalog.ClientProfile, len(profilecatalog.MappedTLSClients))
-	for _, name := range fingerprint.Names() {
-		profile, ok := profilecatalog.MappedTLSClients[name]
-		if !ok {
-			panic("fingerprint catalogue is missing executable profile " + name)
-		}
-
-		profiles[name] = profile
-	}
-
-	if len(profiles) != len(profilecatalog.MappedTLSClients) {
-		panic("executable fingerprint catalogue contains an unadvertised profile")
-	}
-
-	return profiles
-}
+var executableFingerprintProfiles = maps.Clone(profilecatalog.MappedTLSClients)
 
 func newProfileSessionCaches() map[string]utls.ClientSessionCache {
 	caches := make(map[string]utls.ClientSessionCache)

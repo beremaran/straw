@@ -2,7 +2,6 @@ package control
 
 import (
 	"math"
-	"strconv"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
@@ -72,12 +71,16 @@ func retryAfterMs(v uint64) int64 {
 }
 
 func frameChunkSize(bodyLen int, limit uint64) int {
-	if limit == 0 {
+	if limit == 0 || bodyLen <= 0 {
 		return bodyLen
 	}
 
-	n, err := strconv.Atoi(strconv.FormatUint(limit, 10))
-	if err != nil || n > bodyLen {
+	if limit > math.MaxInt {
+		return bodyLen
+	}
+
+	n := int(limit)
+	if n > bodyLen {
 		return bodyLen
 	}
 

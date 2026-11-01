@@ -47,6 +47,14 @@ func (r cnameResolver) LookupCNAME(context.Context, string) ([]string, error) {
 	return r.cnames, nil
 }
 
+type errorCNAMEResolver struct {
+	staticResolver
+}
+
+func (r errorCNAMEResolver) LookupCNAME(context.Context, string) ([]string, error) {
+	return nil, errors.New("injected CNAME lookup failure")
+}
+
 type hostResolver map[string]netip.Addr
 
 func (r hostResolver) LookupIPAddr(_ context.Context, host string) ([]net.IPAddr, error) {
