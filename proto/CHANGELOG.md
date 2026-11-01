@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Remove unused worker registration signing fields and reserve their field numbers and names.
+- Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
   execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct

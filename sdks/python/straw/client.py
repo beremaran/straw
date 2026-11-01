@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request as _URLRequest
 from urllib.request import urlopen
 
@@ -89,10 +90,6 @@ class Request:
     def __post_init__(self) -> None:
         if self.replayable is not None and not isinstance(self.replayable, bool):
             raise TypeError("replayable must be a bool or None")
-
-    def apply_replayable_default(self) -> None:
-        if self.replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
-            self.replayable = True
 
     def to_json(self, *, default_replayable: bool = False) -> Dict[str, Any]:
         replayable = self.replayable
@@ -247,22 +244,14 @@ class Client:
         self._timeout = timeout
 
     def do(self, request: Request) -> Response:
-        headers = {"Content-Type": "application/json"}
-        if self._token:
-            headers["Authorization"] = f"Bearer {self._token}"
-        url_request = _URLRequest(
-            self._base_url + REQUESTS_PATH,
-            data=json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
-            headers=headers,
-            method="POST",
+        return Response.from_json(
+            self._json_request(
+                "POST",
+                REQUESTS_PATH,
+                json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
+                "application/json",
+            )
         )
-        try:
-            with urlopen(url_request, timeout=self._timeout) as response:
-                raw = response.read()
-        except HTTPError as exc:
-            raise APIError(exc.code, ErrorResponse.from_json(json.loads(exc.read()))) from exc
-
-        return Response.from_json(json.loads(raw))
 
     def create_receipt(self, direction: str, size_bytes: int, sha256_hex: str, idempotency_key: str = "") -> Receipt:
         payload = {"direction": direction, "size_bytes": size_bytes, "sha256_hex": sha256_hex}
@@ -277,19 +266,23 @@ class Client:
         if sha256_hex:
             headers["X-Straw-Part-SHA256"] = sha256_hex
         return Receipt.from_json(
-            self._json_request("PUT", f"{RECEIPTS_PATH}/{receipt_id}/parts/{part}", data, headers=headers)
+            self._json_request(
+                "PUT", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/parts/{part}", data, headers=headers
+            )
         )
 
     def complete_receipt(self, receipt_id: str) -> Receipt:
         return Receipt.from_json(
-            self._json_request("POST", f"{RECEIPTS_PATH}/{receipt_id}/complete", b"", "application/json")
+            self._json_request(
+                "POST", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/complete", b"", "application/json"
+            )
         )
 
     def get_receipt(self, receipt_id: str) -> Receipt:
-        return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{receipt_id}"))
+        return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}"))
 
     def download_receipt(self, receipt_id: str) -> bytes:
-        return self._request("GET", f"{RECEIPTS_PATH}/{receipt_id}/content")
+        return self._request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content")
 
     def _request(
         self,

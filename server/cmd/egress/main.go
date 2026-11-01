@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -75,11 +76,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	defer func() {
-		if natsConn != nil {
-			drainErr := natsConn.Drain()
-			if drainErr != nil {
-				slog.Warn("drain nats connection failed", "error", drainErr)
-			}
+		drainErr := natsConn.Drain()
+		if drainErr != nil {
+			slog.Warn("drain nats connection failed", "error", drainErr)
 		}
 	}()
 
@@ -167,6 +166,11 @@ func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic
 // claims sent in the worker's RegisterRequest
 // (docs/public/architecture.md `egress.capabilities.*`).
 func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
+	softwareVersion := ""
+	if buildInfo, ok := debug.ReadBuildInfo(); ok {
+		softwareVersion = buildInfo.Main.Version
+	}
+
 	maxConcurrency := uint32(defaultConcurrency)
 	if cfg.Capabilities.MaxConcurrency > 0 {
 		maxConcurrency = cfg.Capabilities.MaxConcurrency
@@ -201,7 +205,7 @@ func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 	}
 
 	return sdkegress.Capabilities{
-		SoftwareVersion:              "dev",
+		SoftwareVersion:              softwareVersion,
 		MaxConcurrency:               maxConcurrency,
 		AllowedPools:                 allowedPools,
 		Tags:                         cfg.Capabilities.Tags,
