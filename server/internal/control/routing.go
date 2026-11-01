@@ -1,6 +1,7 @@
 package control
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
@@ -342,17 +343,11 @@ func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 		out = append(out, r)
 	}
 
-	sortRulesByPriority(out)
+	slices.SortStableFunc(out, func(a, b RoutingRule) int {
+		return cmp.Compare(a.Priority, b.Priority)
+	})
 
 	return out
-}
-
-func sortRulesByPriority(rules []RoutingRule) {
-	for i := 1; i < len(rules); i++ {
-		for j := i; j > 0 && rules[j].Priority < rules[j-1].Priority; j-- {
-			rules[j], rules[j-1] = rules[j-1], rules[j]
-		}
-	}
 }
 
 func matches(m MatchConditions, req RouteRequest) bool {
@@ -510,19 +505,13 @@ func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolC
 		}
 	}
 
-	sortCandidatesByWorkerID(tied)
+	slices.SortStableFunc(tied, func(a, b PoolCandidate) int {
+		return cmp.Compare(a.WorkerID, b.WorkerID)
+	})
 
 	idx := rt.cursor.next(deploymentID+"\x00"+poolID, len(tied))
 
 	return tied[idx], true
-}
-
-func sortCandidatesByWorkerID(c []PoolCandidate) {
-	for i := 1; i < len(c); i++ {
-		for j := i; j > 0 && c[j].WorkerID < c[j-1].WorkerID; j-- {
-			c[j], c[j-1] = c[j-1], c[j]
-		}
-	}
 }
 
 // load is a lower-is-less-loaded metric: fraction of capacity in use.
