@@ -9,6 +9,8 @@ are tagged.
 
 - Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
   worker.
+- Control removes expired sticky session pins on lookup and periodically sweeps unused entries, so unique session IDs do not
+  accumulate in memory.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 
