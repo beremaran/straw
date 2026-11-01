@@ -944,8 +944,6 @@ type RegisterRequest struct {
 	state                        protoimpl.MessageState     `protogen:"open.v1"`
 	WorkerId                     string                     `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
 	ExecutorType                 string                     `protobuf:"bytes,2,opt,name=executor_type,json=executorType,proto3" json:"executor_type,omitempty"`
-	CredentialId                 string                     `protobuf:"bytes,3,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
-	SignedToken                  []byte                     `protobuf:"bytes,4,opt,name=signed_token,json=signedToken,proto3" json:"signed_token,omitempty"`
 	ProtocolMajor                uint32                     `protobuf:"varint,5,opt,name=protocol_major,json=protocolMajor,proto3" json:"protocol_major,omitempty"`
 	ProtocolMinor                uint32                     `protobuf:"varint,6,opt,name=protocol_minor,json=protocolMinor,proto3" json:"protocol_minor,omitempty"`
 	SoftwareVersion              string                     `protobuf:"bytes,7,opt,name=software_version,json=softwareVersion,proto3" json:"software_version,omitempty"`
@@ -958,8 +956,6 @@ type RegisterRequest struct {
 	StableEgressIdentity         string                     `protobuf:"bytes,14,opt,name=stable_egress_identity,json=stableEgressIdentity,proto3" json:"stable_egress_identity,omitempty"`
 	MaxConcurrency               uint32                     `protobuf:"varint,15,opt,name=max_concurrency,json=maxConcurrency,proto3" json:"max_concurrency,omitempty"`
 	InitialDraining              bool                       `protobuf:"varint,16,opt,name=initial_draining,json=initialDraining,proto3" json:"initial_draining,omitempty"`
-	Nonce                        []byte                     `protobuf:"bytes,17,opt,name=nonce,proto3" json:"nonce,omitempty"`
-	IssuedAtUnixMs               int64                      `protobuf:"varint,18,opt,name=issued_at_unix_ms,json=issuedAtUnixMs,proto3" json:"issued_at_unix_ms,omitempty"`
 	SupportedFingerprintProfiles []string                   `protobuf:"bytes,19,rep,name=supported_fingerprint_profiles,json=supportedFingerprintProfiles,proto3" json:"supported_fingerprint_profiles,omitempty"`
 	unknownFields                protoimpl.UnknownFields
 	sizeCache                    protoimpl.SizeCache
@@ -1007,20 +1003,6 @@ func (x *RegisterRequest) GetExecutorType() string {
 		return x.ExecutorType
 	}
 	return ""
-}
-
-func (x *RegisterRequest) GetCredentialId() string {
-	if x != nil {
-		return x.CredentialId
-	}
-	return ""
-}
-
-func (x *RegisterRequest) GetSignedToken() []byte {
-	if x != nil {
-		return x.SignedToken
-	}
-	return nil
 }
 
 func (x *RegisterRequest) GetProtocolMajor() uint32 {
@@ -1105,20 +1087,6 @@ func (x *RegisterRequest) GetInitialDraining() bool {
 		return x.InitialDraining
 	}
 	return false
-}
-
-func (x *RegisterRequest) GetNonce() []byte {
-	if x != nil {
-		return x.Nonce
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetIssuedAtUnixMs() int64 {
-	if x != nil {
-		return x.IssuedAtUnixMs
-	}
-	return 0
 }
 
 func (x *RegisterRequest) GetSupportedFingerprintProfiles() []string {
@@ -3406,12 +3374,10 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\n" +
 	"ExtraEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x81\a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xc7\x06\n" +
 	"\x0fRegisterRequest\x12\x1b\n" +
 	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12#\n" +
-	"\rexecutor_type\x18\x02 \x01(\tR\fexecutorType\x12#\n" +
-	"\rcredential_id\x18\x03 \x01(\tR\fcredentialId\x12!\n" +
-	"\fsigned_token\x18\x04 \x01(\fR\vsignedToken\x12%\n" +
+	"\rexecutor_type\x18\x02 \x01(\tR\fexecutorType\x12%\n" +
 	"\x0eprotocol_major\x18\x05 \x01(\rR\rprotocolMajor\x12%\n" +
 	"\x0eprotocol_minor\x18\x06 \x01(\rR\rprotocolMinor\x12)\n" +
 	"\x10software_version\x18\a \x01(\tR\x0fsoftwareVersion\x12F\n" +
@@ -3424,14 +3390,12 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x17supported_ingress_modes\x18\r \x03(\tR\x15supportedIngressModes\x124\n" +
 	"\x16stable_egress_identity\x18\x0e \x01(\tR\x14stableEgressIdentity\x12'\n" +
 	"\x0fmax_concurrency\x18\x0f \x01(\rR\x0emaxConcurrency\x12)\n" +
-	"\x10initial_draining\x18\x10 \x01(\bR\x0finitialDraining\x12\x14\n" +
-	"\x05nonce\x18\x11 \x01(\fR\x05nonce\x12)\n" +
-	"\x11issued_at_unix_ms\x18\x12 \x01(\x03R\x0eissuedAtUnixMs\x12D\n" +
+	"\x10initial_draining\x18\x10 \x01(\bR\x0finitialDraining\x12D\n" +
 	"\x1esupported_fingerprint_profiles\x18\x13 \x03(\tR\x1csupportedFingerprintProfiles\x1as\n" +
 	"\aPoolRef\x12#\n" +
 	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12\x17\n" +
 	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12*\n" +
-	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyId\"R\n" +
+	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x11\x10\x12J\x04\b\x12\x10\x13R\rcredential_idR\fsigned_tokenR\x05nonceR\x11issued_at_unix_ms\"R\n" +
 	"\vRegisterAck\x12\x0e\n" +
 	"\x02ok\x18\x01 \x01(\bR\x02ok\x12\x1d\n" +
 	"\n" +

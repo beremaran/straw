@@ -2,6 +2,7 @@
 
 ## Unreleased (proposed v0.2.1)
 
+- Remove unused worker registration signing helpers and identity key fields.
 - Escape receipt IDs in status, upload, completion, and download URL paths.
 - Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime continues to advertise protocol minor 1.
 - Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime advertises protocol minor 1.

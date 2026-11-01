@@ -2,7 +2,7 @@
 
 `straw.Client` owns Control REST requests, retries, receipts, and response/error types. `straw.egress` owns worker
 identity, registration, heartbeats, NATS subjects, assignments, streams, credit/backpressure, cancellation, and the
-decoded-request runtime. Generated messages and signing helpers come only from `straw-protos`.
+decoded-request runtime. Generated messages come from `straw-protos`.
 
 `Request.routing` accepts optional `tags`, `country`, `region`, `ip_type`, and `sticky_session_id` fields. The Python
 client emits the same JSON object as `POST /api/v1/requests`: empty members are omitted, and an explicitly supplied
