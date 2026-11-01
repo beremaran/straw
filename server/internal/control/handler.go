@@ -159,7 +159,7 @@ func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, ErrAuthFailure
 	}
 
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
 }
 
 func (h *RequestHandler) effectiveMaxTimeout() uint64 {
