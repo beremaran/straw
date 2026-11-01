@@ -134,7 +134,7 @@ func TestRouterOrdersTiedWorkersByID(t *testing.T) {
 		routingCandidate("worker-b"),
 	}})
 
-	for i, want := range []string{"worker-a", "worker-b", "worker-c"} {
+	for i, want := range []string{proxyTestWorkerA, routingWorkerB, "worker-c"} {
 		outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
 		if !outcome.OK || outcome.WorkerID != want {
 			t.Fatalf("selection %d = %+v, want worker %q", i, outcome, want)
@@ -492,6 +492,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 	snapshot := config.NewSnapshot(1)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: poolID, ExecutorType: routingExecutorType, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{ID: "tie-rule", Enabled: true, TargetPoolID: poolID}}
+	prepared := prepareCachedSnapshot(snapshot)
 	workers := testRoutingCandidates{poolID: {
 		routingCandidate("worker-a"),
 		routingCandidate("worker-b"),
@@ -517,7 +518,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		counts := make(map[string]int)
 		for range 30 {
-			outcome := dispatcher.route(in, snapshot)
+			outcome := dispatcher.route(in, prepared)
 			if !outcome.OK {
 				t.Fatalf("route outcome = %+v, want OK", outcome)
 			}
@@ -539,7 +540,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		for range 3 {
 			wg.Go(func() {
 				for range 10 {
-					outcome := dispatcher.route(in, snapshot)
+					outcome := dispatcher.route(in, prepared)
 					if !outcome.OK {
 						t.Errorf("route outcome = %+v, want OK", outcome)
 

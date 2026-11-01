@@ -5,11 +5,9 @@ import (
 	"encoding/base64"
 	"io"
 	"net/http"
-	"strings"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
@@ -168,7 +166,11 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
-	snapshot := d.opts.ConfigCache.Snapshot()
+	snapshot := d.opts.ConfigCache.load()
+	if snapshot == nil {
+		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started), false
+	}
+
 	routeStart := time.Now()
 	route := d.route(in, snapshot)
 	routeEnd := time.Now()
@@ -317,14 +319,14 @@ func rawSuccessFromDispatch(requestID string, result dispatchResult, routingMs, 
 	}
 }
 
-func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot config.Snapshot) RouteOutcome {
+func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
 	return d.routeWithWorkers(in, snapshot, d.opts.Workers)
 }
 
-func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot config.Snapshot, workers CandidateSource) RouteOutcome {
+func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshotRules{deploymentID: in.Identity.DeploymentID, rules: snapshot.RoutingRules},
-		NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(in.Identity.DeploymentID, snapshot.ExecutorPools)),
+		snapshot,
+		snapshot,
 		workers,
 		d.opts.Sticky,
 		d.cursor,
@@ -338,7 +340,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot c
 		Region:             in.Request.Routing.Region,
 		IPType:             in.Request.Routing.IPType,
 		IngressType:        in.Request.IngressType,
-		TargetHost:         strings.ToLower(in.Request.URL.Hostname()),
+		TargetHost:         in.Request.URL.Hostname(),
 		StickySessionID:    in.Request.Routing.StickySessionID,
 		FingerprintProfile: in.Request.Fingerprint,
 	})

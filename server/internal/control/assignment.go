@@ -48,14 +48,16 @@ type routeExecution struct {
 	upstreamProxy *strawpb.UpstreamProxyInstruction
 }
 
-func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot config.Snapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
+func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot *cachedSnapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
 	requestedFingerprint := in.Request.Fingerprint
 	if rawTunnel {
 		requestedFingerprint = ""
 	}
 
 	policy, verr := ResolveDestinationPolicy(DestinationPolicyRequest{
-		Snapshot:                    snapshot,
+		Snapshot:                    snapshot.config,
+		compiledDeny:                &snapshot.deny,
+		normalizedTargetHost:        in.Request.URL.Hostname(),
 		TargetURL:                   in.Request.URL,
 		RequestedFingerprintProfile: requestedFingerprint,
 		MaxInjectedHeaderBytes:      d.opts.MaxFrameDataBytes,
@@ -98,13 +100,13 @@ type attemptStream struct {
 	frames     <-chan *strawpb.StreamFrame
 }
 
-func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time, streamer responseStreamer) attemptOutcome {
+func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time, streamer responseStreamer) attemptOutcome {
 	execution, perr := d.resolveRouteExecution(in, snapshot, route, streamer.rawTunnel())
 	if perr != nil {
 		return attemptOutcome{perr: perr, route: route}
 	}
 
-	outcome := d.executeAttempt(ctx, in, route, execution, snapshot.ConfigVersion, deadline, streamer)
+	outcome := d.executeAttempt(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline, streamer)
 	if outcome.perr == nil || outcome.committed || !canFallbackBeforeRequestStart(outcome.perr.Code) {
 		return outcome
 	}
@@ -124,7 +126,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return outcome
 	}
 
-	fallbackOutcome := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline, streamer)
+	fallbackOutcome := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline, streamer)
 	fallbackOutcome.assignmentMs += outcome.assignmentMs
 
 	return fallbackOutcome

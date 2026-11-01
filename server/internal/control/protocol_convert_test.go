@@ -25,7 +25,7 @@ func TestRequestDeadlineUsesRequestDeploymentAndBuiltInTimeouts(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{MaxTimeoutMs: tt.maxTimeoutMs})
-			deadline := dispatcher.deadline(&ValidatedRequest{TimeoutMs: tt.requestMs}, config.Snapshot{DefaultTimeoutMs: tt.defaultMs})
+			deadline := dispatcher.deadline(&ValidatedRequest{TimeoutMs: tt.requestMs}, &cachedSnapshot{config: config.Snapshot{DefaultTimeoutMs: tt.defaultMs}})
 			remaining := time.Until(deadline)
 			if remaining > tt.wantRemaining || remaining < tt.wantRemaining-time.Second {
 				t.Fatalf("request deadline has %s remaining, want %s", remaining, tt.wantRemaining)

@@ -30,8 +30,9 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
 	snapshot := config.NewSnapshot(1)
+	prepared := prepareCachedSnapshot(snapshot)
 
-	direct, perr := dispatcher.resolveRouteExecution(in, snapshot, RouteOutcome{PoolID: "direct"}, false)
+	direct, perr := dispatcher.resolveRouteExecution(in, prepared, RouteOutcome{PoolID: "direct"}, false)
 	if perr != nil {
 		t.Fatalf("direct execution: %v", perr)
 	}
@@ -43,7 +44,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 		PoolID: "proxy-pool", UpstreamProxyID: "provider-profile", TrustedRemoteResolution: true,
 		StickySessionTTLSeconds: 900, ProtocolMinor: 2,
 	}
-	proxied, perr := dispatcher.resolveRouteExecution(in, snapshot, route, false)
+	proxied, perr := dispatcher.resolveRouteExecution(in, prepared, route, false)
 	if perr != nil {
 		t.Fatalf("proxy execution: %v", perr)
 	}
@@ -61,7 +62,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 
 	otherRoute := route
 	otherRoute.PoolID = "other-pool"
-	other, perr := dispatcher.resolveRouteExecution(in, snapshot, otherRoute, true)
+	other, perr := dispatcher.resolveRouteExecution(in, prepared, otherRoute, true)
 	if perr != nil {
 		t.Fatalf("fallback execution: %v", perr)
 	}

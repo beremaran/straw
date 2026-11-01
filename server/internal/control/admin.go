@@ -299,7 +299,7 @@ func (s *AdminService) activateIfNewer(snapshot config.Snapshot) {
 	s.activationMu.Lock()
 	defer s.activationMu.Unlock()
 
-	if snapshot.ConfigVersion <= s.cache.Snapshot().ConfigVersion {
+	if snapshot.ConfigVersion <= s.cache.Version() {
 		return
 	}
 

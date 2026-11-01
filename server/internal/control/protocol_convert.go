@@ -8,7 +8,6 @@ import (
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome, configVersion uint64, deadline time.Time) *strawpb.AssignRequest {
@@ -53,10 +52,10 @@ func expectedUploadBytes(req *ValidatedRequest) int64 {
 	return int64(len(req.BodyData))
 }
 
-func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot config.Snapshot) time.Time {
+func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cachedSnapshot) time.Time {
 	timeoutMs := req.TimeoutMs
 	if timeoutMs == 0 {
-		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.DefaultTimeoutMs)
+		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
 	}
 
 	if timeoutMs > maxTimeoutDurationMs {
