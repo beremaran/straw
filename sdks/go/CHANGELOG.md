@@ -7,6 +7,8 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Escape receipt IDs in status, upload, completion, and download URL paths.
+- Include Control's rejection reason in Go registration and heartbeat errors.
 - Upgrade to protocol minor 2 and exact `straw-protos-go v0.4.0` bindings.
 - Send minor 2 on registration and heartbeat envelopes, and preserve the negotiated assignment minor on acknowledgements and response streams.
 - Preserve `upstream_proxy_id` pool claims and propagate raw-tunnel proxy identity in `OutboundStartFrame`.
