@@ -33,8 +33,11 @@ func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if done || perr != nil {
 			return state.result, perr, state.wroteHeader
 		}
@@ -59,7 +62,7 @@ type rawResponseStreamState struct {
 	responseStarted bool
 }
 
-func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *rawResponseStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "client_cancelled")
@@ -69,14 +72,14 @@ func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Tim
 		s.uploadErr = nil
 
 		return s.uploadEvent(err)
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
 	case <-ticks:
 		return false, s.dispatcher.responseStreamTick(s.validator, s.route, s.c2eSubject, s.in, s.deadline, s.c2eSeq)
-	case frame, ok := <-frames:
-		return s.frameEvent(frame, ok)
+	case frame := <-frames:
+		return s.frameEvent(frame)
 	}
 }
 
@@ -91,11 +94,7 @@ func (s *rawResponseStreamState) uploadEvent(err error) (bool, *PipelineError) {
 	return true, perr
 }
 
-func (s *rawResponseStreamState) frameEvent(frame *strawpb.StreamFrame, ok bool) (bool, *PipelineError) {
-	if !ok {
-		return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-	}
-
+func (s *rawResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	return s.acceptValidated(frame, s.validator)
 }
 
@@ -196,9 +195,6 @@ func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *n
 	return nil
 }
 
-// sendCancel publishes a best-effort CancelFrame to the c2e subject.
-// Cancellation is best-effort per docs/public/architecture.md; errors are silently
-// dropped.
 func writeRawResponseStart(w http.ResponseWriter, status uint32, headers []*strawpb.Header) {
 	if stream, ok := w.(interface {
 		WriteRawResponseStart(status uint32, headers []*strawpb.Header)

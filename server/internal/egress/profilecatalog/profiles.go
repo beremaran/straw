@@ -79,14 +79,11 @@ var MappedTLSClients = map[string]ClientProfile{
 	"nike_android_mobile":    NikeAndroidMobile,
 	"cloudscraper":           CloudflareCustom,
 	"mms_ios":                MMSIos,
-	"mms_ios_1":              MMSIos,
 	"mms_ios_2":              MMSIos2,
 	"mms_ios_3":              MMSIos3,
 	"mesh_ios":               MeshIos,
-	"mesh_ios_1":             MeshIos,
 	"mesh_ios_2":             MeshIos2,
 	"mesh_android":           MeshAndroid,
-	"mesh_android_1":         MeshAndroid,
 	"mesh_android_2":         MeshAndroid2,
 	"confirmed_ios":          ConfirmedIos,
 	"confirmed_android":      ConfirmedAndroid,
@@ -100,47 +97,33 @@ var MappedTLSClients = map[string]ClientProfile{
 }
 
 type ClientProfile struct {
-	clientHelloId          tls.ClientHelloID
-	headerPriority         *http2.PriorityParam
-	settings               map[http2.SettingID]uint32
-	settingsOrder          []http2.SettingID
-	priorities             []Priority
-	pseudoHeaderOrder      []string
-	connectionFlow         uint32
-	streamID               uint32
-	allowHTTP              bool
-	http3Settings          map[uint64]uint64
-	http3SettingsOrder     []uint64
-	http3PriorityParam     uint32
-	http3PseudoHeaderOrder []string
-	http3SendGreaseFrames  bool
+	clientHelloId     tls.ClientHelloID
+	headerPriority    *http2.PriorityParam
+	settings          map[http2.SettingID]uint32
+	settingsOrder     []http2.SettingID
+	priorities        []Priority
+	pseudoHeaderOrder []string
+	connectionFlow    uint32
+	streamID          uint32
+	allowHTTP         bool
 }
 
-func NewClientProfile(clientHelloId tls.ClientHelloID, settings map[http2.SettingID]uint32, settingsOrder []http2.SettingID, pseudoHeaderOrder []string, connectionFlow uint32, priorities []Priority, headerPriority *http2.PriorityParam, streamID uint32, allowHTTP bool, http3Settings map[uint64]uint64, http3SettingsOrder []uint64, http3PriorityParam uint32, http3PseudoHeaderOrder []string, http3SendGreaseFrames bool) ClientProfile {
+func NewClientProfile(clientHelloId tls.ClientHelloID, settings map[http2.SettingID]uint32, settingsOrder []http2.SettingID, pseudoHeaderOrder []string, connectionFlow uint32, priorities []Priority, headerPriority *http2.PriorityParam, streamID uint32, allowHTTP bool) ClientProfile {
 	return ClientProfile{
-		clientHelloId:          clientHelloId,
-		settings:               settings,
-		settingsOrder:          settingsOrder,
-		pseudoHeaderOrder:      pseudoHeaderOrder,
-		connectionFlow:         connectionFlow,
-		priorities:             priorities,
-		headerPriority:         headerPriority,
-		streamID:               streamID,
-		allowHTTP:              allowHTTP,
-		http3Settings:          http3Settings,
-		http3SettingsOrder:     http3SettingsOrder,
-		http3PriorityParam:     http3PriorityParam,
-		http3PseudoHeaderOrder: http3PseudoHeaderOrder,
-		http3SendGreaseFrames:  http3SendGreaseFrames,
+		clientHelloId:     clientHelloId,
+		settings:          settings,
+		settingsOrder:     settingsOrder,
+		pseudoHeaderOrder: pseudoHeaderOrder,
+		connectionFlow:    connectionFlow,
+		priorities:        priorities,
+		headerPriority:    headerPriority,
+		streamID:          streamID,
+		allowHTTP:         allowHTTP,
 	}
 }
 
 func (c ClientProfile) GetClientHelloSpec() (tls.ClientHelloSpec, error) {
 	return c.clientHelloId.ToSpec()
-}
-
-func (c ClientProfile) GetClientHelloStr() string {
-	return c.clientHelloId.Str()
 }
 
 func (c ClientProfile) GetSettings() map[http2.SettingID]uint32 {
@@ -177,24 +160,4 @@ func (c ClientProfile) GetStreamID() uint32 {
 
 func (c ClientProfile) GetAllowHTTP() bool {
 	return c.allowHTTP
-}
-
-func (c ClientProfile) GetHttp3Settings() map[uint64]uint64 {
-	return c.http3Settings
-}
-
-func (c ClientProfile) GetHttp3SettingsOrder() []uint64 {
-	return c.http3SettingsOrder
-}
-
-func (c ClientProfile) GetHttp3PriorityParam() uint32 {
-	return c.http3PriorityParam
-}
-
-func (c ClientProfile) GetHttp3PseudoHeaderOrder() []string {
-	return c.http3PseudoHeaderOrder
-}
-
-func (c ClientProfile) GetHttp3SendGreaseFrames() bool {
-	return c.http3SendGreaseFrames
 }

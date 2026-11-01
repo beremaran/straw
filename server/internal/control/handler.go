@@ -2,14 +2,16 @@ package control
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
-	"sync/atomic"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -19,8 +21,6 @@ const (
 	maxHandlerBodyBytes  = 4 << 20
 	receiptFinishTimeout = 5 * time.Second
 )
-
-var requestSequence atomic.Uint64
 
 // RequestHandler handles POST /api/v1/requests.
 type RequestHandler struct {
@@ -191,9 +191,9 @@ func writeSuccessResponse(w http.ResponseWriter, response SuccessResponse) {
 	w.Header().Set(headerCanonicalContentType, "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err := json.NewEncoder(w).Encode(response)
-	if err != nil {
-		return
+	encodeErr := json.NewEncoder(w).Encode(response)
+	if encodeErr != nil {
+		slog.Debug("write success response failed", "error", encodeErr)
 	}
 }
 
@@ -207,7 +207,11 @@ func pipelineErrorResponse(requestID string, err *PipelineError) ErrorResponse {
 		err = &PipelineError{Code: ControlInternalError}
 	}
 
-	response := ErrorResponseFromCodeWithRetry(err.Code, requestID, err.Details, err.RetryAfterMs)
+	response := ErrorResponseFromCode(err.Code, requestID, err.Details)
+	if err.RetryAfterMs > 0 {
+		response.RetryAfterMs = err.RetryAfterMs
+	}
+
 	if err.Message != "" {
 		response.Message = err.Message
 	}
@@ -270,5 +274,12 @@ type RequestTiming struct {
 }
 
 func generateRequestID() string {
-	return fmt.Sprintf("req_%d_%d", time.Now().UnixNano(), requestSequence.Add(1))
+	var value [16]byte
+
+	_, err := rand.Read(value[:])
+	if err != nil {
+		panic(fmt.Errorf("generate request ID: %w", err))
+	}
+
+	return "req_" + hex.EncodeToString(value[:])
 }

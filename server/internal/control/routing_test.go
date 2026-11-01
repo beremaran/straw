@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"net/url"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -10,6 +11,34 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
+
+// StaticRuleProvider serves deployment-scoped rules from memory in tests.
+type StaticRuleProvider struct {
+	mu           sync.Mutex
+	byDeployment map[string][]RoutingRule
+}
+
+// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
+func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
+	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
+	for _, rule := range rules {
+		p.byDeployment[rule.DeploymentID] = append(p.byDeployment[rule.DeploymentID], rule)
+	}
+
+	return p
+}
+
+// RulesForDeployment returns a copy of the registered deployment rules.
+func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	rules := p.byDeployment[deploymentID]
+	out := make([]RoutingRule, len(rules))
+	copy(out, rules)
+
+	return out
+}
 
 const (
 	routingDeploymentID  = defaultFingerprintProfileName
@@ -215,6 +244,38 @@ func TestRouterStickyFallback(t *testing.T) {
 	}
 	if worker, ok := sticky.Get(routingDeploymentID, routingSessionID); !ok || worker != "available" {
 		t.Fatalf("sticky pin = %q, %v; want available", worker, ok)
+	}
+}
+
+func TestStickyStoreDeletesExpiredEntryOnGet(t *testing.T) {
+	now := time.Unix(0, 0)
+	store := NewStickyStore(func() time.Time { return now })
+	store.Set(routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+
+	now = now.Add(time.Minute + time.Nanosecond)
+	if worker, ok := store.Get(routingDeploymentID, routingSessionID); ok {
+		t.Fatalf("expired sticky worker = %q, want a miss", worker)
+	}
+	if got := len(store.entries); got != 0 {
+		t.Fatalf("retained expired entries = %d, want 0", got)
+	}
+}
+
+func TestStickyStoreSweepsExpiredEntries(t *testing.T) {
+	now := time.Unix(0, 0)
+	store := NewStickyStore(func() time.Time { return now })
+	for i := range 10_000 {
+		store.Set(routingDeploymentID, "session-"+strconv.Itoa(i), routingWorkerB, time.Minute)
+	}
+
+	now = now.Add(2 * time.Minute)
+	store.Set(routingDeploymentID, "active-session", routingWorkerB, time.Minute)
+
+	if got := len(store.entries); got != 1 {
+		t.Fatalf("retained sticky entries = %d, want only the active session", got)
+	}
+	if worker, ok := store.Get(routingDeploymentID, "active-session"); !ok || worker != routingWorkerB {
+		t.Fatalf("active sticky worker = %q, %v; want %q, true", worker, ok, routingWorkerB)
 	}
 }
 
