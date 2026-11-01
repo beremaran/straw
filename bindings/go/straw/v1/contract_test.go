@@ -10,6 +10,8 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
+const chrome120Profile = "chrome_120"
+
 func TestValidateRejectsUnknownEnums(t *testing.T) {
 	t.Run("error response", func(t *testing.T) {
 		msg := &strawpb.ErrorResponse{
@@ -46,14 +48,13 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 
 	legacy := &strawpb.RegisterRequest{
 		WorkerId:      "worker-1",
-		CredentialId:  "cred-1",
 		ProtocolMajor: 1,
 	}
 	legacyWire, err := proto.Marshal(legacy)
 	if err != nil {
 		t.Fatalf("marshal legacy registration: %v", err)
 	}
-	if want := []byte{0x0a, 0x08, 'w', 'o', 'r', 'k', 'e', 'r', '-', '1', 0x1a, 0x06, 'c', 'r', 'e', 'd', '-', '1', 0x28, 0x01}; !bytes.Equal(legacyWire, want) {
+	if want := []byte{0x0a, 0x08, 'w', 'o', 'r', 'k', 'e', 'r', '-', '1', 0x28, 0x01}; !bytes.Equal(legacyWire, want) {
 		t.Fatalf("legacy registration bytes changed: got %x, want %x", legacyWire, want)
 	}
 

@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"flag"
 	"fmt"
@@ -269,15 +268,9 @@ func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.Egres
 		}
 	}
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		return fmt.Errorf("generate worker identity: %w", err)
-	}
-
 	id := sdkegress.Identity{
 		WorkerID:     cfg.WorkerID,
 		ExecutorType: "egress",
-		PrivateKey:   priv,
 	}
 
 	caps := buildCapabilities(cfg)

@@ -21,16 +21,13 @@ from straw.egress import (  # noqa: E402
     stream_subject,
     unmarshal_envelope,
     validate_subject_token,
-    verify_registration_signature,
     worker_inbox_prefix,
 )
-from straw_protos import _ed25519
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 
 def _identity(worker_id="worker-1") -> Identity:
-    seed = os.urandom(32)
-    return Identity(worker_id=worker_id, credential_id="cred-1", executor_type="http", private_key=seed)
+    return Identity(worker_id=worker_id, executor_type="http")
 
 
 class SubjectTokenTests(unittest.TestCase):
@@ -82,31 +79,18 @@ class CanonicalSubjectTests(unittest.TestCase):
             stream_subject("req.1", "worker-1", "sess-1", "c2e")
 
 
-class RegistrationSigningTests(unittest.TestCase):
-    def test_register_request_is_signed_and_verifiable(self):
+class RegistrationTests(unittest.TestCase):
+    def test_register_request_carries_identity_and_capabilities(self):
         identity = _identity()
         caps = Capabilities(tags=["pool-a"], max_concurrency=4, software_version="0.1.0")
 
         req = build_register_request(identity, caps)
 
         self.assertEqual(req.worker_id, "worker-1")
-        self.assertEqual(req.credential_id, "cred-1")
+        self.assertEqual(req.executor_type, "http")
         self.assertEqual(req.protocol_major, 1)
         self.assertEqual(req.protocol_minor, 1)
-        self.assertTrue(req.signed_token)
-        self.assertTrue(req.nonce)
-
-        pub = _ed25519.public_key(identity.private_key)
-        self.assertTrue(verify_registration_signature(pub, req, req.signed_token))
-
-    def test_tampered_request_fails_verification(self):
-        identity = _identity()
-        req = build_register_request(identity, Capabilities())
-        pub = _ed25519.public_key(identity.private_key)
-
-        req.worker_id = "someone-else"
-
-        self.assertFalse(verify_registration_signature(pub, req, req.signed_token))
+        self.assertEqual(req.tags, ["pool-a"])
 
     def test_pool_refs_carried_through(self):
         identity = _identity()
@@ -150,7 +134,7 @@ class EnvelopeRoundTripTests(unittest.TestCase):
         self.assertEqual(decoded.protocol_major, 1)
         self.assertEqual(decoded.protocol_minor, 1)
         self.assertEqual(decoded.register_request.worker_id, "worker-1")
-        self.assertEqual(decoded.register_request.signed_token, req.signed_token)
+        self.assertEqual(decoded.register_request.executor_type, req.executor_type)
 
     def test_heartbeat_envelope_round_trip(self):
         identity = _identity()
