@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Make registration and heartbeat acknowledgements choose a success or error result. Make `EndFrame` represent normal
+  completion by its presence. Replace `ErrorFrame.retryable` and `retry_after_ms` with an optional `RetryInfo` message.
+  Reserve the removed field numbers and names. This is a pre-1.0 wire change.
 - Replace live operation, executor, ingress, and payload-capture strings with enums. Represent fingerprint instructions
   as a typed profile-name message, and move error facts and timeout types to dedicated `ErrorFrame` fields. Control
   continues to expose the fact as HTTP `details.fact`. This is a pre-1.0 wire change.

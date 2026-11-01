@@ -110,7 +110,7 @@ func TestMinor2RouteResponseFrameContract(t *testing.T) {
 	if perr := dispatcher.validateRouteResponseFrame(route, errorFrame, &outbound, &response); perr != nil {
 		t.Fatalf("terminal error before outbound: %v", perr)
 	}
-	endFrame := &strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}
+	endFrame := &strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
 	if perr := dispatcher.validateRouteResponseFrame(route, endFrame, &outbound, &response); perr == nil || perr.Code != ProtocolError {
 		t.Fatalf("successful end before outbound = %#v", perr)
 	}
@@ -135,7 +135,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 
 	env := &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1,
-		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}},
+		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
 	}
 	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
@@ -204,6 +204,25 @@ func TestErrorFrameTimeoutTypeRemainsPublic(t *testing.T) {
 	})
 	if perr.TimeoutType != "connect_timeout" {
 		t.Fatalf("timeout type = %q, want connect_timeout", perr.TimeoutType)
+	}
+}
+
+func TestErrorFrameRetryInfoPreservesPresence(t *testing.T) {
+	t.Parallel()
+
+	withoutRetry := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, &strawpb.ErrorFrame{
+		Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET,
+	})
+	if withoutRetry.RetryAfterMs != 0 {
+		t.Fatalf("retry_after_ms without RetryInfo = %d, want 0", withoutRetry.RetryAfterMs)
+	}
+
+	withRetry := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, &strawpb.ErrorFrame{
+		Code:  strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET,
+		Retry: &strawpb.RetryInfo{RetryAfterMs: 250},
+	})
+	if withRetry.RetryAfterMs != 250 {
+		t.Fatalf("retry_after_ms = %d, want 250", withRetry.RetryAfterMs)
 	}
 }
 

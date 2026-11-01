@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Use success-or-error acknowledgement results, empty terminal frames, and optional retry metadata in protocol frames.
 - Use typed protocol fields for worker capabilities, request policy, injection operations, and Egress error facts.
 - Admin and receipt API errors now use the common error envelope. Strict request decoding rejects trailing JSON values.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
