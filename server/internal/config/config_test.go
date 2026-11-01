@@ -42,7 +42,8 @@ func TestLoadMinimalControl(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadControl() error = %v", err)
 	}
-	if cfg.Server.APIPort != 8080 || cfg.Server.MetricsPort != 9090 || cfg.NATS.Servers[0] != defaultNATSServer {
+	if cfg.Server.APIPort != 8080 || cfg.Server.MetricsPort != 9090 || cfg.NATS.Servers[0] != defaultNATSServer ||
+		cfg.NATS.ReconnectAttempts != 10 || cfg.NATS.ReconnectWaitMS != 2000 || cfg.NATS.PingIntervalMS != 30000 || cfg.NATS.MaxPingFailures != 3 {
 		t.Fatalf("defaults = %+v", cfg)
 	}
 }
@@ -54,7 +55,9 @@ func TestLoadMinimalEgress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEgress() error = %v", err)
 	}
-	if cfg.WorkerID != "egress-1" || cfg.HealthPort != defaultEgressHealthPort || cfg.NATS.Servers[0] != defaultNATSServer {
+	if cfg.WorkerID != "egress-1" || cfg.HealthPort != defaultEgressHealthPort || cfg.NATS.Servers[0] != defaultNATSServer ||
+		cfg.NATS.ReconnectAttempts != 10 || cfg.NATS.ReconnectWaitMS != 2000 || cfg.NATS.PingIntervalMS != 30000 || cfg.NATS.MaxPingFailures != 3 ||
+		cfg.HTTP2.FallbackCacheTTLMS != 300_000 || cfg.Capabilities.MaxConcurrency != 4 {
 		t.Fatalf("defaults = %+v", cfg)
 	}
 	if len(cfg.Capabilities.AllowedPools) != 1 || cfg.Capabilities.AllowedPools[0] != (EgressPoolRef{DeploymentID: DefaultDeploymentID, PoolID: DefaultPoolID}) {
@@ -63,6 +66,19 @@ func TestLoadMinimalEgress(t *testing.T) {
 	wantIngress := []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
 	if strings.Join(cfg.Capabilities.SupportedIngressModes, ",") != strings.Join(wantIngress, ",") {
 		t.Fatalf("supported ingress modes = %v, want %v", cfg.Capabilities.SupportedIngressModes, wantIngress)
+	}
+}
+
+func TestLoadEgressConnectionPoolDefaults(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := LoadEgress(writeConfig(t, `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := cfg.UpstreamConnectionPool
+	if pool.MaxIdleConnsPerHost != 8 || pool.IdleTimeoutMS != 30_000 || pool.MaxLifetimeMS != 300_000 {
+		t.Fatalf("connection pool defaults = %+v", pool)
 	}
 }
 
@@ -159,7 +175,9 @@ func TestLoadObjectStorageProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.ObjectStorage.MaxObjectBytes != 1<<30 || cfg.ObjectStorage.SigningKeyEnv != "STRAW_RECEIPT_SIGNING_KEY" {
+	if cfg.ObjectStorage.MaxObjectBytes != 1<<30 || cfg.ObjectStorage.MaxPartBytes != 16<<20 ||
+		cfg.ObjectStorage.RetentionSeconds != 86_400 || cfg.ObjectStorage.AssignmentTTLSeconds != 300 ||
+		cfg.ObjectStorage.SigningKeyEnv != "STRAW_RECEIPT_SIGNING_KEY" {
 		t.Fatalf("object storage defaults = %+v", cfg.ObjectStorage)
 	}
 	_, err = LoadControl(writeConfig(t, `{"config_version":"v1","control":{"object_storage":{"enabled":true,"backend":"s3"}}}`))

@@ -26,7 +26,6 @@ import (
 )
 
 const (
-	defaultConcurrency      = 4
 	readHeaderTimeout       = 5 * time.Second
 	healthShutdownTimeout   = 5 * time.Second
 	healthcheckProbeTimeout = 2 * time.Second
@@ -171,42 +170,18 @@ func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 		softwareVersion = buildInfo.Main.Version
 	}
 
-	maxConcurrency := uint32(defaultConcurrency)
-	if cfg.Capabilities.MaxConcurrency > 0 {
-		maxConcurrency = cfg.Capabilities.MaxConcurrency
-	}
-
 	allowedPools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(cfg.Capabilities.AllowedPools))
 	for _, pool := range cfg.Capabilities.AllowedPools {
-		deploymentID := pool.DeploymentID
-
-		if deploymentID == "" {
-			deploymentID = config.DefaultDeploymentID
-		}
-
-		poolID := pool.PoolID
-
-		if poolID == "" {
-			poolID = config.DefaultPoolID
-		}
-
 		allowedPools = append(allowedPools, &strawpb.RegisterRequest_PoolRef{
-			DeploymentId:    deploymentID,
-			PoolId:          poolID,
+			DeploymentId:    pool.DeploymentID,
+			PoolId:          pool.PoolID,
 			UpstreamProxyId: pool.UpstreamProxyID,
 		})
 	}
 
-	if len(allowedPools) == 0 {
-		allowedPools = []*strawpb.RegisterRequest_PoolRef{{
-			DeploymentId: config.DefaultDeploymentID,
-			PoolId:       config.DefaultPoolID,
-		}}
-	}
-
 	return sdkegress.Capabilities{
 		SoftwareVersion:              softwareVersion,
-		MaxConcurrency:               maxConcurrency,
+		MaxConcurrency:               cfg.Capabilities.MaxConcurrency,
 		AllowedPools:                 allowedPools,
 		Tags:                         cfg.Capabilities.Tags,
 		Countries:                    cfg.Capabilities.Countries,
