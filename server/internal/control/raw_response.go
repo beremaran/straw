@@ -33,8 +33,11 @@ func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if done || perr != nil {
 			return state.result, perr, state.wroteHeader
 		}
@@ -59,7 +62,7 @@ type rawResponseStreamState struct {
 	responseStarted bool
 }
 
-func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *rawResponseStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "client_cancelled")
@@ -69,7 +72,7 @@ func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Tim
 		s.uploadErr = nil
 
 		return s.uploadEvent(err)
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}

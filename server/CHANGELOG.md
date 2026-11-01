@@ -8,6 +8,11 @@ are tagged.
 ### Fixed
 
 - Stop NATS stream callbacks from blocking after their readers exit.
+- Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
+  worker.
+- Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit
+  defaults at the HTTP boundary, and copies worker settings before updating them.
+- Bound the HTTP/1.1 fallback cache to 1,024 hosts to keep memory use predictable.
 - Control removes expired sticky session pins on lookup and periodically sweeps unused entries, so unique session IDs do not
   accumulate in memory.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
