@@ -146,6 +146,23 @@ func assertDistinctNonces(t *testing.T, nonces [][]byte) {
 	}
 }
 
+func TestUnmarshalRuntimeConfigSnapshotReadsWorkerFields(t *testing.T) {
+	t.Parallel()
+
+	data := []byte(`{"configVersion":"7","workerSettings":[{"workerId":"worker-a","enabled":false,"draining":true}]}`)
+	snapshot, err := unmarshalRuntimeConfigSnapshot(data)
+	if err != nil {
+		t.Fatalf("unmarshalRuntimeConfigSnapshot() error = %v", err)
+	}
+	if snapshot.GetConfigVersion() != 7 || len(snapshot.GetWorkerSettings()) != 1 {
+		t.Fatalf("snapshot = %+v", snapshot)
+	}
+	setting := snapshot.GetWorkerSettings()[0]
+	if setting.GetWorkerId() != "worker-a" || setting.GetEnabled() || !setting.GetDraining() {
+		t.Fatalf("worker setting = %+v", setting)
+	}
+}
+
 func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	t.Parallel()
 

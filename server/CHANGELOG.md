@@ -12,6 +12,7 @@ are tagged.
 
 ### Fixed
 
+- Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
 - Stop NATS stream callbacks from blocking after their readers exit.
 - Egress CNAME checks now use the system Go resolver, matching address lookups and avoiding
   hard-coded public DNS servers.

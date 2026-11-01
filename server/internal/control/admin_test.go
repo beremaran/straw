@@ -3,12 +3,18 @@ package control
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"testing"
+
+	"github.com/nats-io/nats.go"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
+
+const adminRuntimeTestWorkerID = "runtime-admin-worker"
 
 func adminTestSnapshot() config.Snapshot {
 	s := config.NewSnapshot(1)
@@ -24,6 +30,29 @@ type testAdminFixture struct {
 	workers  *WorkerRegistry
 	inflight *InFlightRegistry
 }
+
+type testRolloutSubscriber struct {
+	handler nats.MsgHandler
+}
+
+type capturedRuntimeMessages map[string][]byte
+
+func (m capturedRuntimeMessages) Publish(subject string, data []byte) error {
+	m[subject] = append([]byte(nil), data...)
+
+	return nil
+}
+
+func (s *testRolloutSubscriber) Subscribe(subject string, handler nats.MsgHandler) (*nats.Subscription, error) {
+	if subject != RuntimeSnapshotAckSubject {
+		return nil, errors.New("unexpected subject")
+	}
+	s.handler = handler
+
+	return nil, nil
+}
+
+func (*testRolloutSubscriber) Flush() error { return nil }
 
 func newTestAdmin(t *testing.T) testAdminFixture {
 	t.Helper()
@@ -154,6 +183,74 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 	info := workers.Workers()
 	if len(info) != 1 || info[0].State != RuntimeDraining || info[0].ActiveRequests != 1 {
 		t.Fatalf("worker info = %+v", info)
+	}
+}
+
+func TestSetupRolloutAcksReadsGeneratedRuntimeConfigAck(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
+		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+	})
+	if err != nil || !registered.OK {
+		t.Fatalf("register = %+v, %v", registered, err)
+	}
+
+	subscriber := &testRolloutSubscriber{}
+	err = fixture.admin.SetupRolloutAcks(subscriber)
+	if err != nil {
+		t.Fatalf("SetupRolloutAcks() error = %v", err)
+	}
+	data, err := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
+		WorkerId: sharedTestWorkerID, ConfigVersion: 1, Status: rolloutApplied,
+	})
+	if err != nil {
+		t.Fatalf("marshal RuntimeConfigAck: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: data})
+
+	rollout := fixture.admin.Rollout()
+	if rollout.ConfigVersion != 1 || len(rollout.Workers) != 1 || rollout.Workers[0].Status != rolloutApplied {
+		t.Fatalf("rollout after generated ack = %+v", rollout)
+	}
+}
+
+func TestPublishCurrentSeparatesWorkerSnapshotFromControlInvalidation(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	messages := capturedRuntimeMessages{}
+	fixture.admin.publisher = messages
+	current, err := fixture.admin.Current()
+	if err != nil {
+		t.Fatalf("Current() error = %v", err)
+	}
+	next := current.Snapshot.Clone()
+	next.WorkerSettings = []config.WorkerSetting{{WorkerID: adminRuntimeTestWorkerID, Enabled: false, Draining: true}}
+	_, err = fixture.admin.Update(current.Revision, next, "operator", "update")
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+
+	var workerSnapshot strawpb.RuntimeConfigSnapshot
+	err = protojson.Unmarshal(messages[RuntimeSnapshotSubject], &workerSnapshot)
+	if err != nil {
+		t.Fatalf("unmarshal worker snapshot: %v", err)
+	}
+	if workerSnapshot.GetConfigVersion() != 2 || len(workerSnapshot.GetWorkerSettings()) != 1 {
+		t.Fatalf("worker snapshot = %+v", &workerSnapshot)
+	}
+	setting := workerSnapshot.GetWorkerSettings()[0]
+	if setting.GetWorkerId() != adminRuntimeTestWorkerID || setting.GetEnabled() || !setting.GetDraining() {
+		t.Fatalf("worker setting = %+v", setting)
+	}
+
+	var controlSnapshot config.Snapshot
+	err = json.Unmarshal(messages[runtimeConfigInvalidationSubject], &controlSnapshot)
+	if err != nil {
+		t.Fatalf("unmarshal Control snapshot: %v", err)
+	}
+	if controlSnapshot.ConfigVersion != 2 || len(controlSnapshot.ExecutorPools) == 0 {
+		t.Fatalf("Control snapshot = %+v", controlSnapshot)
 	}
 }
 
