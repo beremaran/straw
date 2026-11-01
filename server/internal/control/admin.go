@@ -62,13 +62,14 @@ type WorkerRollout struct {
 
 // AdminService owns validated activation, audit, rollback, lifecycle and cancellation.
 type AdminService struct {
-	store     RuntimeConfigStore
-	cache     *ConfigCache
-	workers   *WorkerRegistry
-	inflight  *InFlightRegistry
-	publisher snapshotPublisher
-	mu        sync.Mutex
-	acked     map[string]uint64
+	store        RuntimeConfigStore
+	cache        *ConfigCache
+	workers      *WorkerRegistry
+	inflight     *InFlightRegistry
+	publisher    snapshotPublisher
+	mu           sync.Mutex
+	activationMu sync.Mutex
+	acked        map[string]uint64
 }
 
 // NewAdminService loads durable configuration and activates it before serving requests.
@@ -123,7 +124,7 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
 	}
 
-	s.activate(record.Snapshot)
+	s.activateIfNewer(record.Snapshot)
 
 	return record, nil
 }
@@ -241,16 +242,7 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 			return
 		}
 
-		prepared, prepareErr := prepareRuntimeSnapshot(snapshot)
-		if prepareErr != nil {
-			return
-		}
-
-		if prepared.ConfigVersion <= s.cache.Snapshot().ConfigVersion {
-			return
-		}
-
-		s.activate(prepared)
+		s.activateIfNewer(snapshot)
 	})
 	if err != nil {
 		return fmt.Errorf("subscribe runtime configuration invalidation: %w", err)
@@ -274,17 +266,6 @@ func (s *AdminService) RunRepublisher(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			record, err := s.store.Current()
-			if err == nil {
-				prepared, prepareErr := prepareRuntimeSnapshot(record.Snapshot)
-				if prepareErr == nil && prepared.ConfigVersion > s.cache.Snapshot().ConfigVersion {
-					s.activate(prepared)
-
-					continue
-				}
-			}
-			// The active cache is already current, or the durable record was
-			// rejected. Publication never activates an unvalidated snapshot.
 			s.publishCurrent()
 		}
 	}
@@ -308,6 +289,24 @@ func applyWorkerAction(setting *config.WorkerSetting, action string) error {
 }
 
 func (s *AdminService) activate(snapshot config.Snapshot) {
+	s.activationMu.Lock()
+	defer s.activationMu.Unlock()
+
+	s.activateLocked(snapshot)
+}
+
+func (s *AdminService) activateIfNewer(snapshot config.Snapshot) {
+	s.activationMu.Lock()
+	defer s.activationMu.Unlock()
+
+	if snapshot.ConfigVersion <= s.cache.Snapshot().ConfigVersion {
+		return
+	}
+
+	s.activateLocked(snapshot)
+}
+
+func (s *AdminService) activateLocked(snapshot config.Snapshot) {
 	s.cache.Replace(snapshot)
 	s.workers.ApplySnapshot(snapshot)
 
