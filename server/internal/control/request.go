@@ -135,11 +135,7 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 
 	var env RequestEnvelope
 
-	dec := json.NewDecoder(bytes.NewReader(raw))
-
-	dec.DisallowUnknownFields()
-
-	err := dec.Decode(&env)
+	err := decodeStrict(bytes.NewReader(raw), &env)
 	if err != nil {
 		return nil, fmt.Errorf("invalid request JSON: %w", err)
 	}

@@ -7,6 +7,7 @@ are tagged.
 
 ### Changed
 
+- Admin and receipt API errors now use the common error envelope. Strict request decoding rejects trailing JSON values.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
 - Egress workers report their Go build version in registration capabilities.
 - Remove the duplicate `mms_ios_1`, `mesh_ios_1`, and `mesh_android_1` fingerprint aliases from the advertised
