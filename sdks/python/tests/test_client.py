@@ -17,8 +17,17 @@ class _Server:
             def do_POST(self):  # noqa: N802
                 handler(self)
 
+            def do_put(self):
+                handler(self)
+
+            def do_get(self):
+                handler(self)
+
             def log_message(self, *_args):
                 pass
+
+        _Handler.do_PUT = _Handler.do_put
+        _Handler.do_GET = _Handler.do_get
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -101,6 +110,41 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(body.receipt_id, "rcpt_2")
         self.assertEqual(body.size_bytes, 42)
+
+    def test_receipt_methods_escape_receipt_id(self):
+        receipt_id = "rcpt/a?b#c%2F"
+        escaped_id = "rcpt%2Fa%3Fb%23c%252F"
+        paths = []
+
+        def handler(request):
+            paths.append(request.path)
+            if len(paths) == 4:
+                payload = b"body"
+            else:
+                payload = b'{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum"}'
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+
+        client.upload_receipt_part(receipt_id, 1, b"body")
+        client.complete_receipt(receipt_id)
+        client.get_receipt(receipt_id)
+        self.assertEqual(client.download_receipt(receipt_id), b"body")
+
+        self.assertEqual(
+            paths,
+            [
+                f"/api/v1/receipts/{escaped_id}/parts/1",
+                f"/api/v1/receipts/{escaped_id}/complete",
+                f"/api/v1/receipts/{escaped_id}",
+                f"/api/v1/receipts/{escaped_id}/content",
+            ],
+        )
 
     def test_request_and_response(self):
         captured = {}
@@ -203,6 +247,25 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(APIError) as error:
             Client(server.url, "wrong").do(Request(method="GET", url="https://example.com"))
         self.assertEqual(error.exception.response.code, "auth_failure")
+
+    def test_api_error_with_non_json_body(self):
+        body = b"<html><body>Bad Gateway</body></html>"
+
+        def handler(request):
+            length = int(request.headers.get("Content-Length", 0))
+            request.rfile.read(length)
+            request.send_response(502)
+            request.send_header("Content-Type", "text/html")
+            request.send_header("Content-Length", str(len(body)))
+            request.end_headers()
+            request.wfile.write(body)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+        self.assertEqual(error.exception.http_status, 502)
+        self.assertEqual(error.exception.response.message, body.decode())
 
     def test_api_error_preserves_upstream_status_presence(self):
         def handler(request):
