@@ -593,6 +593,8 @@ func (p *StaticPoolPolicyProvider) PoolPolicy(deploymentID, poolID string) PoolP
 
 // ---- sticky session store ----
 
+const stickySweepInterval = time.Minute
+
 // StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
 	Get(deploymentID, sessionID string) (string, bool)
@@ -606,9 +608,10 @@ type stickyEntry struct {
 
 // StickyStore keeps optional session-to-worker pins in process.
 type StickyStore struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	entries map[string]stickyEntry
+	mu        sync.Mutex
+	now       func() time.Time
+	entries   map[string]stickyEntry
+	nextSweep time.Time
 }
 
 // NewStickyStore builds a sticky store. now may be nil (defaults to
@@ -630,8 +633,19 @@ func (s *StickyStore) Get(deploymentID, sessionID string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	e, ok := s.entries[stickyKey(deploymentID, sessionID)]
-	if !ok || s.now().After(e.expiresAt) {
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	key := stickyKey(deploymentID, sessionID)
+
+	e, ok := s.entries[key]
+	if !ok {
+		return "", false
+	}
+
+	if !now.Before(e.expiresAt) {
+		delete(s.entries, key)
+
 		return "", false
 	}
 
@@ -643,5 +657,27 @@ func (s *StickyStore) Set(deploymentID, sessionID, workerID string, ttl time.Dur
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: s.now().Add(ttl)}
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
+}
+
+// sweepExpiredLocked rebuilds the map periodically so expired entries release
+// both their values and the map storage that held them.
+func (s *StickyStore) sweepExpiredLocked(now time.Time) {
+	if now.Before(s.nextSweep) {
+		return
+	}
+
+	entries := make(map[string]stickyEntry, len(s.entries))
+	for key, entry := range s.entries {
+		if now.Before(entry.expiresAt) {
+			entries[key] = entry
+		}
+	}
+
+	s.entries = entries
+
+	s.nextSweep = now.Add(stickySweepInterval)
 }
