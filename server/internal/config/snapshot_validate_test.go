@@ -132,6 +132,23 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 	}
 }
 
+func TestPrepareSnapshotRequiresRawPatternForDestinationRules(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.DenyRules = []DenyRule{{
+		ID:             "normalized-only-host-rule",
+		RuleType:       denyRuleTypeHost,
+		Action:         denyRuleActionDeny,
+		NormalizedHost: "example.com",
+	}}
+
+	_, err := PrepareSnapshot(s)
+	if !errors.Is(err, ErrInvalidSnapshot) {
+		t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+	}
+}
+
 func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 	t.Parallel()
 

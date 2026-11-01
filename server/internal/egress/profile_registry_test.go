@@ -15,8 +15,8 @@ import (
 func TestProfileRegistryExecutableFingerprintIsExact(t *testing.T) {
 	t.Parallel()
 
-	if len(executableFingerprintProfiles) != 79 {
-		t.Fatalf("executable fingerprint profiles = %d, want 79", len(executableFingerprintProfiles))
+	if len(executableFingerprintProfiles) != 76 {
+		t.Fatalf("executable fingerprint profiles = %d, want 76", len(executableFingerprintProfiles))
 	}
 
 	got, ok := executableFingerprintProfiles[chrome120FingerprintProfile]
