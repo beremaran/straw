@@ -68,6 +68,26 @@ func newTestAdmin(t *testing.T) testAdminFixture {
 	return testAdminFixture{admin: service, store: store, workers: workers, inflight: inflight}
 }
 
+type sharedSliceConfigStore struct {
+	record ConfigRecord
+}
+
+func (s *sharedSliceConfigStore) Current() (ConfigRecord, error) { return s.record, nil }
+
+func (s *sharedSliceConfigStore) Save(expectedRevision uint64, record ConfigRecord) (ConfigRecord, error) {
+	if expectedRevision != s.record.Revision {
+		return ConfigRecord{}, ErrConfigConflict
+	}
+	record.Revision = expectedRevision + 1
+	s.record = record
+
+	return record, nil
+}
+
+func (s *sharedSliceConfigStore) History() ([]ConfigRecord, error) {
+	return []ConfigRecord{s.record}, nil
+}
+
 func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	t.Parallel()
 	admin := newTestAdmin(t).admin
@@ -88,6 +108,38 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	history, _ := admin.History()
 	if len(history) != 2 || history[0].Actor != "operator@example" {
 		t.Fatalf("history = %+v", history)
+	}
+}
+
+func TestAdminUpdateLeavesAuditDefaultsToCaller(t *testing.T) {
+	t.Parallel()
+	admin := newTestAdmin(t).admin
+	current, _ := admin.Current()
+	updated, err := admin.Update(current.Revision, current.Snapshot, "", "")
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+	if updated.Actor != "" || updated.Action != "" {
+		t.Fatalf("audit defaults = actor %q, action %q; want caller values unchanged", updated.Actor, updated.Action)
+	}
+}
+
+func TestSetWorkerDoesNotMutateStoreSliceWhenUpdateConflicts(t *testing.T) {
+	t.Parallel()
+	snapshot := adminTestSnapshot()
+	snapshot.WorkerSettings = []config.WorkerSetting{{WorkerID: "worker-1", Enabled: true}}
+	store := &sharedSliceConfigStore{record: ConfigRecord{Snapshot: snapshot, Revision: 1}}
+	workers := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
+	service, err := NewAdminService(store, NewConfigCache(snapshot), workers, NewInFlightRegistry(), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = service.SetWorker(2, "worker-1", "drain", "admin")
+	if !errors.Is(err, ErrConfigConflict) {
+		t.Fatalf("SetWorker() error = %v, want revision conflict", err)
+	}
+	if store.record.Snapshot.WorkerSettings[0].Draining {
+		t.Fatal("failed worker update mutated the store-owned settings slice")
 	}
 }
 
@@ -263,7 +315,7 @@ func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T)
 	if rolled.Snapshot.ConfigVersion != updated.Snapshot.ConfigVersion+1 || len(rolled.Snapshot.DenyRules) != 0 {
 		t.Fatalf("rollback = %+v, want valid prior snapshot as a new version", rolled)
 	}
-	err = config.ValidateSnapshot(rolled.Snapshot)
+	_, err = config.PrepareSnapshot(rolled.Snapshot)
 	if err != nil {
 		t.Fatalf("rolled snapshot is not valid: %v", err)
 	}

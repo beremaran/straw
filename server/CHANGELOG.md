@@ -5,9 +5,24 @@ are tagged.
 
 ## Unreleased
 
+### Changed
+
+- Remove the duplicate `mms_ios_1`, `mesh_ios_1`, and `mesh_android_1` fingerprint aliases from the advertised
+  catalogue.
+
 ### Fixed
 
 - Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
+- Stop NATS stream callbacks from blocking after their readers exit.
+- Egress CNAME checks now use the system Go resolver, matching address lookups and avoiding
+  hard-coded public DNS servers.
+- Control request IDs use 128 bits of cryptographically secure randomness. This makes them unpredictable across
+  restarts and Control instances.
+- Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
+  worker.
+- Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit
+  defaults at the HTTP boundary, and copies worker settings before updating them.
+- Bound the HTTP/1.1 fallback cache to 1,024 hosts to keep memory use predictable.
 - Control removes expired sticky session pins on lookup and periodically sweeps unused entries, so unique session IDs do not
   accumulate in memory.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests

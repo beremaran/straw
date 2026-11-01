@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -137,14 +138,6 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, fmt.Errorf("validate runtime configuration update: %w", err)
 	}
 
-	if actor == "" {
-		actor = "admin"
-	}
-
-	if action == "" {
-		action = "update"
-	}
-
 	record, err := s.store.Save(expectedRevision, ConfigRecord{Snapshot: prepared, Actor: actor, Action: action})
 	if err != nil {
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
@@ -183,15 +176,13 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 	}
 
 	setting := config.WorkerSetting{WorkerID: workerID, Enabled: true}
-	settings := current.Snapshot.WorkerSettings
-	found := false
+	settings := slices.Clone(current.Snapshot.WorkerSettings)
 
-	for i := range settings {
-		if settings[i].WorkerID == workerID {
-			setting, found = settings[i], true
-
-			break
-		}
+	index := slices.IndexFunc(settings, func(candidate config.WorkerSetting) bool {
+		return candidate.WorkerID == workerID
+	})
+	if index >= 0 {
+		setting = settings[index]
 	}
 
 	err = applyWorkerAction(&setting, action)
@@ -199,12 +190,8 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 		return ConfigRecord{}, err
 	}
 
-	if found {
-		for i := range settings {
-			if settings[i].WorkerID == workerID {
-				settings[i] = setting
-			}
-		}
+	if index >= 0 {
+		settings[index] = setting
 	} else {
 		settings = append(settings, setting)
 	}
@@ -385,6 +372,8 @@ func (s *AdminService) publishCurrent() {
 	}
 }
 
+const adminIdentityID = "admin"
+
 // AdminAuthenticator always requires a dedicated deployment-wide token.
 type AdminAuthenticator struct{ token string }
 
@@ -397,13 +386,25 @@ func NewAdminAuthenticator(token string) (*AdminAuthenticator, error) {
 	return &AdminAuthenticator{token: token}, nil
 }
 
-// Authorize validates the administrative bearer token in constant time.
-func (a *AdminAuthenticator) Authorize(ctx context.Context, header string) bool {
+// Authenticate validates the administrative bearer token and returns its principal.
+func (a *AdminAuthenticator) Authenticate(ctx context.Context, header string) (Identity, error) {
 	if a == nil {
-		return false
+		return Identity{}, ErrAuthFailure
 	}
 
-	_, err := NewDeploymentAuthenticator(a.token).Authenticate(ctx, header)
+	identity, err := NewDeploymentAuthenticator(a.token).Authenticate(ctx, header)
+	if err != nil {
+		return Identity{}, err
+	}
+
+	identity.APIKeyID = adminIdentityID
+
+	return identity, nil
+}
+
+// Authorize validates the administrative bearer token in constant time.
+func (a *AdminAuthenticator) Authorize(ctx context.Context, header string) bool {
+	_, err := a.Authenticate(ctx, header)
 
 	return err == nil
 }
