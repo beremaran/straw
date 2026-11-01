@@ -15,6 +15,31 @@ RECEIPTS_PATH = "/api/v1/receipts"
 _REPLAYABLE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
+def _expect_object(value: Any, shape: str) -> Dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{shape} must be a JSON object")
+    return value
+
+
+def _field(
+    data: Dict[str, Any],
+    name: str,
+    expected: type,
+    shape: str,
+    *,
+    required: bool = True,
+    default: Any = None,
+) -> Any:
+    if name not in data:
+        if required:
+            raise ValueError(f"{shape}.{name} is required")
+        return default
+    value = data[name]
+    if not isinstance(value, expected) or (expected is int and isinstance(value, bool)):
+        raise ValueError(f"{shape}.{name} must be {expected.__name__}")
+    return value
+
+
 @dataclass
 class Header:
     name: str
@@ -25,7 +50,11 @@ class Header:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Header":
-        return Header(name=data["name"], value_base64=data.get("value_base64", ""))
+        data = _expect_object(data, "header")
+        return Header(
+            name=_field(data, "name", str, "header"),
+            value_base64=_field(data, "value_base64", str, "header"),
+        )
 
 
 @dataclass
@@ -47,8 +76,7 @@ class RequestBody:
 class RoutingHints:
     """Optional per-request routing constraints understood by Control.
 
-    The SDK checks only the Python value types. Control remains authoritative
-    for limits, character rules, country-code validity, and routing behavior.
+    Control validates routing values and remains authoritative for routing behavior.
     """
 
     tags: List[str] = field(default_factory=list)
@@ -57,16 +85,11 @@ class RoutingHints:
     ip_type: str = ""
     sticky_session_id: str = ""
 
-    def __post_init__(self) -> None:
-        if not isinstance(self.tags, list) or any(not isinstance(tag, str) for tag in self.tags):
-            raise TypeError("routing.tags must be a list of strings")
-        for name in ("country", "region", "ip_type", "sticky_session_id"):
-            if not isinstance(getattr(self, name), str):
-                raise TypeError(f"routing.{name} must be a string")
-
     def to_json(self) -> Dict[str, Any]:
         data: Dict[str, Any] = {}
-        if self.tags:
+        if not isinstance(self.tags, list):
+            data["tags"] = self.tags
+        elif self.tags:
             data["tags"] = list(self.tags)
         for name in ("country", "region", "ip_type", "sticky_session_id"):
             value = getattr(self, name)
@@ -125,18 +148,14 @@ class ResponseBody:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "ResponseBody":
+        data = _expect_object(data, "response.body")
         return ResponseBody(
-            **{
-                key: data.get(key, default)
-                for key, default in {
-                    "mode": "",
-                    "data_base64": "",
-                    "truncated": False,
-                    "receipt_id": "",
-                    "size_bytes": 0,
-                    "sha256_hex": "",
-                }.items()
-            }
+            mode=_field(data, "mode", str, "response.body"),
+            data_base64=_field(data, "data_base64", str, "response.body", required=False, default=""),
+            truncated=_field(data, "truncated", bool, "response.body"),
+            receipt_id=_field(data, "receipt_id", str, "response.body", required=False, default=""),
+            size_bytes=_field(data, "size_bytes", int, "response.body", required=False, default=0),
+            sha256_hex=_field(data, "sha256_hex", str, "response.body", required=False, default=""),
         )
 
 
@@ -154,21 +173,17 @@ class Receipt:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Receipt":
+        data = _expect_object(data, "receipt")
         return Receipt(
-            **{
-                name: data.get(name, default)
-                for name, default in {
-                    "receipt_id": "",
-                    "direction": "",
-                    "state": "",
-                    "size_bytes": 0,
-                    "sha256_hex": "",
-                    "status_url": "",
-                    "part_upload_template": "",
-                    "complete_url": "",
-                    "download_url": "",
-                }.items()
-            }
+            receipt_id=_field(data, "receipt_id", str, "receipt"),
+            direction=_field(data, "direction", str, "receipt"),
+            state=_field(data, "state", str, "receipt"),
+            size_bytes=_field(data, "size_bytes", int, "receipt"),
+            sha256_hex=_field(data, "sha256_hex", str, "receipt"),
+            status_url=_field(data, "status_url", str, "receipt"),
+            part_upload_template=_field(data, "part_upload_template", str, "receipt", required=False, default=""),
+            complete_url=_field(data, "complete_url", str, "receipt", required=False, default=""),
+            download_url=_field(data, "download_url", str, "receipt", required=False, default=""),
         )
 
 
@@ -181,7 +196,13 @@ class Timing:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Timing":
-        return Timing(**{name: data.get(name, 0) for name in ("routing_ms", "assignment_ms", "egress_ms", "total_ms")})
+        data = _expect_object(data, "response.timing")
+        return Timing(
+            routing_ms=_field(data, "routing_ms", int, "response.timing"),
+            assignment_ms=_field(data, "assignment_ms", int, "response.timing"),
+            egress_ms=_field(data, "egress_ms", int, "response.timing"),
+            total_ms=_field(data, "total_ms", int, "response.timing"),
+        )
 
 
 @dataclass
@@ -194,12 +215,14 @@ class Response:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "Response":
+        data = _expect_object(data, "response")
+        headers = _field(data, "headers", list, "response", required=False, default=[])
         return Response(
-            request_id=data.get("request_id", ""),
-            status=data.get("status", 0),
-            headers=[Header.from_json(header) for header in data.get("headers", [])],
-            body=ResponseBody.from_json(data.get("body", {})),
-            timing=Timing.from_json(data.get("timing", {})),
+            request_id=_field(data, "request_id", str, "response"),
+            status=_field(data, "status", int, "response"),
+            headers=[Header.from_json(header) for header in headers],
+            body=ResponseBody.from_json(_field(data, "body", dict, "response")),
+            timing=Timing.from_json(_field(data, "timing", dict, "response")),
         )
 
 
@@ -217,16 +240,23 @@ class ErrorResponse:
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "ErrorResponse":
+        data = _expect_object(data, "error")
+        details = _field(data, "details", dict, "error", required=False, default={})
+        if any(not isinstance(key, str) or not isinstance(value, str) for key, value in details.items()):
+            raise ValueError("error.details must map strings to strings")
+        upstream_status = data.get("upstream_status")
+        if upstream_status is not None and (not isinstance(upstream_status, int) or isinstance(upstream_status, bool)):
+            raise ValueError("error.upstream_status must be an integer or null")
         return ErrorResponse(
-            category=data.get("category", ""),
-            code=data.get("code", ""),
-            message=data.get("message", ""),
-            retryable=data.get("retryable", False),
-            request_id=data.get("request_id", ""),
-            timeout_type=data.get("timeout_type", ""),
-            retry_after_ms=data.get("retry_after_ms", 0),
-            upstream_status=data.get("upstream_status"),
-            details=data.get("details", {}),
+            category=_field(data, "category", str, "error"),
+            code=_field(data, "code", str, "error"),
+            message=_field(data, "message", str, "error"),
+            retryable=_field(data, "retryable", bool, "error"),
+            request_id=_field(data, "request_id", str, "error"),
+            timeout_type=_field(data, "timeout_type", str, "error", required=False, default=""),
+            retry_after_ms=_field(data, "retry_after_ms", int, "error", required=False, default=0),
+            upstream_status=upstream_status,
+            details=details,
         )
 
 
@@ -306,7 +336,13 @@ class Client:
             try:
                 payload = json.loads(raw)
             except (json.JSONDecodeError, UnicodeDecodeError):
-                payload = {"code": "http_error", "message": raw.decode("utf-8", "replace")}
+                payload = {
+                    "category": "transport",
+                    "code": "http_error",
+                    "message": raw.decode("utf-8", "replace"),
+                    "retryable": False,
+                    "request_id": "",
+                }
             raise APIError(exc.code, ErrorResponse.from_json(payload)) from exc
 
     def _json_request(
