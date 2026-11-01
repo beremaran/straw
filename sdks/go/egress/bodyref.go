@@ -121,7 +121,7 @@ func verifyBodyRef(frame *strawpb.BodyRefFrame, body []byte) *strawpb.ErrorFrame
 
 func bodyRefFailure(fact string) *strawpb.ErrorFrame {
 	return &strawpb.ErrorFrame{
-		Code:    strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE,
-		Details: map[string]string{errorFactDetailKey: fact},
+		Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE,
+		Fact: fact,
 	}
 }

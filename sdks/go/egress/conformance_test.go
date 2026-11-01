@@ -35,8 +35,8 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 			StreamSeq: 1,
 			Attempt:   attempt,
 			Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{
-				Code:    strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
-				Details: map[string]string{"fact": "conformance_stub_refused"},
+				Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
+				Fact: "conformance_stub_refused",
 			}},
 		}}
 	}
@@ -136,7 +136,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	return Identity{WorkerID: conformanceWorkerID, ExecutorType: "egress"}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: executorTypeEgress}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {

@@ -532,7 +532,7 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 	if !stream.handleData(context.Background(), &strawpb.DataFrame{Data: []byte("write")}) {
 		t.Fatal("write failure did not terminate the stream")
 	}
-	fact := conn.nextFrame(t).GetError().GetDetails()[errorFactDetailKey]
+	fact := conn.nextFrame(t).GetError().GetFact()
 	if fact != upstreamResetBeforeHeaders {
 		t.Fatalf("error fact = %q, want fixed safe fact", fact)
 	}

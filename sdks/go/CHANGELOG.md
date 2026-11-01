@@ -7,6 +7,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Build registration with typed executor and ingress values, and consume typed fingerprint and error facts.
 - Remove unused worker registration signing and its identity key fields.
 - Decode worker lifecycle snapshots and acknowledgements with generated protobuf types.
 - Stop NATS stream callbacks from blocking after their readers exit.

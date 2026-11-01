@@ -109,9 +109,22 @@ def build_register_request(identity: Identity, caps: Optional[Capabilities] = No
     ``BuildRegisterRequest``.
     """
     caps = caps or Capabilities()
+    executor_types = {"egress": pb.EXECUTOR_TYPE_EGRESS}
+    ingress_modes = {
+        "rest": pb.INGRESS_MODE_REST,
+        "http_proxy": pb.INGRESS_MODE_HTTP_PROXY,
+        "connect": pb.INGRESS_MODE_CONNECT,
+    }
+    if identity.executor_type not in executor_types:
+        raise ValueError(f"unsupported executor type: {identity.executor_type!r}")
+    try:
+        supported_ingress_modes = [ingress_modes[value] for value in caps.supported_ingress_modes]
+    except KeyError as exc:
+        raise ValueError(f"unsupported ingress mode: {exc.args[0]!r}") from exc
+
     req = pb.RegisterRequest(
         worker_id=identity.worker_id,
-        executor_type=identity.executor_type,
+        executor_type=executor_types[identity.executor_type],
         protocol_major=PROTOCOL_MAJOR,
         protocol_minor=PROTOCOL_MINOR,
         software_version=caps.software_version,
@@ -122,7 +135,7 @@ def build_register_request(identity: Identity, caps: Optional[Capabilities] = No
         countries=caps.countries,
         regions=caps.regions,
         ip_types=caps.ip_types,
-        supported_ingress_modes=caps.supported_ingress_modes,
+        supported_ingress_modes=supported_ingress_modes,
         supported_fingerprint_profiles=caps.supported_fingerprint_profiles,
         max_concurrency=caps.max_concurrency,
         initial_draining=caps.initial_draining,

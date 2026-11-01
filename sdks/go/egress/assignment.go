@@ -23,7 +23,6 @@ const (
 	streamFrameChannelBuffer = 32
 	responseFrameDataBytes   = 32 << 10
 	rawTunnelEstablished     = 200
-	errorFactDetailKey       = "fact"
 
 	upstreamResetBeforeHeaders = "upstream_reset_before_headers"
 )
@@ -312,7 +311,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Details: map[string]string{errorFactDetailKey: "unsupported_request_mode"}})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -438,7 +437,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 			return
 		case <-ctx.Done():
-			s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Details: map[string]string{errorFactDetailKey: "request_cancelled"}}))
+			s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Fact: "request_cancelled"}))
 
 			return
 		case <-ticker.C:
@@ -455,7 +454,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 func (s rawTunnelStream) handleDone(err error) {
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return
 	}
@@ -490,7 +489,7 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 func (s rawTunnelStream) handleData(_ context.Context, data *strawpb.DataFrame) bool {
 	_, err := s.conn.Write(data.GetData())
 	if err != nil {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return true
 	}
@@ -662,7 +661,7 @@ func (s *requestBodyState) acceptBodyRef(ctx context.Context, frame *strawpb.Bod
 	}
 
 	if !bodyRefObjectKeyScoped(frame, s.deploymentID, s.requestID) {
-		s.failure = &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE, Details: map[string]string{errorFactDetailKey: "body_ref_scope_mismatch"}}
+		s.failure = &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE, Fact: "body_ref_scope_mismatch"}
 
 		return false
 	}

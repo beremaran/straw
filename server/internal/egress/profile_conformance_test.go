@@ -303,7 +303,7 @@ func executeProfileObservation(t *testing.T, exec *Executor, observer *conforman
 		{Name: "accept", Value: []byte("*/*")},
 	}
 	start.InjectionOperations = nil
-	start.FingerprintInstruction = fingerprint
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: fingerprint}
 
 	frames := exec.Execute(context.Background(), start, nil, 1, nil)
 	errFrame := terminalErrorOrNil(frames)
