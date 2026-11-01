@@ -117,17 +117,18 @@ exit affinity; replace it only with syntax supported by the account.
 
 ## Custom workers
 
-[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) and the tagged Python SDK expose worker machinery
+[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) exposes worker machinery
 for specialized executors. The canonical Egress implementation in this repository exercises the Go SDK base. Custom
 workers must keep protocol versions, heartbeats, assignment acknowledgements, capacity, deadlines, and stream framing
-correct. Treat this as an advanced integration surface and pin exact SDK and binding tags.
+correct. Treat this as an advanced integration surface and pin exact SDK and binding tags. The supported Python SDK
+contract is REST only. The tagged `v0.2.1` artifact contains incomplete, unsupported worker code; current source removes
+it.
 
 ### Protocol and admission checklist
 
-Start with the exact compatibility set: protocol bindings `v0.4.0`, Go SDK `v0.4.0`, or Python SDK `v0.2.1` as listed
-in [Compatibility and versioning](compatibility.md). The Python worker runtime remains direct-only at protocol minor 1;
-use the minor-2 Go worker contract for upstream-proxy pool claims. Before a custom worker is admitted, verify all of the
-following:
+Start with protocol bindings `v0.4.0` and Go SDK `v0.4.0` as listed in
+[Compatibility and versioning](compatibility.md). Use the minor-2 Go worker contract for upstream-proxy pool claims.
+Before a custom worker is admitted, verify all of the following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
   tokens;
@@ -155,12 +156,19 @@ The current subject families are:
 | Control → worker | `straw.v1.config.snapshot` | Runtime snapshot publication when enabled |
 | worker → Control | `straw.v1.config.ack` | Runtime snapshot acknowledgement when enabled |
 
+The snapshot subject carries ProtoJSON for `RuntimeConfigSnapshot` and `RuntimeWorkerSetting`. The acknowledgement
+subject carries ProtoJSON for `RuntimeConfigAck`. Control-to-Control config invalidation uses the separate internal
+`straw.v1.config.invalidate` subject.
+
 The SDK exposes `_INBOX.ctl` for Control request/reply traffic and `_INBOX.wrk.<worker_id>` for worker-scoped
 request/reply traffic. Treat these as logical prefixes for an ACL design, and keep generated reply subjects scoped to
 the deployment and worker/session. A minimal NATS policy gives Control publish access to assignments, request `c2e`,
 and snapshots and subscribe access to registration, heartbeat, request `e2c`, and snapshot acknowledgements. A worker
 gets the inverse for its own worker/session plus its reply inbox. This table is an integration guide, not a copy-paste
 NATS account policy; verify the exact client reply subject and credentials in your deployment.
+
+Control instances also need publish and subscribe access to `straw.v1.config.invalidate`. Workers do not use that
+subject.
 
 The lifecycle every worker must implement:
 

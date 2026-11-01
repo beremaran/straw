@@ -8,7 +8,10 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -30,7 +33,6 @@ const (
 	snapshotIngressConnect   = "connect"
 	snapshotIngressREST      = "rest"
 	snapshotIngressHTTPProxy = "http_proxy"
-	metadataIP169254169254   = "169.254.169.254"
 	maxSnapshotStringBytes   = 1024
 	maxSnapshotListBytes     = 128
 	maxSnapshotTagBytes      = 64
@@ -68,28 +70,6 @@ var snapshotIDAllowed = func() [256]bool {
 	return allowed
 }()
 
-var snapshotHTTPTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte("!#$%&'*+-.^_`|~") {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
-
 var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 // PrepareSnapshot returns the canonical, immutable input used for validation,
@@ -109,13 +89,6 @@ func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	}
 
 	return out, nil
-}
-
-// ValidateSnapshot rejects a runtime configuration before it can become active.
-func ValidateSnapshot(s Snapshot) error {
-	_, err := PrepareSnapshot(s)
-
-	return err
 }
 
 func validateSnapshot(s Snapshot) error {
@@ -385,19 +358,6 @@ func normalizeDestinationRules(rules []DenyRule) error {
 }
 
 func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		if !hasNormalizedDestination(*rule) {
-			return snapshotError("raw_pattern is required")
-		}
-
-		err := canonicalizeLegacyDestination(rule)
-		if err != nil {
-			return fmt.Errorf("invalid legacy normalization: %w", err)
-		}
-
-		return nil
-	}
-
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
 		return snapshotError("raw_pattern is invalid")
@@ -484,33 +444,13 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
 	rule.NormalizedIP = addr.String()
 
 	return nil
-}
-
-func canonicalizeLegacyDestination(rule *DenyRule) error {
-	host, cidr, ip, name := rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, host)
-	case denyRuleTypeHostSuffix:
-		return normalizeRawSuffix(rule, host)
-	case denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, name)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, cidr)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, ip)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
 }
 
 func validateNormalizedDestination(rule DenyRule) error {
@@ -585,15 +525,11 @@ func validateNormalizedIP(rule DenyRule) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
 	return nil
-}
-
-func hasNormalizedDestination(rule DenyRule) bool {
-	return rule.NormalizedHost != "" || rule.NormalizedCIDR != "" || rule.NormalizedIP != "" || rule.NormalizedName != ""
 }
 
 func normalizeHostPattern(raw string) (string, error) {
@@ -653,7 +589,8 @@ func validateInjectionPolicies(policies []InjectionPolicy) error {
 	ids := make(map[string]struct{}, len(policies))
 	seenSet := make(map[string]struct{})
 
-	for _, policy := range policies {
+	for i := range policies {
+		policy := &policies[i]
 		if policy.ID == "" || !validSnapshotID(policy.ID) {
 			return fmt.Errorf("%w: injection policy id is invalid", ErrInvalidSnapshot)
 		}
@@ -673,12 +610,17 @@ func validateInjectionPolicies(policies []InjectionPolicy) error {
 	return nil
 }
 
-func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]struct{}) error {
-	for _, op := range policy.Operations {
-		err := validateInjectionOperation(policy.ID, op)
+func validateInjectionOperations(policy *InjectionPolicy, seenSet map[string]struct{}) error {
+	for i := range policy.Operations {
+		op := &policy.Operations[i]
+
+		value, err := validateInjectionOperation(policy.ID, *op)
 		if err != nil {
 			return err
 		}
+
+		op.value = value
+		op.valueReady = true
 
 		if policy.Enabled && op.Op == injectionOpSet {
 			key := strings.ToLower(op.HeaderName)
@@ -693,21 +635,21 @@ func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]stru
 	return nil
 }
 
-func validateInjectionOperation(policyID string, op InjectionOperation) error {
+func validateInjectionOperation(policyID string, op InjectionOperation) ([]byte, error) {
 	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
 	}
 
 	if !validHTTPHeaderName(op.HeaderName) || isDeniedInjectionHeader(op.HeaderName) {
-		return fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
 	}
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil || strings.ContainsAny(string(value), "\r\n") {
-		return fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
+	if err != nil || !httpguts.ValidHeaderFieldValue(string(value)) {
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
 	}
 
-	return nil
+	return value, nil
 }
 
 func validateFingerprintProfiles(profiles []FingerprintProfile) error {
@@ -791,17 +733,7 @@ func validSnapshotID(value string) bool {
 }
 
 func validHTTPHeaderName(value string) bool {
-	if value == "" || len(value) > 256 {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotHTTPTokenAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return len(value) <= 256 && httpguts.ValidHeaderFieldName(value)
 }
 
 func isDeniedInjectionHeader(value string) bool {
@@ -818,14 +750,4 @@ func asciiLetters(value string) bool {
 	}
 
 	return true
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }

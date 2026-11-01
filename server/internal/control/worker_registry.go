@@ -12,9 +12,9 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (
@@ -501,7 +501,7 @@ func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandid
 			continue
 		}
 
-		subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+		subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 		if err != nil {
 			continue
 		}
@@ -549,7 +549,7 @@ func sharedCandidate(r *WorkerRegistry, settings map[string]config.WorkerSetting
 		return PoolCandidate{}, false
 	}
 
-	subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+	subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 	if err != nil {
 		return PoolCandidate{}, false
 	}
@@ -817,5 +817,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return natsx.ValidateSubjectToken(workerID) == nil
+	return sdkegress.ValidateSubjectToken(workerID) == nil
 }
