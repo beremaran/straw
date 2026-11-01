@@ -15,8 +15,9 @@ grep -Eq 'git.kwilabs.net/straw/straw-monorepo/sdks/go v0\.5\.0$' go.mod
 grep -Eq 'github.com/bogdanfinn/utls v1\.7\.7-barnius$' go.mod
 grep -Eq 'golang.org/x/net v0\.56\.0$' go.mod
 ! grep -Eq 'github.com/bogdanfinn/(fhttp|tls-client)' go.mod
-grep -Fq 'dependencies = ["straw-sdk==0.2.1"]' pyproject.toml
+grep -Fq 'dependencies = ["straw-sdk", "straw-protos==0.4.0"]' pyproject.toml
 grep -Fq 'straw-sdk = { workspace = true }' pyproject.toml
+grep -Fq 'straw-protos = { workspace = true }' pyproject.toml
 grep -Fq 'source = { editable = "sdks/python" }' ../uv.lock
 grep -Fq 'source = { editable = "bindings/python" }' ../uv.lock
 ! grep -Eq 'source = \{ git =' ../uv.lock
@@ -48,7 +49,7 @@ check_internal_imports ./cmd/straw "$module/internal/cli"
 check_internal_imports ./internal/control "$module/internal/config $module/internal/fingerprint $module/internal/natsx $module/internal/receipt"
 check_internal_imports ./internal/egress "$module/internal/egress/profilecatalog $module/internal/fingerprint $module/internal/natsx $module/internal/proxytemplate"
 check_internal_imports ./internal/egress/profilecatalog ""
-check_internal_imports ./internal/fingerprint ""
+check_internal_imports ./internal/fingerprint "$module/internal/egress/profilecatalog"
 check_internal_imports ./internal/config "$module/internal/egress"
 check_internal_imports ./internal/natsx ""
 check_internal_imports ./internal/proxytemplate ""

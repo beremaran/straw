@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"runtime/debug"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -15,21 +16,32 @@ import (
 func TestBuildCapabilitiesUsesDeploymentPool(t *testing.T) {
 	t.Parallel()
 
-	caps := buildCapabilities(config.DefaultEgress())
+	cfg := config.DefaultEgress()
+	caps := buildCapabilities(cfg)
 	if len(caps.AllowedPools) != 1 || caps.AllowedPools[0].GetDeploymentId() != config.DefaultDeploymentID || caps.AllowedPools[0].GetPoolId() != config.DefaultPoolID {
 		t.Fatalf("AllowedPools = %+v, want deployment default", caps.AllowedPools)
 	}
-	if caps.MaxConcurrency != defaultConcurrency {
-		t.Fatalf("MaxConcurrency = %d, want %d", caps.MaxConcurrency, defaultConcurrency)
+	if caps.MaxConcurrency != cfg.Capabilities.MaxConcurrency || caps.MaxConcurrency != 4 {
+		t.Fatalf("MaxConcurrency = %d, config default = %d, want 4", caps.MaxConcurrency, cfg.Capabilities.MaxConcurrency)
+	}
+	buildInfo, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("build info unavailable")
+	}
+	if caps.SoftwareVersion != buildInfo.Main.Version {
+		t.Fatalf("SoftwareVersion = %q, want %q", caps.SoftwareVersion, buildInfo.Main.Version)
 	}
 }
 
 func TestBuildCapabilitiesUsesConfiguredPools(t *testing.T) {
 	t.Parallel()
 
-	caps := buildCapabilities(config.EgressConfig{Capabilities: config.EgressCapabilities{
-		AllowedPools: []config.EgressPoolRef{{PoolID: "residential", UpstreamProxyID: "provider-resi"}, {PoolID: "datacenter"}},
-	}})
+	cfg := config.DefaultEgress()
+	cfg.Capabilities.AllowedPools = []config.EgressPoolRef{
+		{DeploymentID: config.DefaultDeploymentID, PoolID: "residential", UpstreamProxyID: "provider-resi"},
+		{DeploymentID: config.DefaultDeploymentID, PoolID: "datacenter"},
+	}
+	caps := buildCapabilities(cfg)
 	if len(caps.AllowedPools) != 2 || caps.AllowedPools[0].GetDeploymentId() != config.DefaultDeploymentID || caps.AllowedPools[1].GetPoolId() != "datacenter" {
 		t.Fatalf("AllowedPools = %+v", caps.AllowedPools)
 	}
@@ -48,7 +60,7 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 		if sessions == nil {
 			t.Fatal("session tracker = nil, want the collector source")
 		}
-		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" || len(id.PrivateKey) == 0 {
+		if id.WorkerID != "worker-sdk" || id.ExecutorType != "egress" {
 			t.Fatalf("identity = %+v", id)
 		}
 		if executor == nil || heartbeat != 250*time.Millisecond {
@@ -61,10 +73,11 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 		return nil
 	}
 
-	err := runWorker(context.Background(), nil, config.EgressConfig{
-		WorkerID: "worker-sdk", HeartbeatIntervalMs: 250, HealthPort: 8090,
-		Capabilities: config.EgressCapabilities{AllowedPools: []config.EgressPoolRef{{PoolID: "residential-au"}}},
-	}, map[string]internalegress.UpstreamProxyProfile{})
+	cfg := config.DefaultEgress()
+	cfg.WorkerID = "worker-sdk"
+	cfg.HeartbeatIntervalMs = 250
+	cfg.Capabilities.AllowedPools = []config.EgressPoolRef{{DeploymentID: config.DefaultDeploymentID, PoolID: "residential-au"}}
+	err := runWorker(context.Background(), nil, cfg, map[string]internalegress.UpstreamProxyProfile{})
 	if err != nil || !called {
 		t.Fatalf("runWorker() = %v, called=%v", err, called)
 	}

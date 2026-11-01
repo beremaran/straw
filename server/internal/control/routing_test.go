@@ -12,6 +12,34 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
+// StaticRuleProvider serves deployment-scoped rules from memory in tests.
+type StaticRuleProvider struct {
+	mu           sync.Mutex
+	byDeployment map[string][]RoutingRule
+}
+
+// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
+func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
+	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
+	for _, rule := range rules {
+		p.byDeployment[rule.DeploymentID] = append(p.byDeployment[rule.DeploymentID], rule)
+	}
+
+	return p
+}
+
+// RulesForDeployment returns a copy of the registered deployment rules.
+func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	rules := p.byDeployment[deploymentID]
+	out := make([]RoutingRule, len(rules))
+	copy(out, rules)
+
+	return out
+}
+
 const (
 	routingDeploymentID  = defaultFingerprintProfileName
 	routingExecutorType  = errorCategoryEgress
@@ -78,6 +106,39 @@ func TestRouterRulePriority(t *testing.T) {
 	outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, TargetHost: "example.com"})
 	if !outcome.OK || outcome.RuleID != routingPreferredID || outcome.WorkerID != "preferred-worker" {
 		t.Fatalf("route outcome = %+v, want preferred rule and worker", outcome)
+	}
+}
+
+func TestRouterPreservesInputOrderForEqualPriorityRules(t *testing.T) {
+	firstRuleID := "first"
+	secondRuleID := "second"
+	router := testRouter([]RoutingRule{
+		{ID: firstRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: firstRuleID},
+		{ID: secondRuleID, DeploymentID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: secondRuleID},
+	}, testRoutingCandidates{
+		firstRuleID:  {routingCandidate("first-worker")},
+		secondRuleID: {routingCandidate("second-worker")},
+	})
+
+	if outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); !outcome.OK || outcome.RuleID != firstRuleID {
+		t.Fatalf("equal-priority outcome = %+v, want first rule %q", outcome, firstRuleID)
+	}
+}
+
+func TestRouterOrdersTiedWorkersByID(t *testing.T) {
+	router := testRouter([]RoutingRule{
+		{ID: "tie-rule", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID},
+	}, testRoutingCandidates{routingPoolID: {
+		routingCandidate("worker-c"),
+		routingCandidate("worker-a"),
+		routingCandidate("worker-b"),
+	}})
+
+	for i, want := range []string{proxyTestWorkerA, routingWorkerB, "worker-c"} {
+		outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
+		if !outcome.OK || outcome.WorkerID != want {
+			t.Fatalf("selection %d = %+v, want worker %q", i, outcome, want)
+		}
 	}
 }
 
@@ -341,7 +402,7 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	register := func(id string, refs ...*strawpb.RegisterRequest_PoolRef) string {
-		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []string{IngressTypeREST}})
+		outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, AllowedPools: refs, Tags: []string{routingIPType}, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}})
 		if err != nil || !outcome.OK {
 			t.Fatalf("register %s = %+v, %v", id, outcome, err)
 		}
@@ -431,6 +492,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 	snapshot := config.NewSnapshot(1)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: poolID, ExecutorType: routingExecutorType, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{ID: "tie-rule", Enabled: true, TargetPoolID: poolID}}
+	prepared := prepareCachedSnapshot(snapshot)
 	workers := testRoutingCandidates{poolID: {
 		routingCandidate("worker-a"),
 		routingCandidate("worker-b"),
@@ -456,7 +518,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		counts := make(map[string]int)
 		for range 30 {
-			outcome := dispatcher.route(in, snapshot)
+			outcome := dispatcher.route(in, prepared)
 			if !outcome.OK {
 				t.Fatalf("route outcome = %+v, want OK", outcome)
 			}
@@ -478,7 +540,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		for range 3 {
 			wg.Go(func() {
 				for range 10 {
-					outcome := dispatcher.route(in, snapshot)
+					outcome := dispatcher.route(in, prepared)
 					if !outcome.OK {
 						t.Errorf("route outcome = %+v, want OK", outcome)
 
