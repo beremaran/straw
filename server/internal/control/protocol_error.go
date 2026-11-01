@@ -45,11 +45,14 @@ func canFallbackBeforeRequestStart(code ErrorCode) bool {
 
 func errorFramePipelineError(code strawpb.ErrorCode, frame *strawpb.ErrorFrame) *PipelineError {
 	perr := &PipelineError{
-		Code:         ErrorCode(code),
-		Message:      frame.GetMessage(),
-		RetryAfterMs: retryAfterMs(frame.GetRetryAfterMs()),
-		Details:      frame.GetDetails(),
+		Code:    ErrorCode(code),
+		Message: frame.GetMessage(),
+		Details: frame.GetDetails(),
 	}
+	if retry := frame.GetRetry(); retry != nil {
+		perr.RetryAfterMs = retryAfterMs(retry.GetRetryAfterMs())
+	}
+
 	if frame.GetFact() != "" {
 		perr.Details = cloneErrorDetails(perr.Details)
 		perr.Details["fact"] = frame.GetFact()

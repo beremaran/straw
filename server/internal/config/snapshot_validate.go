@@ -10,6 +10,8 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -31,7 +33,6 @@ const (
 	snapshotIngressConnect   = "connect"
 	snapshotIngressREST      = "rest"
 	snapshotIngressHTTPProxy = "http_proxy"
-	metadataIP169254169254   = "169.254.169.254"
 	maxSnapshotStringBytes   = 1024
 	maxSnapshotListBytes     = 128
 	maxSnapshotTagBytes      = 64
@@ -443,7 +444,7 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
@@ -524,7 +525,7 @@ func validateNormalizedIP(rule DenyRule) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
@@ -588,7 +589,8 @@ func validateInjectionPolicies(policies []InjectionPolicy) error {
 	ids := make(map[string]struct{}, len(policies))
 	seenSet := make(map[string]struct{})
 
-	for _, policy := range policies {
+	for i := range policies {
+		policy := &policies[i]
 		if policy.ID == "" || !validSnapshotID(policy.ID) {
 			return fmt.Errorf("%w: injection policy id is invalid", ErrInvalidSnapshot)
 		}
@@ -608,12 +610,17 @@ func validateInjectionPolicies(policies []InjectionPolicy) error {
 	return nil
 }
 
-func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]struct{}) error {
-	for _, op := range policy.Operations {
-		err := validateInjectionOperation(policy.ID, op)
+func validateInjectionOperations(policy *InjectionPolicy, seenSet map[string]struct{}) error {
+	for i := range policy.Operations {
+		op := &policy.Operations[i]
+
+		value, err := validateInjectionOperation(policy.ID, *op)
 		if err != nil {
 			return err
 		}
+
+		op.value = value
+		op.valueReady = true
 
 		if policy.Enabled && op.Op == injectionOpSet {
 			key := strings.ToLower(op.HeaderName)
@@ -628,21 +635,21 @@ func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]stru
 	return nil
 }
 
-func validateInjectionOperation(policyID string, op InjectionOperation) error {
+func validateInjectionOperation(policyID string, op InjectionOperation) ([]byte, error) {
 	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
 	}
 
 	if !validHTTPHeaderName(op.HeaderName) || isDeniedInjectionHeader(op.HeaderName) {
-		return fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
 	}
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
 	if err != nil || !httpguts.ValidHeaderFieldValue(string(value)) {
-		return fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
 	}
 
-	return nil
+	return value, nil
 }
 
 func validateFingerprintProfiles(profiles []FingerprintProfile) error {
@@ -743,14 +750,4 @@ func asciiLetters(value string) bool {
 	}
 
 	return true
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }

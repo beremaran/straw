@@ -366,6 +366,9 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 		RawPattern: "Blocked.Example.", NormalizedHost: testCNAMESuffix,
 	}}
 	peerSnapshot.WorkerSettings = []config.WorkerSetting{{WorkerID: sharedTestWorkerID, Enabled: false, Draining: true}}
+	peerSnapshot.InjectionPolicies = []config.InjectionPolicy{{ID: "headers", Enabled: true, Operations: []config.InjectionOperation{{
+		Op: testInjectionOpSet, HeaderName: testTraceHeaderName, ValueBase64: b64("peer-value"),
+	}}}}
 	raw, err := json.Marshal(peerSnapshot)
 	if err != nil {
 		t.Fatalf("marshal peer snapshot: %v", err)
@@ -375,6 +378,9 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	active := fixture.admin.cache.Snapshot()
 	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DenyRules[0].NormalizedHost != testCNAMESuffix {
 		t.Fatalf("active peer snapshot = %+v", active)
+	}
+	if got := string(fixture.admin.cache.load().injectionOperations[0].Value); got != "peer-value" {
+		t.Fatalf("cached peer injection value = %q, want %q", got, "peer-value")
 	}
 	workers := fixture.admin.workers.Workers()
 	if len(workers) != 1 || workers[0].Enabled || !workers[0].Draining {

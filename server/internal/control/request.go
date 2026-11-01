@@ -73,15 +73,58 @@ const (
 
 // RequestEnvelope is the JSON shape for POST /api/v1/requests.
 type RequestEnvelope struct {
-	Method           string        `json:"method"`
-	URL              string        `json:"url"`
-	Headers          []HeaderPair  `json:"headers,omitempty"`
-	Body             *RequestBody  `json:"body,omitempty"`
-	Routing          *RoutingHints `json:"routing,omitempty"`
-	FingerprintProto string        `json:"fingerprint_profile,omitempty"`
-	TimeoutMs        uint64        `json:"timeout_ms,omitempty"`
-	Replayable       bool          `json:"replayable"`
-	ResponseBodyMode string        `json:"response_body_mode,omitempty"`
+	Method           string                  `json:"method"`
+	URL              string                  `json:"url"`
+	Headers          []HeaderPair            `json:"headers,omitempty"`
+	Body             *RequestBody            `json:"body,omitempty"`
+	Routing          *RoutingHints           `json:"routing,omitempty"`
+	Fingerprint      fingerprintProfileInput `json:"fingerprint_profile,omitzero"`
+	TimeoutMs        uint64                  `json:"timeout_ms,omitempty"`
+	Replayable       bool                    `json:"replayable"`
+	ResponseBodyMode string                  `json:"response_body_mode,omitempty"`
+}
+
+type fingerprintProfileInput struct {
+	value string
+	seen  bool
+	err   *ValidationError
+}
+
+func (profile *fingerprintProfileInput) UnmarshalJSON(data []byte) error {
+	if profile.seen {
+		if profile.err == nil {
+			profile.err = &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must not be repeated"}
+		}
+
+		return nil
+	}
+
+	profile.seen = true
+	if len(data) == 0 || data[0] != '"' {
+		profile.err = &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must be a string"}
+
+		return nil
+	}
+
+	err := json.Unmarshal(data, &profile.value)
+	if err != nil {
+		return fmt.Errorf("decode fingerprint_profile: %w", err)
+	}
+
+	return nil
+}
+
+func (profile fingerprintProfileInput) IsZero() bool {
+	return profile.value == ""
+}
+
+func (profile fingerprintProfileInput) MarshalJSON() ([]byte, error) {
+	data, err := json.Marshal(profile.value)
+	if err != nil {
+		return nil, fmt.Errorf("encode fingerprint_profile: %w", err)
+	}
+
+	return data, nil
 }
 
 // HeaderPair preserves header order and duplicates.
@@ -128,9 +171,8 @@ type ValidatedRequest struct {
 
 // ValidateRequest parses and validates a RequestEnvelope against config limits.
 func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*ValidatedRequest, error) {
-	profileErr := validateFingerprintProfileJSON(raw)
-	if profileErr != nil {
-		return nil, profileErr
+	if !utf8.Valid(raw) {
+		return nil, invalidUTF8RequestError()
 	}
 
 	var env RequestEnvelope
@@ -140,12 +182,16 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 		return nil, fmt.Errorf("invalid request JSON: %w", err)
 	}
 
-	parsedURL, headers, bodyData, bodyReceiptID, timeoutMs, err := validateRequestComponents(env, maxRequestBodyBytes, maxTimeoutMs)
+	if env.Fingerprint.err != nil {
+		return nil, env.Fingerprint.err
+	}
+
+	components, err := validateRequestComponents(env, maxRequestBodyBytes, maxTimeoutMs)
 	if err != nil {
 		return nil, err
 	}
 
-	profileValueErr := validateFingerprintProfileValue(env.FingerprintProto)
+	profileValueErr := validateFingerprintProfileValue(env.Fingerprint.value)
 	if profileValueErr != nil {
 		return nil, profileValueErr
 	}
@@ -163,14 +209,14 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 
 	return &ValidatedRequest{
 		Method:           env.Method,
-		URL:              parsedURL,
-		Headers:          headers,
-		BodyData:         bodyData,
-		BodyReceiptID:    bodyReceiptID,
+		URL:              components.URL,
+		Headers:          components.Headers,
+		BodyData:         components.BodyData,
+		BodyReceiptID:    components.BodyReceiptID,
 		Routing:          normalizedRoutingHints(routing),
 		IngressType:      IngressTypeREST,
-		Fingerprint:      env.FingerprintProto,
-		TimeoutMs:        timeoutMs,
+		Fingerprint:      env.Fingerprint.value,
+		TimeoutMs:        components.TimeoutMs,
 		Replayable:       env.Replayable,
 		CaptureDecision:  "none",
 		ResponseBodyMode: env.ResponseBodyMode,
@@ -287,130 +333,8 @@ func invalidRoutingError(message string) *ValidationError {
 	return &ValidationError{Code: errorCodeInvalidRequest, Message: message}
 }
 
-// validateFingerprintProfileJSON applies the profile-specific JSON rules that
-// encoding/json does not enforce by default. In particular, it rejects
-// duplicate members (including case variants accepted by encoding/json) and
-// non-string values before the decoder can silently keep the last value or
-// turn null into an empty string.
-func validateFingerprintProfileJSON(raw []byte) *ValidationError {
-	if !utf8.Valid(raw) {
-		return invalidUTF8RequestError(raw)
-	}
-
-	dec := json.NewDecoder(bytes.NewReader(raw))
-
-	token, err := dec.Token()
-	if err != nil {
-		return invalidRequestJSONError()
-	}
-
-	delim, ok := token.(json.Delim)
-	if !ok || delim != '{' {
-		return nil
-	}
-
-	seen := false
-
-	for dec.More() {
-		keyToken, err := dec.Token()
-		if err != nil {
-			return invalidRequestJSONError()
-		}
-
-		key, ok := keyToken.(string)
-		if !ok {
-			return invalidRequestJSONError()
-		}
-
-		var value json.RawMessage
-
-		valueErr := dec.Decode(&value)
-		if valueErr != nil {
-			return invalidRequestJSONError()
-		}
-
-		memberErr := validateFingerprintProfileJSONMember(key, value, &seen)
-		if memberErr != nil {
-			return memberErr
-		}
-	}
-
-	return nil
-}
-
-func validateFingerprintProfileJSONMember(key string, value json.RawMessage, seen *bool) *ValidationError {
-	if !strings.EqualFold(key, "fingerprint_profile") {
-		return nil
-	}
-
-	if *seen {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must not be repeated"}
-	}
-
-	*seen = true
-
-	trimmed := bytes.TrimSpace(value)
-	if len(trimmed) == 0 || trimmed[0] != '"' {
-		return &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must be a string"}
-	}
-
-	return nil
-}
-
-func invalidRequestJSONError() *ValidationError {
-	return &ValidationError{Code: errorCodeInvalidRequest, Message: "invalid request JSON"}
-}
-
-func invalidUTF8RequestError(raw []byte) *ValidationError {
-	if evidence := malformedFingerprintProfileEvidence(raw); evidence != "" {
-		return unsupportedFingerprintValidationError(evidence)
-	}
-
+func invalidUTF8RequestError() *ValidationError {
 	return &ValidationError{Code: errorCodeInvalidRequest, Message: "fingerprint_profile must contain valid UTF-8"}
-}
-
-func malformedFingerprintProfileEvidence(raw []byte) string {
-	const key = `"fingerprint_profile"`
-
-	_, value, found := bytes.Cut(raw, []byte(key))
-	if !found {
-		return ""
-	}
-
-	_, value, found = bytes.Cut(value, []byte{':'})
-	if !found {
-		return ""
-	}
-
-	value = bytes.TrimSpace(value)
-	if len(value) == 0 || value[0] != '"' {
-		return ""
-	}
-
-	value = fingerprintJSONValue(value[1:])
-	if utf8.Valid(value) {
-		return ""
-	}
-
-	return projectFingerprintEvidence(string(value))
-}
-
-func fingerprintJSONValue(value []byte) []byte {
-	escaped := false
-
-	for i, b := range value {
-		if b == '"' && !escaped {
-			return value[:i]
-		}
-
-		if b == '\\' && !escaped {
-			escaped = true
-		} else {
-			escaped = false
-		}
-	}
-
-	return value
 }
 
 func validateFingerprintProfileValue(value string) *ValidationError {
@@ -433,37 +357,45 @@ func unsupportedFingerprintValidationError(evidence string) *ValidationError {
 	}
 }
 
-func validateRequestComponents(env RequestEnvelope, maxRequestBodyBytes, maxTimeoutMs uint64) (*url.URL, []HeaderPair, []byte, string, uint64, error) {
+type requestComponents struct {
+	URL           *url.URL
+	Headers       []HeaderPair
+	BodyData      []byte
+	BodyReceiptID string
+	TimeoutMs     uint64
+}
+
+func validateRequestComponents(env RequestEnvelope, maxRequestBodyBytes, maxTimeoutMs uint64) (requestComponents, error) {
 	err := validateMethod(env.Method)
 	if err != nil {
-		return nil, nil, nil, "", 0, err
+		return requestComponents{}, err
 	}
 
 	parsedURL, err := validateURL(env.URL)
 	if err != nil {
-		return nil, nil, nil, "", 0, err
+		return requestComponents{}, err
 	}
 
 	headers, err := validateHeaders(env.Headers)
 	if err != nil {
-		return nil, nil, nil, "", 0, err
+		return requestComponents{}, err
 	}
 
 	bodyData, bodyReceiptID, err := validateBody(env.Body, maxRequestBodyBytes)
 	if err != nil {
-		return nil, nil, nil, "", 0, err
+		return requestComponents{}, err
 	}
 
 	if env.ResponseBodyMode != "" && env.ResponseBodyMode != bodyModeInlineBase64 && env.ResponseBodyMode != bodyModeReceipt {
-		return nil, nil, nil, "", 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
+		return requestComponents{}, &ValidationError{Code: errorCodeInvalidRequest, Message: "response_body_mode must be inline_base64, receipt, or omitted"}
 	}
 
 	timeoutMs, err := validateTimeout(env.TimeoutMs, maxTimeoutMs)
 	if err != nil {
-		return nil, nil, nil, "", 0, err
+		return requestComponents{}, err
 	}
 
-	return parsedURL, headers, bodyData, bodyReceiptID, timeoutMs, nil
+	return requestComponents{URL: parsedURL, Headers: headers, BodyData: bodyData, BodyReceiptID: bodyReceiptID, TimeoutMs: timeoutMs}, nil
 }
 
 func validateMethod(method string) error {
@@ -476,17 +408,11 @@ func validateMethod(method string) error {
 	}
 
 	if method == "CONNECT" {
-		return &ValidationError{Code: errorCodeUnsupportedIngressMode, Message: "CONNECT method is not supported in P0 REST transport"}
+		return &ValidationError{Code: errorCodeUnsupportedIngressMode, Message: "CONNECT method is not supported for REST requests"}
 	}
 
 	if !isKnownHTTPMethod(method) {
 		return &ValidationError{Code: errorCodeInvalidRequest, Message: "method is not a supported HTTP method"}
-	}
-
-	for _, r := range method {
-		if !isMethodChar(r) {
-			return &ValidationError{Code: errorCodeInvalidRequest, Message: "method contains invalid characters"}
-		}
 	}
 
 	return nil
@@ -500,10 +426,6 @@ func isKnownHTTPMethod(method string) bool {
 	default:
 		return false
 	}
-}
-
-func isMethodChar(r rune) bool {
-	return (r >= 'A' && r <= 'Z') || r == '-'
 }
 
 func validateURL(rawURL string) (*url.URL, error) {

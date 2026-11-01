@@ -56,7 +56,7 @@ func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connecti
 }
 
 func replyWorkerRegister(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
-	ack := &strawpb.RegisterAck{Ok: false, Error: workerNATSInvalidMessage}
+	ack := &strawpb.RegisterAck{Result: &strawpb.RegisterAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
 	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err == nil {
@@ -79,22 +79,20 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 
 	outcome, regErr := reg.Register(ctx, req)
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
 
 		return
 	}
 
 	if outcome.OK {
-		ack.Ok = true
-		ack.SessionId = outcome.SessionID
-		ack.Error = ""
+		ack.Result = &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: outcome.SessionID}}
 	} else {
-		ack.Error = outcome.Reason
+		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: outcome.Reason}
 	}
 }
 
 func replyWorkerHeartbeat(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
-	ack := &strawpb.HeartbeatAck{Ok: false, Error: workerNATSInvalidMessage}
+	ack := &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
 	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err == nil {
@@ -117,16 +115,15 @@ func handleHeartbeat(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Hear
 
 	ok, regErr := reg.Heartbeat(ctx, req)
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
 
 		return
 	}
 
 	if ok {
-		ack.Ok = true
-		ack.Error = ""
+		ack.Result = &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}
 	} else {
-		ack.Error = "unknown_worker_session"
+		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: "unknown_worker_session"}
 	}
 }
 

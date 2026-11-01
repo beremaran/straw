@@ -18,6 +18,6 @@ trap cleanup EXIT
 examples/curl/request.sh | grep -q '"status":200'
 examples/cli/request.sh | grep -q '"status":200'
 go run ./examples/go | grep -q '^200 '
-uv run --frozen python examples/python/request.py | grep -q '^200 '
+uv run --project ../sdks/python --frozen python ../sdks/python/examples/request.py | grep -q '^200 '
 
 echo 'live curl, CLI, Go, and Python examples: passed'

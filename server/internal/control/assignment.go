@@ -57,6 +57,7 @@ func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snaps
 	policy, verr := ResolveDestinationPolicy(DestinationPolicyRequest{
 		Snapshot:                    snapshot.config,
 		compiledDeny:                &snapshot.deny,
+		injectionOperations:         snapshot.injectionOperations,
 		normalizedTargetHost:        in.Request.URL.Hostname(),
 		TargetURL:                   in.Request.URL,
 		RequestedFingerprintProfile: requestedFingerprint,
