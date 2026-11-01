@@ -75,7 +75,7 @@ func TestPrepareRequestStreamCallbackStopsAfterReaderStops(t *testing.T) {
 	}
 }
 
-func (c *assignmentFakeConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+func (c *assignmentFakeConn) RequestWithContext(context.Context, string, []byte) (*nats.Msg, error) {
 	return nil, errors.New("request not implemented")
 }
 

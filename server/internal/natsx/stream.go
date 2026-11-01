@@ -114,12 +114,6 @@ func (v *StreamValidator) GrantCredit(bytes uint64) {
 // Terminated reports whether a terminal frame has been accepted.
 func (v *StreamValidator) Terminated() bool { return v.terminal }
 
-// ExpectedSeq returns the next stream_seq the validator will accept.
-func (v *StreamValidator) ExpectedSeq() uint64 { return v.expectedSeq }
-
-// RemainingCredit returns the data-byte credit still available to the sender.
-func (v *StreamValidator) RemainingCredit() uint64 { return v.credit }
-
 // Accept validates f and, on FrameAccepted, advances stream state. All other
 // outcomes leave state unchanged.
 func (v *StreamValidator) Accept(f *strawpb.StreamFrame) FrameOutcome {

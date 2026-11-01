@@ -111,6 +111,7 @@ useful snapshot for a deployment with one official Egress pool and a default rou
 `config_version` is numeric inside a runtime snapshot and is advanced by Control. The static file envelope uses the
 separate string literal `"config_version": "v1"`; do not copy the file envelope into the Admin API. Snapshot timeout
 values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`.
+The static `request.max_timeout_ms` must fit in Go's `time.Duration` range.
 
 ### Runtime header injection
 
@@ -144,7 +145,8 @@ debug header:
 Header names must be valid HTTP field names and are limited to 256 bytes at snapshot validation. A duplicate enabled
 `set` for the same header is rejected. `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`,
 `Proxy-Authorization`, and every `X-Straw-*` header are reserved and cannot be injected. The aggregate injected name
-and decoded-value bytes must fit `control.transport.max_frame_data_bytes`; CR/LF and non-standard base64 are rejected.
+and decoded-value bytes must fit `control.transport.max_frame_data_bytes`. Control bytes other than horizontal tab and
+non-standard base64 are rejected.
 
 Executor pools and routing rules are part of the runtime snapshot. A pool is deployment-scoped: its `enabled` flag,
 exact `executor_type`, required `tags`, degraded-worker policy, and allowed country/region/IP-type lists are enforced

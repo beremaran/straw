@@ -24,27 +24,27 @@ func TestSubjects(t *testing.T) {
 		t.Fatalf("StreamSubject(c2e) = %q, want %q", c2e, want)
 	}
 
-	e2c, err := TerminalSubject("request-99", "worker-01", "session_02", DirectionExecutorToControl)
+	e2c, err := StreamSubject("request-99", "worker-01", "session_02", DirectionExecutorToControl)
 	if err != nil {
-		t.Fatalf("TerminalSubject() error = %v", err)
+		t.Fatalf("StreamSubject() error = %v", err)
 	}
 	if want := "straw.v1.req.request-99.worker-01.session_02.e2c"; e2c != want {
-		t.Fatalf("TerminalSubject() = %q, want %q", e2c, want)
+		t.Fatalf("StreamSubject() = %q, want %q", e2c, want)
 	}
 }
 
 func TestValidateSubjectToken(t *testing.T) {
 	t.Parallel()
 
-	err := validateSubjectToken("worker-01")
+	err := ValidateSubjectToken("worker-01")
 	if err != nil {
-		t.Fatalf("validateSubjectToken() error = %v", err)
+		t.Fatalf("ValidateSubjectToken() error = %v", err)
 	}
 
 	for _, token := range []string{"", "worker.01", "worker 01", "worker*01", "worker>01"} {
-		err = validateSubjectToken(token)
+		err = ValidateSubjectToken(token)
 		if err == nil {
-			t.Fatalf("validateSubjectToken(%q) = nil, want error", token)
+			t.Fatalf("ValidateSubjectToken(%q) = nil, want error", token)
 		}
 	}
 }

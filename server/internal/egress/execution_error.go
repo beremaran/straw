@@ -190,8 +190,8 @@ func validateHostSuffixPolicy(host string, policy *strawpb.DestinationPolicy) *e
 	return nil
 }
 
-// validateCNAMESuffixPolicy rejects a request whose CNAME chain (any hop)
-// matches a denied_cname_suffixes entry.
+// validateCNAMESuffixPolicy rejects a request when a canonical name returned
+// by the resolver matches a denied_cname_suffixes entry.
 func validateCNAMESuffixPolicy(ctx context.Context, resolver Resolver, host string, policy *strawpb.DestinationPolicy) *executionError {
 	suffixes := policy.GetDeniedCnameSuffixes()
 	if len(suffixes) == 0 {
@@ -199,13 +199,15 @@ func validateCNAMESuffixPolicy(ctx context.Context, resolver Resolver, host stri
 	}
 
 	cnames, lookupErr := resolver.LookupCNAME(ctx, host)
-	if lookupErr == nil {
-		normalizedHost := strings.TrimSuffix(strings.ToLower(host), ".")
-		for _, cname := range cnames {
-			cn := strings.TrimSuffix(strings.ToLower(cname), ".")
-			if cn != "" && cn != normalizedHost && matchesAnySuffix(cn, suffixes) {
-				return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, cnameDeniedSuffixFact)
-			}
+	if lookupErr != nil {
+		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, cnameLookupFailedFact)
+	}
+
+	normalizedHost := strings.TrimSuffix(strings.ToLower(host), ".")
+	for _, cname := range cnames {
+		cn := strings.TrimSuffix(strings.ToLower(cname), ".")
+		if cn != "" && cn != normalizedHost && matchesAnySuffix(cn, suffixes) {
+			return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, cnameDeniedSuffixFact)
 		}
 	}
 

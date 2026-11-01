@@ -42,7 +42,7 @@ func cleanupObject(ctx context.Context, s *Service, object objectstore.Object) {
 
 		s.expiredCount.Add(1)
 		_ = s.deletePayload(ctx, record)
-		_ = s.save(ctx, record)
+		_ = s.records.Save(ctx, record)
 
 		return
 	}
@@ -52,7 +52,7 @@ func cleanupObject(ctx context.Context, s *Service, object objectstore.Object) {
 		record.AssignedRequestID = ""
 		record.AssignmentExpiresAt = time.Time{}
 		record.UpdatedAt = s.cfg.Now().UTC()
-		_ = s.save(ctx, record)
+		_ = s.records.Save(ctx, record)
 	}
 }
 

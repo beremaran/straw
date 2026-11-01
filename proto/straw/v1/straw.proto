@@ -142,6 +142,9 @@ message LogEvent {
 }
 
 message RegisterRequest {
+  reserved 3, 4, 17, 18;
+  reserved "credential_id", "signed_token", "nonce", "issued_at_unix_ms";
+
   message PoolRef {
     string deployment_id = 1;
     string pool_id = 2;
@@ -150,8 +153,6 @@ message RegisterRequest {
 
   string worker_id = 1;
   string executor_type = 2;
-  string credential_id = 3;
-  bytes signed_token = 4;
   uint32 protocol_major = 5;
   uint32 protocol_minor = 6;
   string software_version = 7;
@@ -164,8 +165,6 @@ message RegisterRequest {
   string stable_egress_identity = 14;
   uint32 max_concurrency = 15;
   bool initial_draining = 16;
-  bytes nonce = 17;
-  int64 issued_at_unix_ms = 18;
   repeated string supported_fingerprint_profiles = 19;
 }
 
@@ -191,6 +190,23 @@ message HeartbeatRequest {
 message HeartbeatAck {
   bool ok = 1;
   string error = 2;
+}
+
+message RuntimeConfigSnapshot {
+  uint64 config_version = 1;
+  repeated RuntimeWorkerSetting worker_settings = 2;
+}
+
+message RuntimeWorkerSetting {
+  string worker_id = 1;
+  bool enabled = 2;
+  bool draining = 3;
+}
+
+message RuntimeConfigAck {
+  string worker_id = 1;
+  uint64 config_version = 2;
+  string status = 3;
 }
 
 message AssignRequest {
