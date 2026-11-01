@@ -15,6 +15,35 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
+func dispatchFrameHandler(ctx context.Context, frames chan<- *strawpb.StreamFrame, protocolMinor uint32) nats.MsgHandler {
+	return func(msg *nats.Msg) {
+		select {
+		case frames <- decodeDispatchFrame(msg.Data, protocolMinor):
+		case <-ctx.Done():
+		}
+	}
+}
+
+func (d *DefaultRequestDispatcher) subscribeDispatchFrames(ctx context.Context, subject string, protocolMinor uint32) (chan *strawpb.StreamFrame, func(), error) {
+	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
+	framesCtx, cancelFrames := context.WithCancel(ctx)
+
+	sub, err := d.opts.NATS.Subscribe(subject, dispatchFrameHandler(framesCtx, frames, protocolMinor))
+	if err != nil {
+		cancelFrames()
+
+		return nil, nil, fmt.Errorf("subscribe to dispatch stream: %w", err)
+	}
+
+	cleanup := func() {
+		cancelFrames()
+
+		_ = sub.Unsubscribe()
+	}
+
+	return frames, cleanup, nil
+}
+
 type routeExecution struct {
 	policy        *DestinationPolicyResult
 	upstreamProxy *strawpb.UpstreamProxyInstruction
@@ -93,7 +122,7 @@ type excludeWorkers struct {
 func (e excludeWorkers) CandidatesForPool(deploymentID, poolID string) []PoolCandidate {
 	candidates := e.base.CandidatesForPool(deploymentID, poolID)
 
-	out := candidates[:0]
+	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		if candidate.WorkerID != e.workerID {
 			out = append(out, candidate)
@@ -158,16 +187,12 @@ func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context,
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
 	}
 
-	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
-
-	sub, err := d.opts.NATS.Subscribe(e2cSubject, func(msg *nats.Msg) {
-		frames <- decodeDispatchFrame(msg.Data, route.ProtocolMinor)
-	})
+	frames, cleanup, err := d.subscribeDispatchFrames(ctx, e2cSubject, route.ProtocolMinor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
 	}
 
-	defer func() { _ = sub.Unsubscribe() }()
+	defer cleanup()
 
 	err = d.opts.NATS.Flush()
 	if err != nil {
@@ -254,16 +279,12 @@ func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Conte
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
 	}
 
-	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
-
-	sub, err := d.opts.NATS.Subscribe(e2cSubject, func(msg *nats.Msg) {
-		frames <- decodeDispatchFrame(msg.Data, route.ProtocolMinor)
-	})
+	frames, cleanup, err := d.subscribeDispatchFrames(ctx, e2cSubject, route.ProtocolMinor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
 	}
 
-	defer func() { _ = sub.Unsubscribe() }()
+	defer cleanup()
 
 	err = d.opts.NATS.Flush()
 	if err != nil {

@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nats-io/nats.go"
-
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
@@ -65,16 +63,12 @@ func (d *DefaultRequestDispatcher) executeTunnelAttemptUnmeasured(ctx context.Co
 		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
 	}
 
-	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
-
-	sub, err := d.opts.NATS.Subscribe(e2cSubject, func(msg *nats.Msg) {
-		frames <- decodeDispatchFrame(msg.Data, route.ProtocolMinor)
-	})
+	frames, cleanup, err := d.subscribeDispatchFrames(ctx, e2cSubject, route.ProtocolMinor)
 	if err != nil {
 		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
 	}
 
-	defer func() { _ = sub.Unsubscribe() }()
+	defer cleanup()
 
 	err = d.opts.NATS.Flush()
 	if err != nil {
@@ -124,8 +118,11 @@ func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-ch
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if done || perr != nil {
 			return state.result, perr, state.established
 		}
@@ -150,7 +147,7 @@ type tunnelStreamState struct {
 	responseStarted bool
 }
 
-func (s *tunnelStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *tunnelStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.cancel("client_cancelled")
@@ -165,7 +162,7 @@ func (s *tunnelStreamState) next(ctx context.Context, ticks <-chan time.Time, fr
 		}
 
 		return false, nil
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.cancel("deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
@@ -181,11 +178,7 @@ func (s *tunnelStreamState) next(ctx context.Context, ticks <-chan time.Time, fr
 		}
 
 		return false, nil
-	case frame, ok := <-frames:
-		if !ok {
-			return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-		}
-
+	case frame := <-frames:
 		return s.accept(frame)
 	}
 }
