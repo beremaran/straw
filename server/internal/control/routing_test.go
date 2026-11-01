@@ -134,7 +134,7 @@ func TestRouterOrdersTiedWorkersByID(t *testing.T) {
 		routingCandidate("worker-b"),
 	}})
 
-	for i, want := range []string{"worker-a", "worker-b", "worker-c"} {
+	for i, want := range []string{proxyTestWorkerA, routingWorkerB, "worker-c"} {
 		outcome := router.Evaluate(RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
 		if !outcome.OK || outcome.WorkerID != want {
 			t.Fatalf("selection %d = %+v, want worker %q", i, outcome, want)
