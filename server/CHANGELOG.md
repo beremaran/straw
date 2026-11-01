@@ -8,6 +8,8 @@ are tagged.
 ### Fixed
 
 - Stop NATS stream callbacks from blocking after their readers exit.
+- Control request IDs use 128 bits of cryptographically secure randomness. This makes them unpredictable across
+  restarts and Control instances.
 - Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
   worker.
 - Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit

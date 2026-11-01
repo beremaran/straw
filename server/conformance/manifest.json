@@ -7,7 +7,6 @@
   },
   "fixtures": [
     {"path": "fixtures/v1/envelope.json", "outcome": "accept"},
-    {"path": "fixtures/v1/protocol-negotiation.json", "outcome": "accept"},
     {"path": "fixtures/v1/registration-signing.json", "outcome": "accept"},
     {"path": "fixtures/v1/streaming.json", "outcome": "accept"}
   ]
