@@ -122,7 +122,7 @@ class ClientTests(unittest.TestCase):
             if len(paths) == 4:
                 payload = b"body"
             else:
-                payload = b'{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum"}'
+                payload = b'{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum","status_url":"/api/v1/receipts/rcpt_1"}'
             request.send_response(200)
             request.send_header("Content-Length", str(len(payload)))
             request.end_headers()
