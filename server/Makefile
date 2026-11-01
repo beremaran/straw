@@ -63,7 +63,7 @@ race: ## Run the supported Go suite with the race detector.
 fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 	go test ./internal/config -run '^$$' -fuzz FuzzConfigAndSnapshotJSON -fuzztime=3s
 	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
-	go test ./internal/egress -run '^$$' -fuzz FuzzDNSAndDestinationParsers -fuzztime=3s
+	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
 	go test ./internal/natsx -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
 	go test ./internal/natsx -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
