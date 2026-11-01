@@ -13,7 +13,6 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
 | `sdks/python/` | straw-sdk-python | Python client and egress SDK |
 | `docs/research/` | straw-metadocs | Research notes |
-| `tools/harvester/` | harvester | Browser rendering worker |
 | `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
 
 The Swift bindings, the iOS SDK, and the macOS and iPad egress apps moved on to
@@ -62,7 +61,6 @@ then `scripts/ci/changed.sh` picks the job groups the change touches:
 
 - `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
   build files. It runs `make check-libraries` and `make -C server check`.
-- `harvester` covers `tools/harvester/`.
 - `playwright` covers `tools/playwright_stealth/`.
 
 Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
@@ -81,7 +79,6 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | Tag prefix | Publishes |
 | --- | --- |
 | `server/v` | `straw-control` and `straw-egress` images, plus binaries in the generic package `straw` |
-| `tools/harvester/v` | `harvester` image. Pushes to `main` also publish `harvester:edge` |
 | `bindings/go/v`, `sdks/go/v` | Nothing to upload. The tag is the Go module version |
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
 

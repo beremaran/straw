@@ -18,7 +18,6 @@ jobs:
     timeout-minutes: 5
     outputs:
       straw: ${{ steps.changed.outputs.straw }}
-      harvester: ${{ steps.changed.outputs.harvester }}
       playwright: ${{ steps.changed.outputs.playwright }}
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -64,68 +63,6 @@ jobs:
       - run: make -C server production-deploy-check
       - run: make -C server docs-check-external
 
-  harvester:
-    needs: changes
-    if: needs.changes.outputs.harvester == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    env:
-      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
-    defaults:
-      run:
-        working-directory: tools/harvester
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: https://github.com/actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version-file: .tool-versions
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
-      - run: npm run build
-
-  harvester-image:
-    needs: changes
-    if: needs.changes.outputs.harvester == 'true'
-    runs-on: docker
-    timeout-minutes: 30
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - run: scripts/ci/install-docker.sh
-      - run: docker buildx build --load -t renderer-worker:ci-${{ github.run_id }} tools/harvester
-      - name: Wait for health
-        run: |
-          name=renderer-worker-ci-${{ github.run_id }}
-          network=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}' "$(hostname)")
-          docker run --detach --name "$name" --network "$network" --init --shm-size=1gb "renderer-worker:ci-${{ github.run_id }}"
-          for _ in $(seq 1 30); do
-            if curl -fsS "http://$name:8082/health"; then exit 0; fi
-            sleep 2
-          done
-          echo "service did not become healthy" >&2
-          docker logs "$name" >&2
-          exit 1
-      - if: always()
-        run: docker rm --force renderer-worker-ci-${{ github.run_id }}
-
-  harvester-edge:
-    needs: [harvester, harvester-image]
-    if: github.event_name == 'push'
-    runs-on: docker
-    timeout-minutes: 90
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - run: scripts/ci/install-docker.sh
-      - name: Push edge image
-        env:
-          PACKAGES_USER: ${{ vars.PACKAGES_USER }}
-          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-        run: |
-          echo "$PACKAGES_TOKEN" | docker login git.kwilabs.net -u "$PACKAGES_USER" --password-stdin
-          version=$(node -p "require('./tools/harvester/package.json').version")+${GITHUB_SHA::7}
-          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg "APP_VERSION=$version" \
-            -t git.kwilabs.net/straw/harvester:edge -t "git.kwilabs.net/straw/harvester:sha-${GITHUB_SHA::7}" tools/harvester
-
   playwright-stealth:
     needs: changes
     if: needs.changes.outputs.playwright == 'true'
@@ -160,7 +97,7 @@ jobs:
       - run: pip install 'black>=25.9.0' && black --check tools/playwright_stealth
 
   ok:
-    needs: [changes, libraries, server, harvester, harvester-image, harvester-edge, playwright-stealth, playwright-stealth-lint]
+    needs: [changes, libraries, server, playwright-stealth, playwright-stealth-lint]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
