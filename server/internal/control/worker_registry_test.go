@@ -17,7 +17,7 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 
 	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: localWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor,
+		WorkerId: localWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor,
 		ProtocolMinor: 1, MaxConcurrency: 4,
 	})
 	if err != nil || !outcome.OK {
@@ -38,13 +38,29 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 	}
 }
 
+func TestWorkerRegistrationRejectsUnknownTypedCapabilities(t *testing.T) {
+	t.Parallel()
+
+	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
+	requests := []*strawpb.RegisterRequest{
+		{WorkerId: "unknown-executor", ExecutorType: strawpb.ExecutorType(99), ProtocolMajor: ProtocolMajor},
+		{WorkerId: "unknown-ingress", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode(99)}},
+	}
+	for _, request := range requests {
+		outcome, err := registry.Register(context.Background(), request)
+		if err != nil || outcome.OK || outcome.Reason != rejectCapabilityScope {
+			t.Errorf("Register(%s) = %+v, %v; want capability rejection", request.GetWorkerId(), outcome, err)
+		}
+	}
+}
+
 func TestWorkerRegistrationAcceptsOnlyExactCatalogueCapabilities(t *testing.T) {
 	t.Parallel()
 
 	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
 	request := func(id string, profiles []string) *strawpb.RegisterRequest {
 		return &strawpb.RegisterRequest{
-			WorkerId: id, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor,
+			WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor,
 			ProtocolMinor: 1, MaxConcurrency: 4, SupportedFingerprintProfiles: profiles,
 		}
 	}
@@ -80,7 +96,7 @@ func TestWorkerRegistrationValidatesConfiguredPoolMembership(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	request := func(refs ...*strawpb.RegisterRequest_PoolRef) *strawpb.RegisterRequest {
-		return &strawpb.RegisterRequest{WorkerId: "pool-worker", ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, AllowedPools: refs}
+		return &strawpb.RegisterRequest{WorkerId: "pool-worker", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, AllowedPools: refs}
 	}
 
 	accepted, err := registry.Register(context.Background(), request(
@@ -142,7 +158,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 
 	for i, test := range tests {
 		request := &strawpb.RegisterRequest{
-			WorkerId: "protocol-worker-" + string(rune('a'+i)), ExecutorType: errorCategoryEgress,
+			WorkerId: "protocol-worker-" + string(rune('a'+i)), ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS,
 			ProtocolMajor: ProtocolMajor, ProtocolMinor: test.minor, MaxConcurrency: 1,
 			AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: test.poolID, UpstreamProxyId: test.upstreamProxyID}},
 		}

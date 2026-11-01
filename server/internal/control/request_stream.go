@@ -9,7 +9,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 type requestBodyUpload struct {
@@ -134,7 +134,7 @@ func (d *DefaultRequestDispatcher) startStreamingRequestBody(ctx context.Context
 		return nil
 	}
 
-	gate := newTunnelUploadGate(d.opts.InitialUploadCreditBytes)
+	gate := newTunnelUploadGate(defaultInitialStreamCredit)
 	errs := make(chan error, 1)
 	upload := &requestBodyUpload{
 		gate: gate,
@@ -288,7 +288,7 @@ func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput
 		Payload:        &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
 
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return fmt.Errorf("marshal stream frame: %w", err)
 	}

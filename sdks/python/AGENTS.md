@@ -2,10 +2,10 @@
 
 ## Project Structure & Module Organization
 
-- `straw/` contains the installable SDK package. `straw/client.py` implements the REST client; `straw/egress/` contains the Egress runtime, protocol helpers, and NATS wire client.
-- `tests/` contains `unittest` suites matching the implementation areas, including client, protocol, runtime, and NATS behavior.
-- `pyproject.toml` defines package metadata and the exact `straw-protos` dependency. The monorepo's root `uv.lock` records the frozen environment, and `Makefile` provides the standard verification target.
-- Keep this package independent of `server/`; do not copy generated protobuf bindings or protocol-signing helpers here.
+- `straw/` contains the installable REST client package. `straw/client.py` implements request and receipt operations.
+- `tests/` contains the REST client `unittest` suite.
+- `pyproject.toml` defines package metadata. The monorepo's root `uv.lock` records the frozen environment, and `Makefile` provides the standard verification target.
+- Keep this package independent of `server/`; do not copy generated protocol bindings here.
 
 ## Build, Test, and Development Commands
 
@@ -16,7 +16,7 @@ uv build --no-sources                         # Build the distribution without l
 make check                                    # Run tests and build (canonical pre-PR check)
 ```
 
-Use Python 3.9 or newer. Run commands from this directory. The workspace builds against `../../bindings/python`. Pin `straw-protos` only to a version that is already released.
+Use Python 3.9 or newer. Run commands from this directory. The Python protocol bindings remain in `../../bindings/python`, but the REST client does not depend on them.
 
 ## Coding Style & Naming Conventions
 
@@ -24,7 +24,7 @@ Use four-space indentation, standard-library-first imports, and clear type annot
 
 ## Testing Guidelines
 
-Tests use Python’s built-in `unittest` framework. Name files `test_<area>.py`, test classes descriptively, and test methods `test_<behavior>`. Preserve protocol framing, serialization, error handling, and concurrency coverage when changing those areas. Add regression tests for every bug fix; `make check` must pass before submitting changes.
+Tests use Python’s built-in `unittest` framework. Name files `test_<area>.py`, test classes descriptively, and test methods `test_<behavior>`. Preserve request serialization, REST response parsing, receipt behavior, and concurrency coverage when changing those areas. Add regression tests for every bug fix; `make check` must pass before submitting changes.
 
 ## Commit & Pull Request Guidelines
 

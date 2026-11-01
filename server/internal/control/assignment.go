@@ -4,30 +4,61 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"strconv"
 	"time"
 
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
+
+func dispatchFrameHandler(ctx context.Context, frames chan<- *strawpb.StreamFrame, protocolMinor uint32) nats.MsgHandler {
+	return func(msg *nats.Msg) {
+		select {
+		case frames <- decodeDispatchFrame(msg.Data, protocolMinor):
+		case <-ctx.Done():
+		}
+	}
+}
+
+func (d *DefaultRequestDispatcher) subscribeDispatchFrames(ctx context.Context, subject string, protocolMinor uint32) (chan *strawpb.StreamFrame, func(), error) {
+	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
+	framesCtx, cancelFrames := context.WithCancel(ctx)
+
+	sub, err := d.opts.NATS.Subscribe(subject, dispatchFrameHandler(framesCtx, frames, protocolMinor))
+	if err != nil {
+		cancelFrames()
+
+		return nil, nil, fmt.Errorf("subscribe to dispatch stream: %w", err)
+	}
+
+	cleanup := func() {
+		cancelFrames()
+
+		_ = sub.Unsubscribe()
+	}
+
+	return frames, cleanup, nil
+}
 
 type routeExecution struct {
 	policy        *DestinationPolicyResult
 	upstreamProxy *strawpb.UpstreamProxyInstruction
 }
 
-func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot config.Snapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
+func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snapshot *cachedSnapshot, route RouteOutcome, rawTunnel bool) (routeExecution, *PipelineError) {
 	requestedFingerprint := in.Request.Fingerprint
 	if rawTunnel {
 		requestedFingerprint = ""
 	}
 
 	policy, verr := ResolveDestinationPolicy(DestinationPolicyRequest{
-		Snapshot:                    snapshot,
+		Snapshot:                    snapshot.config,
+		compiledDeny:                &snapshot.deny,
+		injectionOperations:         snapshot.injectionOperations,
+		normalizedTargetHost:        in.Request.URL.Hostname(),
 		TargetURL:                   in.Request.URL,
 		RequestedFingerprintProfile: requestedFingerprint,
 		MaxInjectedHeaderBytes:      d.opts.MaxFrameDataBytes,
@@ -57,32 +88,49 @@ func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snaps
 	return execution, nil
 }
 
-func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time) (dispatchResult, int64, *PipelineError, RouteOutcome) {
-	execution, perr := d.resolveRouteExecution(in, snapshot, route, false)
+type attemptOutcome struct {
+	result       dispatchResult
+	assignmentMs int64
+	perr         *PipelineError
+	committed    bool
+	route        RouteOutcome
+}
+
+type attemptStream struct {
+	c2eSubject string
+	frames     <-chan *strawpb.StreamFrame
+}
+
+func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time, streamer responseStreamer) attemptOutcome {
+	execution, perr := d.resolveRouteExecution(in, snapshot, route, streamer.rawTunnel())
 	if perr != nil {
-		return dispatchResult{}, 0, perr, route
+		return attemptOutcome{perr: perr, route: route}
 	}
 
-	result, assignmentMs, perr := d.executeAttempt(ctx, in, route, execution, snapshot.ConfigVersion, deadline)
-	if perr == nil || !canFallbackBeforeRequestStart(perr.Code) {
-		return result, assignmentMs, perr, route
+	outcome := d.executeAttempt(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline, streamer)
+	if outcome.perr == nil || outcome.committed || !canFallbackBeforeRequestStart(outcome.perr.Code) {
+		return outcome
 	}
 
-	routeFailure(d.opts.Workers, route.WorkerID)
+	routeFailure(d.opts.Workers, outcome.route.WorkerID)
 
-	fallback := d.routeWithWorkers(in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
+	fallback := d.routeWithWorkers(in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: outcome.route.WorkerID})
 	if !fallback.OK {
-		return result, assignmentMs, perr, route
+		return outcome
 	}
 
-	fallbackExecution, fallbackPlanErr := d.resolveRouteExecution(in, snapshot, fallback, false)
-	if fallbackPlanErr != nil {
-		return result, assignmentMs, fallbackPlanErr, fallback
+	fallbackExecution, perr := d.resolveRouteExecution(in, snapshot, fallback, streamer.rawTunnel())
+	if perr != nil {
+		outcome.perr = perr
+		outcome.route = fallback
+
+		return outcome
 	}
 
-	fallbackResult, fallbackAssignmentMs, fallbackErr := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline)
+	fallbackOutcome := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline, streamer)
+	fallbackOutcome.assignmentMs += outcome.assignmentMs
 
-	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallback
+	return fallbackOutcome
 }
 
 type excludeWorkers struct {
@@ -93,7 +141,7 @@ type excludeWorkers struct {
 func (e excludeWorkers) CandidatesForPool(deploymentID, poolID string) []PoolCandidate {
 	candidates := e.base.CandidatesForPool(deploymentID, poolID)
 
-	out := candidates[:0]
+	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		if candidate.WorkerID != e.workerID {
 			out = append(out, candidate)
@@ -130,168 +178,90 @@ func poolPoliciesFromSnapshot(deploymentID string, pools []config.ExecutorPool) 
 	return out
 }
 
-// executeAttempt runs one assignment-and-stream attempt, recording the
-// straw_assignment_duration_seconds histogram (docs/public/architecture.md) over the
-// full attempt regardless of outcome.
-func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (dispatchResult, int64, *PipelineError) {
-	result, assignmentMs, perr := d.executeAttemptUnmeasured(ctx, in, route, execution, configVersion, deadline)
-	d.opts.Metrics.ObserveAssignment(time.Duration(assignmentMs) * time.Millisecond)
+// executeAttempt runs one assignment-and-stream attempt and records its duration.
+func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, streamer responseStreamer) attemptOutcome {
+	assignmentStarted := time.Now()
+	outcome := attemptOutcome{route: route}
 
-	return result, assignmentMs, perr
-}
+	defer func() {
+		d.opts.Metrics.ObserveAssignment(time.Duration(outcome.assignmentMs) * time.Millisecond)
+	}()
 
-func (d *DefaultRequestDispatcher) executeAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (dispatchResult, int64, *PipelineError) {
-	assignmentStarted := d.opts.Now()
 	in.ProtocolMinor = route.ProtocolMinor
 
-	if d.opts.NATS == nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
+	stream, cleanup, perr := d.setupAttemptStream(ctx, in, route)
+	if perr != nil {
+		outcome.perr = perr
+
+		return outcome
 	}
 
-	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
-	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
-	}
-
-	e2cSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionExecutorToControl)
-	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}
-	}
-
-	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
-
-	sub, err := d.opts.NATS.Subscribe(e2cSubject, func(msg *nats.Msg) {
-		frames <- decodeDispatchFrame(msg.Data, route.ProtocolMinor)
-	})
-	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
-	}
-
-	defer func() { _ = sub.Unsubscribe() }()
-
-	err = d.opts.NATS.Flush()
-	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}
-	}
+	defer cleanup()
 
 	assign := d.assignRequest(in, route, configVersion, deadline)
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr
+		outcome.perr = perr
+		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
+
+		return outcome
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode())
+		outcome.perr = assignRejectError(ack.GetCode())
+		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
+
+		return outcome
 	}
 
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
+	assignmentMs := millisSince(assignmentStarted, time.Now())
+	outcome.assignmentMs = assignmentMs
 
-	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
+	nextSeq, err := d.sendRequestStart(ctx, stream.c2eSubject, in, route, execution, configVersion, deadline)
 	if err != nil {
-		return dispatchResult{}, assignmentMs, requestStreamPipelineError(err)
+		outcome.perr = requestStreamPipelineError(err)
+
+		return outcome
 	}
 
-	upload := d.startStreamingRequestBody(ctx, c2eSubject, in, deadline, nextSeq)
-	result, perr := d.readResponse(ctx, frames, route, deadline, c2eSubject, in, nextSeq, upload)
+	upload := d.startStreamingRequestBody(ctx, stream.c2eSubject, in, deadline, nextSeq)
+	result, perr, committed := streamer.stream(ctx, d, stream.frames, route, deadline, stream.c2eSubject, in, nextSeq, upload)
+	outcome.result = result
+	outcome.perr = perr
+	outcome.committed = committed
 
-	return result, assignmentMs, perr
+	return outcome
 }
 
-func (d *DefaultRequestDispatcher) executeRawAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
-	result, assignmentMs, perr, wroteHeader := d.executeRawAttemptUnmeasured(ctx, in, route, execution, configVersion, deadline, w)
-	d.opts.Metrics.ObserveAssignment(time.Duration(assignmentMs) * time.Millisecond)
-
-	return result, assignmentMs, perr, wroteHeader
-}
-
-// executeRawAttemptOrFallback gives absolute-form proxy requests the same
-// assignment-time worker exclusion behavior as REST. A retry is possible only
-// before the first upstream response header is written to the client.
-func (d *DefaultRequestDispatcher) executeRawAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot config.Snapshot, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool, RouteOutcome) {
-	execution, perr := d.resolveRouteExecution(in, snapshot, route, false)
-	if perr != nil {
-		return dispatchResult{}, 0, perr, false, route
-	}
-
-	result, assignmentMs, perr, wroteHeader := d.executeRawAttempt(ctx, in, route, execution, snapshot.ConfigVersion, deadline, w)
-	if perr == nil || wroteHeader || !canFallbackBeforeRequestStart(perr.Code) {
-		return result, assignmentMs, perr, wroteHeader, route
-	}
-
-	routeFailure(d.opts.Workers, route.WorkerID)
-
-	fallback := d.routeWithWorkers(in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: route.WorkerID})
-	if !fallback.OK {
-		return result, assignmentMs, perr, wroteHeader, route
-	}
-
-	fallbackExecution, fallbackPlanErr := d.resolveRouteExecution(in, snapshot, fallback, false)
-	if fallbackPlanErr != nil {
-		return result, assignmentMs, fallbackPlanErr, wroteHeader, fallback
-	}
-
-	fallbackResult, fallbackAssignmentMs, fallbackErr, fallbackWroteHeader := d.executeRawAttempt(ctx, in, fallback, fallbackExecution, snapshot.ConfigVersion, deadline, w)
-
-	return fallbackResult, assignmentMs + fallbackAssignmentMs, fallbackErr, fallbackWroteHeader, fallback
-}
-
-func (d *DefaultRequestDispatcher) executeRawAttemptUnmeasured(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, w http.ResponseWriter) (dispatchResult, int64, *PipelineError, bool) {
-	assignmentStarted := d.opts.Now()
-	in.ProtocolMinor = route.ProtocolMinor
-
+func (d *DefaultRequestDispatcher) setupAttemptStream(ctx context.Context, in DispatchInput, route RouteOutcome) (attemptStream, func(), *PipelineError) {
 	if d.opts.NATS == nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
+		return attemptStream{}, nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
+	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
 	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
+		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	e2cSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionExecutorToControl)
+	e2cSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionExecutorToControl)
 	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: ControlInternalError}, false
+		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	frames := make(chan *strawpb.StreamFrame, defaultRequestFrameBuffer)
-
-	sub, err := d.opts.NATS.Subscribe(e2cSubject, func(msg *nats.Msg) {
-		frames <- decodeDispatchFrame(msg.Data, route.ProtocolMinor)
-	})
+	frames, cleanup, err := d.subscribeDispatchFrames(ctx, e2cSubject, route.ProtocolMinor)
 	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
+		return attemptStream{}, nil, &PipelineError{Code: TransportUnavailable}
 	}
-
-	defer func() { _ = sub.Unsubscribe() }()
 
 	err = d.opts.NATS.Flush()
 	if err != nil {
-		return dispatchResult{}, 0, &PipelineError{Code: TransportUnavailable}, false
+		cleanup()
+
+		return attemptStream{}, nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	assign := d.assignRequest(in, route, configVersion, deadline)
-
-	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
-	if perr != nil {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), perr, false
-	}
-
-	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
-		return dispatchResult{}, millisSince(assignmentStarted, d.opts.Now()), assignRejectError(ack.GetCode()), false
-	}
-
-	assignmentMs := millisSince(assignmentStarted, d.opts.Now())
-
-	nextSeq, err := d.sendRequestStart(ctx, c2eSubject, in, route, execution, configVersion, deadline)
-	if err != nil {
-		return dispatchResult{}, assignmentMs, requestStreamPipelineError(err), false
-	}
-
-	upload := d.startStreamingRequestBody(ctx, c2eSubject, in, deadline, nextSeq)
-	result, perr, wroteHeader := d.streamRawResponse(ctx, frames, route, deadline, c2eSubject, in, nextSeq, upload, w)
-
-	return result, assignmentMs, perr, wroteHeader
+	return attemptStream{c2eSubject: c2eSubject, frames: frames}, cleanup, nil
 }
 
 func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInput, assign *strawpb.AssignRequest, protocolMinor uint32, deadline time.Time) (*strawpb.AssignAck, *PipelineError) {
@@ -305,24 +275,24 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: assign},
 	}
 
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	timeout := time.Until(ackDeadline(d.opts.Now(), d.opts.AssignmentAckTimeout, deadline))
+	timeout := time.Until(ackDeadline(time.Now(), defaultAssignmentAckTimeout, deadline))
 	if timeout <= 0 {
 		return nil, &PipelineError{Code: AssignmentTimeout, TimeoutType: timeoutTypeTotalDeadline}
 	}
 
-	natsStarted := d.opts.Now()
+	natsStarted := time.Now()
 	msg, err := d.opts.NATS.Request(subject, raw, timeout)
-	d.opts.Metrics.ObserveNATSRequest(d.opts.Now().Sub(natsStarted))
+	d.opts.Metrics.ObserveNATSRequest(time.Since(natsStarted))
 
 	if err != nil {
 		if errors.Is(err, nats.ErrTimeout) {
 			timeoutType := timeoutTypeAssignment
-			if !d.opts.Now().Before(deadline) {
+			if !time.Now().Before(deadline) {
 				timeoutType = timeoutTypeTotalDeadline
 			}
 
@@ -336,7 +306,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	reply, err := natsx.UnmarshalEnvelope(msg.Data)
+	reply, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err != nil || reply.GetAssignAck() == nil || reply.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(reply.GetProtocolMinor(), protocolMinor) {
 		d.opts.Metrics.IncNATSError(errorCodeLabel(ProtocolError))
 
@@ -360,8 +330,8 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 		SelectedPoolId:         route.PoolID,
 		DeadlineUnixMs:         deadline.UnixMilli(),
 		Replayable:             in.Request.Replayable,
-		PayloadCaptureDecision: in.Request.CaptureDecision,
-		FingerprintInstruction: wireFingerprint(execution.policy.FingerprintProfile),
+		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_NONE,
+		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
 		RedirectPolicy:         strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy:      execution.policy.Policy,

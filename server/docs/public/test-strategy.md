@@ -4,7 +4,7 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 
 | Claim/risk | Evidence | Local command | Remote gate |
 | --- | --- | --- | --- |
-| Validation, state, errors | Go/Python unit and table tests | `make test test-python` | CI |
+| Validation, state, errors | Go/Python unit and table tests | `make test` and `make -C ../sdks/python check` | CI |
 | Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
 | Protocol compatibility | Versioned manifest and cross-repository consumers | `make conformance` | compatibility |
