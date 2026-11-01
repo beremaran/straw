@@ -21,10 +21,10 @@ func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOu
 		Replayable:                 in.Request.Replayable,
 		Attempt:                    defaultRequestAttempt,
 		PolicyVersion:              strconv.FormatUint(configVersion, 10),
-		InitialUploadCreditBytes:   d.opts.InitialUploadCreditBytes,
-		InitialDownloadCreditBytes: d.opts.InitialDownloadCreditBytes,
-		MaxInflightUploadBytes:     d.opts.MaxInflightUploadBytes,
-		MaxInflightDownloadBytes:   d.opts.MaxInflightDownloadBytes,
+		InitialUploadCreditBytes:   defaultInitialStreamCredit,
+		InitialDownloadCreditBytes: defaultInitialStreamCredit,
+		MaxInflightUploadBytes:     defaultMaxInflightStreamBytes,
+		MaxInflightDownloadBytes:   defaultMaxInflightStreamBytes,
 	}
 }
 
@@ -58,11 +58,11 @@ func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cac
 		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
 	}
 
-	if timeoutMs == 0 {
-		timeoutMs = defaultRequestTimeoutFallback
+	if timeoutMs > maxTimeoutDurationMs {
+		timeoutMs = maxTimeoutDurationMs
 	}
 
-	return d.opts.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
+	return time.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
 }
 
 func effectiveDefaultTimeout(staticMax, deploymentDefault uint64) uint64 {
@@ -147,10 +147,5 @@ func uint64FromInt(v int) uint64 {
 		return 0
 	}
 
-	out, err := strconv.ParseUint(strconv.Itoa(v), 10, 64)
-	if err != nil {
-		return 0
-	}
-
-	return out
+	return uint64(v)
 }

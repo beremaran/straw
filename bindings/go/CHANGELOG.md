@@ -1,5 +1,8 @@
 # Changelog
 
+- Regenerate bindings after removing unused protocol fields, messages, and enum values.
+- Remove the unused worker registration signing helpers.
+
 ## v0.5.1
 
 - No code change. Release again with the fixed release workflow, because the v0.5.0 run failed at its last step.

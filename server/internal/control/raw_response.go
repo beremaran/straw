@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"golang.org/x/net/http/httpguts"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
@@ -13,7 +15,7 @@ import (
 func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, w http.ResponseWriter) (dispatchResult, *PipelineError, bool) {
 	state := rawResponseStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), d.opts.FrameIdleTimeout, d.opts.Now),
+		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -33,8 +35,11 @@ func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if done || perr != nil {
 			return state.result, perr, state.wroteHeader
 		}
@@ -59,7 +64,7 @@ type rawResponseStreamState struct {
 	responseStarted bool
 }
 
-func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *rawResponseStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "client_cancelled")
@@ -69,14 +74,14 @@ func (s *rawResponseStreamState) next(ctx context.Context, ticks <-chan time.Tim
 		s.uploadErr = nil
 
 		return s.uploadEvent(err)
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
 	case <-ticks:
 		return false, s.dispatcher.responseStreamTick(s.validator, s.route, s.c2eSubject, s.in, s.deadline, s.c2eSeq)
-	case frame, ok := <-frames:
-		return s.frameEvent(frame, ok)
+	case frame := <-frames:
+		return s.frameEvent(frame)
 	}
 }
 
@@ -91,11 +96,7 @@ func (s *rawResponseStreamState) uploadEvent(err error) (bool, *PipelineError) {
 	return true, perr
 }
 
-func (s *rawResponseStreamState) frameEvent(frame *strawpb.StreamFrame, ok bool) (bool, *PipelineError) {
-	if !ok {
-		return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-	}
-
+func (s *rawResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	return s.acceptValidated(frame, s.validator)
 }
 
@@ -137,7 +138,7 @@ func (s *rawResponseStreamState) accept(frame *strawpb.StreamFrame, validator *n
 	case *strawpb.StreamFrame_Cancelled:
 		return true, &PipelineError{Code: Cancelled}
 	case *strawpb.StreamFrame_End:
-		s.result.egressMs = egressMillis(s.egressStart, s.dispatcher.opts.Now())
+		s.result.egressMs = egressMillis(s.egressStart, time.Now())
 
 		return true, nil
 	default:
@@ -196,9 +197,6 @@ func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *n
 	return nil
 }
 
-// sendCancel publishes a best-effort CancelFrame to the c2e subject.
-// Cancellation is best-effort per docs/public/architecture.md; errors are silently
-// dropped.
 func writeRawResponseStart(w http.ResponseWriter, status uint32, headers []*strawpb.Header) {
 	if stream, ok := w.(interface {
 		WriteRawResponseStart(status uint32, headers []*strawpb.Header)
@@ -258,7 +256,7 @@ func responseConnectionHeaders(headers []*strawpb.Header) map[string]struct{} {
 }
 
 func rawResponseHeaderAllowed(name string, connectionHeaders map[string]struct{}) bool {
-	if !isValidHTTPToken(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
+	if !httpguts.ValidHeaderFieldName(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
 		return false
 	}
 

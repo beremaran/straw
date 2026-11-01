@@ -1,10 +1,9 @@
 package egress
 
 import (
-	"bytes"
 	"context"
-	"crypto/ed25519"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -18,12 +17,7 @@ import (
 func runtimeTestIdentity(t *testing.T, workerID string) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: workerID, CredentialID: "cred_runtime", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: workerID, ExecutorType: "egress"}
 }
 
 type fakeNATSConn struct {
@@ -31,7 +25,35 @@ type fakeNATSConn struct {
 	handler func(subject string, data []byte) (*strawpb.Envelope, error)
 }
 
-func (c *fakeNATSConn) Request(subject string, data []byte, _ time.Duration) (*nats.Msg, error) {
+type cancellationNATSConn struct {
+	fakeNATSConn
+	started chan struct{}
+	release chan struct{}
+}
+
+func (c *cancellationNATSConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+	close(c.started)
+	<-c.release
+
+	return &nats.Msg{Data: []byte("reply")}, nil
+}
+
+func (c *cancellationNATSConn) RequestWithContext(ctx context.Context, _ string, _ []byte) (*nats.Msg, error) {
+	close(c.started)
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-c.release:
+		return &nats.Msg{Data: []byte("reply")}, nil
+	}
+}
+
+func (c *fakeNATSConn) RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error) {
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
+
 	c.mu.Lock()
 	handler := c.handler
 	c.mu.Unlock()
@@ -63,19 +85,41 @@ func (c *fakeNATSConn) Publish(string, []byte) error {
 	return errors.New("publish not implemented")
 }
 
-func assertDistinctNonces(t *testing.T, nonces [][]byte) {
-	t.Helper()
+func TestRequestStopsWhenContextIsCancelledInFlight(t *testing.T) {
+	t.Parallel()
 
-	for i := range nonces {
-		if len(nonces[i]) == 0 {
-			t.Fatalf("registration attempt %d carried an empty nonce", i+1)
-		}
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 
-		for j := i + 1; j < len(nonces); j++ {
-			if bytes.Equal(nonces[i], nonces[j]) {
-				t.Fatalf("registration attempts %d and %d reused the same nonce", i+1, j+1)
-			}
+	done := make(chan error, 1)
+	go func() {
+		_, err := request(ctx, conn, "subject", nil, time.Second)
+		done <- err
+	}()
+
+	<-conn.started
+	cancel()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("request error = %v, want context.Canceled", err)
 		}
+	case <-time.After(time.Second):
+		close(conn.release)
+		<-done
+		t.Fatal("request did not stop after its context was cancelled")
+	}
+}
+
+func TestRequestUsesTimeoutWhenContextHasNoDeadline(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	_, err := request(context.Background(), conn, "subject", nil, 10*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want context.DeadlineExceeded", err)
 	}
 }
 
@@ -101,7 +145,6 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 
 	var (
 		mu       sync.Mutex
-		nonces   [][]byte
 		attempts int
 	)
 
@@ -111,7 +154,7 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 			t.Fatalf("subject = %q, want %q", subject, RegistrationSubject())
 		}
 
-		env, err := UnmarshalEnvelope(data)
+		_, err := UnmarshalEnvelope(data)
 		if err != nil {
 			return nil, err
 		}
@@ -119,7 +162,6 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 		mu.Lock()
 		attempts++
 		n := attempts
-		nonces = append(nonces, append([]byte(nil), env.GetRegisterRequest().GetNonce()...))
 		mu.Unlock()
 
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor}
@@ -148,8 +190,6 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	if attempts != 3 {
 		t.Fatalf("attempts = %d, want 3", attempts)
 	}
-
-	assertDistinctNonces(t, nonces)
 }
 
 func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
@@ -190,6 +230,54 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	}
 }
 
+func TestRegisterIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unsupported_worker_version"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{
+				Ok:    false,
+				Error: rejectionReason,
+			}},
+		}, nil
+	}
+
+	_, err := Register(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), Capabilities{MaxConcurrency: 1})
+	if !errors.Is(err, errRegistrationRejected) {
+		t.Fatalf("Register error = %v, want errRegistrationRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Register error = %q, want it to include %q", err, rejectionReason)
+	}
+}
+
+func TestHeartbeatIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unknown_worker_session"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{
+				Ok:    false,
+				Error: rejectionReason,
+			}},
+		}, nil
+	}
+
+	err := Heartbeat(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), "session", strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	if !errors.Is(err, errHeartbeatRejected) {
+		t.Fatalf("Heartbeat error = %v, want errHeartbeatRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Heartbeat error = %q, want it to include %q", err, rejectionReason)
+	}
+}
+
 func TestRegisterWithRetryStopsOnContextCancel(t *testing.T) {
 	t.Parallel()
 
@@ -212,7 +300,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 
 	var (
 		mu             sync.Mutex
-		nonces         [][]byte
 		registrations  int
 		liveHeartbeats int
 		drainingSeen   bool
@@ -235,7 +322,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 				sessionID = "sess_live"
 			}
 
-			nonces = append(nonces, append([]byte(nil), env.GetRegisterRequest().GetNonce()...))
 			mu.Unlock()
 
 			return &strawpb.Envelope{
@@ -301,8 +387,6 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 	if !drainingSeen {
 		t.Fatal("final draining heartbeat was not sent")
 	}
-
-	assertDistinctNonces(t, nonces)
 }
 
 type fakeAssignmentServer struct{}

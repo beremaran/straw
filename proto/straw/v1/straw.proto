@@ -40,16 +40,6 @@ enum ErrorCode {
   ERROR_CODE_CANCELLED = 502;
 }
 
-enum ErrorCategory {
-  ERROR_CATEGORY_UNSPECIFIED = 0;
-  ERROR_CATEGORY_CLIENT = 1;
-  ERROR_CATEGORY_ROUTING = 2;
-  ERROR_CATEGORY_TRANSPORT = 3;
-  ERROR_CATEGORY_EGRESS = 4;
-  ERROR_CATEGORY_STREAMING = 5;
-  ERROR_CATEGORY_CONTROL = 6;
-}
-
 enum TimeoutType {
   TIMEOUT_TYPE_UNSPECIFIED = 0;
   TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT = 1;
@@ -80,16 +70,18 @@ enum RequestMode {
 }
 
 enum WorkerHealth {
+  reserved 2, 3;
+  reserved "WORKER_HEALTH_DEGRADED", "WORKER_HEALTH_UNHEALTHY";
+
   WORKER_HEALTH_UNSPECIFIED = 0;
   WORKER_HEALTH_READY = 1;
-  WORKER_HEALTH_DEGRADED = 2;
-  WORKER_HEALTH_UNHEALTHY = 3;
 }
 
 enum SniHostMismatchPolicy {
+  reserved 1, 2;
+  reserved "SNI_HOST_MISMATCH_WARN", "SNI_HOST_MISMATCH_ALLOW";
+
   SNI_HOST_MISMATCH_STRICT = 0;
-  SNI_HOST_MISMATCH_WARN = 1;
-  SNI_HOST_MISMATCH_ALLOW = 2;
 }
 
 enum RedirectPolicy {
@@ -124,24 +116,15 @@ message Envelope {
     AssignRequest assign_request = 24;
     AssignAck assign_ack = 25;
     StreamFrame stream_frame = 26;
-    LogEvent log_event = 27;
   }
-}
-
-message LogEvent {
-  int64 timestamp_unix_ms = 1;
-  string service = 2;
-  string level = 3;
-  string message = 4;
-  string request_id = 5;
-  string deployment_id = 6;
-  string trace_id = 7;
-  string worker_id = 8;
-  string error_code = 9;
-  map<string, string> extra = 10;
+  reserved 27;
+  reserved "log_event";
 }
 
 message RegisterRequest {
+  reserved 3, 4, 14, 17, 18;
+  reserved "credential_id", "signed_token", "nonce", "stable_egress_identity", "issued_at_unix_ms";
+
   message PoolRef {
     string deployment_id = 1;
     string pool_id = 2;
@@ -150,8 +133,6 @@ message RegisterRequest {
 
   string worker_id = 1;
   string executor_type = 2;
-  string credential_id = 3;
-  bytes signed_token = 4;
   uint32 protocol_major = 5;
   uint32 protocol_minor = 6;
   string software_version = 7;
@@ -161,11 +142,8 @@ message RegisterRequest {
   repeated string regions = 11;
   repeated string ip_types = 12;
   repeated string supported_ingress_modes = 13;
-  string stable_egress_identity = 14;
   uint32 max_concurrency = 15;
   bool initial_draining = 16;
-  bytes nonce = 17;
-  int64 issued_at_unix_ms = 18;
   repeated string supported_fingerprint_profiles = 19;
 }
 
@@ -176,6 +154,9 @@ message RegisterAck {
 }
 
 message HeartbeatRequest {
+  reserved 8;
+  reserved "queue_depth";
+
   string worker_id = 1;
   string session_id = 2;
   WorkerHealth health = 3;
@@ -183,7 +164,6 @@ message HeartbeatRequest {
   uint32 active_requests = 5;
   uint32 max_concurrency = 6;
   uint32 available_capacity = 7;
-  optional uint32 queue_depth = 8;
   bool draining = 9;
   int64 worker_timestamp_ms = 10;
 }
@@ -211,13 +191,15 @@ message RuntimeConfigAck {
 }
 
 message AssignRequest {
+  reserved 7;
+  reserved "stable_egress_identity";
+
   RequestMode mode = 1;
   int64 deadline_unix_ms = 2;
   int64 expected_upload_bytes = 3;
   string selected_route_id = 4;
   string selected_pool_id = 5;
   string selected_executor_id = 6;
-  string stable_egress_identity = 7;
   bool replayable = 8;
   uint32 attempt = 9;
   string policy_version = 10;
@@ -228,8 +210,10 @@ message AssignRequest {
 }
 
 message AssignAck {
+  reserved 2;
+  reserved "error";
+
   AssignAckCode code = 1;
-  string error = 2;
 }
 
 message StreamFrame {
@@ -267,8 +251,10 @@ message CreditFrame {
 }
 
 message ErrorFrame {
+  reserved 2;
+  reserved "category";
+
   ErrorCode code = 1;
-  ErrorCategory category = 2;
   string message = 3;
   bool retryable = 4;
   uint64 retry_after_ms = 5;
@@ -316,9 +302,11 @@ message DestinationPolicy {
 }
 
 message BodyRefFrame {
+  reserved 2;
+  reserved "direct_stream";
+
   oneof ref {
     S3BodyRef s3 = 1;
-    DirectStreamRef direct_stream = 2;
   }
   uint64 expected_size_bytes = 10;
   string sha256_hex = 11;
@@ -327,12 +315,6 @@ message BodyRefFrame {
 message S3BodyRef {
   string object_key = 1;
   string signed_url = 2;
-  int64 expires_unix_ms = 3;
-}
-
-message DirectStreamRef {
-  string endpoint = 1;
-  string stream_id = 2;
   int64 expires_unix_ms = 3;
 }
 
@@ -375,16 +357,4 @@ message OutboundStartFrame {
 message ResponseStart {
   uint32 status = 1;
   repeated Header headers = 2;
-}
-
-message ErrorResponse {
-  ErrorCategory category = 1;
-  ErrorCode code = 2;
-  string message = 3;
-  bool retryable = 4;
-  uint64 retry_after_ms = 5;
-  string request_id = 6;
-  optional uint32 upstream_status = 7;
-  optional TimeoutType timeout_type = 8;
-  map<string, string> details = 9;
 }
