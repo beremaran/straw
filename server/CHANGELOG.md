@@ -14,6 +14,7 @@ are tagged.
 
 ### Fixed
 
+- Reject HTTP header values with control bytes other than horizontal tab.
 - Egress denies hostname requests when a configured CNAME suffix policy cannot be checked because DNS lookup failed.
 - Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
 - Stop NATS stream callbacks from blocking after their readers exit.

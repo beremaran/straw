@@ -222,7 +222,7 @@ func TestPublishCurrentSeparatesWorkerSnapshotFromControlInvalidation(t *testing
 	fixture := newTestAdmin(t)
 	messages := capturedRuntimeMessages{}
 	fixture.admin.publisher = messages
-	current, err := fixture.admin.store.Current()
+	current, err := fixture.store.Current()
 	if err != nil {
 		t.Fatalf("Current() error = %v", err)
 	}

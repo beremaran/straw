@@ -140,6 +140,25 @@ func TestValidateRequestAcceptsReceiptBodyAndStoredResponseMode(t *testing.T) {
 	}
 }
 
+func TestValidateRequestRejectsInvalidHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, raw := range map[string]string{
+		"invalid name":       `{"method":"GET","url":"https://example.com/","headers":[{"name":"X Bad","value_base64":"eA=="}]}`,
+		"control byte value": `{"method":"GET","url":"https://example.com/","headers":[{"name":"X-Test","value_base64":"AA=="}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
+			}
+		})
+	}
+}
+
 func TestValidateRequestRejectsMixedReceiptAndInlineData(t *testing.T) {
 	t.Parallel()
 	_, err := ValidateRequest([]byte(`{"method":"POST","url":"https://example.com/","body":{"mode":"receipt","receipt_id":"rcpt_1","data_base64":"eA=="}}`), 4, 5000)

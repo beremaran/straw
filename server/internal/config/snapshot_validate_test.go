@@ -35,6 +35,26 @@ func TestPrepareSnapshotAcceptsDeploymentPolicy(t *testing.T) {
 	}
 }
 
+func TestPrepareSnapshotRejectsInvalidInjectionHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, operation := range map[string]InjectionOperation{
+		"invalid name":       {Op: injectionOpSet, HeaderName: "X Bad", ValueBase64: "eA=="},
+		"control byte value": {Op: injectionOpSet, HeaderName: "X-Test", ValueBase64: "AA=="},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			snapshot := validRuntimeSnapshot()
+			snapshot.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{operation}}}
+			_, err := PrepareSnapshot(snapshot)
+			if !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
 func TestPrepareSnapshotUpstreamProxy(t *testing.T) {
 	t.Parallel()
 

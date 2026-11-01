@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -60,28 +61,6 @@ const (
 	requestBodyExceedsLimit      = "request body exceeds limit"
 	errorDetailDirectionRequest  = "request"
 )
-
-var httpTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for _, r := range "!#$%&'*+-.^_`|~" {
-		allowed[byte(r)] = true
-	}
-
-	for r := byte('0'); r <= '9'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('A'); r <= 'Z'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('a'); r <= 'z'; r++ {
-		allowed[r] = true
-	}
-
-	return allowed
-}()
 
 var idnaLookup = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
@@ -631,7 +610,7 @@ func validateHeaderPair(h HeaderPair) (int, error) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
 	}
 
-	if !isValidHTTPToken(h.Name) {
+	if !httpguts.ValidHeaderFieldName(h.Name) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name is not a valid HTTP token"}
 	}
 
@@ -648,25 +627,11 @@ func validateHeaderPair(h HeaderPair) (int, error) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header value is not valid base64"}
 	}
 
-	if bytes.ContainsAny(decoded, "\r\n") {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "decoded header value must not contain CR or LF"}
+	if !httpguts.ValidHeaderFieldValue(string(decoded)) {
+		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "decoded header value is not a valid HTTP field value"}
 	}
 
 	return len(decoded), nil
-}
-
-func isValidHTTPToken(s string) bool {
-	if s == "" {
-		return false
-	}
-
-	for _, r := range s {
-		if r > 255 || !httpTokenAllowed[int(r)] {
-			return false
-		}
-	}
-
-	return true
 }
 
 func validateBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {

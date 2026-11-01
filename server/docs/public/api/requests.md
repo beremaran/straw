@@ -52,8 +52,9 @@ envelope larger than 4 MiB are rejected before dispatch. The following validatio
 - `url` must be an absolute `http` or `https` URL. User information, fragments, IPv6 zone identifiers, empty hosts,
   malformed hostnames, and unsupported schemes are rejected.
 - `headers` may contain at most 64 ordered entries. Each name is at most 64 bytes; the aggregate of name bytes and
-  decoded value bytes is at most 16,384 bytes. Values use standard base64 and may not contain CR or LF before or after
-  decoding. `Host`, hop-by-hop headers, and proxy credentials are managed or rejected.
+  decoded value bytes is at most 16,384 bytes. Values use standard base64. The base64 text may not contain CR or LF,
+  and decoded values must be valid HTTP field values. Control bytes are rejected except horizontal tab. `Host`,
+  hop-by-hop headers, and proxy credentials are managed or rejected.
 - Omit `body` for no body. An inline body uses standard base64 and is limited by
   `control.request.max_inline_request_body_bytes` (1 MiB by default). A receipt body requires `receipt_id` and no
   inline data; it is limited by the receipt profile instead.
