@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -25,7 +26,6 @@ import (
 )
 
 const (
-	defaultConcurrency      = 4
 	readHeaderTimeout       = 5 * time.Second
 	healthShutdownTimeout   = 5 * time.Second
 	healthcheckProbeTimeout = 2 * time.Second
@@ -75,11 +75,9 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	defer func() {
-		if natsConn != nil {
-			drainErr := natsConn.Drain()
-			if drainErr != nil {
-				slog.Warn("drain nats connection failed", "error", drainErr)
-			}
+		drainErr := natsConn.Drain()
+		if drainErr != nil {
+			slog.Warn("drain nats connection failed", "error", drainErr)
 		}
 	}()
 
@@ -167,42 +165,23 @@ func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic
 // claims sent in the worker's RegisterRequest
 // (docs/public/architecture.md `egress.capabilities.*`).
 func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
-	maxConcurrency := uint32(defaultConcurrency)
-	if cfg.Capabilities.MaxConcurrency > 0 {
-		maxConcurrency = cfg.Capabilities.MaxConcurrency
+	softwareVersion := ""
+	if buildInfo, ok := debug.ReadBuildInfo(); ok {
+		softwareVersion = buildInfo.Main.Version
 	}
 
 	allowedPools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(cfg.Capabilities.AllowedPools))
 	for _, pool := range cfg.Capabilities.AllowedPools {
-		deploymentID := pool.DeploymentID
-
-		if deploymentID == "" {
-			deploymentID = config.DefaultDeploymentID
-		}
-
-		poolID := pool.PoolID
-
-		if poolID == "" {
-			poolID = config.DefaultPoolID
-		}
-
 		allowedPools = append(allowedPools, &strawpb.RegisterRequest_PoolRef{
-			DeploymentId:    deploymentID,
-			PoolId:          poolID,
+			DeploymentId:    pool.DeploymentID,
+			PoolId:          pool.PoolID,
 			UpstreamProxyId: pool.UpstreamProxyID,
 		})
 	}
 
-	if len(allowedPools) == 0 {
-		allowedPools = []*strawpb.RegisterRequest_PoolRef{{
-			DeploymentId: config.DefaultDeploymentID,
-			PoolId:       config.DefaultPoolID,
-		}}
-	}
-
 	return sdkegress.Capabilities{
-		SoftwareVersion:              "dev",
-		MaxConcurrency:               maxConcurrency,
+		SoftwareVersion:              softwareVersion,
+		MaxConcurrency:               cfg.Capabilities.MaxConcurrency,
 		AllowedPools:                 allowedPools,
 		Tags:                         cfg.Capabilities.Tags,
 		Countries:                    cfg.Capabilities.Countries,

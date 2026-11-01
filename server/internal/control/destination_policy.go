@@ -14,21 +14,19 @@ import (
 )
 
 const (
-	denyRuleTypeHost              = "host"
-	denyRuleTypeHostSuffix        = "host_suffix"
-	denyRuleTypeCIDR              = "cidr"
-	denyRuleTypeIP                = "ip"
-	denyRuleTypeCNAMESuffix       = "cname_suffix"
-	denyRuleTypeMetadataIP        = "metadata_ip"
-	denyRuleTypePrivateRange      = "private_range"
-	denyRuleActionDeny            = "deny"
-	denyRuleActionAllowOverride   = "allow_override"
-	injectionOpSet                = "set"
-	injectionOpAppend             = "append"
-	injectionOpRemove             = "remove"
-	deniedInjectionHeaderPrefix   = "x-straw-"
-	fingerprintProfileChrome120   = "chrome_120"
-	fingerprintProfileScopeGlobal = "global"
+	denyRuleTypeHost            = "host"
+	denyRuleTypeHostSuffix      = "host_suffix"
+	denyRuleTypeCIDR            = "cidr"
+	denyRuleTypeIP              = "ip"
+	denyRuleTypeCNAMESuffix     = "cname_suffix"
+	denyRuleTypeMetadataIP      = "metadata_ip"
+	denyRuleTypePrivateRange    = "private_range"
+	denyRuleActionDeny          = "deny"
+	denyRuleActionAllowOverride = "allow_override"
+	injectionOpSet              = "set"
+	injectionOpAppend           = "append"
+	injectionOpRemove           = "remove"
+	deniedInjectionHeaderPrefix = "x-straw-"
 )
 
 var (
@@ -400,7 +398,7 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []string) 
 		return destinationDeniedError()
 	}
 
-	if containsAddr(metadataIPs, addr) {
+	if slices.Contains(metadataIPs, addr) {
 		return destinationDeniedError()
 	}
 
@@ -438,10 +436,6 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 	}
 
 	return false
-}
-
-func containsAddr(addrs []netip.Addr, addr netip.Addr) bool {
-	return slices.Contains(addrs, addr)
 }
 
 func destinationDeniedError() *ValidationError {

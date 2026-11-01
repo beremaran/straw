@@ -37,7 +37,45 @@ func newAssignmentFakeConn() *assignmentFakeConn {
 	return &assignmentFakeConn{publishCh: make(chan *strawpb.StreamFrame, 16), subHandlers: make(map[string]nats.MsgHandler)}
 }
 
-func (c *assignmentFakeConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+func TestPrepareRequestStreamCallbackStopsAfterReaderStops(t *testing.T) {
+	conn := newAssignmentFakeConn()
+	worker := &Worker{conn: conn, id: Identity{WorkerID: sdkTestWorker}, sessionID: sdkTestSession}
+	env := &strawpb.Envelope{RequestId: "request-1"}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	_, _, frames, ok := worker.prepareRequestStream(ctx, cancel, env)
+	if !ok {
+		t.Fatal("prepareRequestStream failed")
+	}
+	for range streamFrameChannelBuffer {
+		frames <- &strawpb.StreamFrame{}
+	}
+
+	conn.mu.Lock()
+	callback := conn.subHandlers[conn.subscribed[0]]
+	conn.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		callback(&nats.Msg{})
+		close(done)
+	}()
+	cancel()
+
+	select {
+	case <-done:
+	case <-time.After(100 * time.Millisecond):
+		t.Error("NATS callback stayed blocked after the request reader stopped")
+		<-frames
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			t.Fatal("NATS callback did not finish after the reader drained a frame")
+		}
+	}
+}
+
+func (c *assignmentFakeConn) RequestWithContext(context.Context, string, []byte) (*nats.Msg, error) {
 	return nil, errors.New("request not implemented")
 }
 

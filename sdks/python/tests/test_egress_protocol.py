@@ -89,6 +89,7 @@ class RegistrationTests(unittest.TestCase):
         self.assertEqual(req.worker_id, "worker-1")
         self.assertEqual(req.executor_type, pb.ExecutorType.EXECUTOR_TYPE_EGRESS)
         self.assertEqual(req.protocol_major, 1)
+        self.assertEqual(req.protocol_minor, 1)
         self.assertEqual(req.tags, ["pool-a"])
 
     def test_register_request_encodes_ingress_modes_as_enums(self):
@@ -145,6 +146,7 @@ class EnvelopeRoundTripTests(unittest.TestCase):
         decoded = unmarshal_envelope(raw)
 
         self.assertEqual(decoded.protocol_major, 1)
+        self.assertEqual(decoded.protocol_minor, 1)
         self.assertEqual(decoded.register_request.worker_id, "worker-1")
         self.assertEqual(decoded.register_request.executor_type, req.executor_type)
 
@@ -155,6 +157,8 @@ class EnvelopeRoundTripTests(unittest.TestCase):
 
         decoded = unmarshal_envelope(marshal_envelope(env))
 
+        self.assertEqual(decoded.protocol_major, 1)
+        self.assertEqual(decoded.protocol_minor, 1)
         self.assertEqual(decoded.heartbeat_request.session_id, "sess-1")
 
     def test_stream_frame_and_assign_request_round_trip(self):

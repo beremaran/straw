@@ -292,6 +292,34 @@ class HeartbeatAck(_message.Message):
     error: str
     def __init__(self, ok: _Optional[bool] = ..., error: _Optional[str] = ...) -> None: ...
 
+class RuntimeConfigSnapshot(_message.Message):
+    __slots__ = ("config_version", "worker_settings")
+    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    WORKER_SETTINGS_FIELD_NUMBER: _ClassVar[int]
+    config_version: int
+    worker_settings: _containers.RepeatedCompositeFieldContainer[RuntimeWorkerSetting]
+    def __init__(self, config_version: _Optional[int] = ..., worker_settings: _Optional[_Iterable[_Union[RuntimeWorkerSetting, _Mapping]]] = ...) -> None: ...
+
+class RuntimeWorkerSetting(_message.Message):
+    __slots__ = ("worker_id", "enabled", "draining")
+    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
+    ENABLED_FIELD_NUMBER: _ClassVar[int]
+    DRAINING_FIELD_NUMBER: _ClassVar[int]
+    worker_id: str
+    enabled: bool
+    draining: bool
+    def __init__(self, worker_id: _Optional[str] = ..., enabled: _Optional[bool] = ..., draining: _Optional[bool] = ...) -> None: ...
+
+class RuntimeConfigAck(_message.Message):
+    __slots__ = ("worker_id", "config_version", "status")
+    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
+    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    worker_id: str
+    config_version: int
+    status: str
+    def __init__(self, worker_id: _Optional[str] = ..., config_version: _Optional[int] = ..., status: _Optional[str] = ...) -> None: ...
+
 class AssignRequest(_message.Message):
     __slots__ = ("mode", "deadline_unix_ms", "expected_upload_bytes", "selected_route_id", "selected_pool_id", "selected_executor_id", "replayable", "attempt", "policy_version", "initial_upload_credit_bytes", "initial_download_credit_bytes", "max_inflight_upload_bytes", "max_inflight_download_bytes")
     MODE_FIELD_NUMBER: _ClassVar[int]

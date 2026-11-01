@@ -194,14 +194,16 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	requestID := env.GetRequestId()
 
-	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(env)
+	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
+	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(reqCtx, cancel, env)
+
 	if !ok {
+		cancel()
 		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
 
 		return
 	}
 
-	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
 	w.reserve(requestID, cancel)
 	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED})
 
@@ -213,7 +215,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	})
 }
 
-func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
+func (w *Worker) prepareRequestStream(ctx context.Context, cancel context.CancelFunc, env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
 	requestID := env.GetRequestId()
 
 	c2eSubject, err := StreamSubject(requestID, w.id.WorkerID, w.sessionID, DirectionControlToExecutor)
@@ -228,13 +230,20 @@ func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subs
 
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)
 
-	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data) })
+	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) {
+		select {
+		case frames <- decodeStreamFrame(m.Data):
+		case <-ctx.Done():
+		}
+	})
 	if err != nil {
 		return "", nil, nil, false
 	}
 
 	err = w.conn.Flush()
 	if err != nil {
+		cancel()
+
 		_ = c2eSub.Unsubscribe()
 
 		return "", nil, nil, false
@@ -591,8 +600,8 @@ func (w *Worker) readRequestBody(ctx context.Context, validator *streamValidator
 		select {
 		case <-ctx.Done():
 			return nil, nil, nil, false
-		case frame, ok := <-frames:
-			if !ok || !state.accept(ctx, validator, frame) {
+		case frame := <-frames:
+			if !state.accept(ctx, validator, frame) {
 				return nil, nil, state.failure, state.failure != nil
 			}
 		case <-ticker.C:
@@ -681,11 +690,7 @@ func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawp
 		select {
 		case result := <-resultCh:
 			return result, false, ""
-		case frame, ok := <-frames:
-			if !ok {
-				continue
-			}
-
+		case frame := <-frames:
 			if validator.accept(frame) != frameAccepted {
 				continue
 			}

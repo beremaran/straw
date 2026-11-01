@@ -196,6 +196,23 @@ message HeartbeatAck {
   string error = 2;
 }
 
+message RuntimeConfigSnapshot {
+  uint64 config_version = 1;
+  repeated RuntimeWorkerSetting worker_settings = 2;
+}
+
+message RuntimeWorkerSetting {
+  string worker_id = 1;
+  bool enabled = 2;
+  bool draining = 3;
+}
+
+message RuntimeConfigAck {
+  string worker_id = 1;
+  uint64 config_version = 2;
+  string status = 3;
+}
+
 message AssignRequest {
   reserved 7;
   reserved "stable_egress_identity";
