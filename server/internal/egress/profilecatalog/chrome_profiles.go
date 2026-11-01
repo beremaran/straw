@@ -1,5 +1,4 @@
-// Code generated from tls-client v1.15.1 profile data; DO NOT EDIT.
-
+// Package profilecatalog contains TLS and HTTP/2 profiles for supported clients.
 package profilecatalog
 
 import (
@@ -7,9 +6,9 @@ import (
 	"golang.org/x/net/http2"
 )
 
-var Chrome_146_PSK = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome146PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "146_PSK",
 		Seed:                 nil,
@@ -88,9 +87,9 @@ var Chrome_146_PSK = ClientProfile{
 					&tls.StatusRequestExtension{},
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
-					&tls.GenericExtension{Id: 0xca34, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
+					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
 					&tls.UtlsGREASEExtension{},
 					&tls.UtlsPreSharedKeyExtension{},
 				},
@@ -98,10 +97,10 @@ var Chrome_146_PSK = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -110,17 +109,17 @@ var Chrome_146_PSK = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_146 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome146 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "146",
 		Seed:                 nil,
@@ -196,22 +195,22 @@ var Chrome_146 = ClientProfile{
 					tls.BoringGREASEECH(),
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
 					}},
-					&tls.GenericExtension{Id: 0xca34, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
+					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
 					&tls.UtlsGREASEExtension{},
 				},
 			}, nil
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -220,17 +219,17 @@ var Chrome_146 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_144_PSK = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome144PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "144",
 		Seed:                 nil,
@@ -309,7 +308,7 @@ var Chrome_144_PSK = ClientProfile{
 					&tls.StatusRequestExtension{},
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.UtlsGREASEExtension{},
 					&tls.UtlsPreSharedKeyExtension{OmitEmptyPsk: true},
@@ -318,10 +317,10 @@ var Chrome_144_PSK = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -330,17 +329,17 @@ var Chrome_144_PSK = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_144 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome144 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "144",
 		Seed:                 nil,
@@ -416,7 +415,7 @@ var Chrome_144 = ClientProfile{
 					tls.BoringGREASEECH(),
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
@@ -427,10 +426,10 @@ var Chrome_144 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -439,17 +438,17 @@ var Chrome_144 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_133_PSK = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome133PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "133",
 		Seed:                 nil,
@@ -518,7 +517,7 @@ var Chrome_133_PSK = ClientProfile{
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h3",
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.SupportedVersionsExtension{Versions: []uint16{
 						tls.GREASE_PLACEHOLDER,
@@ -538,10 +537,10 @@ var Chrome_133_PSK = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -550,17 +549,17 @@ var Chrome_133_PSK = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_133 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome133 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "133",
 		Seed:                 nil,
@@ -621,7 +620,7 @@ var Chrome_133 = ClientProfile{
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h3",
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.SNIExtension{},
 					tls.BoringGREASEECH(),
@@ -648,10 +647,10 @@ var Chrome_133 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -660,17 +659,17 @@ var Chrome_133 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_117 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome117 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "117",
 		Seed:                 nil,
@@ -699,11 +698,11 @@ var Chrome_117 = ClientProfile{
 				},
 				Extensions: []tls.TLSExtension{
 					&tls.UtlsGREASEExtension{},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
 					}},
 					&tls.SNIExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
 						tls.PSSWithSHA256,
@@ -714,7 +713,7 @@ var Chrome_117 = ClientProfile{
 						tls.PSSWithSHA512,
 						tls.PKCS1WithSHA512,
 					}},
-					&tls.SupportedVersionsExtension{[]uint16{
+					&tls.SupportedVersionsExtension{Versions: []uint16{
 						tls.GREASE_PLACEHOLDER,
 						tls.VersionTLS13,
 						tls.VersionTLS12,
@@ -722,7 +721,7 @@ var Chrome_117 = ClientProfile{
 					&tls.ApplicationSettingsExtension{
 						SupportedProtocols: []string{"h2"},
 					},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.CurveID(tls.GREASE_PLACEHOLDER),
 						tls.X25519,
 						tls.CurveP256,
@@ -730,12 +729,12 @@ var Chrome_117 = ClientProfile{
 					}},
 					&tls.ExtendedMasterSecretExtension{},
 					&tls.SessionTicketExtension{},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
 						tls.CertCompressionBrotli,
 					}},
 					&tls.SCTExtension{},
 					&tls.StatusRequestExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
 						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
 						{Group: tls.X25519},
 					}},
@@ -750,10 +749,10 @@ var Chrome_117 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -762,17 +761,17 @@ var Chrome_117 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_124 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome124 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "124",
 		Seed:                 nil,
@@ -801,7 +800,7 @@ var Chrome_124 = ClientProfile{
 				},
 				Extensions: []tls.TLSExtension{
 					&tls.UtlsGREASEExtension{},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
 						tls.CertCompressionBrotli,
 					}},
 					&tls.SCTExtension{},
@@ -809,8 +808,8 @@ var Chrome_124 = ClientProfile{
 					&tls.ApplicationSettingsExtension{
 						SupportedProtocols: []string{"h2"},
 					},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.SupportedVersionsExtension{[]uint16{
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
 						tls.GREASE_PLACEHOLDER,
 						tls.VersionTLS13,
 						tls.VersionTLS12,
@@ -830,7 +829,7 @@ var Chrome_124 = ClientProfile{
 					}},
 					&tls.SNIExtension{},
 					&tls.SessionTicketExtension{},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.GREASE_PLACEHOLDER,
 						tls.X25519Kyber768Draft00,
 						tls.X25519,
@@ -840,10 +839,10 @@ var Chrome_124 = ClientProfile{
 					tls.BoringGREASEECH(),
 					&tls.StatusRequestExtension{},
 					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
 					}},
-					&tls.KeyShareExtension{[]tls.KeyShare{
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
 						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
 						{Group: tls.X25519Kyber768Draft00},
 						{Group: tls.X25519},
@@ -854,10 +853,10 @@ var Chrome_124 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -866,17 +865,17 @@ var Chrome_124 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_120 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Chrome",
+var chrome120 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
 		RandomExtensionOrder: false,
 		Version:              "120",
 		Seed:                 nil,
@@ -906,10 +905,10 @@ var Chrome_120 = ClientProfile{
 				Extensions: []tls.TLSExtension{
 					&tls.UtlsGREASEExtension{},
 					&tls.SNIExtension{},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
 					}},
-					&tls.SupportedVersionsExtension{[]uint16{
+					&tls.SupportedVersionsExtension{Versions: []uint16{
 						tls.GREASE_PLACEHOLDER,
 						tls.VersionTLS13,
 						tls.VersionTLS12,
@@ -928,14 +927,14 @@ var Chrome_120 = ClientProfile{
 						tls.PKCS1WithSHA512,
 					}},
 					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					tls.BoringGREASEECH(),
 					&tls.SCTExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
 						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
 						{Group: tls.X25519},
 					}},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.GREASE_PLACEHOLDER,
 						tls.X25519,
 						tls.CurveP256,
@@ -947,7 +946,7 @@ var Chrome_120 = ClientProfile{
 					&tls.ApplicationSettingsExtension{
 						SupportedProtocols: []string{"h2"},
 					},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
 						tls.CertCompressionBrotli,
 					}},
 					&tls.UtlsGREASEExtension{},
@@ -956,10 +955,10 @@ var Chrome_120 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -968,22 +967,22 @@ var Chrome_120 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_112 = ClientProfile{
-	clientHelloId: tls.HelloChrome_112,
+var chrome112 = ClientProfile{
+	clientHelloID: tls.HelloChrome_112,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -993,22 +992,22 @@ var Chrome_112 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_116_PSK = ClientProfile{
-	clientHelloId: tls.HelloChrome_112_PSK,
+var chrome116PSK = ClientProfile{
+	clientHelloID: tls.HelloChrome_112_PSK,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1018,22 +1017,22 @@ var Chrome_116_PSK = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_116_PSK_PQ = ClientProfile{
-	clientHelloId: tls.HelloChrome_115_PQ_PSK,
+var chrome116PSKPQ = ClientProfile{
+	clientHelloID: tls.HelloChrome_115_PQ_PSK,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1043,22 +1042,22 @@ var Chrome_116_PSK_PQ = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_111 = ClientProfile{
-	clientHelloId: tls.HelloChrome_111,
+var chrome111 = ClientProfile{
+	clientHelloID: tls.HelloChrome_111,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1068,22 +1067,22 @@ var Chrome_111 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_110 = ClientProfile{
-	clientHelloId: tls.HelloChrome_110,
+var chrome110 = ClientProfile{
+	clientHelloID: tls.HelloChrome_110,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1093,22 +1092,22 @@ var Chrome_110 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_109 = ClientProfile{
-	clientHelloId: tls.HelloChrome_109,
+var chrome109 = ClientProfile{
+	clientHelloID: tls.HelloChrome_109,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1118,22 +1117,22 @@ var Chrome_109 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_108 = ClientProfile{
-	clientHelloId: tls.HelloChrome_108,
+var chrome108 = ClientProfile{
+	clientHelloID: tls.HelloChrome_108,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1143,22 +1142,22 @@ var Chrome_108 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_107 = ClientProfile{
-	clientHelloId: tls.HelloChrome_107,
+var chrome107 = ClientProfile{
+	clientHelloID: tls.HelloChrome_107,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1168,22 +1167,22 @@ var Chrome_107 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_106 = ClientProfile{
-	clientHelloId: tls.HelloChrome_106,
+var chrome106 = ClientProfile{
+	clientHelloID: tls.HelloChrome_106,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
 		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1193,21 +1192,21 @@ var Chrome_106 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_105 = ClientProfile{
-	clientHelloId: tls.HelloChrome_105,
+var chrome105 = ClientProfile{
+	clientHelloID: tls.HelloChrome_105,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1216,21 +1215,21 @@ var Chrome_105 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_104 = ClientProfile{
-	clientHelloId: tls.HelloChrome_104,
+var chrome104 = ClientProfile{
+	clientHelloID: tls.HelloChrome_104,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1239,21 +1238,21 @@ var Chrome_104 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Chrome_103 = ClientProfile{
-	clientHelloId: tls.HelloChrome_103,
+var chrome103 = ClientProfile{
+	clientHelloID: tls.HelloChrome_103,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -1262,1064 +1261,21 @@ var Chrome_103 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Safari_15_6_1 = ClientProfile{
-	clientHelloId: tls.HelloSafari_15_6_1,
+var opera90 = ClientProfile{
+	clientHelloID: tls.HelloOpera_90,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    4194304,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_16_0 = ClientProfile{
-	clientHelloId: tls.HelloSafari_16_0,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    4194304,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_Ipad_15_6 = ClientProfile{
-	clientHelloId: tls.HelloIPad_15_6,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_IOS_17_0 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "iOS",
-		RandomExtensionOrder: false,
-		Version:              "17.0",
-		Seed:                 nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.GREASE_PLACEHOLDER,
-					tls.TLS_AES_128_GCM_SHA256,
-					tls.TLS_AES_256_GCM_SHA384,
-					tls.TLS_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
-				},
-				CompressionMethods: []uint8{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.UtlsGREASEExtension{},
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
-						tls.GREASE_PLACEHOLDER,
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-						tls.CurveP521,
-					}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.StatusRequestExtension{},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						tls.PSSWithSHA256,
-						tls.PKCS1WithSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						tls.ECDSAWithSHA1,
-						tls.PSSWithSHA384,
-						tls.PSSWithSHA384,
-						tls.PKCS1WithSHA384,
-						tls.PSSWithSHA512,
-						tls.PKCS1WithSHA512,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.SCTExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
-						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
-						{Group: tls.X25519},
-					}},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
-						tls.PskModeDHE,
-					}},
-					&tls.SupportedVersionsExtension{[]uint16{
-						tls.GREASE_PLACEHOLDER,
-						tls.VersionTLS13,
-						tls.VersionTLS12,
-						tls.VersionTLS11,
-						tls.VersionTLS10,
-					}},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
-						tls.CertCompressionZlib,
-					}},
-					&tls.UtlsGREASEExtension{},
-					&tls.UtlsPaddingExtension{GetPaddingLen: tls.BoringPaddingStyle},
-				},
-			}, nil
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingEnablePush:           0,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingEnablePush,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_IOS_26_0 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "iOS",
-		RandomExtensionOrder: false,
-		Version:              "26.0",
-		Seed:                 nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.GREASE_PLACEHOLDER,
-					tls.TLS_AES_256_GCM_SHA384,
-					tls.TLS_CHACHA20_POLY1305_SHA256,
-					tls.TLS_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
-				},
-				CompressionMethods: []uint8{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.UtlsGREASEExtension{},
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
-						tls.GREASE_PLACEHOLDER,
-						tls.X25519MLKEM768,
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-						tls.CurveP521,
-					}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.StatusRequestExtension{},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						tls.PSSWithSHA256,
-						tls.PKCS1WithSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						tls.PSSWithSHA384,
-						tls.PSSWithSHA384,
-						tls.PKCS1WithSHA384,
-						tls.PSSWithSHA512,
-						tls.PKCS1WithSHA512,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.SCTExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
-						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
-						{Group: tls.X25519MLKEM768},
-						{Group: tls.X25519},
-					}},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
-						tls.PskModeDHE,
-					}},
-					&tls.SupportedVersionsExtension{[]uint16{
-						tls.GREASE_PLACEHOLDER,
-						tls.VersionTLS13,
-						tls.VersionTLS12,
-					}},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
-						tls.CertCompressionZlib,
-					}},
-					&tls.UtlsGREASEExtension{},
-				},
-			}, nil
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingNoRFC7540Priorities:  1,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingEnablePush,
-		http2.SettingMaxConcurrentStreams,
-		http2.SettingInitialWindowSize,
-		http2.SettingNoRFC7540Priorities,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":authority",
-		":path",
-	},
-	connectionFlow: 10420225,
-}
-
-var Safari_IOS_18_5 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "iOS",
-		RandomExtensionOrder: false,
-		Version:              "18.5",
-		Seed:                 nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.GREASE_PLACEHOLDER,
-					tls.TLS_AES_128_GCM_SHA256,
-					tls.TLS_AES_256_GCM_SHA384,
-					tls.TLS_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
-				},
-				CompressionMethods: []uint8{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.UtlsGREASEExtension{},
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
-						tls.GREASE_PLACEHOLDER,
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-						tls.CurveP521,
-					}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.StatusRequestExtension{},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						tls.PSSWithSHA256,
-						tls.PKCS1WithSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						tls.PSSWithSHA384,
-						tls.PSSWithSHA384,
-						tls.PKCS1WithSHA384,
-						tls.PSSWithSHA512,
-						tls.PKCS1WithSHA512,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.SCTExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
-						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
-						{Group: tls.X25519},
-					}},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
-						tls.PskModeDHE,
-					}},
-					&tls.SupportedVersionsExtension{[]uint16{
-						tls.GREASE_PLACEHOLDER,
-						tls.VersionTLS13,
-						tls.VersionTLS12,
-						tls.VersionTLS11,
-						tls.VersionTLS10,
-					}},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
-						tls.CertCompressionZlib,
-					}},
-					&tls.UtlsGREASEExtension{},
-					&tls.UtlsPaddingExtension{GetPaddingLen: tls.BoringPaddingStyle},
-				},
-			}, nil
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingNoRFC7540Priorities:  1,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingEnablePush,
-		http2.SettingMaxConcurrentStreams,
-		http2.SettingInitialWindowSize,
-		http2.SettingNoRFC7540Priorities,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":authority",
-		":path",
-	},
-	connectionFlow: 10420225,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 0,
-		Exclusive: false,
-		Weight:    255,
-	},
-}
-
-var Safari_IOS_18_0 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "iOS",
-		RandomExtensionOrder: false,
-		Version:              "18.0",
-		Seed:                 nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.GREASE_PLACEHOLDER,
-					tls.TLS_AES_128_GCM_SHA256,
-					tls.TLS_AES_256_GCM_SHA384,
-					tls.TLS_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_3DES_EDE_CBC_SHA,
-					tls.TLS_RSA_WITH_3DES_EDE_CBC_SHA,
-				},
-				CompressionMethods: []uint8{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.UtlsGREASEExtension{},
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
-						tls.GREASE_PLACEHOLDER,
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-						tls.CurveP521,
-					}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.StatusRequestExtension{},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						tls.PSSWithSHA256,
-						tls.PKCS1WithSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						tls.ECDSAWithSHA1,
-						tls.PSSWithSHA384,
-						tls.PSSWithSHA384,
-						tls.PKCS1WithSHA384,
-						tls.PSSWithSHA512,
-						tls.PKCS1WithSHA512,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.SCTExtension{},
-					&tls.KeyShareExtension{[]tls.KeyShare{
-						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
-						{Group: tls.X25519},
-					}},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
-						tls.PskModeDHE,
-					}},
-					&tls.SupportedVersionsExtension{[]uint16{
-						tls.GREASE_PLACEHOLDER,
-						tls.VersionTLS13,
-						tls.VersionTLS12,
-						tls.VersionTLS11,
-						tls.VersionTLS10,
-					}},
-					&tls.UtlsCompressCertExtension{[]tls.CertCompressionAlgo{
-						tls.CertCompressionZlib,
-					}},
-					&tls.UtlsGREASEExtension{},
-					&tls.UtlsPaddingExtension{GetPaddingLen: tls.BoringPaddingStyle},
-				},
-			}, nil
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingEnablePush:           0,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		0x8:                               1,
-		0x9:                               1,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingEnablePush,
-		http2.SettingMaxConcurrentStreams,
-		http2.SettingInitialWindowSize,
-		0x8,
-		0x9,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":authority",
-		":path",
-	},
-	connectionFlow: 10420225,
-}
-
-var Safari_IOS_16_0 = ClientProfile{
-	clientHelloId: tls.HelloIOS_16_0,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_IOS_15_5 = ClientProfile{
-	clientHelloId: tls.HelloIOS_15_5,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Safari_IOS_15_6 = ClientProfile{
-	clientHelloId: tls.HelloIOS_15_6,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxConcurrentStreams: 100,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxConcurrentStreams,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
-	},
-	connectionFlow: 10485760,
-}
-
-var Firefox_117 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:               "Firefox",
-		RandomExtensionOrder: false,
-		Version:              "117",
-		Seed:                 nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.TLS_AES_128_GCM_SHA256,
-					tls.TLS_CHACHA20_POLY1305_SHA256,
-					tls.TLS_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-				},
-				CompressionMethods: []byte{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
-					&tls.SupportedCurvesExtension{[]tls.CurveID{
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-						tls.CurveP521,
-						tls.FAKEFFDHE2048,
-						tls.FAKEFFDHE3072,
-					}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-
-					&tls.SessionTicketExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.StatusRequestExtension{},
-					&tls.DelegatedCredentialsExtension{
-						SupportedSignatureAlgorithms: []tls.SignatureScheme{
-							tls.ECDSAWithP256AndSHA256,
-							tls.ECDSAWithP384AndSHA384,
-							tls.ECDSAWithP521AndSHA512,
-							tls.ECDSAWithSHA1,
-						},
-					},
-					&tls.KeyShareExtension{[]tls.KeyShare{
-						{Group: tls.X25519},
-						{Group: tls.CurveP256},
-					}},
-					&tls.SupportedVersionsExtension{[]uint16{
-						tls.VersionTLS13,
-						tls.VersionTLS12,
-					}},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						tls.ECDSAWithP521AndSHA512,
-						tls.PSSWithSHA256,
-						tls.PSSWithSHA384,
-						tls.PSSWithSHA512,
-						tls.PKCS1WithSHA256,
-						tls.PKCS1WithSHA384,
-						tls.PKCS1WithSHA512,
-						tls.ECDSAWithSHA1,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.PSKKeyExchangeModesExtension{[]uint8{
-						tls.PskModeDHE,
-					}},
-					&tls.FakeRecordSizeLimitExtension{0x4001},
-					&tls.UtlsPaddingExtension{GetPaddingLen: tls.BoringPaddingStyle},
-				},
-			}, nil
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_110 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_110,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_108 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_108,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_106 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_106,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_105 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_105,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_104 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_104,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Firefox_102 = ClientProfile{
-	clientHelloId: tls.HelloFirefox_102,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
-		http2.SettingInitialWindowSize: 131072,
-		http2.SettingMaxFrameSize:      16384,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingHeaderTableSize,
-		http2.SettingInitialWindowSize,
-		http2.SettingMaxFrameSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 12517377,
-	headerPriority: &http2.PriorityParam{
-		StreamDep: 13,
-		Exclusive: false,
-		Weight:    41,
-	},
-	priorities: []Priority{
-		{StreamID: 3, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    200,
-		}},
-		{StreamID: 5, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    100,
-		}},
-		{StreamID: 7, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 9, PriorityParam: http2.PriorityParam{
-			StreamDep: 7,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 11, PriorityParam: http2.PriorityParam{
-			StreamDep: 3,
-			Exclusive: false,
-			Weight:    0,
-		}},
-		{StreamID: 13, PriorityParam: http2.PriorityParam{
-			StreamDep: 0,
-			Exclusive: false,
-			Weight:    240,
-		}},
-	},
-}
-
-var Opera_90 = ClientProfile{
-	clientHelloId: tls.HelloOpera_90,
-	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -2328,21 +1284,21 @@ var Opera_90 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Opera_91 = ClientProfile{
-	clientHelloId: tls.HelloOpera_91,
+var opera91 = ClientProfile{
+	clientHelloID: tls.HelloOpera_91,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -2351,21 +1307,21 @@ var Opera_91 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var Opera_89 = ClientProfile{
-	clientHelloId: tls.HelloOpera_89,
+var opera89 = ClientProfile{
+	clientHelloID: tls.HelloOpera_89,
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -2374,22 +1330,22 @@ var Opera_89 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-// Brave_146 is a TLS client profile for Brave Browser v146 (Chromium 146 based).
+// brave146 is a TLS client profile for Brave Browser v146 (Chromium 146 based).
 // Captured from tls.peet.ws/api/all on 2026-03-27 (5 samples verified).
 // NOTE: Brave randomizes TLS extension order on every connection (anti-fingerprinting).
 // JA3 hash: varies per connection (extension order changes)
 // JA4: t13d1516h2_8daaf6152771_d8a2da3f94cd (consistent - JA4 sorts extensions)
-// Peetprint hash: 1d4ffe9b0e34acac0bd883fa7f79d7b5 (consistent)
-var Brave_146 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+// Peetprint hash: 1d4ffe9b0e34acac0bd883fa7f79d7b5 (consistent)..
+var brave146 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:               "Brave",
 		RandomExtensionOrder: true,
 		Version:              "146",
@@ -2435,7 +1391,7 @@ var Brave_146 = ClientProfile{
 					},
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.GREASE_PLACEHOLDER,
@@ -2481,13 +1437,13 @@ var Brave_146 = ClientProfile{
 	headerPriority: &http2.PriorityParam{
 		StreamDep: 0,
 		Exclusive: true,
-		Weight:    255,
+		Weight:    priorityWeight255,
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -2496,19 +1452,19 @@ var Brave_146 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-// Brave_146_PSK is a TLS client profile for Brave Browser v146 with PSK (Pre-Shared Key)
+// brave146PSK is a TLS client profile for Brave Browser v146 with PSK (Pre-Shared Key)
 // for subsequent TLS 1.3 connections where session resumption is available.
 // Extension order is randomized like the non-PSK variant.
-var Brave_146_PSK = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var brave146PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:               "Brave",
 		RandomExtensionOrder: true,
 		Version:              "146_PSK",
@@ -2554,7 +1510,7 @@ var Brave_146_PSK = ClientProfile{
 					},
 					&tls.ALPNExtension{AlpnProtocols: []string{
 						"h2",
-						"http/1.1",
+						alpnHTTP11,
 					}},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.GREASE_PLACEHOLDER,
@@ -2601,13 +1557,13 @@ var Brave_146_PSK = ClientProfile{
 	headerPriority: &http2.PriorityParam{
 		StreamDep: 0,
 		Exclusive: true,
-		Weight:    255,
+		Weight:    priorityWeight255,
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:   65536,
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
 		http2.SettingEnablePush:        0,
-		http2.SettingInitialWindowSize: 6291456,
-		http2.SettingMaxHeaderListSize: 262144,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -2616,10 +1572,337 @@ var Brave_146_PSK = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
+}
+
+var chrome130PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
+		RandomExtensionOrder: false,
+		Version:              "130",
+		Seed:                 nil,
+		SpecFactory: func() (tls.ClientHelloSpec, error) {
+			return tls.ClientHelloSpec{
+				CipherSuites: []uint16{
+					tls.GREASE_PLACEHOLDER,
+					tls.TLS_AES_128_GCM_SHA256,
+					tls.TLS_AES_256_GCM_SHA384,
+					tls.TLS_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+				},
+				CompressionMethods: []byte{
+					tls.CompressionNone,
+				},
+				Extensions: []tls.TLSExtension{
+					&tls.UtlsGREASEExtension{},
+					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
+						tls.ECDSAWithP256AndSHA256,
+						tls.PSSWithSHA256,
+						tls.PKCS1WithSHA256,
+						tls.ECDSAWithP384AndSHA384,
+						tls.PSSWithSHA384,
+						tls.PKCS1WithSHA384,
+						tls.PSSWithSHA512,
+						tls.PKCS1WithSHA512,
+					}},
+					tls.BoringGREASEECH(),
+					&tls.RenegotiationInfoExtension{
+						Renegotiation: tls.RenegotiateOnceAsClient,
+					},
+					&tls.SCTExtension{},
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
+						tls.CertCompressionBrotli,
+					}},
+					&tls.ALPNExtension{AlpnProtocols: []string{
+						"h2",
+						alpnHTTP11,
+					}},
+					&tls.StatusRequestExtension{},
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
+						tls.GREASE_PLACEHOLDER,
+						tls.X25519,
+						tls.CurveP256,
+						tls.CurveP384,
+					}},
+					&tls.ApplicationSettingsExtension{
+						SupportedProtocols: []string{"h2"},
+					},
+					&tls.SupportedPointsExtension{SupportedPoints: []byte{
+						tls.PointFormatUncompressed,
+					}},
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
+						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
+						{Group: tls.X25519},
+					}},
+					&tls.SessionTicketExtension{},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
+						tls.GREASE_PLACEHOLDER,
+						tls.VersionTLS13,
+						tls.VersionTLS12,
+					}},
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
+						tls.PskModeDHE,
+					}},
+					&tls.SNIExtension{},
+					&tls.ExtendedMasterSecretExtension{},
+					&tls.UtlsGREASEExtension{},
+					&tls.UtlsPreSharedKeyExtension{},
+				},
+			}, nil
+		},
+	},
+	settings: map[http2.SettingID]uint32{
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
+		http2.SettingEnablePush:        0,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
+	},
+	settingsOrder: []http2.SettingID{
+		http2.SettingHeaderTableSize,
+		http2.SettingEnablePush,
+		http2.SettingInitialWindowSize,
+		http2.SettingMaxHeaderListSize,
+	},
+	pseudoHeaderOrder: []string{
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+	},
+	connectionFlow: connectionFlow15663105,
+}
+
+var chrome131PSK = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
+		RandomExtensionOrder: false,
+		Version:              "131",
+		Seed:                 nil,
+		SpecFactory: func() (tls.ClientHelloSpec, error) {
+			return tls.ClientHelloSpec{
+				CipherSuites: []uint16{
+					tls.GREASE_PLACEHOLDER,
+					tls.TLS_AES_128_GCM_SHA256,
+					tls.TLS_AES_256_GCM_SHA384,
+					tls.TLS_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+				},
+				CompressionMethods: []byte{
+					tls.CompressionNone,
+				},
+				Extensions: []tls.TLSExtension{
+					&tls.UtlsGREASEExtension{},
+					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
+						tls.ECDSAWithP256AndSHA256,
+						tls.PSSWithSHA256,
+						tls.PKCS1WithSHA256,
+						tls.ECDSAWithP384AndSHA384,
+						tls.PSSWithSHA384,
+						tls.PKCS1WithSHA384,
+						tls.PSSWithSHA512,
+						tls.PKCS1WithSHA512,
+					}},
+					tls.BoringGREASEECH(),
+					&tls.RenegotiationInfoExtension{
+						Renegotiation: tls.RenegotiateOnceAsClient,
+					},
+					&tls.SCTExtension{},
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
+						tls.CertCompressionBrotli,
+					}},
+					&tls.ALPNExtension{AlpnProtocols: []string{
+						"h2",
+						alpnHTTP11,
+					}},
+					&tls.StatusRequestExtension{},
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
+						tls.GREASE_PLACEHOLDER,
+						tls.X25519MLKEM768,
+						tls.X25519,
+						tls.CurveP256,
+						tls.CurveP384,
+					}},
+					&tls.ApplicationSettingsExtension{
+						SupportedProtocols: []string{"h2"},
+					},
+					&tls.SupportedPointsExtension{SupportedPoints: []byte{
+						tls.PointFormatUncompressed,
+					}},
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
+						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
+						{Group: tls.X25519MLKEM768},
+						{Group: tls.X25519},
+					}},
+					&tls.SessionTicketExtension{},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
+						tls.GREASE_PLACEHOLDER,
+						tls.VersionTLS13,
+						tls.VersionTLS12,
+					}},
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
+						tls.PskModeDHE,
+					}},
+					&tls.SNIExtension{},
+					&tls.ExtendedMasterSecretExtension{},
+					&tls.UtlsGREASEExtension{},
+					&tls.UtlsPreSharedKeyExtension{},
+				},
+			}, nil
+		},
+	},
+	settings: map[http2.SettingID]uint32{
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
+		http2.SettingEnablePush:        0,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
+	},
+	settingsOrder: []http2.SettingID{
+		http2.SettingHeaderTableSize,
+		http2.SettingEnablePush,
+		http2.SettingInitialWindowSize,
+		http2.SettingMaxHeaderListSize,
+	},
+	pseudoHeaderOrder: []string{
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+	},
+	connectionFlow: connectionFlow15663105,
+}
+
+var chrome131 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:               clientChrome,
+		RandomExtensionOrder: false,
+		Version:              "131",
+		Seed:                 nil,
+		SpecFactory: func() (tls.ClientHelloSpec, error) {
+			return tls.ClientHelloSpec{
+				CipherSuites: []uint16{
+					tls.GREASE_PLACEHOLDER,
+					tls.TLS_AES_128_GCM_SHA256,
+					tls.TLS_AES_256_GCM_SHA384,
+					tls.TLS_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
+					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
+					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
+					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
+				},
+				CompressionMethods: []byte{
+					tls.CompressionNone,
+				},
+				Extensions: []tls.TLSExtension{
+					&tls.UtlsGREASEExtension{},
+					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
+						tls.ECDSAWithP256AndSHA256,
+						tls.PSSWithSHA256,
+						tls.PKCS1WithSHA256,
+						tls.ECDSAWithP384AndSHA384,
+						tls.PSSWithSHA384,
+						tls.PKCS1WithSHA384,
+						tls.PSSWithSHA512,
+						tls.PKCS1WithSHA512,
+					}},
+					tls.BoringGREASEECH(),
+					&tls.RenegotiationInfoExtension{
+						Renegotiation: tls.RenegotiateOnceAsClient,
+					},
+					&tls.SCTExtension{},
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
+						tls.CertCompressionBrotli,
+					}},
+					&tls.ALPNExtension{AlpnProtocols: []string{
+						"h2",
+						alpnHTTP11,
+					}},
+					&tls.StatusRequestExtension{},
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
+						tls.GREASE_PLACEHOLDER,
+						tls.X25519MLKEM768,
+						tls.X25519,
+						tls.CurveP256,
+						tls.CurveP384,
+					}},
+					&tls.ApplicationSettingsExtension{
+						SupportedProtocols: []string{"h2"},
+					},
+					&tls.SupportedPointsExtension{SupportedPoints: []byte{
+						tls.PointFormatUncompressed,
+					}},
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
+						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
+						{Group: tls.X25519MLKEM768},
+						{Group: tls.X25519},
+					}},
+					&tls.SessionTicketExtension{},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
+						tls.GREASE_PLACEHOLDER,
+						tls.VersionTLS13,
+						tls.VersionTLS12,
+					}},
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
+						tls.PskModeDHE,
+					}},
+					&tls.SNIExtension{},
+					&tls.ExtendedMasterSecretExtension{},
+					&tls.UtlsGREASEExtension{},
+				},
+			}, nil
+		},
+	},
+	settings: map[http2.SettingID]uint32{
+		http2.SettingHeaderTableSize:   headerTableSize64KiB,
+		http2.SettingEnablePush:        0,
+		http2.SettingInitialWindowSize: initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize: maxHeaderListSize256KiB,
+	},
+	settingsOrder: []http2.SettingID{
+		http2.SettingHeaderTableSize,
+		http2.SettingEnablePush,
+		http2.SettingInitialWindowSize,
+		http2.SettingMaxHeaderListSize,
+	},
+	pseudoHeaderOrder: []string{
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+	},
+	connectionFlow: connectionFlow15663105,
 }

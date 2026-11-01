@@ -23,8 +23,8 @@ func TestProfileRegistryExecutableFingerprintIsExact(t *testing.T) {
 	if !ok {
 		t.Fatal("executable fingerprint profiles missing chrome_120")
 	}
-	assertClientProfileEqual(t, got, profilecatalog.Chrome_120)
-	assertClientHelloEqual(t, got.GetClientHelloId(), utls.HelloChrome_120)
+	assertClientProfileEqual(t, got, profilecatalog.MappedTLSClients["chrome_120"])
+	assertClientHelloEqual(t, got.GetClientHelloID(), utls.HelloChrome_120)
 
 	names := make([]string, 0, len(executableFingerprintProfiles))
 	for name := range executableFingerprintProfiles {
@@ -46,7 +46,7 @@ func TestProfileRegistryExecutableFingerprintIsExact(t *testing.T) {
 	}
 
 	for name, profile := range executableFingerprintProfiles {
-		id := profile.GetClientHelloId()
+		id := profile.GetClientHelloID()
 		_, err := id.ToSpec()
 		if err != nil {
 			_, fallbackErr := utls.UTLSIdToSpec(id)
@@ -81,8 +81,8 @@ func TestProfileSessionCachesMatchPSKProfilesAndAreIsolated(t *testing.T) {
 func assertClientProfileEqual(t *testing.T, got, want profilecatalog.ClientProfile) {
 	t.Helper()
 
-	gotID := got.GetClientHelloId()
-	wantID := want.GetClientHelloId()
+	gotID := got.GetClientHelloID()
+	wantID := want.GetClientHelloID()
 	gotContract := []any{
 		gotID.Str(), gotID.Client, gotID.Version, gotID.RandomExtensionOrder,
 		got.GetSettings(), got.GetSettingsOrder(),

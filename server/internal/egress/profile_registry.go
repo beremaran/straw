@@ -28,7 +28,7 @@ func newProfileSessionCaches() map[string]utls.ClientSessionCache {
 }
 
 func supportsProfileSessionResumption(profile profilecatalog.ClientProfile) bool {
-	id := profile.GetClientHelloId()
+	id := profile.GetClientHelloID()
 
 	spec, err := id.ToSpec()
 	if err != nil {
