@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
@@ -136,7 +136,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}},
 	}
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	}
 
 	env.ProtocolMinor = 0
-	raw, err = natsx.MarshalEnvelope(env)
+	raw, err = sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}

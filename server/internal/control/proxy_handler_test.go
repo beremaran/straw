@@ -15,7 +15,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 func TestReadBoundedProxyBodyHandlesMaximumLimit(t *testing.T) {
@@ -240,7 +240,7 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	var client bytes.Buffer
 	state := tunnelStreamState{
 		dispatcher: dispatcher,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now),
+		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now),
 		rw:         &client,
 	}
 

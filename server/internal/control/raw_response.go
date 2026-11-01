@@ -9,13 +9,13 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, w http.ResponseWriter) (dispatchResult, *PipelineError, bool) {
 	state := rawResponseStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
+		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -48,7 +48,7 @@ func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames
 
 type rawResponseStreamState struct {
 	dispatcher      *DefaultRequestDispatcher
-	validator       *natsx.StreamValidator
+	validator       *sdkegress.StreamValidator
 	route           RouteOutcome
 	deadline        time.Time
 	c2eSubject      string
@@ -100,7 +100,7 @@ func (s *rawResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *
 	return s.acceptValidated(frame, s.validator)
 }
 
-func (s *rawResponseStreamState) acceptValidated(frame *strawpb.StreamFrame, validator *natsx.StreamValidator) (bool, *PipelineError) {
+func (s *rawResponseStreamState) acceptValidated(frame *strawpb.StreamFrame, validator *sdkegress.StreamValidator) (bool, *PipelineError) {
 	ok, done, perr := acceptedResponseFrame(validator.Accept(frame))
 	if !ok || done {
 		return done, perr
@@ -113,7 +113,7 @@ func (s *rawResponseStreamState) acceptValidated(frame *strawpb.StreamFrame, val
 	return s.accept(frame, validator)
 }
 
-func (s *rawResponseStreamState) accept(frame *strawpb.StreamFrame, validator *natsx.StreamValidator) (bool, *PipelineError) {
+func (s *rawResponseStreamState) accept(frame *strawpb.StreamFrame, validator *sdkegress.StreamValidator) (bool, *PipelineError) {
 	if credit := frame.GetCredit(); credit != nil {
 		s.grantUploadCredit(credit)
 
@@ -166,7 +166,7 @@ func (s *rawResponseStreamState) grantUploadCredit(credit *strawpb.CreditFrame) 
 	s.upload.gate.grant(credit.GetUploadCreditBytes())
 }
 
-func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *natsx.StreamValidator) *PipelineError {
+func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *sdkegress.StreamValidator) *PipelineError {
 	if !s.wroteHeader {
 		routeFailure(s.dispatcher.opts.Workers, s.route.WorkerID)
 

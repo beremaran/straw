@@ -14,7 +14,7 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 
 - `cmd/control`, `internal/control`: Control API and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and executor
-- `internal/config`, `internal/natsx`: configuration and NATS helpers
+- `internal/config`, `internal/natsx`: configuration and NATS connection lifecycle
 - `cmd/straw`, `internal/cli`: public CLI; the Go and Python clients and worker SDKs live in `../sdks`
 - `deploy/local`: supported local Compose stack
 - `deploy/production`: adaptable production example
