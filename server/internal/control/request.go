@@ -14,6 +14,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -48,51 +49,26 @@ const (
 	IngressTypeREST      = "rest"
 	IngressTypeHTTPProxy = "http_proxy"
 	IngressTypeConnect   = "connect"
-	IngressTypeMITM      = "mitm"
 )
 
 const (
-	headerNameAuthorization      = "authorization"
 	headerNameProxyAuthorization = "proxy-authorization"
 	headerNameContentLength      = "content-length"
 	headerNameTransferEncoding   = "transfer-encoding"
 	headerNameConnection         = "connection"
 	headerCanonicalContentType   = "Content-Type"
 	headerCanonicalContentLength = "Content-Length"
-	headerCanonicalConnection    = "Connection"
-	mediaTypeTextPlain           = "text/plain"
 	requestBodyExceedsLimit      = "request body exceeds limit"
 	errorDetailDirectionRequest  = "request"
 )
 
-var httpTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for _, r := range "!#$%&'*+-.^_`|~" {
-		allowed[byte(r)] = true
-	}
-
-	for r := byte('0'); r <= '9'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('A'); r <= 'Z'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('a'); r <= 'z'; r++ {
-		allowed[r] = true
-	}
-
-	return allowed
-}()
-
 var idnaLookup = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 const (
-	maxRequestHeaderCount = 64
-	maxRequestHeaderBytes = 16384
-	minRequestTimeoutMs   = 1000
+	maxRequestHeaderCount     = 64
+	maxRequestHeaderNameBytes = 64
+	maxRequestHeaderBytes     = 16384
+	minRequestTimeoutMs       = 1000
 )
 
 // RequestEnvelope is the JSON shape for POST /api/v1/requests.
@@ -159,11 +135,7 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 
 	var env RequestEnvelope
 
-	dec := json.NewDecoder(bytes.NewReader(raw))
-
-	dec.DisallowUnknownFields()
-
-	err := dec.Decode(&env)
+	err := decodeStrict(bytes.NewReader(raw), &env)
 	if err != nil {
 		return nil, fmt.Errorf("invalid request JSON: %w", err)
 	}
@@ -195,7 +167,7 @@ func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*Val
 		Headers:          headers,
 		BodyData:         bodyData,
 		BodyReceiptID:    bodyReceiptID,
-		Routing:          routing,
+		Routing:          normalizedRoutingHints(routing),
 		IngressType:      IngressTypeREST,
 		Fingerprint:      env.FingerprintProto,
 		TimeoutMs:        timeoutMs,
@@ -221,7 +193,7 @@ func validateRoutingHints(hints *RoutingHints) *ValidationError {
 		return err
 	}
 
-	err = validateRoutingCountry(&hints.Country)
+	err = validateRoutingCountry(hints.Country)
 	if err != nil {
 		return err
 	}
@@ -271,18 +243,22 @@ func validateRoutingTags(tags []string) *ValidationError {
 	return nil
 }
 
-func validateRoutingCountry(country *string) *ValidationError {
-	if *country == "" {
+func validateRoutingCountry(country string) *ValidationError {
+	if country == "" {
 		return nil
 	}
 
-	if len(*country) != 2 || !isASCIIAlpha((*country)[0]) || !isASCIIAlpha((*country)[1]) {
+	if len(country) != 2 || !isASCIIAlpha(country[0]) || !isASCIIAlpha(country[1]) {
 		return invalidRoutingError("routing.country must be a two-letter ISO country code")
 	}
 
-	*country = strings.ToUpper(*country)
-
 	return nil
+}
+
+func normalizedRoutingHints(hints RoutingHints) RoutingHints {
+	hints.Country = strings.ToUpper(hints.Country)
+
+	return hints
 }
 
 func validateRoutingValue(field, value string, maxBytes int) *ValidationError {
@@ -626,11 +602,11 @@ func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 }
 
 func validateHeaderPair(h HeaderPair) (int, error) {
-	if len(h.Name) > maxRequestHeaderCount {
+	if len(h.Name) > maxRequestHeaderNameBytes {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
 	}
 
-	if !isValidHTTPToken(h.Name) {
+	if !httpguts.ValidHeaderFieldName(h.Name) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name is not a valid HTTP token"}
 	}
 
@@ -647,25 +623,11 @@ func validateHeaderPair(h HeaderPair) (int, error) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header value is not valid base64"}
 	}
 
-	if bytes.ContainsAny(decoded, "\r\n") {
-		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "decoded header value must not contain CR or LF"}
+	if !httpguts.ValidHeaderFieldValue(string(decoded)) {
+		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "decoded header value is not a valid HTTP field value"}
 	}
 
 	return len(decoded), nil
-}
-
-func isValidHTTPToken(s string) bool {
-	if s == "" {
-		return false
-	}
-
-	for _, r := range s {
-		if r > 255 || !httpTokenAllowed[int(r)] {
-			return false
-		}
-	}
-
-	return true
 }
 
 func validateBody(body *RequestBody, maxBytes uint64) ([]byte, string, error) {
