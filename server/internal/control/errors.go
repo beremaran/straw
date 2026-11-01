@@ -1,11 +1,8 @@
 package control
 
-import (
-	"encoding/json"
-	"net/http"
-)
+import "net/http"
 
-// ErrorResponse is the public error envelope per the canonical error registry.
+// ErrorResponse is the common JSON envelope for Control API errors.
 type ErrorResponse struct {
 	Category       string            `json:"category"`
 	Code           string            `json:"code"`
@@ -35,9 +32,6 @@ const (
 	statusTooEarly              = http.StatusTooEarly
 	statusClientClosedRequest   = 499
 
-	// errorDetailReasonKey is the ErrorResponse.Details reason key.
-	// to explain an invalid_request rejection.
-	errorDetailReasonKey     = "reason"
 	errorDetailDirectionKey  = "direction"
 	errorDetailLimitBytesKey = "limit_bytes"
 
@@ -218,10 +212,16 @@ func ErrorResponseFromCode(code ErrorCode, requestID string, extraDetails map[st
 
 // WriteError writes an ErrorResponse as JSON with the given HTTP status.
 func WriteError(w http.ResponseWriter, status int, err ErrorResponse) {
-	w.Header().Set(headerCanonicalContentType, "application/json")
-	w.WriteHeader(status)
-	encodeErr := json.NewEncoder(w).Encode(err)
-	_ = encodeErr
+	writeJSON(w, status, err)
+}
+
+func writeAPIError(w http.ResponseWriter, status int, code, message string) {
+	WriteError(w, status, ErrorResponse{
+		Category:  errorCategoryControl,
+		Code:      code,
+		Message:   message,
+		RequestID: generateRequestID(),
+	})
 }
 
 // WriteValidationError writes a ValidationError as JSON with the appropriate status.

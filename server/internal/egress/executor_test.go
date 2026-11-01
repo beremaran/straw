@@ -129,7 +129,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("empty baseline poolKey() failure = %v", failure)
 	}
 	defaultAlias := proto.Clone(base).(*strawpb.RequestStart)
-	defaultAlias.FingerprintInstruction = ""
+	defaultAlias.FingerprintInstruction = nil
 	defaultKey, failure := exec.poolKey(context.Background(), testTenantA, target, defaultAlias)
 	if failure != nil {
 		t.Fatalf("default baseline poolKey() failure = %v", failure)
@@ -138,7 +138,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("baseline aliases split pool key: empty=%+v default=%+v", emptyKey, defaultKey)
 	}
 	named := proto.Clone(base).(*strawpb.RequestStart)
-	named.FingerprintInstruction = chrome120FingerprintProfile
+	named.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	namedKey, failure := exec.poolKey(context.Background(), testTenantA, target, named)
 	if failure != nil {
 		t.Fatalf("named poolKey() failure = %v", failure)
@@ -254,7 +254,7 @@ func TestProfileConformanceEmitsExecutedAfterLocalResolutionBeforeDNS(t *testing
 	resolver := &profileOrderResolver{addr: loopbackIP(t, server.URL)}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart(rewriteHost(t, server.URL, "ordered.profile.test"), directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	var sawOutbound bool
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -282,7 +282,7 @@ func TestExecutorRejectsUnknownFingerprintBeforeOutboundOrDNS(t *testing.T) {
 	resolver := &profileOrderResolver{addr: netip.MustParseAddr("127.0.0.1")}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart("http://unsupported.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 
 	sawOutbound := false
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -369,8 +369,8 @@ func TestExecutorRejectsResolvedDeniedIPAndRedactsDetails(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails(); len(got) != 1 || got["fact"] != "dns_denied_ip" {
-		t.Fatalf("details = %#v, want only fact=dns_denied_ip", got)
+	if got := errFrame.GetFact(); got != "dns_denied_ip" {
+		t.Fatalf("fact = %q, want dns_denied_ip", got)
 	}
 }
 
@@ -424,7 +424,7 @@ func TestExecutorAllowedCIDRsOverridePrivateAndMetadataDenials(t *testing.T) {
 				t.Fatal("executor did not dial the allowed_cidrs-overridden address")
 			}
 			errFrame := terminalError(t, frames)
-			if errFrame.GetDetails()["fact"] == dnsDeniedIPFact {
+			if errFrame.GetFact() == dnsDeniedIPFact {
 				t.Fatalf("details = %#v, want no destination-denied rejection", errFrame.GetDetails())
 			}
 		})
@@ -474,7 +474,7 @@ func TestExecutorRejectsDeniedHostSuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "host_denied_suffix" {
+	if got := errFrame.GetFact(); got != "host_denied_suffix" {
 		t.Fatalf("fact = %q, want host_denied_suffix", got)
 	}
 }
@@ -502,8 +502,35 @@ func TestExecutorRejectsDeniedCNAMESuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
+	}
+}
+
+func TestExecutorRejectsDeniedCNAMESuffixWhenLookupFails(t *testing.T) {
+	t.Parallel()
+
+	policy := directPolicy(true)
+	policy.DeniedCnameSuffixes = []string{"denied-cdn.example"}
+
+	exec := NewExecutor(ExecutorOptions{
+		Resolver: errorCNAMEResolver{
+			staticResolver: staticResolver{"cname-lookup-failure.test": netip.MustParseAddr("127.0.0.1")},
+		},
+		DialContext: func(context.Context, string, string) (net.Conn, error) {
+			t.Fatal("executor dialed a target after its CNAME lookup failed")
+
+			return nil, errors.New("unexpected dial")
+		},
+	})
+
+	frames := exec.Execute(context.Background(), requestStart("http://cname-lookup-failure.test", policy), nil, 1, nil)
+	errFrame := terminalError(t, frames)
+	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
+		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
+	}
+	if got := errFrame.GetFact(); got != "cname_lookup_failed" {
+		t.Fatalf("fact = %q, want cname_lookup_failed", got)
 	}
 }
 
@@ -530,7 +557,7 @@ func TestExecutorRejectsDeniedCNAMESuffixIntermediate(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
 	}
 }
@@ -573,9 +600,11 @@ func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]*strawpb.InjectionOperation{
-		"host":      {Op: opSet, HeaderName: "Host", Value: []byte("evil.test")},
-		"crlf":      {Op: opAppend, HeaderName: "X-Test", Value: []byte("bad\r\nvalue")},
-		"duplicate": {Op: opSet, HeaderName: "X-Dupe", Value: []byte("one")},
+		"host":               {Op: opSet, HeaderName: "Host", Value: []byte("evil.test")},
+		"invalid name":       {Op: opSet, HeaderName: "X Bad", Value: []byte("value")},
+		"crlf":               {Op: opAppend, HeaderName: "X-Test", Value: []byte("bad\r\nvalue")},
+		"control byte value": {Op: opSet, HeaderName: "X-Test", Value: []byte{0}},
+		"duplicate":          {Op: opSet, HeaderName: "X-Dupe", Value: []byte("one")},
 	}
 	for name, op := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -599,7 +628,7 @@ func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
 			if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR {
 				t.Fatalf("code = %v, want executor_internal_error", errFrame.GetCode())
 			}
-			if got := errFrame.GetDetails()["fact"]; got != "header_injection_failed" {
+			if got := errFrame.GetFact(); got != "header_injection_failed" {
 				t.Fatalf("fact = %q, want header_injection_failed", got)
 			}
 		})
@@ -737,7 +766,7 @@ func TestExecutorUpstreamConnectionPoolReusesExactKey(t *testing.T) {
 	}
 
 	start := requestStart(target, directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 	frames = exec.ExecuteWithDeployment(context.Background(), testTenantA, start, nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
 		t.Fatalf("code = %v, want unsupported_fingerprint", got)
@@ -860,7 +889,7 @@ func TestExecutorUpstreamConnectionPoolKeyIncludesIsolationFields(t *testing.T) 
 		"scheme":         {tenant: testTenantA, start: requestStart("https://unit.test:8080", base.GetDestinationPolicy())},
 		"fingerprint": {tenant: testTenantA, start: func() *strawpb.RequestStart {
 			start := requestStart("http://unit.test:8080", base.GetDestinationPolicy())
-			start.FingerprintInstruction = "chrome_120"
+			start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "chrome_120"}
 
 			return start
 		}()},
@@ -1112,6 +1141,14 @@ type cnameResolver struct {
 	cnames []string
 }
 
+type errorCNAMEResolver struct {
+	staticResolver
+}
+
+func (r errorCNAMEResolver) LookupCNAME(context.Context, string) ([]string, error) {
+	return nil, errors.New("injected CNAME lookup failure")
+}
+
 func (r cnameResolver) LookupCNAME(context.Context, string) ([]string, error) {
 	return r.cnames, nil
 }
@@ -1304,6 +1341,7 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"fallback.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
+		FallbackCacheTTL:   5 * time.Minute,
 		RootCAs:            certPool,
 		InsecureSkipVerify: true,
 	})
@@ -1329,6 +1367,62 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 
 	if !exec.isHTTP11Only("fallback.test") {
 		t.Fatalf("expected fallback.test to be cached as HTTP/1.1-only")
+	}
+}
+
+func TestNewExecutorUsesConfiguredPoolAndFallbackCacheValues(t *testing.T) {
+	t.Parallel()
+
+	exec := NewExecutor(ExecutorOptions{
+		FallbackCacheTTL: 17 * time.Second,
+		Pool: UpstreamConnectionPoolOptions{
+			Enabled:             true,
+			MaxIdleConnsPerHost: 8,
+			IdleTimeout:         30 * time.Second,
+			MaxLifetime:         5 * time.Minute,
+		},
+	})
+	if exec.fallbackCacheTTL != 17*time.Second {
+		t.Fatalf("fallback cache TTL = %s, want 17s", exec.fallbackCacheTTL)
+	}
+	if exec.pool.maxIdle != 8 || exec.pool.idleTimeout != 30*time.Second || exec.pool.maxLifetime != 5*time.Minute {
+		t.Fatalf("pool = %+v, want configured values", exec.pool)
+	}
+}
+
+func TestExecutorHTTP11FallbackCacheEvictsOldHosts(t *testing.T) {
+	t.Parallel()
+
+	exec := NewExecutor(ExecutorOptions{FallbackCacheTTL: time.Hour})
+	for i := 0; i <= maxHTTP11FallbackCacheEntries; i++ {
+		exec.cacheHTTP11Only("fallback-" + strconv.Itoa(i))
+	}
+
+	if exec.isHTTP11Only("fallback-0") {
+		t.Fatal("oldest fallback host remained cached after the cache limit was exceeded")
+	}
+	if !exec.isHTTP11Only("fallback-" + strconv.Itoa(maxHTTP11FallbackCacheEntries)) {
+		t.Fatal("newest fallback host was not cached")
+	}
+}
+
+func TestExecutorHTTP11FallbackCacheExpiresHosts(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	exec := NewExecutor(ExecutorOptions{
+		FallbackCacheTTL: time.Minute,
+		Now:              func() time.Time { return now },
+	})
+	exec.cacheHTTP11Only("fallback.test")
+
+	if !exec.isHTTP11Only("fallback.test") {
+		t.Fatal("host was not cached before its fallback TTL elapsed")
+	}
+
+	now = now.Add(2 * time.Minute)
+	if exec.isHTTP11Only("fallback.test") {
+		t.Fatal("host remained cached after its fallback TTL elapsed")
 	}
 }
 
@@ -1429,7 +1523,7 @@ func TestExecutorHTTP2HTTP11RequiredNotReplayable(t *testing.T) {
 
 	frames := exec.Execute(context.Background(), reqStart, nil, 1, nil)
 	errFrame := terminalError(t, frames)
-	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetDetails()["fact"] != "http_1_1_required" {
+	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetFact() != "http_1_1_required" {
 		t.Fatalf("unexpected error frame: %+v", errFrame)
 	}
 

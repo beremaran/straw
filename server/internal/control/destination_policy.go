@@ -14,21 +14,19 @@ import (
 )
 
 const (
-	denyRuleTypeHost              = "host"
-	denyRuleTypeHostSuffix        = "host_suffix"
-	denyRuleTypeCIDR              = "cidr"
-	denyRuleTypeIP                = "ip"
-	denyRuleTypeCNAMESuffix       = "cname_suffix"
-	denyRuleTypeMetadataIP        = "metadata_ip"
-	denyRuleTypePrivateRange      = "private_range"
-	denyRuleActionDeny            = "deny"
-	denyRuleActionAllowOverride   = "allow_override"
-	injectionOpSet                = "set"
-	injectionOpAppend             = "append"
-	injectionOpRemove             = "remove"
-	deniedInjectionHeaderPrefix   = "x-straw-"
-	fingerprintProfileChrome120   = "chrome_120"
-	fingerprintProfileScopeGlobal = "global"
+	denyRuleTypeHost            = "host"
+	denyRuleTypeHostSuffix      = "host_suffix"
+	denyRuleTypeCIDR            = "cidr"
+	denyRuleTypeIP              = "ip"
+	denyRuleTypeCNAMESuffix     = "cname_suffix"
+	denyRuleTypeMetadataIP      = "metadata_ip"
+	denyRuleTypePrivateRange    = "private_range"
+	denyRuleActionDeny          = "deny"
+	denyRuleActionAllowOverride = "allow_override"
+	injectionOpSet              = "set"
+	injectionOpAppend           = "append"
+	injectionOpRemove           = "remove"
+	deniedInjectionHeaderPrefix = "x-straw-"
 )
 
 var (
@@ -547,5 +545,18 @@ func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]
 		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value contains CR or LF"}
 	}
 
-	return &strawpb.InjectionOperation{Op: op.Op, HeaderName: op.HeaderName, Value: value}, nil
+	return &strawpb.InjectionOperation{Op: injectionOperationType(op.Op), HeaderName: op.HeaderName, Value: value}, nil
+}
+
+func injectionOperationType(op string) strawpb.InjectionOperationType {
+	switch op {
+	case injectionOpSet:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_SET
+	case injectionOpAppend:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_APPEND
+	case injectionOpRemove:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
+	default:
+		return strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_UNSPECIFIED
+	}
 }

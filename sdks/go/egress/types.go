@@ -2,8 +2,6 @@ package egress
 
 import (
 	"context"
-	"crypto/ed25519"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
@@ -18,13 +16,13 @@ import (
 )
 
 const (
-	registrationNonceBytes = 16
-	payloadSafetyMargin    = 64 * 1024
+	payloadSafetyMargin = 64 * 1024
 
 	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
 	// ProtocolMinor is the worker protocol minor version this SDK speaks.
-	ProtocolMinor uint32 = 2
+	ProtocolMinor      uint32 = 2
+	executorTypeEgress        = "egress"
 )
 
 var (
@@ -36,6 +34,8 @@ var (
 	errFrameBodyLimitTooLarge     = errors.New("configured frame/body limit exceeds nats max payload")
 	errNATSServersRequired        = errors.New("nats servers are required")
 	errNATSServerEmpty            = errors.New("nats server is empty")
+	errUnsupportedExecutorType    = errors.New("unsupported executor type")
+	errUnsupportedIngressMode     = errors.New("unsupported ingress mode")
 )
 
 // Executor is the public execution seam for SDK-built workers.
@@ -69,9 +69,7 @@ type TunnelTarget struct {
 // Identity holds the stable identity a worker registers with.
 type Identity struct {
 	WorkerID     string
-	CredentialID string
 	ExecutorType string
-	PrivateKey   ed25519.PrivateKey
 }
 
 // Capabilities are the capability claims a worker advertises at registration.
@@ -109,8 +107,18 @@ const (
 	DirectionExecutorToControl StreamDirection = "e2c"
 )
 
-// BuildRegisterRequest assembles and signs a RegisterRequest for the worker.
+// BuildRegisterRequest assembles a RegisterRequest for the worker.
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
+	executorType, ok := executorType(id.ExecutorType)
+	if !ok {
+		return nil, fmt.Errorf("%w %q", errUnsupportedExecutorType, id.ExecutorType)
+	}
+
+	modes, ok := ingressModes(caps.SupportedIngressModes)
+	if !ok {
+		return nil, errUnsupportedIngressMode
+	}
+
 	pools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(caps.AllowedPools))
 	for _, p := range caps.AllowedPools {
 		pools = append(pools, &strawpb.RegisterRequest_PoolRef{
@@ -120,17 +128,9 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 		})
 	}
 
-	nonce := make([]byte, registrationNonceBytes)
-
-	_, err := rand.Read(nonce)
-	if err != nil {
-		return nil, fmt.Errorf("generate registration nonce: %w", err)
-	}
-
 	req := &strawpb.RegisterRequest{
 		WorkerId:                     id.WorkerID,
-		ExecutorType:                 id.ExecutorType,
-		CredentialId:                 id.CredentialID,
+		ExecutorType:                 executorType,
 		ProtocolMajor:                ProtocolMajor,
 		ProtocolMinor:                ProtocolMinor,
 		SoftwareVersion:              caps.SoftwareVersion,
@@ -139,16 +139,39 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 		Countries:                    caps.Countries,
 		Regions:                      caps.Regions,
 		IpTypes:                      caps.IPTypes,
-		SupportedIngressModes:        caps.SupportedIngressModes,
+		SupportedIngressModes:        modes,
 		SupportedFingerprintProfiles: slices.Clone(caps.SupportedFingerprintProfiles),
 		MaxConcurrency:               caps.MaxConcurrency,
 		InitialDraining:              caps.InitialDraining,
-		Nonce:                        nonce,
-		IssuedAtUnixMs:               time.Now().UnixMilli(),
 	}
-	req.SignedToken = strawpb.SignRegistration(id.PrivateKey, req)
 
 	return req, nil
+}
+
+func executorType(value string) (strawpb.ExecutorType, bool) {
+	if value == executorTypeEgress {
+		return strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, true
+	}
+
+	return strawpb.ExecutorType_EXECUTOR_TYPE_UNSPECIFIED, false
+}
+
+func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
+	modes := make([]strawpb.IngressMode, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case "rest":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_REST)
+		case "http_proxy":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY)
+		case "connect":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_CONNECT)
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
 }
 
 // BuildHeartbeat assembles a HeartbeatRequest for the given active session.

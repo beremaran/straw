@@ -17,11 +17,6 @@ type Connection struct {
 	*nats.Conn
 }
 
-const (
-	defaultReconnectWait = 2 * time.Second
-	defaultPingInterval  = 30 * time.Second
-)
-
 var errNATSMaxPayloadNegative = errors.New("nats max payload must be non-negative")
 
 // ConnectOptions configures a Straw NATS client connection.
@@ -38,27 +33,6 @@ type ConnectOptions struct {
 
 // Connect dials the configured NATS servers and returns a live connection.
 func Connect(opts ConnectOptions) (*Connection, error) {
-	err := sdkegress.ValidateServers(opts.Servers)
-	if err != nil {
-		return nil, fmt.Errorf("validate nats servers: %w", err)
-	}
-
-	if opts.ReconnectAttempts <= 0 {
-		opts.ReconnectAttempts = 10
-	}
-
-	if opts.ReconnectWait <= 0 {
-		opts.ReconnectWait = defaultReconnectWait
-	}
-
-	if opts.PingInterval <= 0 {
-		opts.PingInterval = defaultPingInterval
-	}
-
-	if opts.MaxPingFailures <= 0 {
-		opts.MaxPingFailures = 3
-	}
-
 	natsOpts := []nats.Option{
 		nats.DontRandomize(),
 		nats.MaxReconnects(opts.ReconnectAttempts),

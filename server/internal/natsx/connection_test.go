@@ -14,10 +14,11 @@ func TestConnectAndVerifyMaxPayload(t *testing.T) {
 	server := testutil.NewFakeNATSServer(t, 2_000_000)
 
 	conn, err := Connect(ConnectOptions{
-		Servers:         []string{server.URL()},
-		ReconnectWait:   10 * time.Millisecond,
-		PingInterval:    100 * time.Millisecond,
-		MaxPingFailures: 1,
+		ReconnectAttempts: 10,
+		Servers:           []string{server.URL()},
+		ReconnectWait:     10 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
 	})
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)
@@ -48,10 +49,11 @@ func TestConnectReconnects(t *testing.T) {
 	second := testutil.NewFakeNATSServer(t, 2_000_000)
 
 	conn, err := Connect(ConnectOptions{
-		Servers:         []string{first.URL(), second.URL()},
-		ReconnectWait:   25 * time.Millisecond,
-		PingInterval:    100 * time.Millisecond,
-		MaxPingFailures: 1,
+		ReconnectAttempts: 10,
+		Servers:           []string{first.URL(), second.URL()},
+		ReconnectWait:     25 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
 	})
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)
@@ -79,10 +81,11 @@ func TestValidateConnectedMaxPayloadRejectsSmallServerLimit(t *testing.T) {
 	server := testutil.NewFakeNATSServer(t, 1_100_000)
 
 	conn, err := Connect(ConnectOptions{
-		Servers:         []string{server.URL()},
-		ReconnectWait:   10 * time.Millisecond,
-		PingInterval:    100 * time.Millisecond,
-		MaxPingFailures: 1,
+		ReconnectAttempts: 10,
+		Servers:           []string{server.URL()},
+		ReconnectWait:     10 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
 	})
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)
@@ -103,10 +106,11 @@ func TestConnectionDrain(t *testing.T) {
 	server := testutil.NewFakeNATSServer(t, 2_000_000)
 
 	conn, err := Connect(ConnectOptions{
-		Servers:         []string{server.URL()},
-		ReconnectWait:   10 * time.Millisecond,
-		PingInterval:    100 * time.Millisecond,
-		MaxPingFailures: 1,
+		ReconnectAttempts: 10,
+		Servers:           []string{server.URL()},
+		ReconnectWait:     10 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
 	})
 	if err != nil {
 		t.Fatalf("Connect() error = %v", err)

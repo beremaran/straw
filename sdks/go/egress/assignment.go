@@ -23,7 +23,6 @@ const (
 	streamFrameChannelBuffer = 32
 	responseFrameDataBytes   = 32 << 10
 	rawTunnelEstablished     = 200
-	errorFactDetailKey       = "fact"
 
 	upstreamResetBeforeHeaders = "upstream_reset_before_headers"
 )
@@ -195,14 +194,16 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	requestID := env.GetRequestId()
 
-	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(env)
+	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
+	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(reqCtx, cancel, env)
+
 	if !ok {
+		cancel()
 		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
 
 		return
 	}
 
-	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
 	w.reserve(requestID, cancel)
 	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED})
 
@@ -214,7 +215,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	})
 }
 
-func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
+func (w *Worker) prepareRequestStream(ctx context.Context, cancel context.CancelFunc, env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
 	requestID := env.GetRequestId()
 
 	c2eSubject, err := StreamSubject(requestID, w.id.WorkerID, w.sessionID, DirectionControlToExecutor)
@@ -229,13 +230,20 @@ func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subs
 
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)
 
-	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data) })
+	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) {
+		select {
+		case frames <- decodeStreamFrame(m.Data):
+		case <-ctx.Done():
+		}
+	})
 	if err != nil {
 		return "", nil, nil, false
 	}
 
 	err = w.conn.Flush()
 	if err != nil {
+		cancel()
+
 		_ = c2eSub.Unsubscribe()
 
 		return "", nil, nil, false
@@ -303,7 +311,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Details: map[string]string{errorFactDetailKey: "unsupported_request_mode"}})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -429,7 +437,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 			return
 		case <-ctx.Done():
-			s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Details: map[string]string{errorFactDetailKey: "request_cancelled"}}))
+			s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Fact: "request_cancelled"}))
 
 			return
 		case <-ticker.C:
@@ -446,7 +454,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 func (s rawTunnelStream) handleDone(err error) {
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return
 	}
@@ -481,7 +489,7 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 func (s rawTunnelStream) handleData(_ context.Context, data *strawpb.DataFrame) bool {
 	_, err := s.conn.Write(data.GetData())
 	if err != nil {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Details: map[string]string{errorFactDetailKey: upstreamResetBeforeHeaders}}))
+		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return true
 	}
@@ -592,8 +600,8 @@ func (w *Worker) readRequestBody(ctx context.Context, validator *StreamValidator
 		select {
 		case <-ctx.Done():
 			return nil, nil, nil, false
-		case frame, ok := <-frames:
-			if !ok || !state.accept(ctx, validator, frame) {
+		case frame := <-frames:
+			if !state.accept(ctx, validator, frame) {
 				return nil, nil, state.failure, state.failure != nil
 			}
 		case <-ticker.C:
@@ -653,7 +661,7 @@ func (s *requestBodyState) acceptBodyRef(ctx context.Context, frame *strawpb.Bod
 	}
 
 	if !bodyRefObjectKeyScoped(frame, s.deploymentID, s.requestID) {
-		s.failure = &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE, Details: map[string]string{errorFactDetailKey: "body_ref_scope_mismatch"}}
+		s.failure = &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE, Fact: "body_ref_scope_mismatch"}
 
 		return false
 	}
@@ -682,11 +690,7 @@ func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawp
 		select {
 		case result := <-resultCh:
 			return result, false, ""
-		case frame, ok := <-frames:
-			if !ok {
-				continue
-			}
-
+		case frame := <-frames:
 			if validator.Accept(frame) != FrameAccepted {
 				continue
 			}
