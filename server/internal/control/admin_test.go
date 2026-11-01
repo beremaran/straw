@@ -376,7 +376,7 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DenyRules[0].NormalizedHost != testCNAMESuffix {
 		t.Fatalf("active peer snapshot = %+v", active)
 	}
-	workers := fixture.admin.Workers()
+	workers := fixture.admin.workers.Workers()
 	if len(workers) != 1 || workers[0].Enabled || !workers[0].Draining {
 		t.Fatalf("worker view after peer invalidation = %+v", workers)
 	}
