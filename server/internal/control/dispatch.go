@@ -152,7 +152,7 @@ func (d *DefaultRequestDispatcher) dispatchMeasured(ctx context.Context, in Disp
 		code = perr.Code
 	}
 
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Now().Sub(started))
+	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
 
 	return resp, perr, streamer.returnCommit(committed)
 }

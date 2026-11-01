@@ -284,7 +284,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 
 	natsStarted := time.Now()
 	msg, err := d.opts.NATS.Request(subject, raw, timeout)
-	d.opts.Metrics.ObserveNATSRequest(time.Now().Sub(natsStarted))
+	d.opts.Metrics.ObserveNATSRequest(time.Since(natsStarted))
 
 	if err != nil {
 		if errors.Is(err, nats.ErrTimeout) {
