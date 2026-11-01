@@ -90,7 +90,7 @@ type CreateInput struct {
 // Service manages durable receipt records and bodies.
 type Service struct {
 	store                                                                objectstore.Store
-	records                                                              recordRepository
+	records                                                              objectRecordRepository
 	cfg                                                                  Config
 	mu                                                                   sync.Mutex
 	created, parts, verified, rejected, assigned, consumed, expiredCount atomic.Uint64

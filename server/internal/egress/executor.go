@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
-	"sync"
 	"time"
 
 	utls "github.com/bogdanfinn/utls"
@@ -32,6 +31,7 @@ const (
 	dnsDeniedIPFact         = "dns_denied_ip"
 	hostDeniedSuffixFact    = "host_denied_suffix"
 	cnameDeniedSuffixFact   = "cname_denied_suffix"
+	cnameLookupFailedFact   = "cname_lookup_failed"
 	dnsNoRecordsFact        = "dns_no_records"
 	tcpRefusedFact          = "tcp_refused"
 	tlsHandshakeFailedFact  = "tls_handshake_failed"
@@ -55,8 +55,8 @@ const (
 type Resolver interface {
 	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
 
-	// LookupCNAME returns all CNAME hops for host (each lowercase, trailing dot
-	// stripped), or a slice containing only host if there are no CNAMEs.
+	// LookupCNAME returns canonical names for host (lowercase, trailing dot
+	// stripped). The default resolver returns the final canonical name.
 	LookupCNAME(ctx context.Context, host string) ([]string, error)
 }
 
@@ -83,7 +83,7 @@ type Executor struct {
 	pool                  *upstreamConnectionPool
 	http2Enabled          bool
 	fallbackCacheTTL      time.Duration
-	http11Cache           sync.Map
+	http11Cache           http11FallbackCache
 	rootCAs               *x509.CertPool
 	insecureSkipVerify    bool
 	bodyRefHTTPClient     *http.Client
@@ -108,7 +108,7 @@ type UpstreamConnectionPoolOptions struct {
 func NewExecutor(opts ExecutorOptions) *Executor {
 	resolver := opts.Resolver
 	if resolver == nil {
-		resolver = defaultResolver{}
+		resolver = defaultResolver{resolver: net.DefaultResolver}
 	}
 
 	dialContext := opts.DialContext
@@ -524,19 +524,11 @@ func (e *Executor) httpClient(ctx context.Context, deploymentID string, target t
 }
 
 func (e *Executor) isHTTP11Only(host string) bool {
-	if val, ok := e.http11Cache.Load(host); ok {
-		if expire, ok := val.(time.Time); ok {
-			if time.Now().Before(expire) {
-				return true
-			}
-		}
-	}
-
-	return false
+	return e.http11Cache.has(host, e.now())
 }
 
 func (e *Executor) cacheHTTP11Only(host string) {
-	e.http11Cache.Store(host, time.Now().Add(e.fallbackCacheTTL))
+	e.http11Cache.store(host, e.now().Add(e.fallbackCacheTTL))
 }
 
 func (e *Executor) configureHTTP2(tr *http.Transport, useHTTP2 bool, host string, onFallback func(), dialContext func(context.Context, string, string) (net.Conn, error)) {

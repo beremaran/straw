@@ -36,9 +36,6 @@ const (
 	statusTooEarly              = http.StatusTooEarly
 	statusClientClosedRequest   = 499
 
-	// errorDetailReasonKey is the ErrorResponse.Details reason key.
-	// to explain an invalid_request rejection.
-	errorDetailReasonKey     = "reason"
 	errorDetailDirectionKey  = "direction"
 	errorDetailLimitBytesKey = "limit_bytes"
 
@@ -212,17 +209,6 @@ func ErrorResponseFromCode(code ErrorCode, requestID string, extraDetails map[st
 	}
 	if len(extraDetails) > 0 {
 		resp.Details = extraDetails
-	}
-
-	return resp
-}
-
-// ErrorResponseFromCodeWithRetry builds an ErrorResponse and includes a
-// positive retry delay when one is available.
-func ErrorResponseFromCodeWithRetry(code ErrorCode, requestID string, extraDetails map[string]string, retryAfterMs int64) ErrorResponse {
-	resp := ErrorResponseFromCode(code, requestID, extraDetails)
-	if retryAfterMs > 0 {
-		resp.RetryAfterMs = retryAfterMs
 	}
 
 	return resp
