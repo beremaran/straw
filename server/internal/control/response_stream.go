@@ -121,8 +121,8 @@ func (s *decodedResponseStreamState) next(ctx context.Context, ticks, deadlineTi
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
 	case <-ticks:
 		return false, s.dispatcher.responseStreamTick(s.validator, s.route, s.c2eSubject, s.in, s.deadline, s.c2eSeq)
-	case frame, ok := <-frames:
-		return s.frameEvent(frame, ok)
+	case frame := <-frames:
+		return s.frameEvent(frame)
 	}
 }
 
@@ -137,11 +137,7 @@ func (s *decodedResponseStreamState) uploadEvent(err error) (bool, *PipelineErro
 	return true, perr
 }
 
-func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame, ok bool) (bool, *PipelineError) {
-	if !ok {
-		return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-	}
-
+func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	return s.dispatcher.acceptResponseFrame(s.validator, frame, s.route, &s.result, &s.egressStarted, &s.outboundStarted, &s.responseStarted, s.c2eSubject, s.in, s.deadline, &s.c2eSeq, s.upload)
 }
 
