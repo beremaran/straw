@@ -15,7 +15,7 @@ from straw_protos.straw.v1 import straw_pb2 as pb  # noqa: E402
 
 
 def _identity(worker_id="worker-1") -> Identity:
-    return Identity(worker_id=worker_id, executor_type="http")
+    return Identity(worker_id=worker_id, executor_type="egress")
 
 
 class _FakeControl:

@@ -17,14 +17,13 @@ const (
 	testWorker1 = "worker-1"
 	testTenantA = "ten_a"
 	testPool1   = "pool_1"
-	testEgress  = "egress"
 )
 
 func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	t.Parallel()
 
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, ExecutorType: testEgress},
+		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{
 			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
 			Tags:                  []string{"local"},
@@ -50,6 +49,9 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
 	}
+	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS || !slices.Equal(req.GetSupportedIngressModes(), []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}) {
+		t.Fatalf("typed capabilities = executor %v, ingress %v", req.GetExecutorType(), req.GetSupportedIngressModes())
+	}
 }
 
 func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
@@ -57,7 +59,7 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 
 	profiles := []string{sdkTypesTestChrome120}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, ExecutorType: testEgress},
+		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{SupportedFingerprintProfiles: profiles},
 	)
 	if err != nil {
@@ -70,6 +72,19 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	}
 	if req.GetProtocolMinor() != ProtocolMinor {
 		t.Fatalf("protocol minor = %d, want %d", req.GetProtocolMinor(), ProtocolMinor)
+	}
+}
+
+func TestBuildRegisterRequestRejectsUnknownCapabilityLabels(t *testing.T) {
+	t.Parallel()
+
+	_, executorErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: "http"}, Capabilities{})
+	if executorErr == nil {
+		t.Fatal("unknown executor type accepted")
+	}
+	_, ingressErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress}, Capabilities{SupportedIngressModes: []string{"mitm"}})
+	if ingressErr == nil {
+		t.Fatal("unknown ingress mode accepted")
 	}
 }
 
@@ -133,6 +148,46 @@ func TestSubjectsValidateSafeTokens(t *testing.T) {
 	_, err = (Identity{WorkerID: "bad.token"}).InboxPrefix()
 	if err == nil {
 		t.Fatal("InboxPrefix accepted unsafe worker token")
+	}
+}
+
+func TestValidateMaxPayload(t *testing.T) {
+	t.Parallel()
+
+	maxPayload := uint64(1_120_000)
+	err := ValidateMaxPayload(&maxPayload, 1_048_576, 1_000_000, 1_000_000)
+	if err != nil {
+		t.Fatalf("ValidateMaxPayload() error = %v", err)
+	}
+	tooSmall := uint64(1_100_000)
+	err = ValidateMaxPayload(&tooSmall, 1_048_576, 1_000_000, 1_000_000)
+	if err == nil {
+		t.Fatal("ValidateMaxPayload() = nil, want error")
+	}
+}
+
+func TestValidateServersRejectsWhitespaceOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, server := range []string{"", " \t\n"} {
+		err := ValidateServers([]string{server})
+		if err == nil {
+			t.Fatalf("ValidateServers(%q) = nil, want error", server)
+		}
+	}
+}
+
+func TestValidateServersAcceptsConfiguredListAndRejectsEmptyList(t *testing.T) {
+	t.Parallel()
+
+	err := ValidateServers([]string{"nats://nats:4222"})
+	if err != nil {
+		t.Fatalf("ValidateServers() error = %v", err)
+	}
+
+	err = ValidateServers(nil)
+	if err == nil {
+		t.Fatal("ValidateServers(nil) = nil, want error")
 	}
 }
 

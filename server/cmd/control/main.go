@@ -16,6 +16,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/logging"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
@@ -53,12 +54,12 @@ func run() error {
 		return runHealthcheck(cfg)
 	}
 
-	err = natsx.ValidateServers(cfg.NATS.Servers)
+	err = sdkegress.ValidateServers(cfg.NATS.Servers)
 	if err != nil {
 		return fmt.Errorf("validate nats servers: %w", err)
 	}
 
-	err = natsx.ValidateMaxPayload(cfg.NATS.MaxPayloadBytes, cfg.Transport.MaxFrameDataBytes, cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxInlineResponseBodyBytes)
+	err = sdkegress.ValidateMaxPayload(cfg.NATS.MaxPayloadBytes, cfg.Transport.MaxFrameDataBytes, cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxInlineResponseBodyBytes)
 	if err != nil {
 		return fmt.Errorf("validate payload limits: %w", err)
 	}

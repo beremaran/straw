@@ -12,9 +12,9 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (
@@ -165,7 +165,8 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
+	ingressModes, reason := validateRegistrationCapabilities(req)
+	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
 
@@ -185,7 +186,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 
 	session := &workerSession{
 		sessionID:                    sessionID,
-		executorType:                 req.GetExecutorType(),
+		executorType:                 "egress",
 		supportedProtocolMinor:       req.GetProtocolMinor(),
 		protocolMinor:                min(ControlSupportedMinor, req.GetProtocolMinor()),
 		pools:                        pools,
@@ -193,7 +194,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 		countries:                    append([]string(nil), req.GetCountries()...),
 		regions:                      append([]string(nil), req.GetRegions()...),
 		ipTypes:                      append([]string(nil), req.GetIpTypes()...),
-		ingressModes:                 append([]string(nil), req.GetSupportedIngressModes()...),
+		ingressModes:                 ingressModes,
 		supportedFingerprintProfiles: append([]string(nil), req.GetSupportedFingerprintProfiles()...),
 		maxConcurrency:               req.GetMaxConcurrency(),
 		health:                       strawpb.WorkerHealth_WORKER_HEALTH_READY,
@@ -213,6 +214,43 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	}
 
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
+}
+
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest) ([]string, string) {
+	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
+		return nil, rejectCapabilityScope
+	}
+
+	ingressModes, ok := ingressModeNames(req.GetSupportedIngressModes())
+	if !ok {
+		return nil, rejectCapabilityScope
+	}
+
+	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
+		return nil, reason
+	}
+
+	return ingressModes, ""
+}
+
+func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
+	modes := make([]string, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case strawpb.IngressMode_INGRESS_MODE_REST:
+			modes = append(modes, IngressTypeREST)
+		case strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY:
+			modes = append(modes, IngressTypeHTTPProxy)
+		case strawpb.IngressMode_INGRESS_MODE_CONNECT:
+			modes = append(modes, IngressTypeConnect)
+		case strawpb.IngressMode_INGRESS_MODE_UNSPECIFIED:
+			return nil, false
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
 }
 
 func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest) string {
@@ -463,7 +501,7 @@ func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandid
 			continue
 		}
 
-		subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+		subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 		if err != nil {
 			continue
 		}
@@ -511,7 +549,7 @@ func sharedCandidate(r *WorkerRegistry, settings map[string]config.WorkerSetting
 		return PoolCandidate{}, false
 	}
 
-	subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+	subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 	if err != nil {
 		return PoolCandidate{}, false
 	}
@@ -779,5 +817,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return natsx.ValidateSubjectToken(workerID) == nil
+	return sdkegress.ValidateSubjectToken(workerID) == nil
 }
