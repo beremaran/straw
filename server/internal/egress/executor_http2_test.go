@@ -35,7 +35,6 @@ func TestExecutorHTTP2Negotiation(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"http2.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
-		FallbackCacheTTL:   5 * time.Minute,
 		RootCAs:            certPool,
 		InsecureSkipVerify: true,
 	})
@@ -77,6 +76,7 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"fallback.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
+		FallbackCacheTTL:   5 * time.Minute,
 		RootCAs:            certPool,
 		InsecureSkipVerify: true,
 	})
