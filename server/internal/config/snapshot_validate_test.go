@@ -7,6 +7,11 @@ import (
 	"testing"
 )
 
+const (
+	testSnapshotInjectionHeaderName = "X-Test"
+	testPreparedInjectionValue      = "value"
+)
+
 const validUpstreamProxySnapshotCase = "valid"
 
 func validRuntimeSnapshot() Snapshot {
@@ -186,7 +191,25 @@ func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 			s.DenyRules = []DenyRule{{ID: "d", RuleType: "metadata_ip", Action: "deny", RawPattern: "not-an-ip"}}
 		},
 		"injection operation": func(s *Snapshot) {
-			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: "replace", HeaderName: "X-Test"}}}}
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: "replace", HeaderName: testSnapshotInjectionHeaderName}}}}
+		},
+		"injection header": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "Bad Header"}}}}
+		},
+		"injection denied header": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "Content-Length"}}}}
+		},
+		"injection base64": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "!"}}}}
+		},
+		"injection CRLF": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "DQo="}}}}
+		},
+		"duplicate injection set": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{
+				{ID: "p1", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName}}},
+				{ID: "p2", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "x-test"}}},
+			}
 		},
 		"fingerprint record": func(s *Snapshot) {
 			s.FingerprintProfiles = []FingerprintProfile{{Name: "", Enabled: true}}
@@ -204,5 +227,33 @@ func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 			}
 		})
+	}
+}
+
+func TestPrepareSnapshotStoresIsolatedDecodedInjectionValues(t *testing.T) {
+	t.Parallel()
+
+	snapshot := validRuntimeSnapshot()
+	snapshot.InjectionPolicies = []InjectionPolicy{{
+		ID: "headers", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "dmFsdWU="}},
+	}}
+	prepared, err := PrepareSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+
+	value := prepared.InjectionPolicies[0].Operations[0].PreparedValue()
+	if string(value) != testPreparedInjectionValue {
+		t.Fatalf("prepared value = %q, want %q", value, testPreparedInjectionValue)
+	}
+	value[0] = 'X'
+	if got := string(prepared.InjectionPolicies[0].Operations[0].PreparedValue()); got != testPreparedInjectionValue {
+		t.Fatalf("mutating returned prepared value changed snapshot to %q", got)
+	}
+
+	cloned := prepared.Clone()
+	cloned.InjectionPolicies[0].Operations[0].value[0] = 'Y'
+	if got := string(prepared.InjectionPolicies[0].Operations[0].PreparedValue()); got != testPreparedInjectionValue {
+		t.Fatalf("mutating cloned snapshot changed prepared value to %q", got)
 	}
 }

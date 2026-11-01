@@ -1,7 +1,6 @@
 package control
 
 import (
-	"encoding/base64"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -26,19 +25,11 @@ const (
 	injectionOpSet              = "set"
 	injectionOpAppend           = "append"
 	injectionOpRemove           = "remove"
-	deniedInjectionHeaderPrefix = "x-straw-"
 )
 
 var (
-	denyRuleCIDRTypes            = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
-	denyRuleHostTypes            = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
-	alwaysDeniedInjectionHeaders = map[string]bool{
-		denyRuleTypeHost:             true,
-		headerNameContentLength:      true,
-		headerNameTransferEncoding:   true,
-		headerNameConnection:         true,
-		headerNameProxyAuthorization: true,
-	}
+	denyRuleCIDRTypes = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
+	denyRuleHostTypes = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
 )
 
 func denyRuleValue(rule config.DenyRule) string {
@@ -118,6 +109,7 @@ type DestinationPolicyRequest struct {
 	// control.transport.max_frame_data_bytes"); callers pass
 	// ControlConfig.Transport.MaxFrameDataBytes.
 	MaxInjectedHeaderBytes uint64
+	injectionOperations    []strawpb.InjectionOperation
 }
 
 // DestinationPolicyResult is the resolved bundle RequestStart carries to
@@ -174,7 +166,7 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		return nil, verr
 	}
 
-	ops, verr := resolveInjectionOperations(req.Snapshot.InjectionPolicies, req.MaxInjectedHeaderBytes)
+	ops, verr := resolveInjectionOperations(req.injectionOperations, req.MaxInjectedHeaderBytes)
 	if verr != nil {
 		return nil, verr
 	}
@@ -517,71 +509,28 @@ func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested s
 	return "", &ValidationError{Code: errorCodeUnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
 }
 
-// resolveInjectionOperations concatenates enabled static injection policies,
-// orders them for determinism, and validates the combined list and size.
-func resolveInjectionOperations(policies []config.InjectionPolicy, maxBytes uint64) ([]*strawpb.InjectionOperation, *ValidationError) {
-	sorted := make([]config.InjectionPolicy, len(policies))
-	copy(sorted, policies)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
+// resolveInjectionOperations copies prepared operations into a request-owned result.
+func resolveInjectionOperations(operations []strawpb.InjectionOperation, maxBytes uint64) ([]*strawpb.InjectionOperation, *ValidationError) {
+	out := make([]*strawpb.InjectionOperation, 0, len(operations))
 
-	seenSet := make(map[string]bool)
+	var totalBytes uint64
 
-	var (
-		out        []*strawpb.InjectionOperation
-		totalBytes uint64
-	)
+	for i := range operations {
+		operation := &operations[i]
 
-	for _, pol := range sorted {
-		if !pol.Enabled {
-			continue
+		totalBytes += uint64(len(operation.HeaderName) + len(operation.Value))
+		if maxBytes > 0 && totalBytes > maxBytes {
+			return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
 		}
 
-		for _, op := range pol.Operations {
-			resolved, verr := resolveInjectionOperation(op, seenSet)
-			if verr != nil {
-				return nil, verr
-			}
-
-			totalBytes += uint64(len(op.HeaderName) + len(resolved.Value))
-			if maxBytes > 0 && totalBytes > maxBytes {
-				return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
-			}
-
-			out = append(out, resolved)
-		}
+		out = append(out, &strawpb.InjectionOperation{
+			Op:         operation.Op,
+			HeaderName: operation.HeaderName,
+			Value:      append([]byte(nil), operation.Value...),
+		})
 	}
 
 	return out, nil
-}
-
-func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]bool) (*strawpb.InjectionOperation, *ValidationError) {
-	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation has an invalid op"}
-	}
-
-	lower := strings.ToLower(op.HeaderName)
-	if alwaysDeniedInjectionHeaders[lower] || strings.HasPrefix(lower, deniedInjectionHeaderPrefix) {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation targets a denied header"}
-	}
-
-	if op.Op == injectionOpSet {
-		if seenSet[lower] {
-			return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "duplicate set operation for the same header"}
-		}
-
-		seenSet[lower] = true
-	}
-
-	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value is not valid base64"}
-	}
-
-	if strings.ContainsAny(string(value), "\r\n") {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value contains CR or LF"}
-	}
-
-	return &strawpb.InjectionOperation{Op: injectionOperationType(op.Op), HeaderName: op.HeaderName, Value: value}, nil
 }
 
 func injectionOperationType(op string) strawpb.InjectionOperationType {

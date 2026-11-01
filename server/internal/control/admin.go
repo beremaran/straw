@@ -124,7 +124,7 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
 	}
 
-	s.activateIfNewer(record.Snapshot)
+	s.activatePreparedIfNewer(prepared)
 
 	return record, nil
 }
@@ -296,6 +296,15 @@ func (s *AdminService) activate(snapshot config.Snapshot) {
 }
 
 func (s *AdminService) activateIfNewer(snapshot config.Snapshot) {
+	prepared, err := config.PrepareInjectionValues(snapshot)
+	if err != nil {
+		return
+	}
+
+	s.activatePreparedIfNewer(prepared)
+}
+
+func (s *AdminService) activatePreparedIfNewer(snapshot config.Snapshot) {
 	s.activationMu.Lock()
 	defer s.activationMu.Unlock()
 
