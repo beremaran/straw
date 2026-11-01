@@ -9,7 +9,6 @@ package egress
 
 import (
 	"context"
-	"crypto/ed25519"
 	"testing"
 	"time"
 
@@ -137,12 +136,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: conformanceWorkerID, CredentialID: "cred_conform", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: "egress"}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {

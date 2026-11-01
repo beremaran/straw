@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -30,7 +29,10 @@ const (
 	serverCount             = 2
 )
 
-var errHealthcheckNotReady = errors.New("healthcheck probe returned non-2xx status")
+var (
+	errHealthcheckNotReady       = errors.New("healthcheck probe returned non-2xx status")
+	errShutdownTimeoutOutOfRange = errors.New("shutdown request timeout exceeds the time.Duration range")
+)
 
 func main() {
 	slog.SetDefault(logging.New("control"))
@@ -154,15 +156,16 @@ func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Han
 	case <-ctx.Done():
 		ready.Store(false)
 
-		requestTimeout, err := time.ParseDuration(strconv.FormatUint(cfg.Request.MaxTimeoutMs, 10) + "ms")
-		if err != nil {
-			return fmt.Errorf("parse shutdown request timeout: %w", err)
+		if cfg.Request.MaxTimeoutMs > config.MaxRequestTimeoutMS {
+			return errShutdownTimeoutOutOfRange
 		}
+
+		requestTimeout := time.Duration(cfg.Request.MaxTimeoutMs) * time.Millisecond
 
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), requestTimeout+shutdownGrace)
 		defer cancel()
 
-		err = apiServer.Shutdown(shutdownCtx)
+		err := apiServer.Shutdown(shutdownCtx)
 		if err != nil {
 			return fmt.Errorf("shutdown api server: %w", err)
 		}

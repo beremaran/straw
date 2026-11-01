@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 )
 
@@ -35,9 +36,6 @@ const (
 	statusTooEarly              = http.StatusTooEarly
 	statusClientClosedRequest   = 499
 
-	// errorDetailReasonKey is the ErrorResponse.Details reason key.
-	// to explain an invalid_request rejection.
-	errorDetailReasonKey     = "reason"
 	errorDetailDirectionKey  = "direction"
 	errorDetailLimitBytesKey = "limit_bytes"
 
@@ -220,8 +218,11 @@ func ErrorResponseFromCode(code ErrorCode, requestID string, extraDetails map[st
 func WriteError(w http.ResponseWriter, status int, err ErrorResponse) {
 	w.Header().Set(headerCanonicalContentType, "application/json")
 	w.WriteHeader(status)
+
 	encodeErr := json.NewEncoder(w).Encode(err)
-	_ = encodeErr
+	if encodeErr != nil {
+		slog.Debug("write error response failed", "error", encodeErr)
+	}
 }
 
 // WriteValidationError writes a ValidationError as JSON with the appropriate status.

@@ -14,21 +14,19 @@ import (
 )
 
 const (
-	denyRuleTypeHost              = "host"
-	denyRuleTypeHostSuffix        = "host_suffix"
-	denyRuleTypeCIDR              = "cidr"
-	denyRuleTypeIP                = "ip"
-	denyRuleTypeCNAMESuffix       = "cname_suffix"
-	denyRuleTypeMetadataIP        = "metadata_ip"
-	denyRuleTypePrivateRange      = "private_range"
-	denyRuleActionDeny            = "deny"
-	denyRuleActionAllowOverride   = "allow_override"
-	injectionOpSet                = "set"
-	injectionOpAppend             = "append"
-	injectionOpRemove             = "remove"
-	deniedInjectionHeaderPrefix   = "x-straw-"
-	fingerprintProfileChrome120   = "chrome_120"
-	fingerprintProfileScopeGlobal = "global"
+	denyRuleTypeHost            = "host"
+	denyRuleTypeHostSuffix      = "host_suffix"
+	denyRuleTypeCIDR            = "cidr"
+	denyRuleTypeIP              = "ip"
+	denyRuleTypeCNAMESuffix     = "cname_suffix"
+	denyRuleTypeMetadataIP      = "metadata_ip"
+	denyRuleTypePrivateRange    = "private_range"
+	denyRuleActionDeny          = "deny"
+	denyRuleActionAllowOverride = "allow_override"
+	injectionOpSet              = "set"
+	injectionOpAppend           = "append"
+	injectionOpRemove           = "remove"
+	deniedInjectionHeaderPrefix = "x-straw-"
 )
 
 var (

@@ -7,6 +7,12 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
+// ExpectedSeq returns the next stream_seq the validator will accept.
+func (v *StreamValidator) ExpectedSeq() uint64 { return v.expectedSeq }
+
+// RemainingCredit returns the data-byte credit still available to the sender.
+func (v *StreamValidator) RemainingCredit() uint64 { return v.credit }
+
 func TestStreamValidatorRules(t *testing.T) {
 	t.Parallel()
 

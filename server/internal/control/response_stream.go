@@ -3,7 +3,6 @@ package control
 import (
 	"context"
 	"net/http"
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -45,8 +44,11 @@ func (d *DefaultRequestDispatcher) readResponse(ctx context.Context, frames <-ch
 	ticker := time.NewTicker(responseFrameCheckInterval)
 	defer ticker.Stop()
 
+	deadlineTimer := time.NewTimer(time.Until(deadline))
+	defer deadlineTimer.Stop()
+
 	for {
-		done, perr := state.next(ctx, ticker.C, frames)
+		done, perr := state.next(ctx, ticker.C, deadlineTimer.C, frames)
 		if perr != nil {
 			if responseUpload != nil {
 				responseUpload.Abort(context.WithoutCancel(ctx))
@@ -73,14 +75,13 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
-	responseSize, err := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if err != nil {
+	if record.SizeBytes < 0 {
 		return result, &PipelineError{Code: ControlInternalError}
 	}
 
 	result.responseReceiptID = record.ID
 	result.responseReceiptSHA256 = record.SHA256Hex
-	result.size = responseSize
+	result.size = uint64(record.SizeBytes)
 	result.responseUpload = nil
 
 	return result, nil
@@ -102,7 +103,7 @@ type decodedResponseStreamState struct {
 	responseStarted bool
 }
 
-func (s *decodedResponseStreamState) next(ctx context.Context, ticks <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
+func (s *decodedResponseStreamState) next(ctx context.Context, ticks, deadlineTimer <-chan time.Time, frames <-chan *strawpb.StreamFrame) (bool, *PipelineError) {
 	select {
 	case <-ctx.Done():
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "client_cancelled")
@@ -112,14 +113,14 @@ func (s *decodedResponseStreamState) next(ctx context.Context, ticks <-chan time
 		s.uploadErr = nil
 
 		return s.uploadEvent(err)
-	case <-time.After(time.Until(s.deadline)):
+	case <-deadlineTimer:
 		s.dispatcher.sendCancel(s.c2eSubject, s.in, s.deadline, s.c2eSeq, "deadline_exceeded")
 
 		return true, &PipelineError{Code: TimeoutExceeded, TimeoutType: timeoutTypeTotalDeadline}
 	case <-ticks:
 		return false, s.dispatcher.responseStreamTick(s.validator, s.route, s.c2eSubject, s.in, s.deadline, s.c2eSeq)
-	case frame, ok := <-frames:
-		return s.frameEvent(frame, ok)
+	case frame := <-frames:
+		return s.frameEvent(frame)
 	}
 }
 
@@ -134,11 +135,7 @@ func (s *decodedResponseStreamState) uploadEvent(err error) (bool, *PipelineErro
 	return true, perr
 }
 
-func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame, ok bool) (bool, *PipelineError) {
-	if !ok {
-		return true, s.dispatcher.streamLost(s.route, WorkerDisconnected)
-	}
-
+func (s *decodedResponseStreamState) frameEvent(frame *strawpb.StreamFrame) (bool, *PipelineError) {
 	return s.dispatcher.acceptResponseFrame(s.validator, frame, s.route, &s.result, &s.egressStarted, &s.outboundStarted, &s.responseStarted, s.c2eSubject, s.in, s.deadline, &s.c2eSeq, s.upload)
 }
 
