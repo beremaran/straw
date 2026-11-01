@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"crypto/ed25519"
 	"slices"
 	"testing"
 
@@ -16,22 +15,16 @@ const sdkTypesTestChrome120 = "chrome_120"
 
 const (
 	testWorker1 = "worker-1"
-	testWcred1  = "wcred_1"
 	testTenantA = "ten_a"
 	testPool1   = "pool_1"
 	testEgress  = "egress"
 )
 
-func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
+func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	t.Parallel()
 
-	pub, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
+		Identity{WorkerID: testWorker1, ExecutorType: testEgress},
 		Capabilities{
 			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
 			Tags:                  []string{"local"},
@@ -51,33 +44,20 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 	if req.GetProtocolMajor() != ProtocolMajor {
 		t.Fatalf("protocol major = %d, want %d", req.GetProtocolMajor(), ProtocolMajor)
 	}
-	if !strawpb.VerifyRegistrationSignature(pub, req, req.GetSignedToken()) {
-		t.Fatal("signature produced by BuildRegisterRequest did not verify")
-	}
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
 	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
 	}
-
-	otherPub, _, _ := ed25519.GenerateKey(nil)
-	if strawpb.VerifyRegistrationSignature(otherPub, req, req.GetSignedToken()) {
-		t.Fatal("signature verified under the wrong public key")
-	}
 }
 
 func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	t.Parallel()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
 	profiles := []string{sdkTypesTestChrome120}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
+		Identity{WorkerID: testWorker1, ExecutorType: testEgress},
 		Capabilities{SupportedFingerprintProfiles: profiles},
 	)
 	if err != nil {

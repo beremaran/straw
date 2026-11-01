@@ -1,7 +1,6 @@
 # Straw Python protocol bindings
 
-The `straw-protos` distribution provides generated bindings under `straw_protos` plus equivalent
-registration-signing helpers.
+The `straw-protos` distribution provides generated bindings under `straw_protos`.
 
 ```python
 from straw_protos.straw.v1 import straw_pb2
