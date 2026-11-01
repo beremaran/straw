@@ -76,7 +76,13 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 		t.Fatalf("sessionID = %q, want %q", sessionID, conformanceSessionID)
 	}
 
-	err = Heartbeat(ctx, workerConn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, caps.MaxConcurrency, caps.MaxConcurrency, false)
+	err = Heartbeat(ctx, workerConn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: caps.MaxConcurrency,
+		MaxConcurrency:    caps.MaxConcurrency,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}
