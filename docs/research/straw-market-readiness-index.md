@@ -56,7 +56,7 @@ The immediate problem is not missing browser automation. It is that several secu
 | High | Go workers can remain ready after assignment serving or heartbeats fail | `straw-sdk-go/egress/runtime.go:239-283` |
 | High | Per-request router construction defeats intended round-robin balancing | `straw-oss/internal/control/dispatch.go:413-436` |
 | High | Large receipt request bodies are fully buffered by workers | `straw-sdk-go/egress/bodyref.go:23-86` |
-| High | Python worker runtime is not viable against the documented production profile | `straw-sdk-python/straw/egress/runtime.py:206-275` |
+| Resolved | Python worker runtime was not viable against the documented production profile; issue #59 removes it from current source | `sdks/python/straw/egress/runtime.py` before issue #59 |
 
 ## Proposed Market Claim
 

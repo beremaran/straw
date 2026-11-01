@@ -11,7 +11,7 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `bindings/go/` | straw-protos-go | Go bindings generated from `proto/` |
 | `bindings/python/` | straw-protos-python | Python bindings generated from `proto/` |
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
-| `sdks/python/` | straw-sdk-python | Python client and egress SDK |
+| `sdks/python/` | straw-sdk-python | Python REST client |
 | `docs/research/` | straw-metadocs | Research notes |
 | `tools/harvester/` | harvester | Browser rendering worker |
 | `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
