@@ -195,9 +195,6 @@ func (s *rawResponseStreamState) writeData(data *strawpb.DataFrame, validator *n
 	return nil
 }
 
-// sendCancel publishes a best-effort CancelFrame to the c2e subject.
-// Cancellation is best-effort per docs/public/architecture.md; errors are silently
-// dropped.
 func writeRawResponseStart(w http.ResponseWriter, status uint32, headers []*strawpb.Header) {
 	if stream, ok := w.(interface {
 		WriteRawResponseStart(status uint32, headers []*strawpb.Header)

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"math"
 	"net/http"
 	"strconv"
@@ -190,9 +191,9 @@ func writeSuccessResponse(w http.ResponseWriter, response SuccessResponse) {
 	w.Header().Set(headerCanonicalContentType, "application/json")
 	w.WriteHeader(http.StatusOK)
 
-	err := json.NewEncoder(w).Encode(response)
-	if err != nil {
-		return
+	encodeErr := json.NewEncoder(w).Encode(response)
+	if encodeErr != nil {
+		slog.Debug("write success response failed", "error", encodeErr)
 	}
 }
 
