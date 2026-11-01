@@ -47,7 +47,7 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 			Headers: []*strawpb.Header{{Name: "X-Conformance", Value: []byte("static")}},
 		}}},
 		{StreamSeq: 2, Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
-		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 }
 
@@ -76,7 +76,13 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 		t.Fatalf("sessionID = %q, want %q", sessionID, conformanceSessionID)
 	}
 
-	err = Heartbeat(ctx, workerConn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, caps.MaxConcurrency, caps.MaxConcurrency, false)
+	err = Heartbeat(ctx, workerConn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: caps.MaxConcurrency,
+		MaxConcurrency:    caps.MaxConcurrency,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}
@@ -159,7 +165,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err := controlConn.Subscribe(RegistrationSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_RegisterAck{
-			RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: conformanceSessionID},
+			RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: conformanceSessionID}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)
@@ -175,7 +181,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err = controlConn.Subscribe(HeartbeatSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_HeartbeatAck{
-			HeartbeatAck: &strawpb.HeartbeatAck{Ok: true},
+			HeartbeatAck: &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)

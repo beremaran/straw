@@ -82,11 +82,11 @@ func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities
 		return "", errRegisterAckMissing
 	}
 
-	if !ack.GetOk() {
-		return "", fmt.Errorf("%w: %s", errRegistrationRejected, ack.GetError())
+	if ack.GetSuccess() == nil {
+		return "", fmt.Errorf("%w: %s", errRegistrationRejected, ack.GetErrorMessage())
 	}
 
-	sessionID := ack.GetSessionId()
+	sessionID := ack.GetSuccess().GetSessionId()
 	if sessionID == "" {
 		return "", errRegistrationNoSession
 	}
@@ -95,8 +95,8 @@ func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities
 }
 
 // Heartbeat sends a worker heartbeat request over NATS.
-func Heartbeat(ctx context.Context, conn NATSConn, id Identity, sessionID string, health strawpb.WorkerHealth, activeRequests, availableCapacity, maxConcurrency uint32, draining bool) error {
-	hb := BuildHeartbeat(id, sessionID, health, activeRequests, availableCapacity, maxConcurrency, draining)
+func Heartbeat(ctx context.Context, conn NATSConn, args HeartbeatArgs) error {
+	hb := BuildHeartbeat(args)
 
 	env := &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
@@ -124,8 +124,8 @@ func Heartbeat(ctx context.Context, conn NATSConn, id Identity, sessionID string
 		return errHeartbeatAckMissing
 	}
 
-	if !ack.GetOk() {
-		return fmt.Errorf("%w: %s", errHeartbeatRejected, ack.GetError())
+	if ack.GetSuccess() == nil {
+		return fmt.Errorf("%w: %s", errHeartbeatRejected, ack.GetErrorMessage())
 	}
 
 	return nil
@@ -262,7 +262,15 @@ func runHeartbeatLoop(ctx context.Context, conn NATSConn, id Identity, sessionID
 			draining = draining || controller.Draining()
 		}
 
-		return Heartbeat(hbCtx, conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, active, capacityFromConcurrency(active, caps.MaxConcurrency), caps.MaxConcurrency, draining)
+		return Heartbeat(hbCtx, conn, HeartbeatArgs{
+			Identity:          id,
+			SessionID:         sessionID,
+			Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+			ActiveRequests:    active,
+			AvailableCapacity: capacityFromConcurrency(active, caps.MaxConcurrency),
+			MaxConcurrency:    caps.MaxConcurrency,
+			Draining:          draining,
+		})
 	}
 
 	if errors.Is(sendHeartbeat(ctx, false), errHeartbeatRejected) {

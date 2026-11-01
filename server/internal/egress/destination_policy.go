@@ -3,10 +3,10 @@ package egress
 import (
 	"context"
 	"net/netip"
-	"slices"
 	"strings"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // validateResolvedIP applies the precedence order Control's resolver promises
@@ -85,7 +85,7 @@ func validateCNAMESuffixPolicy(ctx context.Context, resolver Resolver, host stri
 
 func matchesAnySuffix(host string, suffixes []string) bool {
 	for _, suffix := range suffixes {
-		if hostMatchesSuffix(host, suffix) {
+		if netpolicy.HostMatchesSuffix(host, suffix) {
 			return true
 		}
 	}
@@ -93,20 +93,8 @@ func matchesAnySuffix(host string, suffixes []string) bool {
 	return false
 }
 
-func hostMatchesSuffix(host, suffix string) bool {
-	if suffix == "" {
-		return false
-	}
-
-	if host == suffix {
-		return true
-	}
-
-	return strings.HasSuffix(host, "."+suffix)
-}
-
 func deniedByDefault(policy *strawpb.DestinationPolicy, addr netip.Addr) bool {
-	if blockedUnless(policy.GetAllowMetadataIps(), isMetadataIP(addr)) {
+	if blockedUnless(policy.GetAllowMetadataIps(), netpolicy.IsMetadataIP(addr)) {
 		return true
 	}
 
@@ -126,7 +114,7 @@ func deniedByDefault(policy *strawpb.DestinationPolicy, addr netip.Addr) bool {
 		return true
 	}
 
-	return prefixesContain(defaultDeniedPrefixes, addr)
+	return netpolicy.IsInDefaultDeniedPrefix(addr)
 }
 
 func blockedUnless(allowed bool, blocked bool) bool {
@@ -155,33 +143,4 @@ func prefixesContain(prefixes []netip.Prefix, addr netip.Addr) bool {
 	}
 
 	return false
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	return slices.Contains(metadataIPs, addr)
-}
-
-var metadataIPs = []netip.Addr{
-	netip.MustParseAddr("169.254.169.254"),
-	netip.MustParseAddr("169.254.169.253"),
-	netip.MustParseAddr("169.254.170.2"),
-	netip.MustParseAddr("100.100.100.200"),
-	netip.MustParseAddr("100.100.100.201"),
-}
-
-var defaultDeniedPrefixes = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"),
-	netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("192.0.0.0/24"),
-	netip.MustParsePrefix("192.0.2.0/24"),
-	netip.MustParsePrefix("192.88.99.0/24"),
-	netip.MustParsePrefix("198.18.0.0/15"),
-	netip.MustParsePrefix("198.51.100.0/24"),
-	netip.MustParsePrefix("203.0.113.0/24"),
-	netip.MustParsePrefix("240.0.0.0/4"),
-	netip.MustParsePrefix("255.255.255.255/32"),
-	netip.MustParsePrefix("::/128"),
-	netip.MustParsePrefix("64:ff9b::/96"),
-	netip.MustParsePrefix("100::/64"),
-	netip.MustParsePrefix("::ffff:0:0/96"),
 }

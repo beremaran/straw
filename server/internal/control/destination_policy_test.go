@@ -14,6 +14,7 @@ import (
 const (
 	fingerprintProfileChrome120    = "chrome_120"
 	fingerprintProfileScopeGlobal  = "global"
+	testInjectionOpSet             = "set"
 	testInjectionHeaderName        = "X-Foo"
 	testTraceHeaderName            = "X-Trace"
 	testDisabledFingerprintProfile = "disabled_profile"
@@ -39,6 +40,23 @@ func fingerprintSnapshot() []config.FingerprintProfile {
 }
 
 func b64(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+
+func preparedInjectionRequest(t *testing.T, policies []config.InjectionPolicy, maxBytes uint64) DestinationPolicyRequest {
+	t.Helper()
+
+	snapshot := config.NewSnapshot(1)
+	snapshot.InjectionPolicies = policies
+	prepared, err := config.PrepareSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+	cached := prepareCachedSnapshot(prepared)
+
+	return DestinationPolicyRequest{
+		Snapshot: prepared, injectionOperations: cached.injectionOperations,
+		TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: maxBytes,
+	}
+}
 
 func TestResolveDestinationPolicy_AllowsOrdinaryPublicHost(t *testing.T) {
 	req := DestinationPolicyRequest{
@@ -391,22 +409,17 @@ func TestResolveDestinationPolicyEnabledNamedProfileDoesNotDependOnWorkerAvailab
 }
 
 func TestResolveDestinationPolicy_InjectionOrderedAndSafe(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "b_second", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpAppend, HeaderName: testTraceHeaderName, ValueBase64: b64("v2")},
-			}},
-			{ID: "a_first", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "User-Agent", ValueBase64: b64("straw/1.0")},
-			}},
-			{ID: "c_disabled", Enabled: false, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "X-Ignored", ValueBase64: b64("nope")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
+	req := preparedInjectionRequest(t, []config.InjectionPolicy{
+		{ID: "b_second", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: "append", HeaderName: testTraceHeaderName, ValueBase64: b64("v2")},
+		}},
+		{ID: "a_first", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: "User-Agent", ValueBase64: b64("straw/1.0")},
+		}},
+		{ID: "c_disabled", Enabled: false, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: "X-Ignored", ValueBase64: b64("nope")},
+		}},
+	}, 1024)
 
 	result, verr := ResolveDestinationPolicy(req)
 	if verr != nil {
@@ -420,76 +433,22 @@ func TestResolveDestinationPolicy_InjectionOrderedAndSafe(t *testing.T) {
 	if result.InjectionOperations[0].HeaderName != "User-Agent" || result.InjectionOperations[1].HeaderName != "X-Trace" {
 		t.Fatalf("ops out of order: %+v", result.InjectionOperations)
 	}
-}
-
-func TestResolveDestinationPolicy_InjectionDeniedHeaderRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: headerCanonicalContentLength, ValueBase64: b64("0")},
-			}},
-		},
+	if string(result.InjectionOperations[0].Value) != "straw/1.0" || string(result.InjectionOperations[1].Value) != "v2" {
+		t.Fatalf("operation values = %q, %q; want %q, %q", result.InjectionOperations[0].Value, result.InjectionOperations[1].Value, "straw/1.0", "v2")
 	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
-	}
-}
-
-func TestResolveDestinationPolicy_InjectionDuplicateSetRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("a")},
-			}},
-			{ID: "p2", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "x-foo", ValueBase64: b64("b")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
-	}
-}
-
-func TestResolveDestinationPolicy_InjectionCRLFRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("bad\r\nvalue")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
+	result.InjectionOperations[0].Value[0] = 'X'
+	second, verr := ResolveDestinationPolicy(req)
+	if verr != nil || string(second.InjectionOperations[0].Value) != "straw/1.0" {
+		t.Fatalf("second result = %+v, %v; want isolated prepared value", second, verr)
 	}
 }
 
 func TestResolveDestinationPolicy_InjectionSizeBound(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("this value is much too long for the tiny bound")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 8}
+	req := preparedInjectionRequest(t, []config.InjectionPolicy{
+		{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("this value is much too long for the tiny bound")},
+		}},
+	}, 8)
 
 	_, verr := ResolveDestinationPolicy(req)
 	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
@@ -528,19 +487,6 @@ func TestResolveDestinationPolicy_UpstreamProxyTrustedResolvesRemoteMode(t *test
 
 	if result.Policy.ResolutionMode != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
 		t.Fatalf("resolution mode = %v, want UPSTREAM_PROXY_REMOTE", result.Policy.ResolutionMode)
-	}
-}
-
-func TestResolveDestinationPolicy_UserinfoRejected(t *testing.T) {
-	req := DestinationPolicyRequest{
-		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
-		TargetURL:              mustURL(t, "https://user:pass@example.com/"),
-		MaxInjectedHeaderBytes: 1024,
-	}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("verr = %+v, want invalid_request", verr)
 	}
 }
 

@@ -243,7 +243,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 1, &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{}})
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 2, &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}})
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 3, &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("ok")}})
-			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 4, &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}})
+			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 4, &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}})
 		})
 		if err != nil {
 			t.Fatalf("subscribe assignment %s: %v", worker.id, err)

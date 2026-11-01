@@ -12,6 +12,6 @@ clean-room gate checks anonymous access to every repository before resolving Go 
 | Python binding | [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/1fc5e1f6aee4f696a705072d723d2887ba11b0a9/bindings/python) / `straw-protos-python/v0.4.0` | `1fc5e1f6aee4f696a705072d723d2887ba11b0a9` | reproducibly generated from protocol `v0.4.0` |
 | Python SDK | [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/f0570ffebde263d048135915ad16e0761757c88e/sdks/python) / `straw-sdk-python/v0.2.1` | `f0570ffebde263d048135915ad16e0761757c88e` | REST client; the tagged release also contains an unsupported worker package that current source removes |
 
-Each tagged repository contains its own MIT `LICENSE`. `go.mod`, `pyproject.toml`, and `uv.lock` pin these exact tags;
+Each tagged repository contains its own MIT `LICENSE`. Go and Python project metadata plus the root `uv.lock` pin these exact tags;
 the conformance manifest names producers and consumers. A release changing protocol source publishes source, generated
 bindings, SDKs, then Straw in that order. The release workflow publishes Straw binaries with checksums and an SBOM.
