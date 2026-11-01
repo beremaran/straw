@@ -11,9 +11,11 @@ else
   files=ALL
 fi
 
-shared='^(\.forgejo/workflows/ci\.yml|\.tool-versions|scripts/ci/)'
+# Workflow changes can affect every job. Tool version and installer changes
+# stay in the straw group until the tools move out.
+shared='^\.forgejo/workflows/'
 declare -A groups=(
-  [straw]="$shared|^(proto|bindings|sdks|server)/|^(go\.work|go\.work\.sum|pyproject\.toml|uv\.lock|\.python-version|Makefile|\.golangci\.yml)$|^scripts/"
+  [straw]="$shared|^(proto|bindings|sdks|server)/|^(go\.work|go\.work\.sum|pyproject\.toml|uv\.lock|\.python-version|\.tool-versions|Makefile|\.golangci\.yml)$|^scripts/"
   [harvester]="$shared|^tools/harvester/"
   [playwright]="$shared|^tools/playwright_stealth/|^\.python-version$"
 )
