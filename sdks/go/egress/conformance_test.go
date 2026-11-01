@@ -9,7 +9,6 @@ package egress
 
 import (
 	"context"
-	"crypto/ed25519"
 	"testing"
 	"time"
 
@@ -36,8 +35,8 @@ func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart
 			StreamSeq: 1,
 			Attempt:   attempt,
 			Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{
-				Code:    strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
-				Details: map[string]string{"fact": "conformance_stub_refused"},
+				Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
+				Fact: "conformance_stub_refused",
 			}},
 		}}
 	}
@@ -137,12 +136,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: conformanceWorkerID, CredentialID: "cred_conform", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: executorTypeEgress}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {

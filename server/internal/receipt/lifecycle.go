@@ -23,7 +23,7 @@ func (s *Service) Get(ctx context.Context, deploymentID, id string) (Record, err
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	return s.load(ctx, deploymentID, id)
+	return s.records.Load(ctx, deploymentID, id)
 }
 
 // Cancel marks an eligible receipt cancelled and deletes its payload.
@@ -35,7 +35,7 @@ func (s *Service) Cancel(ctx context.Context, deploymentID, id string) (Record, 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return Record{}, err
 	}
@@ -48,7 +48,7 @@ func (s *Service) Cancel(ctx context.Context, deploymentID, id string) (Record, 
 	record.UpdatedAt = s.cfg.Now().UTC()
 	_ = s.deletePayload(ctx, record)
 
-	return record, s.save(ctx, record)
+	return record, s.records.Save(ctx, record)
 }
 
 // PrepareRequest atomically claims a verified request receipt and returns the
@@ -61,7 +61,7 @@ func (s *Service) PrepareRequest(ctx context.Context, deploymentID, id, requestI
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +82,7 @@ func (s *Service) PrepareRequest(ctx context.Context, deploymentID, id, requestI
 
 	record.UpdatedAt = s.cfg.Now().UTC()
 
-	err = s.save(ctx, record)
+	err = s.records.Save(ctx, record)
 	if err != nil {
 		return nil, err
 	}
@@ -91,12 +91,11 @@ func (s *Service) PrepareRequest(ctx context.Context, deploymentID, id, requestI
 	values.Set("signature", s.signature(id, values))
 	signedURL := strings.TrimRight(s.cfg.DownloadBaseURL, "/") + "/api/v1/receipt-objects/" + url.PathEscape(id) + "?" + values.Encode()
 
-	expectedSize, sizeErr := strconv.ParseUint(strconv.FormatInt(record.SizeBytes, 10), 10, 64)
-	if sizeErr != nil {
-		return nil, fmt.Errorf("encode receipt size: %w", sizeErr)
+	if record.SizeBytes < 0 {
+		return nil, fmt.Errorf("encode receipt size: %w", strconv.ErrSyntax)
 	}
 
-	return &strawpb.BodyRefFrame{Ref: &strawpb.BodyRefFrame_S3{S3: &strawpb.S3BodyRef{ObjectKey: "deployment/" + deploymentID + "/request/" + requestID + "/request/" + id, SignedUrl: signedURL, ExpiresUnixMs: expires.UnixMilli()}}, ExpectedSizeBytes: expectedSize, Sha256Hex: record.SHA256Hex}, nil
+	return &strawpb.BodyRefFrame{Ref: &strawpb.BodyRefFrame_S3{S3: &strawpb.S3BodyRef{ObjectKey: "deployment/" + deploymentID + "/request/" + requestID + "/request/" + id, SignedUrl: signedURL, ExpiresUnixMs: expires.UnixMilli()}}, ExpectedSizeBytes: uint64(record.SizeBytes), Sha256Hex: record.SHA256Hex}, nil
 }
 
 func releaseExpiredAssignment(s *Service, record *Record) {
@@ -122,7 +121,7 @@ func (s *Service) FinishRequest(ctx context.Context, deploymentID, id, requestID
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return err
 	}
@@ -143,7 +142,7 @@ func (s *Service) FinishRequest(ctx context.Context, deploymentID, id, requestID
 	record.AssignmentExpiresAt = time.Time{}
 	record.UpdatedAt = s.cfg.Now().UTC()
 
-	return s.save(ctx, record)
+	return s.records.Save(ctx, record)
 }
 
 // OpenAssigned validates and opens an assignment-scoped request body.
@@ -156,7 +155,7 @@ func (s *Service) OpenAssigned(ctx context.Context, id, deploymentID, requestID,
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return nil, Record{}, err
 	}
@@ -204,7 +203,7 @@ func (s *Service) OpenResponse(ctx context.Context, deploymentID, id string) (io
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return nil, Record{}, err
 	}

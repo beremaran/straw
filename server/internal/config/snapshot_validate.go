@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
 	"golang.org/x/net/idna"
 
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
@@ -69,28 +70,6 @@ var snapshotIDAllowed = func() [256]bool {
 	return allowed
 }()
 
-var snapshotHTTPTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte("!#$%&'*+-.^_`|~") {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
-
 var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 // PrepareSnapshot returns the canonical, immutable input used for validation,
@@ -110,13 +89,6 @@ func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	}
 
 	return out, nil
-}
-
-// ValidateSnapshot rejects a runtime configuration before it can become active.
-func ValidateSnapshot(s Snapshot) error {
-	_, err := PrepareSnapshot(s)
-
-	return err
 }
 
 func validateSnapshot(s Snapshot) error {
@@ -386,19 +358,6 @@ func normalizeDestinationRules(rules []DenyRule) error {
 }
 
 func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		if !hasNormalizedDestination(*rule) {
-			return snapshotError("raw_pattern is required")
-		}
-
-		err := canonicalizeLegacyDestination(rule)
-		if err != nil {
-			return fmt.Errorf("invalid legacy normalization: %w", err)
-		}
-
-		return nil
-	}
-
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
 		return snapshotError("raw_pattern is invalid")
@@ -494,26 +453,6 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func canonicalizeLegacyDestination(rule *DenyRule) error {
-	host, cidr, ip, name := rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, host)
-	case denyRuleTypeHostSuffix:
-		return normalizeRawSuffix(rule, host)
-	case denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, name)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, cidr)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, ip)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
-}
-
 func validateNormalizedDestination(rule DenyRule) error {
 	if countNormalizedDestination(rule) != 1 {
 		return snapshotError("exactly one normalized destination field is required")
@@ -591,10 +530,6 @@ func validateNormalizedIP(rule DenyRule) error {
 	}
 
 	return nil
-}
-
-func hasNormalizedDestination(rule DenyRule) bool {
-	return rule.NormalizedHost != "" || rule.NormalizedCIDR != "" || rule.NormalizedIP != "" || rule.NormalizedName != ""
 }
 
 func normalizeHostPattern(raw string) (string, error) {
@@ -704,7 +639,7 @@ func validateInjectionOperation(policyID string, op InjectionOperation) error {
 	}
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil || strings.ContainsAny(string(value), "\r\n") {
+	if err != nil || !httpguts.ValidHeaderFieldValue(string(value)) {
 		return fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
 	}
 
@@ -792,17 +727,7 @@ func validSnapshotID(value string) bool {
 }
 
 func validHTTPHeaderName(value string) bool {
-	if value == "" || len(value) > 256 {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotHTTPTokenAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return len(value) <= 256 && httpguts.ValidHeaderFieldName(value)
 }
 
 func isDeniedInjectionHeader(value string) bool {
