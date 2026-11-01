@@ -111,13 +111,6 @@ func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	return out, nil
 }
 
-// ValidateSnapshot rejects a runtime configuration before it can become active.
-func ValidateSnapshot(s Snapshot) error {
-	_, err := PrepareSnapshot(s)
-
-	return err
-}
-
 func validateSnapshot(s Snapshot) error {
 	if s.ConfigVersion == 0 {
 		return fmt.Errorf("%w: config_version must be positive", ErrInvalidSnapshot)

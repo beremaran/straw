@@ -91,10 +91,6 @@ class Request:
         if self.replayable is not None and not isinstance(self.replayable, bool):
             raise TypeError("replayable must be a bool or None")
 
-    def apply_replayable_default(self) -> None:
-        if self.replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
-            self.replayable = True
-
     def to_json(self, *, default_replayable: bool = False) -> Dict[str, Any]:
         replayable = self.replayable
         if replayable is None and default_replayable and self.method.upper() in _REPLAYABLE_METHODS:
