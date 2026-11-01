@@ -90,9 +90,10 @@ var httpTokenAllowed = func() [256]bool {
 var idnaLookup = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 const (
-	maxRequestHeaderCount = 64
-	maxRequestHeaderBytes = 16384
-	minRequestTimeoutMs   = 1000
+	maxRequestHeaderCount     = 64
+	maxRequestHeaderNameBytes = 64
+	maxRequestHeaderBytes     = 16384
+	minRequestTimeoutMs       = 1000
 )
 
 // RequestEnvelope is the JSON shape for POST /api/v1/requests.
@@ -626,7 +627,7 @@ func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {
 }
 
 func validateHeaderPair(h HeaderPair) (int, error) {
-	if len(h.Name) > maxRequestHeaderCount {
+	if len(h.Name) > maxRequestHeaderNameBytes {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name exceeds maximum length of 64 bytes"}
 	}
 
