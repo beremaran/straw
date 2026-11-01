@@ -268,11 +268,6 @@ func StreamSubject(requestID, workerID, sessionID string, direction StreamDirect
 	}
 }
 
-// TerminalSubject returns the terminal subject for a request stream.
-func TerminalSubject(requestID, workerID, sessionID string, direction StreamDirection) (string, error) {
-	return StreamSubject(requestID, workerID, sessionID, direction)
-}
-
 // ValidateMaxPayload checks the configured NATS payload limits.
 func ValidateMaxPayload(maxPayloadBytes *uint64, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
 	if maxPayloadBytes == nil {
