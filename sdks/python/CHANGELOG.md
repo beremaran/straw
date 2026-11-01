@@ -6,6 +6,7 @@
 - Keep the Python package focused on the REST client and remove its protobuf dependency.
 - Reject malformed success, receipt, and error responses instead of filling missing fields with defaults.
 - Let Control validate routing-hint values instead of duplicating those checks in Python.
+- Escape receipt IDs in status, upload, completion, and download URL paths.
 - Add presence-preserving `ErrorResponse.upstream_status` support for public REST proxy diagnostics.
 - Align the REST client with straw-oss's restored routing JSON contract for typed tags, country, region, IP type, and
   sticky-session hints.

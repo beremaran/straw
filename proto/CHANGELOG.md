@@ -6,6 +6,7 @@
   `ErrorFrame.category`, unused identity, queue-depth, assignment-error, SNI-policy, and worker-health fields or
   values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.
 - Remove unused worker registration signing fields and reserve their field numbers and names.
+- Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
   execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct

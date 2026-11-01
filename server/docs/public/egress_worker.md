@@ -156,12 +156,19 @@ The current subject families are:
 | Control → worker | `straw.v1.config.snapshot` | Runtime snapshot publication when enabled |
 | worker → Control | `straw.v1.config.ack` | Runtime snapshot acknowledgement when enabled |
 
+The snapshot subject carries ProtoJSON for `RuntimeConfigSnapshot` and `RuntimeWorkerSetting`. The acknowledgement
+subject carries ProtoJSON for `RuntimeConfigAck`. Control-to-Control config invalidation uses the separate internal
+`straw.v1.config.invalidate` subject.
+
 The SDK exposes `_INBOX.ctl` for Control request/reply traffic and `_INBOX.wrk.<worker_id>` for worker-scoped
 request/reply traffic. Treat these as logical prefixes for an ACL design, and keep generated reply subjects scoped to
 the deployment and worker/session. A minimal NATS policy gives Control publish access to assignments, request `c2e`,
 and snapshots and subscribe access to registration, heartbeat, request `e2c`, and snapshot acknowledgements. A worker
 gets the inverse for its own worker/session plus its reply inbox. This table is an integration guide, not a copy-paste
 NATS account policy; verify the exact client reply subject and credentials in your deployment.
+
+Control instances also need publish and subscribe access to `straw.v1.config.invalidate`. Workers do not use that
+subject.
 
 The lifecycle every worker must implement:
 

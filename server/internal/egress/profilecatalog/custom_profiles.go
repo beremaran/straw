@@ -1,5 +1,3 @@
-// Code generated from tls-client v1.15.1 profile data; DO NOT EDIT.
-
 package profilecatalog
 
 import (
@@ -9,8 +7,203 @@ import (
 	"golang.org/x/net/http2"
 )
 
-var ZalandoAndroidMobile = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var mmsIOS2 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  clientMMSIOS,
+		Version: "2",
+		Seed:    nil,
+		SpecFactory: func() (tls.ClientHelloSpec, error) {
+			return tls.ClientHelloSpec{
+				CipherSuites: []uint16{
+					0x1301,
+					0x1302,
+					0x1303,
+					0xc02b,
+					0xc02f,
+					0xc02c,
+					0xc030,
+					0xcca9,
+					0xcca8,
+					0xc009,
+					0xc013,
+					0xc00a,
+					0xc014,
+					0x009c,
+					0x009d,
+					0x002f,
+					0x0035,
+					0x000a,
+				},
+				CompressionMethods: []uint8{
+					tls.CompressionNone,
+				},
+				Extensions: []tls.TLSExtension{
+					&tls.SNIExtension{},
+					&tls.ExtendedMasterSecretExtension{},
+					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
+						tls.CurveID(tls.X25519),
+						tls.CurveID(tls.CurveP256),
+						tls.CurveID(tls.CurveP384),
+					}},
+					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
+						tls.PointFormatUncompressed,
+					}},
+					&tls.SessionTicketExtension{},
+					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
+						0x0403,
+						0x0804,
+						0x0401,
+						0x0503,
+						0x0805,
+						0x0501,
+						0x0806,
+						0x0601,
+						0x0201,
+					}},
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
+						{Group: tls.X25519},
+					}},
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
+						tls.PskModeDHE,
+					}},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
+						tls.VersionTLS13,
+						tls.VersionTLS12,
+					}},
+				},
+			}, nil
+		},
+	},
+	settings: map[http2.SettingID]uint32{
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
+		http2.SettingEnablePush:           1,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
+		http2.SettingMaxHeaderListSize:    math.MaxUint32,
+	},
+	settingsOrder: []http2.SettingID{
+		http2.SettingHeaderTableSize,
+		http2.SettingEnablePush,
+		http2.SettingMaxConcurrentStreams,
+		http2.SettingInitialWindowSize,
+		http2.SettingMaxFrameSize,
+		http2.SettingMaxHeaderListSize,
+	},
+	pseudoHeaderOrder: []string{
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+	},
+	connectionFlow: connectionFlow15663105,
+}
+
+var mmsIOS3 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  clientMMSIOS,
+		Version: "3",
+		Seed:    nil,
+		SpecFactory: func() (tls.ClientHelloSpec, error) {
+			return tls.ClientHelloSpec{
+				CipherSuites: []uint16{
+					tls.GREASE_PLACEHOLDER,
+					0x1301,
+					0x1302,
+					0x1303,
+					0xc02c,
+					0xc02b,
+					0xcca9,
+					0xc030,
+					0xc02f,
+					0xcca8,
+					0xc00a,
+					0xc009,
+					0xc014,
+					0xc013,
+				},
+				CompressionMethods: []uint8{
+					tls.CompressionNone,
+				},
+				Extensions: []tls.TLSExtension{
+					&tls.UtlsGREASEExtension{},
+					&tls.SNIExtension{},
+					&tls.ExtendedMasterSecretExtension{},
+					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
+					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
+						tls.GREASE_PLACEHOLDER,
+						0x001d,
+						0x0017,
+						0x0018,
+						0x0019,
+					}},
+					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
+						tls.PointFormatUncompressed,
+					}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
+					&tls.StatusRequestExtension{},
+					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
+						0x0403,
+						0x0804,
+						0x0401,
+						0x0503,
+						0x0203,
+						0x0805,
+						0x0501,
+						0x0806,
+						0x0601,
+						0x0201,
+					}},
+					&tls.SCTExtension{},
+					&tls.KeyShareExtension{KeyShares: []tls.KeyShare{
+						{Group: tls.CurveID(tls.GREASE_PLACEHOLDER), Data: []byte{0}},
+						{Group: tls.X25519},
+					}},
+					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
+						tls.PskModeDHE,
+					}},
+					&tls.SupportedVersionsExtension{Versions: []uint16{
+						tls.GREASE_PLACEHOLDER,
+						tls.VersionTLS13,
+						tls.VersionTLS12,
+					}},
+					&tls.UtlsCompressCertExtension{Algorithms: []tls.CertCompressionAlgo{
+						tls.CertCompressionZlib,
+					}},
+					&tls.UtlsGREASEExtension{},
+					&tls.UtlsPaddingExtension{GetPaddingLen: tls.BoringPaddingStyle},
+				},
+			}, nil
+		},
+	},
+	settings: map[http2.SettingID]uint32{
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
+		http2.SettingEnablePush:           1,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
+		http2.SettingMaxHeaderListSize:    math.MaxUint32,
+	},
+	settingsOrder: []http2.SettingID{
+		http2.SettingHeaderTableSize,
+		http2.SettingEnablePush,
+		http2.SettingMaxConcurrentStreams,
+		http2.SettingInitialWindowSize,
+		http2.SettingMaxFrameSize,
+		http2.SettingMaxHeaderListSize,
+	},
+	pseudoHeaderOrder: []string{
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+	},
+	connectionFlow: connectionFlow15663105,
+}
+
+var zalandoAndroidMobile = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "ZalandoAndroidCustom",
 		Version: "1",
 		Seed:    nil,
@@ -49,7 +242,7 @@ var ZalandoAndroidMobile = ClientProfile{
 						tls.PointFormatUncompressed,
 					}},
 					&tls.SessionTicketExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -79,10 +272,10 @@ var ZalandoAndroidMobile = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingMaxConcurrentStreams: math.MaxUint32,
-		http2.SettingInitialWindowSize:    16777216,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingInitialWindowSize:    initialWindowSize16MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -93,16 +286,16 @@ var ZalandoAndroidMobile = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var ZalandoIosMobile = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var zalandoIOSMobile = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "ZalandoIosCustom",
 		Version: "1",
 		Seed:    nil,
@@ -142,7 +335,7 @@ var ZalandoIosMobile = ClientProfile{
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -180,10 +373,10 @@ var ZalandoIosMobile = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -194,16 +387,16 @@ var ZalandoIosMobile = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var NikeIosMobile = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var nikeIOSMobile = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "NikeIosCustom",
 		Version: "1",
 		Seed:    nil,
@@ -243,7 +436,7 @@ var NikeIosMobile = ClientProfile{
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -281,10 +474,10 @@ var NikeIosMobile = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -295,16 +488,16 @@ var NikeIosMobile = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var NikeAndroidMobile = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var nikeAndroidMobile = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "NikeAndroidCustom",
 		Version: "1",
 		Seed:    nil,
@@ -343,7 +536,7 @@ var NikeAndroidMobile = ClientProfile{
 						tls.PointFormatUncompressed,
 					}},
 					&tls.SessionTicketExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -373,10 +566,10 @@ var NikeAndroidMobile = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingMaxConcurrentStreams: math.MaxUint32,
-		http2.SettingInitialWindowSize:    16777216,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingInitialWindowSize:    initialWindowSize16MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -387,17 +580,17 @@ var NikeAndroidMobile = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var CloudflareCustom = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "CloudflareCustom",
+var cloudflareCustom = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "cloudflareCustom",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -420,12 +613,12 @@ var CloudflareCustom = ClientProfile{
 						2, // ansiX962_compressed_char2
 					}},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
-						tls.CurveID(0x0017),
+						tls.CurveID(tls.CurveP256),
 					}},
 					&tls.SessionTicketExtension{},
 					// due to that we do not care about http2 frame settings
-					&tls.ALPNExtension{AlpnProtocols: []string{"http/1.1"}},
-					&tls.GenericExtension{Id: 22}, // encrypt_then_mac
+					&tls.ALPNExtension{AlpnProtocols: []string{alpnHTTP11}},
+					&tls.GenericExtension{Id: encryptThenMACExtensionID}, // encrypt_then_mac
 					&tls.ExtendedMasterSecretExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -457,12 +650,12 @@ var CloudflareCustom = ClientProfile{
 		},
 	},
 
-	//actually the h2 settings are not relevant, because this client does only support http1
+	// actually the h2 settings are not relevant, because this client does only support http1
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingMaxConcurrentStreams: math.MaxUint32,
-		http2.SettingInitialWindowSize:    16777216,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingInitialWindowSize:    initialWindowSize16MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -473,17 +666,17 @@ var CloudflareCustom = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var MMSIos = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "MMSIos",
+var mmsIOS = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  clientMMSIOS,
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -516,9 +709,9 @@ var MMSIos = ClientProfile{
 					&tls.ExtendedMasterSecretExtension{},
 					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
-						tls.CurveID(0x001d),
-						tls.CurveID(0x0017),
-						tls.CurveID(0x0018),
+						tls.CurveID(tls.X25519),
+						tls.CurveID(tls.CurveP256),
+						tls.CurveID(tls.CurveP384),
 					}},
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
@@ -550,11 +743,11 @@ var MMSIos = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingEnablePush:           1,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -566,17 +759,17 @@ var MMSIos = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var MeshIos = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "MeshIos",
+var meshIOS = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "meshIOS",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -607,15 +800,15 @@ var MeshIos = ClientProfile{
 					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateOnceAsClient},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.CurveID(tls.GREASE_PLACEHOLDER),
-						tls.CurveID(0x001d),
-						tls.CurveID(0x0017),
-						tls.CurveID(0x0018),
-						tls.CurveID(0x0019),
+						tls.CurveID(tls.X25519),
+						tls.CurveID(tls.CurveP256),
+						tls.CurveID(tls.CurveP384),
+						tls.CurveID(tls.CurveP521),
 					}},
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						0x0403,
@@ -653,11 +846,11 @@ var MeshIos = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingEnablePush:           1,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -669,17 +862,17 @@ var MeshIos = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var MeshAndroid = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "MeshAndroid",
+var meshAndroid = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "meshAndroid",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -720,7 +913,7 @@ var MeshAndroid = ClientProfile{
 						tls.PointFormatUncompressed,
 					}},
 					&tls.SessionTicketExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -758,10 +951,10 @@ var MeshAndroid = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -770,17 +963,17 @@ var MeshAndroid = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var MeshIos2 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "MeshIos2",
+var meshIOS2 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "meshIOS2",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -823,7 +1016,7 @@ var MeshIos2 = ClientProfile{
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -861,9 +1054,9 @@ var MeshIos2 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -871,17 +1064,17 @@ var MeshIos2 = ClientProfile{
 		http2.SettingInitialWindowSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var MeshAndroid2 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "MeshAndroid2",
+var meshAndroid2 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "meshAndroid2",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -923,7 +1116,7 @@ var MeshAndroid2 = ClientProfile{
 					}},
 					&tls.StatusRequestExtension{},
 					// due to that we do not care about http2 frame settings
-					&tls.ALPNExtension{AlpnProtocols: []string{"http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
 					}},
@@ -937,10 +1130,10 @@ var MeshAndroid2 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      65536,
-		http2.SettingMaxConcurrentStreams: 1000,
-		http2.SettingInitialWindowSize:    6291456,
-		http2.SettingMaxHeaderListSize:    262144,
+		http2.SettingHeaderTableSize:      headerTableSize64KiB,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams1000,
+		http2.SettingInitialWindowSize:    initialWindowSize6MiB,
+		http2.SettingMaxHeaderListSize:    maxHeaderListSize256KiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingHeaderTableSize,
@@ -949,17 +1142,17 @@ var MeshAndroid2 = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":authority",
-		":scheme",
-		":path",
+		pseudoHeaderMethod,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var ConfirmedIos = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "ConfirmedIos",
+var confirmedIOS = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "confirmedIOS",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -998,7 +1191,7 @@ var ConfirmedIos = ClientProfile{
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -1036,11 +1229,11 @@ var ConfirmedIos = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingHeaderTableSize:      4096,
+		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingEnablePush:           1,
-		http2.SettingMaxConcurrentStreams: 100,
-		http2.SettingInitialWindowSize:    2097152,
-		http2.SettingMaxFrameSize:         16384,
+		http2.SettingMaxConcurrentStreams: maxConcurrentStreams100,
+		http2.SettingInitialWindowSize:    initialWindowSize2MiB,
+		http2.SettingMaxFrameSize:         maxFrameSize16KiB,
 		http2.SettingMaxHeaderListSize:    math.MaxUint32,
 	},
 	settingsOrder: []http2.SettingID{
@@ -1052,17 +1245,17 @@ var ConfirmedIos = ClientProfile{
 		http2.SettingMaxHeaderListSize,
 	},
 	pseudoHeaderOrder: []string{
-		":method",
-		":scheme",
-		":path",
-		":authority",
+		pseudoHeaderMethod,
+		pseudoHeaderScheme,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
 	},
-	connectionFlow: 15663105,
+	connectionFlow: connectionFlow15663105,
 }
 
-var ConfirmedAndroid = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "ConfirmedAndroid",
+var confirmedAndroid = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:  "confirmedAndroid",
 		Version: "1",
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
@@ -1101,7 +1294,7 @@ var ConfirmedAndroid = ClientProfile{
 						tls.PKCS1WithSHA1,
 					}},
 					&tls.StatusRequestExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
@@ -1115,169 +1308,94 @@ var ConfirmedAndroid = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var ConfirmedAndroid2 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "ConfirmedAndroid2",
-		Version: "1",
-		Seed:    nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return tls.ClientHelloSpec{
-				CipherSuites: []uint16{
-					tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
-					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
-					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
-					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
-					tls.TLS_RSA_WITH_AES_256_CBC_SHA,
-				},
-				CompressionMethods: []byte{
-					tls.CompressionNone,
-				},
-				Extensions: []tls.TLSExtension{
-					&tls.RenegotiationInfoExtension{Renegotiation: tls.RenegotiateNever},
-					&tls.SNIExtension{},
-					&tls.ExtendedMasterSecretExtension{},
-					&tls.SessionTicketExtension{},
-					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
-						tls.ECDSAWithP256AndSHA256,
-						0x0804,
-						tls.PKCS1WithSHA256,
-						tls.ECDSAWithP384AndSHA384,
-						0x0805,
-						tls.PKCS1WithSHA384,
-						0x0806,
-						0x0601,
-						tls.PKCS1WithSHA1,
-					}},
-					&tls.StatusRequestExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
-					&tls.SupportedPointsExtension{SupportedPoints: []byte{
-						tls.PointFormatUncompressed,
-					}},
-					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
-						tls.X25519,
-						tls.CurveP256,
-						tls.CurveP384,
-					}},
-					&tls.UtlsPaddingExtension{WillPad: true, GetPaddingLen: tls.BoringPaddingStyle},
-				},
-			}, nil
-		},
+var okhttp4Android13 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:      "OkHttp4Android13",
+		Version:     okhttpVersion410,
+		Seed:        nil,
+		SpecFactory: okhttp4Android10.GetClientHelloSpec,
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
-	},
-	settingsOrder: []http2.SettingID{
-		http2.SettingInitialWindowSize,
-	},
-	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
-	},
-	connectionFlow: 16711681,
-}
-
-var Okhttp4Android13 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "OkHttp4Android13",
-		Version: "4.10.0",
-		Seed:    nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return Okhttp4Android10.GetClientHelloSpec()
-		},
-	},
-	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
-var Okhttp4Android12 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "OkHttp4Android12",
-		Version: "4.10.0",
-		Seed:    nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return Okhttp4Android10.GetClientHelloSpec()
-		},
+
+var okhttp4Android12 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:      "OkHttp4Android12",
+		Version:     okhttpVersion410,
+		Seed:        nil,
+		SpecFactory: okhttp4Android10.GetClientHelloSpec,
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var Okhttp4Android11 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
-		Client:  "OkHttp4Android11",
-		Version: "4.10.0",
-		Seed:    nil,
-		SpecFactory: func() (tls.ClientHelloSpec, error) {
-			return Okhttp4Android10.GetClientHelloSpec()
-		},
+var okhttp4Android11 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
+		Client:      "OkHttp4Android11",
+		Version:     okhttpVersion410,
+		Seed:        nil,
+		SpecFactory: okhttp4Android10.GetClientHelloSpec,
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var Okhttp4Android10 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var okhttp4Android10 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "OkHttp4Android10",
-		Version: "4.10.0",
+		Version: okhttpVersion410,
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
 			return tls.ClientHelloSpec{
@@ -1314,7 +1432,7 @@ var Okhttp4Android10 = ClientProfile{
 						tls.PointFormatUncompressed,
 					}},
 					&tls.SessionTicketExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.StatusRequestExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -1343,25 +1461,25 @@ var Okhttp4Android10 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var Okhttp4Android9 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var okhttp4Android9 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "OkHttp4Android9",
-		Version: "4.10.0",
+		Version: okhttpVersion410,
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
 			return tls.ClientHelloSpec{
@@ -1399,7 +1517,7 @@ var Okhttp4Android9 = ClientProfile{
 						tls.PKCS1WithSHA1,
 					}},
 					&tls.StatusRequestExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
@@ -1414,25 +1532,25 @@ var Okhttp4Android9 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var Okhttp4Android8 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var okhttp4Android8 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "OkHttp4Android8",
-		Version: "4.10.0",
+		Version: okhttpVersion410,
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
 			return tls.ClientHelloSpec{
@@ -1468,7 +1586,7 @@ var Okhttp4Android8 = ClientProfile{
 						tls.PKCS1WithSHA1,
 					}},
 					&tls.StatusRequestExtension{},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
@@ -1483,25 +1601,25 @@ var Okhttp4Android8 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }
 
-var Okhttp4Android7 = ClientProfile{
-	clientHelloId: tls.ClientHelloID{
+var okhttp4Android7 = ClientProfile{
+	clientHelloID: tls.ClientHelloID{
 		Client:  "OkHttp4Android7",
-		Version: "4.10.0",
+		Version: okhttpVersion410,
 		Seed:    nil,
 		SpecFactory: func() (tls.ClientHelloSpec, error) {
 			return tls.ClientHelloSpec{
@@ -1539,7 +1657,7 @@ var Okhttp4Android7 = ClientProfile{
 						tls.PKCS1WithSHA1,
 						tls.ECDSAWithSHA1,
 					}},
-					&tls.ALPNExtension{AlpnProtocols: []string{"h2", "http/1.1"}},
+					&tls.ALPNExtension{AlpnProtocols: []string{"h2", alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []byte{
 						tls.PointFormatUncompressed,
 					}},
@@ -1554,17 +1672,17 @@ var Okhttp4Android7 = ClientProfile{
 		},
 	},
 	settings: map[http2.SettingID]uint32{
-		http2.SettingInitialWindowSize: 16777216,
+		http2.SettingInitialWindowSize: initialWindowSize16MiB,
 	},
 	settingsOrder: []http2.SettingID{
 		http2.SettingInitialWindowSize,
 	},
 	headerPriority: &http2.PriorityParam{},
 	pseudoHeaderOrder: []string{
-		":method",
-		":path",
-		":authority",
-		":scheme",
+		pseudoHeaderMethod,
+		pseudoHeaderPath,
+		pseudoHeaderAuthority,
+		pseudoHeaderScheme,
 	},
-	connectionFlow: 16711681,
+	connectionFlow: connectionFlow16711681,
 }

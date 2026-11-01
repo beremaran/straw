@@ -2,6 +2,9 @@
 
 The `straw-sdk` distribution provides a client for the Control REST API under the `straw` import package.
 
+The Python Egress worker supports decoded HTTP assignments for direct pools. It advertises protocol minor 1 and does
+not support upstream-proxy pools, which require protocol minor 2. Use the Go Egress SDK for upstream-proxy pools.
+
 ```python
 from straw import Client, Request
 ```
