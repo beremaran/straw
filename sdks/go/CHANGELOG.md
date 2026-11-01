@@ -7,6 +7,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Remove unused worker registration signing and its identity key fields.
 - Decode worker lifecycle snapshots and acknowledgements with generated protobuf types.
 - Stop NATS stream callbacks from blocking after their readers exit.
 - Cancel registration and heartbeat requests when their context is cancelled.

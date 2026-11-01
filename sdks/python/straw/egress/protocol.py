@@ -2,26 +2,20 @@
 
 Mirrors the Go SDK's public contract: subject construction, safe-token
 validation, envelope construction, and registration/heartbeat assembly. Generated
-messages and signing helpers come from the exact ``straw-protos`` tag.
+messages come from the exact ``straw-protos`` tag.
 """
 
 from __future__ import annotations
 
-import os
 import time
 from dataclasses import dataclass, field
 from typing import List, Optional
 
-from straw_protos.signing import registration_signing_payload as registration_signing_payload
-from straw_protos.signing import sign_registration
-from straw_protos.signing import verify_registration_signature as verify_registration_signature
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 # ProtocolMajor is the worker protocol major version this SDK speaks.
 PROTOCOL_MAJOR = 1
 PROTOCOL_MINOR = 1
-
-_REGISTRATION_NONCE_BYTES = 16
 
 DIRECTION_CONTROL_TO_EXECUTOR = "c2e"
 DIRECTION_EXECUTOR_TO_CONTROL = "e2c"
@@ -77,14 +71,10 @@ def stream_subject(request_id: str, worker_id: str, session_id: str, direction: 
 
 @dataclass
 class Identity:
-    """The stable identity a worker registers with. ``private_key`` is the
-    32-byte Ed25519 seed (matching ``ed25519.PrivateKey.Seed()`` in Go).
-    """
+    """The stable identity a worker registers with."""
 
     worker_id: str
-    credential_id: str
     executor_type: str
-    private_key: bytes
 
     def inbox_prefix(self) -> str:
         return worker_inbox_prefix(self.worker_id)
@@ -115,14 +105,13 @@ def _now_unix_ms() -> int:
 
 
 def build_register_request(identity: Identity, caps: Optional[Capabilities] = None) -> "pb.RegisterRequest":
-    """Assembles and signs a RegisterRequest, mirroring the Go SDK's
+    """Assembles a RegisterRequest, mirroring the Go SDK's
     ``BuildRegisterRequest``.
     """
     caps = caps or Capabilities()
     req = pb.RegisterRequest(
         worker_id=identity.worker_id,
         executor_type=identity.executor_type,
-        credential_id=identity.credential_id,
         protocol_major=PROTOCOL_MAJOR,
         protocol_minor=PROTOCOL_MINOR,
         software_version=caps.software_version,
@@ -137,10 +126,7 @@ def build_register_request(identity: Identity, caps: Optional[Capabilities] = No
         supported_fingerprint_profiles=caps.supported_fingerprint_profiles,
         max_concurrency=caps.max_concurrency,
         initial_draining=caps.initial_draining,
-        nonce=os.urandom(_REGISTRATION_NONCE_BYTES),
-        issued_at_unix_ms=_now_unix_ms(),
     )
-    req.signed_token = sign_registration(identity.private_key, req)
     return req
 
 
