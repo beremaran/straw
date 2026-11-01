@@ -7,6 +7,8 @@ are tagged.
 
 ### Fixed
 
+- Egress CNAME checks now use the system Go resolver, matching address lookups and avoiding
+  hard-coded public DNS servers.
 - Control request IDs use 128 bits of cryptographically secure randomness. This makes them unpredictable across
   restarts and Control instances.
 - Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
