@@ -1,6 +1,7 @@
 package egress
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -120,6 +121,39 @@ func TestRequestUsesTimeoutWhenContextHasNoDeadline(t *testing.T) {
 	_, err := request(context.Background(), conn, "subject", nil, 10*time.Millisecond)
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("request error = %v, want context.DeadlineExceeded", err)
+	}
+}
+
+func assertDistinctNonces(t *testing.T, nonces [][]byte) {
+	t.Helper()
+
+	for i := range nonces {
+		if len(nonces[i]) == 0 {
+			t.Fatalf("registration attempt %d carried an empty nonce", i+1)
+		}
+
+		for j := i + 1; j < len(nonces); j++ {
+			if bytes.Equal(nonces[i], nonces[j]) {
+				t.Fatalf("registration attempts %d and %d reused the same nonce", i+1, j+1)
+			}
+		}
+	}
+}
+
+func TestUnmarshalRuntimeConfigSnapshotReadsWorkerFields(t *testing.T) {
+	t.Parallel()
+
+	data := []byte(`{"configVersion":"7","workerSettings":[{"workerId":"worker-a","enabled":false,"draining":true}]}`)
+	snapshot, err := unmarshalRuntimeConfigSnapshot(data)
+	if err != nil {
+		t.Fatalf("unmarshalRuntimeConfigSnapshot() error = %v", err)
+	}
+	if snapshot.GetConfigVersion() != 7 || len(snapshot.GetWorkerSettings()) != 1 {
+		t.Fatalf("snapshot = %+v", snapshot)
+	}
+	setting := snapshot.GetWorkerSettings()[0]
+	if setting.GetWorkerId() != "worker-a" || setting.GetEnabled() || !setting.GetDraining() {
+		t.Fatalf("worker setting = %+v", setting)
 	}
 }
 

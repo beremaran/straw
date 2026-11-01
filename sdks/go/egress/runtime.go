@@ -2,7 +2,6 @@ package egress
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -11,6 +10,7 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
@@ -43,15 +43,6 @@ type AssignmentServer interface {
 type runtimeController interface {
 	SetDraining(draining bool)
 	Draining() bool
-}
-
-type runtimeSnapshot struct {
-	ConfigVersion  uint64 `json:"config_version"`
-	WorkerSettings []struct {
-		WorkerID string `json:"worker_id"`
-		Enabled  bool   `json:"enabled"`
-		Draining bool   `json:"draining"`
-	} `json:"worker_settings"`
 }
 
 // AssignmentFactory builds an assignment server for a registered session.
@@ -209,16 +200,16 @@ func runSession(ctx context.Context, conn NATSConn, id Identity, caps Capabiliti
 
 	if controller, ok := worker.(runtimeController); ok {
 		sub, subErr := conn.Subscribe(runtimeSnapshotSubject, func(msg *nats.Msg) {
-			var snapshot runtimeSnapshot
-			if json.Unmarshal(msg.Data, &snapshot) != nil {
+			snapshot, err := unmarshalRuntimeConfigSnapshot(msg.Data)
+			if err != nil {
 				return
 			}
 
 			draining := false
 
-			for _, setting := range snapshot.WorkerSettings {
-				if setting.WorkerID == id.WorkerID {
-					draining = setting.Draining || !setting.Enabled
+			for _, setting := range snapshot.GetWorkerSettings() {
+				if setting.GetWorkerId() == id.WorkerID {
+					draining = setting.GetDraining() || !setting.GetEnabled()
 
 					break
 				}
@@ -226,7 +217,9 @@ func runSession(ctx context.Context, conn NATSConn, id Identity, caps Capabiliti
 
 			controller.SetDraining(draining)
 
-			ack, _ := json.Marshal(map[string]any{"worker_id": id.WorkerID, "config_version": snapshot.ConfigVersion, "status": "applied"})
+			ack, _ := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
+				WorkerId: id.WorkerID, ConfigVersion: snapshot.GetConfigVersion(), Status: "applied",
+			})
 			_ = conn.Publish(runtimeSnapshotAckSubject, ack)
 		})
 		if subErr == nil {
@@ -249,6 +242,17 @@ func runSession(ctx context.Context, conn NATSConn, id Identity, caps Capabiliti
 	}()
 
 	return runHeartbeatLoop(ctx, conn, id, sessionID, caps, worker, heartbeatInterval, ready), nil
+}
+
+func unmarshalRuntimeConfigSnapshot(data []byte) (*strawpb.RuntimeConfigSnapshot, error) {
+	var snapshot strawpb.RuntimeConfigSnapshot
+
+	err := protojson.Unmarshal(data, &snapshot)
+	if err != nil {
+		return nil, fmt.Errorf("unmarshal runtime config snapshot: %w", err)
+	}
+
+	return &snapshot, nil
 }
 
 func runHeartbeatLoop(ctx context.Context, conn NATSConn, id Identity, sessionID string, caps Capabilities, worker AssignmentServer, heartbeatInterval time.Duration, ready *atomic.Bool) bool {

@@ -3,12 +3,18 @@ package control
 import (
 	"context"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"testing"
+
+	"github.com/nats-io/nats.go"
+	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
+
+const adminRuntimeTestWorkerID = "runtime-admin-worker"
 
 func adminTestSnapshot() config.Snapshot {
 	s := config.NewSnapshot(1)
@@ -24,6 +30,29 @@ type testAdminFixture struct {
 	workers  *WorkerRegistry
 	inflight *InFlightRegistry
 }
+
+type testRolloutSubscriber struct {
+	handler nats.MsgHandler
+}
+
+type capturedRuntimeMessages map[string][]byte
+
+func (m capturedRuntimeMessages) Publish(subject string, data []byte) error {
+	m[subject] = append([]byte(nil), data...)
+
+	return nil
+}
+
+func (s *testRolloutSubscriber) Subscribe(subject string, handler nats.MsgHandler) (*nats.Subscription, error) {
+	if subject != RuntimeSnapshotAckSubject {
+		return nil, errors.New("unexpected subject")
+	}
+	s.handler = handler
+
+	return nil, nil
+}
+
+func (*testRolloutSubscriber) Flush() error { return nil }
 
 func newTestAdmin(t *testing.T) testAdminFixture {
 	t.Helper()
@@ -61,8 +90,9 @@ func (s *sharedSliceConfigStore) History() ([]ConfigRecord, error) {
 
 func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	t.Parallel()
-	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	fixture := newTestAdmin(t)
+	admin := fixture.admin
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.MaxTimeoutMs = 120_000
 	updated, err := admin.Update(current.Revision, next, "operator@example", "update")
@@ -76,7 +106,7 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 	if !errors.Is(err, ErrConfigConflict) {
 		t.Fatalf("stale update error = %v", err)
 	}
-	history, _ := admin.History()
+	history, _ := fixture.store.History()
 	if len(history) != 2 || history[0].Actor != "operator@example" {
 		t.Fatalf("history = %+v", history)
 	}
@@ -85,7 +115,7 @@ func TestAdminUpdateUsesOptimisticConcurrencyAndKeepsHistory(t *testing.T) {
 func TestAdminUpdateLeavesAuditDefaultsToCaller(t *testing.T) {
 	t.Parallel()
 	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	current, _ := admin.store.Current()
 	updated, err := admin.Update(current.Revision, current.Snapshot, "", "")
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)
@@ -116,8 +146,9 @@ func TestSetWorkerDoesNotMutateStoreSliceWhenUpdateConflicts(t *testing.T) {
 
 func TestAdminRollbackCreatesNewVersion(t *testing.T) {
 	t.Parallel()
-	admin := newTestAdmin(t).admin
-	current, _ := admin.Current()
+	fixture := newTestAdmin(t)
+	admin := fixture.admin
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.MaxTimeoutMs = 10_000
 	next.DefaultTimeoutMs = 5_000
@@ -143,7 +174,7 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 		t.Fatalf("register = %+v, %v", out, err)
 	}
 	_, _ = workers.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{WorkerId: sharedTestWorkerID, SessionId: out.SessionID, Health: strawpb.WorkerHealth_WORKER_HEALTH_READY, AvailableCapacity: 1, ActiveRequests: 1})
-	current, _ := admin.Current()
+	current, _ := fixture.store.Current()
 	_, err = admin.SetWorker(current.Revision, sharedTestWorkerID, "drain", "operator")
 	if err != nil {
 		t.Fatal(err)
@@ -157,13 +188,81 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 	}
 }
 
+func TestSetupRolloutAcksReadsGeneratedRuntimeConfigAck(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
+		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+	})
+	if err != nil || !registered.OK {
+		t.Fatalf("register = %+v, %v", registered, err)
+	}
+
+	subscriber := &testRolloutSubscriber{}
+	err = fixture.admin.SetupRolloutAcks(subscriber)
+	if err != nil {
+		t.Fatalf("SetupRolloutAcks() error = %v", err)
+	}
+	data, err := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
+		WorkerId: sharedTestWorkerID, ConfigVersion: 1, Status: rolloutApplied,
+	})
+	if err != nil {
+		t.Fatalf("marshal RuntimeConfigAck: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: data})
+
+	rollout := fixture.admin.Rollout()
+	if rollout.ConfigVersion != 1 || len(rollout.Workers) != 1 || rollout.Workers[0].Status != rolloutApplied {
+		t.Fatalf("rollout after generated ack = %+v", rollout)
+	}
+}
+
+func TestPublishCurrentSeparatesWorkerSnapshotFromControlInvalidation(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	messages := capturedRuntimeMessages{}
+	fixture.admin.publisher = messages
+	current, err := fixture.admin.store.Current()
+	if err != nil {
+		t.Fatalf("Current() error = %v", err)
+	}
+	next := current.Snapshot.Clone()
+	next.WorkerSettings = []config.WorkerSetting{{WorkerID: adminRuntimeTestWorkerID, Enabled: false, Draining: true}}
+	_, err = fixture.admin.Update(current.Revision, next, "operator", "update")
+	if err != nil {
+		t.Fatalf("Update() error = %v", err)
+	}
+
+	var workerSnapshot strawpb.RuntimeConfigSnapshot
+	err = protojson.Unmarshal(messages[RuntimeSnapshotSubject], &workerSnapshot)
+	if err != nil {
+		t.Fatalf("unmarshal worker snapshot: %v", err)
+	}
+	if workerSnapshot.GetConfigVersion() != 2 || len(workerSnapshot.GetWorkerSettings()) != 1 {
+		t.Fatalf("worker snapshot = %+v", &workerSnapshot)
+	}
+	setting := workerSnapshot.GetWorkerSettings()[0]
+	if setting.GetWorkerId() != adminRuntimeTestWorkerID || setting.GetEnabled() || !setting.GetDraining() {
+		t.Fatalf("worker setting = %+v", setting)
+	}
+
+	var controlSnapshot config.Snapshot
+	err = json.Unmarshal(messages[runtimeConfigInvalidationSubject], &controlSnapshot)
+	if err != nil {
+		t.Fatalf("unmarshal Control snapshot: %v", err)
+	}
+	if controlSnapshot.ConfigVersion != 2 || len(controlSnapshot.ExecutorPools) == 0 {
+		t.Fatalf("Control snapshot = %+v", controlSnapshot)
+	}
+}
+
 func TestAdminCancellationInvokesRegisteredCancel(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	admin, inflight := fixture.admin, fixture.inflight
+	inflight := fixture.inflight
 	cancelled := false
 	inflight.Register(context.Background(), "req-1", config.DefaultDeploymentID, func() { cancelled = true })
-	if !admin.CancelRequest(context.Background(), "req-1") || !cancelled {
+	if !inflight.Cancel(context.Background(), "req-1") || !cancelled {
 		t.Fatal("CancelRequest did not invoke request cancellation")
 	}
 }
@@ -171,7 +270,7 @@ func TestAdminCancellationInvokesRegisteredCancel(t *testing.T) {
 func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	invalid := current.Snapshot.Clone()
 	invalid.InjectionPolicies = []config.InjectionPolicy{{ID: "bad", Enabled: true, Operations: []config.InjectionOperation{{Op: "replace", HeaderName: "X-Test"}}}}
 
@@ -179,11 +278,11 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 	if !errors.Is(err, config.ErrInvalidSnapshot) {
 		t.Fatalf("Update() error = %v, want invalid snapshot", err)
 	}
-	got, _ := fixture.admin.Current()
+	got, _ := fixture.store.Current()
 	if got.Revision != current.Revision || got.Snapshot.ConfigVersion != current.Snapshot.ConfigVersion {
 		t.Fatalf("invalid update changed current record: before=%+v after=%+v", current, got)
 	}
-	history, _ := fixture.admin.History()
+	history, _ := fixture.store.History()
 	if len(history) != 1 {
 		t.Fatalf("invalid update changed history: %+v", history)
 	}
@@ -195,7 +294,7 @@ func TestAdminUpdateRejectsInvalidSnapshotWithoutPersistenceOrActivation(t *test
 func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.DenyRules = []config.DenyRule{{ID: "blocked", RuleType: "host", Action: "deny", Enabled: true, RawPattern: "Blocked.Example."}}
 	next.InjectionPolicies = []config.InjectionPolicy{{ID: "headers", Enabled: true, Operations: []config.InjectionOperation{{Op: "set", HeaderName: testTraceHeaderName, ValueBase64: base64.StdEncoding.EncodeToString([]byte("one"))}}}}
@@ -227,7 +326,7 @@ func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T)
 func TestAdminAcceptsExecutableSnapshot(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
-	current, _ := fixture.admin.Current()
+	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
 	next.FingerprintProfiles = []config.FingerprintProfile{{
 		Name: fingerprintProfileChrome120, ScopeType: "global", SupportedByWorker: true, Enabled: true,

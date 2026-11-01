@@ -8,7 +8,7 @@ import (
 	"io"
 	"net/url"
 	"os"
-	"syscall"
+	"path/filepath"
 	"unicode/utf8"
 )
 
@@ -46,7 +46,6 @@ var (
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")
 	errDuplicateEgressPool    = errors.New("egress capabilities contain a duplicate pool membership")
 	errInvalidUpstreamProxy   = errors.New("invalid egress upstream proxy configuration")
-	errOpenConfig             = errors.New("open config file")
 )
 
 // File is the versioned top-level JSON configuration envelope.
@@ -270,21 +269,13 @@ func DefaultEgress() EgressConfig {
 }
 
 func loadFile(path string) (File, error) {
-	fd, err := syscall.Open(path, syscall.O_RDONLY, 0)
+	fileHandle, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
-
-	fileHandle := os.NewFile(uintptr(fd), path)
-	if fileHandle == nil {
-		_ = syscall.Close(fd)
-
-		return File{}, errOpenConfig
-	}
-
 	defer func() { _ = fileHandle.Close() }()
 
-	raw, err := io.ReadAll(fileHandle)
+	raw, err := io.ReadAll(io.LimitReader(fileHandle, maxConfigFileBytes+1))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
@@ -301,7 +292,7 @@ func decodeFile(raw []byte) (File, error) {
 		return File{}, errInvalidConfigUTF8
 	}
 
-	decoder := json.NewDecoder(io.LimitReader(bytes.NewReader(raw), maxConfigFileBytes))
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
 	var file File
