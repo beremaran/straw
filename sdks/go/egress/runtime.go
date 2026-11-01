@@ -28,7 +28,7 @@ const (
 
 // NATSConn is the minimal request/reply surface the SDK session runtime needs.
 type NATSConn interface {
-	Request(subject string, data []byte, timeout time.Duration) (*nats.Msg, error)
+	RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error)
 	Subscribe(subject string, cb nats.MsgHandler) (*nats.Subscription, error)
 	Flush() error
 	Publish(subject string, data []byte) error
@@ -291,18 +291,10 @@ func setReady(ready *atomic.Bool, v bool) {
 }
 
 func request(ctx context.Context, conn NATSConn, subject string, raw []byte, timeout time.Duration) ([]byte, error) {
-	if ctx != nil {
-		ctxErr := ctx.Err()
-		if ctxErr != nil {
-			return nil, fmt.Errorf("context error: %w", ctxErr)
-		}
-	}
+	requestCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 
-	if conn == nil {
-		return nil, errConnRequired
-	}
-
-	msg, err := conn.Request(subject, raw, timeout)
+	msg, err := conn.RequestWithContext(requestCtx, subject, raw)
 	if err != nil {
 		return nil, fmt.Errorf("request %s: %w", subject, err)
 	}
