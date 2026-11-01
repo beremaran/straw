@@ -6,21 +6,25 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/nats-io/nats.go"
+	"google.golang.org/protobuf/encoding/protojson"
 
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
-	// RuntimeSnapshotSubject distributes validated deployment snapshots to workers.
+	// RuntimeSnapshotSubject distributes worker lifecycle snapshots.
 	RuntimeSnapshotSubject = "straw.v1.config.snapshot"
 	// RuntimeSnapshotAckSubject receives worker rollout acknowledgements.
-	RuntimeSnapshotAckSubject = "straw.v1.config.ack"
+	RuntimeSnapshotAckSubject        = "straw.v1.config.ack"
+	runtimeConfigInvalidationSubject = "straw.v1.config.invalidate"
 
 	rolloutApplied    = "applied"
 	republishInterval = 5 * time.Second
@@ -134,14 +138,6 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, fmt.Errorf("validate runtime configuration update: %w", err)
 	}
 
-	if actor == "" {
-		actor = "admin"
-	}
-
-	if action == "" {
-		action = "update"
-	}
-
 	record, err := s.store.Save(expectedRevision, ConfigRecord{Snapshot: prepared, Actor: actor, Action: action})
 	if err != nil {
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
@@ -180,15 +176,13 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 	}
 
 	setting := config.WorkerSetting{WorkerID: workerID, Enabled: true}
-	settings := current.Snapshot.WorkerSettings
-	found := false
+	settings := slices.Clone(current.Snapshot.WorkerSettings)
 
-	for i := range settings {
-		if settings[i].WorkerID == workerID {
-			setting, found = settings[i], true
-
-			break
-		}
+	index := slices.IndexFunc(settings, func(candidate config.WorkerSetting) bool {
+		return candidate.WorkerID == workerID
+	})
+	if index >= 0 {
+		setting = settings[index]
 	}
 
 	err = applyWorkerAction(&setting, action)
@@ -196,12 +190,8 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID, action, acto
 		return ConfigRecord{}, err
 	}
 
-	if found {
-		for i := range settings {
-			if settings[i].WorkerID == workerID {
-				settings[i] = setting
-			}
-		}
+	if index >= 0 {
+		settings[index] = setting
 	} else {
 		settings = append(settings, setting)
 	}
@@ -238,19 +228,16 @@ func (s *AdminService) Rollout() RolloutStatus {
 // SetupRolloutAcks subscribes to worker acknowledgements for published snapshots.
 func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 	_, err := conn.Subscribe(RuntimeSnapshotAckSubject, func(msg *nats.Msg) {
-		var ack struct {
-			WorkerID      string `json:"worker_id"`
-			ConfigVersion uint64 `json:"config_version"`
-			Status        string `json:"status"`
-		}
+		var ack strawpb.RuntimeConfigAck
 
-		decodeErr := json.Unmarshal(msg.Data, &ack)
-		if decodeErr != nil || ack.WorkerID == "" || ack.Status != rolloutApplied {
+		decodeErr := protojson.Unmarshal(msg.Data, &ack)
+
+		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetStatus() != rolloutApplied {
 			return
 		}
 
 		s.mu.Lock()
-		s.acked[ack.WorkerID] = ack.ConfigVersion
+		s.acked[ack.GetWorkerId()] = ack.GetConfigVersion()
 		s.mu.Unlock()
 	})
 	if err != nil {
@@ -268,7 +255,7 @@ func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 // SetupConfigInvalidation applies newer snapshots on every Control. The
 // durable store remains authoritative; this subject is only fast invalidation.
 func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
-	_, err := conn.Subscribe(RuntimeSnapshotSubject, func(msg *nats.Msg) {
+	_, err := conn.Subscribe(runtimeConfigInvalidationSubject, func(msg *nats.Msg) {
 		var snapshot config.Snapshot
 		if json.Unmarshal(msg.Data, &snapshot) != nil {
 			return
@@ -365,11 +352,27 @@ func (s *AdminService) publishCurrent() {
 		return
 	}
 
-	raw, err := json.Marshal(s.cache.Snapshot())
+	snapshot := s.cache.Snapshot()
+
+	controlRaw, err := json.Marshal(snapshot)
 	if err == nil {
-		_ = s.publisher.Publish(RuntimeSnapshotSubject, raw)
+		_ = s.publisher.Publish(runtimeConfigInvalidationSubject, controlRaw)
+	}
+
+	workerSnapshot := &strawpb.RuntimeConfigSnapshot{ConfigVersion: snapshot.ConfigVersion}
+	for _, setting := range snapshot.WorkerSettings {
+		workerSnapshot.WorkerSettings = append(workerSnapshot.WorkerSettings, &strawpb.RuntimeWorkerSetting{
+			WorkerId: setting.WorkerID, Enabled: setting.Enabled, Draining: setting.Draining,
+		})
+	}
+
+	workerRaw, err := protojson.Marshal(workerSnapshot)
+	if err == nil {
+		_ = s.publisher.Publish(RuntimeSnapshotSubject, workerRaw)
 	}
 }
+
+const adminIdentityID = "admin"
 
 // AdminAuthenticator always requires a dedicated deployment-wide token.
 type AdminAuthenticator struct{ token string }
@@ -383,13 +386,25 @@ func NewAdminAuthenticator(token string) (*AdminAuthenticator, error) {
 	return &AdminAuthenticator{token: token}, nil
 }
 
-// Authorize validates the administrative bearer token in constant time.
-func (a *AdminAuthenticator) Authorize(ctx context.Context, header string) bool {
+// Authenticate validates the administrative bearer token and returns its principal.
+func (a *AdminAuthenticator) Authenticate(ctx context.Context, header string) (Identity, error) {
 	if a == nil {
-		return false
+		return Identity{}, ErrAuthFailure
 	}
 
-	_, err := NewDeploymentAuthenticator(a.token).Authenticate(ctx, header)
+	identity, err := NewDeploymentAuthenticator(a.token).Authenticate(ctx, header)
+	if err != nil {
+		return Identity{}, err
+	}
+
+	identity.APIKeyID = adminIdentityID
+
+	return identity, nil
+}
+
+// Authorize validates the administrative bearer token in constant time.
+func (a *AdminAuthenticator) Authorize(ctx context.Context, header string) bool {
+	_, err := a.Authenticate(ctx, header)
 
 	return err == nil
 }

@@ -1367,6 +1367,42 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 	}
 }
 
+func TestExecutorHTTP11FallbackCacheEvictsOldHosts(t *testing.T) {
+	t.Parallel()
+
+	exec := NewExecutor(ExecutorOptions{FallbackCacheTTL: time.Hour})
+	for i := 0; i <= maxHTTP11FallbackCacheEntries; i++ {
+		exec.cacheHTTP11Only("fallback-" + strconv.Itoa(i))
+	}
+
+	if exec.isHTTP11Only("fallback-0") {
+		t.Fatal("oldest fallback host remained cached after the cache limit was exceeded")
+	}
+	if !exec.isHTTP11Only("fallback-" + strconv.Itoa(maxHTTP11FallbackCacheEntries)) {
+		t.Fatal("newest fallback host was not cached")
+	}
+}
+
+func TestExecutorHTTP11FallbackCacheExpiresHosts(t *testing.T) {
+	t.Parallel()
+
+	now := time.Now()
+	exec := NewExecutor(ExecutorOptions{
+		FallbackCacheTTL: time.Minute,
+		Now:              func() time.Time { return now },
+	})
+	exec.cacheHTTP11Only("fallback.test")
+
+	if !exec.isHTTP11Only("fallback.test") {
+		t.Fatal("host was not cached before its fallback TTL elapsed")
+	}
+
+	now = now.Add(2 * time.Minute)
+	if exec.isHTTP11Only("fallback.test") {
+		t.Fatal("host remained cached after its fallback TTL elapsed")
+	}
+}
+
 func TestExecutorHTTP2HTTP11RequiredRetry(t *testing.T) {
 	t.Parallel()
 
