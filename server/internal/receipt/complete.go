@@ -19,7 +19,7 @@ func (s *Service) Complete(ctx context.Context, deploymentID, id string) (Record
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	record, err := s.load(ctx, deploymentID, id)
+	record, err := s.records.Load(ctx, deploymentID, id)
 	if err != nil {
 		return Record{}, err
 	}
@@ -41,7 +41,7 @@ func (s *Service) Complete(ctx context.Context, deploymentID, id string) (Record
 
 	record.UpdatedAt = s.cfg.Now().UTC()
 
-	err = s.save(ctx, record)
+	err = s.records.Save(ctx, record)
 	if err != nil {
 		return Record{}, err
 	}
@@ -50,7 +50,7 @@ func (s *Service) Complete(ctx context.Context, deploymentID, id string) (Record
 	if err != nil {
 		record.State = StateUploading
 		record.Failure = "storage_error"
-		_ = s.save(ctx, record)
+		_ = s.records.Save(ctx, record)
 
 		return record, fmt.Errorf("compose receipt body: %w", err)
 	}
@@ -104,7 +104,7 @@ func rejectReceipt(ctx context.Context, s *Service, record Record, failure, mess
 	record.State = StateRejected
 	record.Failure = failure
 	record.UpdatedAt = s.cfg.Now().UTC()
-	_ = s.save(ctx, record)
+	_ = s.records.Save(ctx, record)
 	s.rejected.Add(1)
 
 	return record, fmt.Errorf("%w: %s", ErrInvalid, message)
@@ -121,7 +121,7 @@ func finalizeVerifiedReceipt(ctx context.Context, s *Service, deploymentID, id s
 	record.UpdatedAt = s.cfg.Now().UTC()
 	s.verified.Add(1)
 
-	return record, s.save(ctx, record)
+	return record, s.records.Save(ctx, record)
 }
 
 // Get returns durable receipt status.

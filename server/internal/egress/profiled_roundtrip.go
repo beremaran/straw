@@ -59,7 +59,7 @@ func doProfiledRoundTrip(
 	}
 
 	if req.request.URL.Scheme == schemeHTTPS {
-		profiledConn, tlsErr := upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloId(), tlsConfig)
+		profiledConn, tlsErr := upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloID(), tlsConfig)
 		if tlsErr != nil {
 			return closeOnError(tlsErr)
 		}

@@ -47,7 +47,7 @@ func ControlInboxPrefix() string {
 
 // WorkerInboxPrefix returns the worker-specific reply inbox prefix.
 func WorkerInboxPrefix(workerID string) (string, error) {
-	err := validateSubjectToken(workerID)
+	err := ValidateSubjectToken(workerID)
 	if err != nil {
 		return "", fmt.Errorf("worker_id: %w", err)
 	}
@@ -57,17 +57,29 @@ func WorkerInboxPrefix(workerID string) (string, error) {
 
 // ValidateSubjectToken reports whether token is a safe NATS subject token.
 func ValidateSubjectToken(token string) error {
-	return validateSubjectToken(token)
+	if token == "" {
+		return errSubjectTokenRequired
+	}
+
+	for _, r := range token {
+		switch {
+		case unicode.IsLetter(r), unicode.IsDigit(r), r == '-', r == '_':
+		default:
+			return fmt.Errorf("%w: %q", errSubjectTokenUnsafe, r)
+		}
+	}
+
+	return nil
 }
 
 // AssignmentSubject returns the assignment subject for a worker session.
 func AssignmentSubject(workerID, sessionID string) (string, error) {
-	err := validateSubjectToken(workerID)
+	err := ValidateSubjectToken(workerID)
 	if err != nil {
 		return "", fmt.Errorf("worker_id: %w", err)
 	}
 
-	err = validateSubjectToken(sessionID)
+	err = ValidateSubjectToken(sessionID)
 	if err != nil {
 		return "", fmt.Errorf("session_id: %w", err)
 	}
@@ -77,17 +89,17 @@ func AssignmentSubject(workerID, sessionID string) (string, error) {
 
 // StreamSubject returns the stream subject for a request, worker, and session.
 func StreamSubject(requestID, workerID, sessionID string, direction StreamDirection) (string, error) {
-	err := validateSubjectToken(requestID)
+	err := ValidateSubjectToken(requestID)
 	if err != nil {
 		return "", fmt.Errorf("request_id: %w", err)
 	}
 
-	err = validateSubjectToken(workerID)
+	err = ValidateSubjectToken(workerID)
 	if err != nil {
 		return "", fmt.Errorf("worker_id: %w", err)
 	}
 
-	err = validateSubjectToken(sessionID)
+	err = ValidateSubjectToken(sessionID)
 	if err != nil {
 		return "", fmt.Errorf("session_id: %w", err)
 	}
@@ -98,11 +110,6 @@ func StreamSubject(requestID, workerID, sessionID string, direction StreamDirect
 	default:
 		return "", fmt.Errorf("%w: %q", errUnsupportedStreamDirection, direction)
 	}
-}
-
-// TerminalSubject returns the terminal subject for a request stream.
-func TerminalSubject(requestID, workerID, sessionID string, direction StreamDirection) (string, error) {
-	return StreamSubject(requestID, workerID, sessionID, direction)
 }
 
 // ValidateMaxPayload checks the configured NATS payload limits.
@@ -135,22 +142,6 @@ func ValidateServers(servers []string) error {
 	for i, server := range servers {
 		if strings.TrimSpace(server) == "" {
 			return fmt.Errorf("%w: %d", errNATSServerEmpty, i)
-		}
-	}
-
-	return nil
-}
-
-func validateSubjectToken(token string) error {
-	if token == "" {
-		return errSubjectTokenRequired
-	}
-
-	for _, r := range token {
-		switch {
-		case unicode.IsLetter(r), unicode.IsDigit(r), r == '-', r == '_':
-		default:
-			return fmt.Errorf("%w: %q", errSubjectTokenUnsafe, r)
 		}
 	}
 

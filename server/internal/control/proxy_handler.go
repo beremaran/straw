@@ -148,7 +148,7 @@ func (h *ProxyHandler) authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, ErrAuthFailure
 	}
 
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Proxy-Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Proxy-Authorization"))
 }
 
 func (h *ProxyHandler) validateHTTPProxyRequest(r *http.Request) (*ValidatedRequest, *ValidationError) {
@@ -382,11 +382,9 @@ func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *Validat
 	}
 	defer func() { _ = body.Close() }()
 
-	limit, limitErr := strconv.ParseInt(strconv.FormatUint(maxBytes, 10), 10, 64)
-	if limitErr != nil {
-		limit = math.MaxInt64
-	} else if limit < math.MaxInt64 {
-		limit++
+	limit := int64(math.MaxInt64)
+	if maxBytes < math.MaxInt64 {
+		limit = int64(maxBytes) + 1
 	}
 
 	data, err := io.ReadAll(io.LimitReader(body, limit))
