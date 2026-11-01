@@ -134,7 +134,7 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 		{ID: "ip-rule", RuleType: denyRuleTypeIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.0.2.1"},
 		{ID: "cname-rule", RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: ".Cdn.Example"},
 		{ID: "private-rule", RuleType: denyRuleTypePrivateRange, Action: denyRuleActionDeny, Enabled: true, RawPattern: "10.0.0.0/8"},
-		{ID: "metadata-rule", RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: metadataIP169254169254},
+		{ID: "metadata-rule", RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "169.254.169.254"},
 	}
 
 	prepared, err := PrepareSnapshot(s)
@@ -148,7 +148,7 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 		{ID: "ip-rule", NormalizedIP: "192.0.2.1"},
 		{ID: "cname-rule", NormalizedName: "cdn.example"},
 		{ID: "private-rule", NormalizedCIDR: "10.0.0.0/8"},
-		{ID: "metadata-rule", NormalizedIP: metadataIP169254169254},
+		{ID: "metadata-rule", NormalizedIP: "169.254.169.254"},
 	}
 	for i, rule := range prepared.DenyRules {
 		if rule.ID != want[i].ID || rule.NormalizedHost != want[i].NormalizedHost || rule.NormalizedCIDR != want[i].NormalizedCIDR || rule.NormalizedIP != want[i].NormalizedIP || rule.NormalizedName != want[i].NormalizedName {
