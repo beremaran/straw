@@ -57,8 +57,8 @@ const (
 type Resolver interface {
 	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
 
-	// LookupCNAME returns all CNAME hops for host (each lowercase, trailing dot
-	// stripped), or a slice containing only host if there are no CNAMEs.
+	// LookupCNAME returns canonical names for host (lowercase, trailing dot
+	// stripped). The default resolver returns the final canonical name.
 	LookupCNAME(ctx context.Context, host string) ([]string, error)
 }
 
@@ -110,7 +110,7 @@ type UpstreamConnectionPoolOptions struct {
 func NewExecutor(opts ExecutorOptions) *Executor {
 	resolver := opts.Resolver
 	if resolver == nil {
-		resolver = defaultResolver{}
+		resolver = defaultResolver{resolver: net.DefaultResolver}
 	}
 
 	dialContext := opts.DialContext
