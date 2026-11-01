@@ -10,8 +10,8 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 func dispatchFrameHandler(ctx context.Context, frames chan<- *strawpb.StreamFrame, protocolMinor uint32) nats.MsgHandler {
@@ -236,12 +236,12 @@ func (d *DefaultRequestDispatcher) setupAttemptStream(ctx context.Context, in Di
 		return attemptStream{}, nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	c2eSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionControlToExecutor)
+	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
 	if err != nil {
 		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	e2cSubject, err := natsx.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, natsx.DirectionExecutorToControl)
+	e2cSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionExecutorToControl)
 	if err != nil {
 		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}
@@ -272,7 +272,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: assign},
 	}
 
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
@@ -303,7 +303,7 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	reply, err := natsx.UnmarshalEnvelope(msg.Data)
+	reply, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err != nil || reply.GetAssignAck() == nil || reply.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(reply.GetProtocolMinor(), protocolMinor) {
 		d.opts.Metrics.IncNATSError(errorCodeLabel(ProtocolError))
 
@@ -327,8 +327,8 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 		SelectedPoolId:         route.PoolID,
 		DeadlineUnixMs:         deadline.UnixMilli(),
 		Replayable:             in.Request.Replayable,
-		PayloadCaptureDecision: in.Request.CaptureDecision,
-		FingerprintInstruction: wireFingerprint(execution.policy.FingerprintProfile),
+		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_NONE,
+		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
 		RedirectPolicy:         strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy:      execution.policy.Policy,

@@ -457,7 +457,7 @@ func TestExecutorRoutesHTTP2AndNamedUTLSThroughUpstreamProxy(t *testing.T) {
 	}
 
 	profiled := remoteRequestStart(targetURL)
-	profiled.FingerprintInstruction = chrome120FingerprintProfile
+	profiled.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	frames = executor.Execute(context.Background(), profiled, nil, 1, nil)
 	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
 		t.Fatalf("named uTLS proxy request error = %#v", errFrame)
@@ -608,7 +608,7 @@ func TestExecutorRejectsPoolInstructionProfileMismatchesWithoutDial(t *testing.T
 
 			frames := executor.Execute(context.Background(), test.start, nil, 1, nil)
 			failure := terminalError(t, frames)
-			if failure.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR || failure.GetDetails()[errorFactDetailKey] != upstreamProxyInstructionInvalidFact {
+			if failure.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR || failure.GetFact() != upstreamProxyInstructionInvalidFact {
 				t.Fatalf("failure = %#v, want instruction-invalid executor error", failure)
 			}
 			if dials.Load() != 0 {

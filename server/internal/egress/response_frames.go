@@ -107,8 +107,8 @@ func (b *frameBuilder) end() *strawpb.StreamFrame {
 
 func (b *frameBuilder) error(failure *executionError) *strawpb.StreamFrame {
 	errFrame := &strawpb.ErrorFrame{
-		Code:    failure.code,
-		Details: map[string]string{errorFactDetailKey: failure.fact},
+		Code: failure.code,
+		Fact: failure.fact,
 	}
 	if failure.timeoutType != strawpb.TimeoutType_TIMEOUT_TYPE_UNSPECIFIED {
 		errFrame.TimeoutType = &failure.timeoutType

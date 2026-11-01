@@ -43,7 +43,7 @@ func TestHTTPBodyRefResolverRejectsBodyWhenExpectedSizeIsZero(t *testing.T) {
 	if failure == nil {
 		t.Fatalf("DownloadBodyRef() body = %q, failure = nil, want size mismatch", body)
 	}
-	if got := failure.GetDetails()[errorFactDetailKey]; got != bodyRefSizeMismatchFact {
+	if got := failure.GetFact(); got != bodyRefSizeMismatchFact {
 		t.Fatalf("fact = %q, want %q", got, bodyRefSizeMismatchFact)
 	}
 }
@@ -116,7 +116,7 @@ func TestHTTPBodyRefResolverMapsValidationFailures(t *testing.T) {
 			if failure == nil {
 				t.Fatal("DownloadBodyRef() failure = nil")
 			}
-			if got := failure.GetDetails()[errorFactDetailKey]; got != tc.fact {
+			if got := failure.GetFact(); got != tc.fact {
 				t.Fatalf("fact = %q, want %q", got, tc.fact)
 			}
 		})
@@ -141,7 +141,7 @@ func TestRequestBodyStateRejectsOutOfScopeBodyRef(t *testing.T) {
 	if ok {
 		t.Fatal("acceptBodyRef() = true, want false")
 	}
-	if got := state.failure.GetDetails()[errorFactDetailKey]; got != "body_ref_scope_mismatch" {
+	if got := state.failure.GetFact(); got != "body_ref_scope_mismatch" {
 		t.Fatalf("fact = %q, want body_ref_scope_mismatch", got)
 	}
 }

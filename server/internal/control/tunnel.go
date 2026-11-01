@@ -7,13 +7,13 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, rw io.Writer) (dispatchResult, *PipelineError, bool) {
 	state := tunnelStreamState{
 		dispatcher: d,
-		validator:  natsx.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
+		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -44,7 +44,7 @@ func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-ch
 
 type tunnelStreamState struct {
 	dispatcher      *DefaultRequestDispatcher
-	validator       *natsx.StreamValidator
+	validator       *sdkegress.StreamValidator
 	route           RouteOutcome
 	deadline        time.Time
 	c2eSubject      string

@@ -129,7 +129,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("empty baseline poolKey() failure = %v", failure)
 	}
 	defaultAlias := proto.Clone(base).(*strawpb.RequestStart)
-	defaultAlias.FingerprintInstruction = ""
+	defaultAlias.FingerprintInstruction = nil
 	defaultKey, failure := exec.poolKey(context.Background(), testTenantA, target, defaultAlias)
 	if failure != nil {
 		t.Fatalf("default baseline poolKey() failure = %v", failure)
@@ -138,7 +138,7 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 		t.Fatalf("baseline aliases split pool key: empty=%+v default=%+v", emptyKey, defaultKey)
 	}
 	named := proto.Clone(base).(*strawpb.RequestStart)
-	named.FingerprintInstruction = chrome120FingerprintProfile
+	named.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	namedKey, failure := exec.poolKey(context.Background(), testTenantA, target, named)
 	if failure != nil {
 		t.Fatalf("named poolKey() failure = %v", failure)
@@ -254,7 +254,7 @@ func TestProfileConformanceEmitsExecutedAfterLocalResolutionBeforeDNS(t *testing
 	resolver := &profileOrderResolver{addr: loopbackIP(t, server.URL)}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart(rewriteHost(t, server.URL, "ordered.profile.test"), directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	var sawOutbound bool
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -282,7 +282,7 @@ func TestExecutorRejectsUnknownFingerprintBeforeOutboundOrDNS(t *testing.T) {
 	resolver := &profileOrderResolver{addr: netip.MustParseAddr("127.0.0.1")}
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	start := requestStart("http://unsupported.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 
 	sawOutbound := false
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
@@ -369,8 +369,8 @@ func TestExecutorRejectsResolvedDeniedIPAndRedactsDetails(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails(); len(got) != 1 || got["fact"] != "dns_denied_ip" {
-		t.Fatalf("details = %#v, want only fact=dns_denied_ip", got)
+	if got := errFrame.GetFact(); got != "dns_denied_ip" {
+		t.Fatalf("fact = %q, want dns_denied_ip", got)
 	}
 }
 
@@ -424,7 +424,7 @@ func TestExecutorAllowedCIDRsOverridePrivateAndMetadataDenials(t *testing.T) {
 				t.Fatal("executor did not dial the allowed_cidrs-overridden address")
 			}
 			errFrame := terminalError(t, frames)
-			if errFrame.GetDetails()["fact"] == dnsDeniedIPFact {
+			if errFrame.GetFact() == dnsDeniedIPFact {
 				t.Fatalf("details = %#v, want no destination-denied rejection", errFrame.GetDetails())
 			}
 		})
@@ -474,7 +474,7 @@ func TestExecutorRejectsDeniedHostSuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "host_denied_suffix" {
+	if got := errFrame.GetFact(); got != "host_denied_suffix" {
 		t.Fatalf("fact = %q, want host_denied_suffix", got)
 	}
 }
@@ -502,7 +502,7 @@ func TestExecutorRejectsDeniedCNAMESuffix(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
 	}
 }
@@ -529,7 +529,7 @@ func TestExecutorRejectsDeniedCNAMESuffixWhenLookupFails(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_lookup_failed" {
+	if got := errFrame.GetFact(); got != "cname_lookup_failed" {
 		t.Fatalf("fact = %q, want cname_lookup_failed", got)
 	}
 }
@@ -557,7 +557,7 @@ func TestExecutorRejectsDeniedCNAMESuffixIntermediate(t *testing.T) {
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
 		t.Fatalf("code = %v, want destination_denied", errFrame.GetCode())
 	}
-	if got := errFrame.GetDetails()["fact"]; got != "cname_denied_suffix" {
+	if got := errFrame.GetFact(); got != "cname_denied_suffix" {
 		t.Fatalf("fact = %q, want cname_denied_suffix", got)
 	}
 }
@@ -628,7 +628,7 @@ func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
 			if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR {
 				t.Fatalf("code = %v, want executor_internal_error", errFrame.GetCode())
 			}
-			if got := errFrame.GetDetails()["fact"]; got != "header_injection_failed" {
+			if got := errFrame.GetFact(); got != "header_injection_failed" {
 				t.Fatalf("fact = %q, want header_injection_failed", got)
 			}
 		})
@@ -766,7 +766,7 @@ func TestExecutorUpstreamConnectionPoolReusesExactKey(t *testing.T) {
 	}
 
 	start := requestStart(target, directPolicy(true))
-	start.FingerprintInstruction = "not_registered"
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
 	frames = exec.ExecuteWithDeployment(context.Background(), testTenantA, start, nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
 		t.Fatalf("code = %v, want unsupported_fingerprint", got)
@@ -889,7 +889,7 @@ func TestExecutorUpstreamConnectionPoolKeyIncludesIsolationFields(t *testing.T) 
 		"scheme":         {tenant: testTenantA, start: requestStart("https://unit.test:8080", base.GetDestinationPolicy())},
 		"fingerprint": {tenant: testTenantA, start: func() *strawpb.RequestStart {
 			start := requestStart("http://unit.test:8080", base.GetDestinationPolicy())
-			start.FingerprintInstruction = "chrome_120"
+			start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "chrome_120"}
 
 			return start
 		}()},
@@ -1523,7 +1523,7 @@ func TestExecutorHTTP2HTTP11RequiredNotReplayable(t *testing.T) {
 
 	frames := exec.Execute(context.Background(), reqStart, nil, 1, nil)
 	errFrame := terminalError(t, frames)
-	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetDetails()["fact"] != "http_1_1_required" {
+	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET || errFrame.GetFact() != "http_1_1_required" {
 		t.Fatalf("unexpected error frame: %+v", errFrame)
 	}
 
