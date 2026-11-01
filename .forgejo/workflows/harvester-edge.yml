@@ -3,6 +3,13 @@ name: Harvester edge
 on:
   push:
     branches: [main]
+    # Only the Harvester build inputs. A push that changes no Harvester file
+    # must not start this 90-minute image publish.
+    paths:
+      - tools/harvester/**
+      - .tool-versions
+      - scripts/ci/install-docker.sh
+      - .forgejo/workflows/harvester-edge.yml
 
 permissions:
   contents: read
