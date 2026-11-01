@@ -27,6 +27,8 @@ jobs:
       - id: changed
         run: scripts/ci/changed.sh "${{ github.event.pull_request.base.sha || github.event.before }}" | tee -a "$GITHUB_OUTPUT"
 
+  # Restore runs on every job. Save runs only on pushes to main: on this
+  # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
     needs: changes
     if: needs.changes.outputs.straw == 'true'
@@ -41,19 +43,22 @@ jobs:
       - run: |
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
-      - uses: https://github.com/actions/cache@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+      - id: go-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
           path: |
             ${{ env.GOCACHE }}
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
-      - uses: https://github.com/actions/cache@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - run: scripts/ci/install-tools.sh
-      - uses: https://github.com/actions/cache@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+      - id: uv-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
           path: |
             ~/.cache/uv
@@ -69,6 +74,25 @@ jobs:
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
           done
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
 
   server:
     needs: changes
@@ -84,14 +108,16 @@ jobs:
       - run: |
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
-      - uses: https://github.com/actions/cache@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+      - id: go-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
           path: |
             ${{ env.GOCACHE }}
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
-      - uses: https://github.com/actions/cache@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
@@ -99,6 +125,18 @@ jobs:
       - run: make -C server check
       - run: make -C server production-deploy-check
       - run: make -C server docs-check-external
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   ok:
     needs: [changes, libraries, server]
