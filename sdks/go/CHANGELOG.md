@@ -7,6 +7,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Stop NATS stream callbacks from blocking after their readers exit.
 - Cancel registration and heartbeat requests when their context is cancelled.
 - Escape receipt IDs in status, upload, completion, and download URL paths.
 - Include Control's rejection reason in Go registration and heartbeat errors.
