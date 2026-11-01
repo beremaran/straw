@@ -7,6 +7,8 @@ are tagged.
 
 ### Fixed
 
+- Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
+  worker.
 - Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit
   defaults at the HTTP boundary, and copies worker settings before updating them.
 - Bound the HTTP/1.1 fallback cache to 1,024 hosts to keep memory use predictable.
