@@ -1,6 +1,8 @@
 {
   "config_version": "v1",
   "control": {
+    "runtime_admin": {"enabled": false},
+    "object_storage": {"enabled": false, "backend": "local"},
     "nats": {
       "servers": ["nats://nats:4222"]
     }
