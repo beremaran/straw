@@ -7,6 +7,12 @@ import (
 	"testing"
 )
 
+const (
+	testSnapshotInjectionHeaderName = "X-Test"
+	testPreparedInjectionValue      = "value"
+	testDestinationHostRuleID       = "host-rule"
+)
+
 const validUpstreamProxySnapshotCase = "valid"
 
 func validRuntimeSnapshot() Snapshot {
@@ -17,25 +23,62 @@ func validRuntimeSnapshot() Snapshot {
 	return s
 }
 
-func TestValidateSnapshotRejectsUnknownRoutePool(t *testing.T) {
+func TestPrepareSnapshotRejectsUnknownRoutePool(t *testing.T) {
 	t.Parallel()
 	s := validRuntimeSnapshot()
 	s.RoutingRules[0].TargetPoolID = "missing"
-	err := ValidateSnapshot(s)
+	_, err := PrepareSnapshot(s)
 	if !errors.Is(err, ErrInvalidSnapshot) {
-		t.Fatalf("ValidateSnapshot() error = %v, want ErrInvalidSnapshot", err)
+		t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 	}
 }
 
-func TestValidateSnapshotAcceptsDeploymentPolicy(t *testing.T) {
+func TestPrepareSnapshotAcceptsDeploymentPolicy(t *testing.T) {
 	t.Parallel()
-	err := ValidateSnapshot(validRuntimeSnapshot())
+	_, err := PrepareSnapshot(validRuntimeSnapshot())
 	if err != nil {
-		t.Fatalf("ValidateSnapshot() error = %v", err)
+		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
 }
 
-func TestValidateSnapshotUpstreamProxy(t *testing.T) {
+func TestPrepareSnapshotRejectsInvalidInjectionHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, operation := range map[string]InjectionOperation{
+		"invalid name":       {Op: injectionOpSet, HeaderName: "X Bad", ValueBase64: "eA=="},
+		"control byte value": {Op: injectionOpSet, HeaderName: "X-Test", ValueBase64: "AA=="},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			snapshot := validRuntimeSnapshot()
+			snapshot.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{operation}}}
+			_, err := PrepareSnapshot(snapshot)
+			if !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
+func TestPrepareSnapshotRejectsDeniedInjectionHeaders(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"hOsT", "Content-Length", "Transfer-Encoding", "Connection", "PROXY-authorization", "X-Straw-Internal"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			snapshot := validRuntimeSnapshot()
+			snapshot.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: name, ValueBase64: "eA=="}}}}
+			_, err := PrepareSnapshot(snapshot)
+			if !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
+func TestPrepareSnapshotUpstreamProxy(t *testing.T) {
 	t.Parallel()
 
 	for name, upstreamProxy := range map[string]*ExecutorPoolUpstreamProxy{
@@ -43,18 +86,18 @@ func TestValidateSnapshotUpstreamProxy(t *testing.T) {
 		"untrusted":                    {ID: "brightdata-resi"},
 		"empty id":                     {TrustedRemoteResolution: true},
 		"invalid id":                   {ID: "bad proxy", TrustedRemoteResolution: true},
-		"oversized id":                 {ID: strings.Repeat("x", MaxUpstreamProxyIDBytes+1), TrustedRemoteResolution: true},
+		"oversized id":                 {ID: strings.Repeat("x", maxSnapshotListBytes+1), TrustedRemoteResolution: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := validRuntimeSnapshot()
 			s.ExecutorPools[0].UpstreamProxy = upstreamProxy
 
-			err := ValidateSnapshot(s)
+			_, err := PrepareSnapshot(s)
 			if name == validUpstreamProxySnapshotCase && err != nil {
-				t.Fatalf("ValidateSnapshot() error = %v", err)
+				t.Fatalf("PrepareSnapshot() error = %v", err)
 			}
 			if name != validUpstreamProxySnapshotCase && !errors.Is(err, ErrInvalidSnapshot) {
-				t.Fatalf("ValidateSnapshot() error = %v, want ErrInvalidSnapshot", err)
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 			}
 		})
 	}
@@ -62,9 +105,9 @@ func TestValidateSnapshotUpstreamProxy(t *testing.T) {
 	s := validRuntimeSnapshot()
 	s.ExecutorPools[0].UpstreamProxy = &ExecutorPoolUpstreamProxy{ID: "shared", TrustedRemoteResolution: true}
 	s.ExecutorPools = append(s.ExecutorPools, ExecutorPool{ID: "secondary", ExecutorType: "egress", Enabled: true, UpstreamProxy: &ExecutorPoolUpstreamProxy{ID: "shared", TrustedRemoteResolution: true}})
-	err := ValidateSnapshot(s)
+	_, err := PrepareSnapshot(s)
 	if err != nil {
-		t.Fatalf("ValidateSnapshot() with shared profile error = %v", err)
+		t.Fatalf("PrepareSnapshot() with shared profile error = %v", err)
 	}
 }
 
@@ -98,18 +141,18 @@ func TestSnapshotCloneIsolatesExecutorPoolUpstreamProxy(t *testing.T) {
 	}
 }
 
-func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *testing.T) {
+func TestPrepareSnapshotNormalizesDestinationRulesAndReplacesDerivedValues(t *testing.T) {
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
 	s.DenyRules = []DenyRule{
-		{ID: "host-rule", RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", NormalizedCIDR: "stale"},
+		{ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", Normalized: "stale"},
 		{ID: "suffix-rule", RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: "*.Example.COM"},
 		{ID: "cidr-rule", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.168.1.42/24"},
 		{ID: "ip-rule", RuleType: denyRuleTypeIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.0.2.1"},
 		{ID: "cname-rule", RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: ".Cdn.Example"},
 		{ID: "private-rule", RuleType: denyRuleTypePrivateRange, Action: denyRuleActionDeny, Enabled: true, RawPattern: "10.0.0.0/8"},
-		{ID: "metadata-rule", RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: metadataIP169254169254},
+		{ID: "metadata-rule", RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "169.254.169.254"},
 	}
 
 	prepared, err := PrepareSnapshot(s)
@@ -117,22 +160,95 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
 	want := []DenyRule{
-		{ID: "host-rule", NormalizedHost: "xn--bcher-kva.example"},
-		{ID: "suffix-rule", NormalizedHost: "example.com"},
-		{ID: "cidr-rule", NormalizedCIDR: "192.168.1.0/24"},
-		{ID: "ip-rule", NormalizedIP: "192.0.2.1"},
-		{ID: "cname-rule", NormalizedName: "cdn.example"},
-		{ID: "private-rule", NormalizedCIDR: "10.0.0.0/8"},
-		{ID: "metadata-rule", NormalizedIP: metadataIP169254169254},
+		{ID: testDestinationHostRuleID, Normalized: "xn--bcher-kva.example"},
+		{ID: "suffix-rule", Normalized: "example.com"},
+		{ID: "cidr-rule", Normalized: "192.168.1.0/24"},
+		{ID: "ip-rule", Normalized: "192.0.2.1"},
+		{ID: "cname-rule", Normalized: "cdn.example"},
+		{ID: "private-rule", Normalized: "10.0.0.0/8"},
+		{ID: "metadata-rule", Normalized: "169.254.169.254"},
 	}
 	for i, rule := range prepared.DenyRules {
-		if rule.ID != want[i].ID || rule.NormalizedHost != want[i].NormalizedHost || rule.NormalizedCIDR != want[i].NormalizedCIDR || rule.NormalizedIP != want[i].NormalizedIP || rule.NormalizedName != want[i].NormalizedName {
-			t.Fatalf("rule %q = %+v, want derived fields from %+v", rule.ID, rule, want[i])
+		if rule.ID != want[i].ID || rule.Normalized != want[i].Normalized {
+			t.Fatalf("rule %q = %+v, want derived value from %+v", rule.ID, rule, want[i])
 		}
 	}
 }
 
-func TestValidateSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
+func TestPrepareSnapshotRejectsNormalizedOnlyDestinationInput(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.DenyRules = []DenyRule{{
+		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example",
+	}}
+
+	_, err := PrepareSnapshot(s)
+	if !errors.Is(err, ErrInvalidSnapshot) {
+		t.Fatalf("PrepareSnapshot() error = %v, want normalized-only input rejected", err)
+	}
+
+	legacyJSON := []byte(`{"config_version":1,"default_timeout_ms":60000,"max_timeout_ms":300000,"destination_policy":[{"id":"host-rule","rule_type":"host","action":"deny","enabled":true,"normalized_host":"blocked.example"}]}`)
+	var decoded Snapshot
+	err = json.Unmarshal(legacyJSON, &decoded)
+	if err != nil {
+		t.Fatalf("json.Unmarshal(legacy normalized-only snapshot) error = %v", err)
+	}
+	_, err = PrepareSnapshot(decoded)
+	if !errors.Is(err, ErrInvalidSnapshot) {
+		t.Fatalf("PrepareSnapshot(legacy normalized-only snapshot) error = %v, want rejected", err)
+	}
+}
+
+func TestPreparedDestinationRuleUsesSingleNormalizedJSONField(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.DenyRules = []DenyRule{{
+		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "Blocked.Example.",
+	}}
+
+	prepared, err := PrepareSnapshot(s)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+
+	raw, err := json.Marshal(prepared)
+	if err != nil {
+		t.Fatalf("json.Marshal() error = %v", err)
+	}
+
+	var wire struct {
+		DenyRules []map[string]json.RawMessage `json:"destination_policy"`
+	}
+	err = json.Unmarshal(raw, &wire)
+	if err != nil {
+		t.Fatalf("json.Unmarshal() error = %v", err)
+	}
+	if len(wire.DenyRules) != 1 {
+		t.Fatalf("destination_policy count = %d, want 1", len(wire.DenyRules))
+	}
+	if got := string(wire.DenyRules[0]["normalized"]); got != `"blocked.example"` {
+		t.Fatalf("normalized JSON value = %s, want %q", got, "blocked.example")
+	}
+	for _, oldField := range []string{"normalized_host", "normalized_cidr", "normalized_ip", "normalized_name"} {
+		if _, exists := wire.DenyRules[0][oldField]; exists {
+			t.Errorf("destination_policy still contains legacy field %q", oldField)
+		}
+	}
+
+	var peerSnapshot Snapshot
+	err = json.Unmarshal(raw, &peerSnapshot)
+	if err != nil {
+		t.Fatalf("peer snapshot unmarshal error = %v", err)
+	}
+	_, err = PrepareSnapshot(peerSnapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot(peer snapshot) error = %v", err)
+	}
+}
+
+func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 	t.Parallel()
 
 	tests := map[string]func(*Snapshot){
@@ -149,7 +265,25 @@ func TestValidateSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 			s.DenyRules = []DenyRule{{ID: "d", RuleType: "metadata_ip", Action: "deny", RawPattern: "not-an-ip"}}
 		},
 		"injection operation": func(s *Snapshot) {
-			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: "replace", HeaderName: "X-Test"}}}}
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: "replace", HeaderName: testSnapshotInjectionHeaderName}}}}
+		},
+		"injection header": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "Bad Header"}}}}
+		},
+		"injection denied header": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "Content-Length"}}}}
+		},
+		"injection base64": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "!"}}}}
+		},
+		"injection CRLF": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "DQo="}}}}
+		},
+		"duplicate injection set": func(s *Snapshot) {
+			s.InjectionPolicies = []InjectionPolicy{
+				{ID: "p1", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName}}},
+				{ID: "p2", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: "x-test"}}},
+			}
 		},
 		"fingerprint record": func(s *Snapshot) {
 			s.FingerprintProfiles = []FingerprintProfile{{Name: "", Enabled: true}}
@@ -162,10 +296,38 @@ func TestValidateSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			s := validRuntimeSnapshot()
 			mutate(&s)
-			err := ValidateSnapshot(s)
+			_, err := PrepareSnapshot(s)
 			if !errors.Is(err, ErrInvalidSnapshot) {
-				t.Fatalf("ValidateSnapshot() error = %v, want ErrInvalidSnapshot", err)
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
 			}
 		})
+	}
+}
+
+func TestPrepareSnapshotStoresIsolatedDecodedInjectionValues(t *testing.T) {
+	t.Parallel()
+
+	snapshot := validRuntimeSnapshot()
+	snapshot.InjectionPolicies = []InjectionPolicy{{
+		ID: "headers", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: testSnapshotInjectionHeaderName, ValueBase64: "dmFsdWU="}},
+	}}
+	prepared, err := PrepareSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+
+	value := prepared.InjectionPolicies[0].Operations[0].PreparedValue()
+	if string(value) != testPreparedInjectionValue {
+		t.Fatalf("prepared value = %q, want %q", value, testPreparedInjectionValue)
+	}
+	value[0] = 'X'
+	if got := string(prepared.InjectionPolicies[0].Operations[0].PreparedValue()); got != testPreparedInjectionValue {
+		t.Fatalf("mutating returned prepared value changed snapshot to %q", got)
+	}
+
+	cloned := prepared.Clone()
+	cloned.InjectionPolicies[0].Operations[0].value[0] = 'Y'
+	if got := string(prepared.InjectionPolicies[0].Operations[0].PreparedValue()); got != testPreparedInjectionValue {
+		t.Fatalf("mutating cloned snapshot changed prepared value to %q", got)
 	}
 }

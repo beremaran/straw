@@ -122,13 +122,11 @@ docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
 docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml up -d --build
-make tls-proxy-check
 ```
 
-`make tls-proxy-check` validates the checked-in HAProxy configuration and an ephemeral owned QA request path; it does
-not install or validate a production certificate. The example requires TLS 1.2+, forwards `X-Forwarded-Proto: https`,
-checks Control readiness, and leaves metrics/NATS off the public listener. Adapt hostname, managed certificate
-delivery, client/body/time limits, access logging, and network firewall before use.
+The example requires TLS 1.2+, forwards `X-Forwarded-Proto: https`, checks Control readiness, and leaves metrics/NATS
+off the public listener. Adapt hostname, managed certificate delivery, client/body/time limits, access logging, and
+network firewall before use.
 
 After any profile starts, verify the merged configuration, service health, and request path from the same network as
 your client:

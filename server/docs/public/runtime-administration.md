@@ -66,8 +66,8 @@ prevents two operators from silently overwriting one another.
 | Inspect active request IDs | `GET /api/v1/admin/requests` | Request cards |
 | Safely cancel a request | `DELETE /api/v1/admin/requests/{request_id}` | Cancel button |
 
-Set `X-Straw-Actor` to a stable operator or automation identity. It is recorded in history for attribution; bearer
-authentication remains the authorization decision.
+Mutations are recorded under the authenticated `admin` principal. The shared deployment-wide token does not identify
+individual operators.
 
 How an accepted change reaches the fleet:
 
@@ -94,7 +94,6 @@ jq '.snapshot.max_timeout_ms = 90000 | .snapshot' record.json > snapshot.json
 
 curl -sS -X PUT \
   -H 'Authorization: Bearer local-admin' \
-  -H 'X-Straw-Actor: local-example' \
   -H "If-Match: $revision" \
   -H 'Content-Type: application/json' \
   --data-binary @snapshot.json \
@@ -108,14 +107,14 @@ returns `422`; nothing is persisted, activated, or published. Accepted changes r
 atomically applied to new requests, and are repeatedly published to workers. Requests already running keep the
 immutable snapshot with which they started.
 
-Destination rules accept `raw_pattern` as their authoritative input. Control deterministically writes the corresponding
-`normalized_host`, `normalized_cidr`, `normalized_ip`, or `normalized_name` and clears the other derived fields. Host
-and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network; IPs are canonicalized.
+Destination rules require `raw_pattern` as their input. Control returns one `normalized` value whose meaning follows
+`rule_type`. Host and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network;
+IPs are canonicalized.
 The rule type must match the representation: `host`, `host_suffix` (optionally `*.example.com`), `cidr`, `ip`,
 `cname_suffix`, `private_range`, or a recognized `metadata_ip`. Malformed hosts, suffixes, CIDRs, IPs, private ranges,
 metadata addresses, actions, injection operations, or non-executable fingerprint records are rejected before persistence.
-An empty `raw_pattern` is accepted only for legacy snapshots that already contain exactly one valid normalized field;
-when a raw pattern is supplied, stale normalized values are never retained.
+Snapshots without `raw_pattern` are rejected, including snapshots that contain a `normalized` value. Control ignores any
+supplied `normalized` value and derives it from `raw_pattern`.
 
 ### Roll back
 

@@ -1,15 +1,16 @@
 # API boundary
 
-`straw.Client` owns Control REST requests, retries, receipts, and response/error types. `straw.egress` owns worker
-identity, registration, heartbeats, NATS subjects, assignments, streams, credit/backpressure, cancellation, and the
-decoded-request runtime. Generated messages come from `straw-protos`.
+`straw.Client` sends request and receipt operations to Control's REST API. `Request`, `Response`, `Receipt`, and
+`ErrorResponse` are the Python data shapes for that boundary. The SDK does not implement the worker protocol.
 
-`Request.routing` accepts optional `tags`, `country`, `region`, `ip_type`, and `sticky_session_id` fields. The Python
-client emits the same JSON object as `POST /api/v1/requests`: empty members are omitted, and an explicitly supplied
-empty `RoutingHints` object is emitted as `{}`. The client checks only Python value types; Control validates limits,
-characters, country codes, and routing behavior, and uses valid hints as hard constraints for routing-rule and
-worker-capability selection.
+`Request.routing` accepts optional `tags`, `country`, `region`, `ip_type`, and `sticky_session_id` fields. The client
+serializes the supplied values and Control validates their types, limits, characters, country codes, and routing
+behavior. Empty routing members are omitted, and an explicitly supplied empty `RoutingHints` object is emitted as
+`{}`.
 
 `Request.replayable` is tri-state. `None` omits the field, `True` and `False` serialize explicitly, and `Client.do`
-defaults an omitted value to `true` only for `GET`, `HEAD`, and `OPTIONS`. This preserves an explicit `false` and
-keeps request serialization safe when a client is shared across concurrent calls.
+defaults an omitted value to `true` only for `GET`, `HEAD`, and `OPTIONS`. This preserves an explicit `false` and keeps
+request serialization safe when a client is shared across concurrent calls.
+
+Response parsers reject missing required fields and values with the wrong JSON type. Optional fields retain their
+documented defaults. HTTP error responses raise `APIError` with the parsed `ErrorResponse`.
