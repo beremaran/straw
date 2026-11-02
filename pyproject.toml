@@ -1,5 +1,5 @@
 [tool.uv.workspace]
-members = ["bindings/python", "sdks/python", "server"]
+members = ["bindings/python", "sdks/python"]
 
 [dependency-groups]
 dev = ["ruff==0.14.0"]

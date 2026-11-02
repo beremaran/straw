@@ -8,7 +8,7 @@ import (
 
 // ConfigCache holds the immutable configuration for this Control process.
 type ConfigCache struct {
-	snapshot atomic.Pointer[config.Snapshot]
+	snapshot atomic.Pointer[cachedSnapshot]
 }
 
 // NewConfigCache creates an immutable deployment configuration holder.
@@ -21,15 +21,42 @@ func NewConfigCache(snapshot config.Snapshot) *ConfigCache {
 
 // Snapshot returns an isolated copy of the deployment configuration.
 func (c *ConfigCache) Snapshot() config.Snapshot {
-	if c == nil || c.snapshot.Load() == nil {
+	snapshot := c.load()
+	if snapshot == nil {
 		return config.Snapshot{}
 	}
 
-	return c.snapshot.Load().Clone()
+	return snapshot.config.Clone()
+}
+
+// Version returns the active configuration version without copying the snapshot.
+func (c *ConfigCache) Version() uint64 {
+	snapshot := c.load()
+	if snapshot == nil {
+		return 0
+	}
+
+	return snapshot.config.ConfigVersion
 }
 
 // Replace atomically activates a validated immutable snapshot for new requests.
 func (c *ConfigCache) Replace(snapshot config.Snapshot) {
-	cloned := snapshot.Clone()
-	c.snapshot.Store(&cloned)
+	c.snapshot.Store(prepareCachedSnapshot(snapshot))
+}
+
+func (c *ConfigCache) maxTimeout() uint64 {
+	snapshot := c.load()
+	if snapshot == nil {
+		return 0
+	}
+
+	return snapshot.config.MaxTimeoutMs
+}
+
+func (c *ConfigCache) load() *cachedSnapshot {
+	if c == nil {
+		return nil
+	}
+
+	return c.snapshot.Load()
 }

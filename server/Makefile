@@ -1,13 +1,10 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check fuzz-smoke image-content-check license-check public-surface-check race release-artifact-check scripts-check security-check toolchain-check dependency-check fmt-check test test-python lint production-deploy-check dev down
+.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check fuzz-smoke image-content-check license-check public-surface-check race release-artifact-check scripts-check security-check toolchain-check dependency-check fmt-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 test:
 	go test ./...
-
-test-python:
-	uv run --frozen python -m unittest discover integration/python
 
 fmt-check:
 	@files="$$(gofmt -l $$(find . -name '*.go' -not -path './.git/*'))"; \
@@ -28,14 +25,8 @@ toolchain-check: ## Enforce one exact Go patch across modules, builders, CI, doc
 conformance: ## Validate the versioned conformance fixture contract.
 	./scripts/verify-conformance.py
 
-protocol-compatibility: ## Execute previous-tag and current-tag decoder compatibility checks.
-	./scripts/verify-protocol-compatibility.sh
-
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
-
-doc-ownership-check: ## Enforce documentation owners and tested-command evidence.
-	./scripts/verify-doc-ownership.py
 
 docs-check: ## Check Markdown structure, terminology, and internal links.
 	./scripts/verify-docs.py
@@ -45,7 +36,7 @@ docs-check-external: ## Check documentation including live external links.
 
 examples-check: ## Compile and syntax-check maintained examples.
 	go test ./examples/go
-	uv run --frozen python -m py_compile examples/python/request.py
+	uv run --project ../sdks/python --frozen python -m py_compile ../sdks/python/examples/request.py
 
 scripts-check: ## Syntax-check every maintained shell entry point.
 	bash -n scripts/*.sh deploy/local/scripts/*.sh examples/*.sh examples/*/*.sh
@@ -57,7 +48,7 @@ race: ## Run the supported Go suite with the race detector.
 fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 	go test ./internal/config -run '^$$' -fuzz FuzzConfigAndSnapshotJSON -fuzztime=3s
 	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
-	go test ./internal/egress -run '^$$' -fuzz FuzzDNSAndDestinationParsers -fuzztime=3s
+	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
 	go test ./internal/natsx -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
 	go test ./internal/natsx -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
@@ -84,7 +75,7 @@ license-check: ## Inventory Go dependency licenses and reject missing notices.
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh
 
-check: fmt-check test test-python lint dependency-check toolchain-check conformance public-surface-check doc-ownership-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
+check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh

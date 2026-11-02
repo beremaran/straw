@@ -243,6 +243,9 @@ Recommended correction:
 
 ### REL-05: Python Egress Runtime Is Not Production-Capable
 
+Resolved by issue #59. The Python worker runtime was removed from current SDK source; Python is REST-only and custom
+workers use the Go SDK.
+
 The Python NATS client has no authentication, TLS, reconnect, or cluster discovery:
 
 - `straw-sdk-python/straw/egress/natsclient.py:1-11`
@@ -259,14 +262,10 @@ The decoded request omits policy-relevant execution context, and raw executor ex
 - `straw-sdk-python/straw/egress/runtime.py:365-386`
 - `straw-sdk-python/straw/egress/runtime.py:444-450`
 
-Recommended correction:
+Decision for current source:
 
-- Mark the Python worker runtime experimental immediately.
-- Do not include it in stable production compatibility claims.
-- Use a maintained authenticated NATS client.
-- Add managed registration, heartbeat, reconnect, drain, cancellation, and bounded concurrency.
-- Sanitize executor errors.
-- Add real Control and authenticated-NATS end-to-end tests.
+- Remove the incomplete Python worker runtime instead of attempting Go worker parity.
+- Keep the Python SDK focused on the REST API and use the Go SDK for custom workers.
 
 ### REL-06: Protocol and Deployment Smoke Tests Do Not Gate Publication
 

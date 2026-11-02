@@ -7,7 +7,7 @@ deployment. Successful examples print upstream status `200`. Stop the local stac
 - `curl/request.sh`: REST request with ordered duplicate headers and inline body.
 - `cli/request.sh`: build and invoke the CLI with a bounded timeout.
 - `go/main.go`: Go client lifecycle with context timeout and typed API error handling.
-- `python/request.py`: Python client request and API error handling.
+- `../../sdks/python/examples/request.py`: Python client request and API error handling.
 
 Never retry a non-idempotent upstream request unless application semantics make replay safe. Receipt workflows are
 maintained in `docs/public/object-storage-receipts.md` because they require the optional profile.
