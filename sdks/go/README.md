@@ -20,6 +20,9 @@ object is serialized exactly as Straw's `POST /api/v1/requests` contract expects
 `straw.BoolPtr(false)` to disable that default, or to `straw.BoolPtr(true)` to opt another method in. Nil uses the
 method default.
 
+`BodyMode`, `ReceiptDirection`, and `ReceiptState` are string-backed REST enums. Their JSON values stay unchanged,
+and the client rejects unknown values when it decodes a response.
+
 ```sh
 make check
 ```

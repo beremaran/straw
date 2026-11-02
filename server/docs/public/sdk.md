@@ -49,6 +49,9 @@ The exact `v0.4.0` Go tag supports the fields shown above plus `Body`, `Fingerpr
 `Replayable`, and `ResponseBodyMode`. Header values are base64-encoded bytes. Non-2xx Straw responses are returned as
 `*straw.APIError` with `HTTPStatus` and the parsed error envelope.
 
+The Go package exports `BodyMode`, `ReceiptDirection`, and `ReceiptState` string-backed types for request and response
+bodies and receipts. Their JSON values are unchanged, and the client rejects unknown values when it decodes responses.
+
 `Request.Routing` carries optional tags, country, region, IP type, and sticky-session ID constraints. GET, HEAD, and
 OPTIONS requests become replayable by default. Set `Replayable: straw.BoolPtr(false)` to disable that default, or
 `Replayable: straw.BoolPtr(true)` when another method is safe to retry. Nil uses the method default.
@@ -121,6 +124,9 @@ Pass a token as the second `Client` argument. The exact `v0.2.1` package exposes
 `RequestBody`, `Response`, `Receipt`, and `APIError` as used above. Non-2xx Straw responses raise `straw.APIError`;
 inspect `exc.http_status` and the typed `exc.response` envelope. `exc.response.upstream_status` is `None` when absent
 and an integer when Control reports a CONNECT response status.
+
+The package exports `BodyMode`, `ReceiptDirection`, and `ReceiptState` string enums. Request constructors still accept
+their string values, and response parsing rejects unknown values.
 
 Reuse a client rather than creating one per request. Supply explicit request timeouts and let cancellation/errors
 propagate; there is no automatic retry. A shared client may be used by concurrent application tasks according to the
