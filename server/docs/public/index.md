@@ -27,7 +27,7 @@ durable runtime policy, shared Control coordination, and large-body receipts.
 1. Follow the [quickstart](quickstart.md) to run Straw locally and send a request.
 2. Choose [a released build](installation.md) or run the local Compose stack.
 3. Read the [architecture](architecture.md) and [request API](api/requests.md).
-4. Review [configuration](configuration.md), [deployment and operations](operations.md), [operations](operations.md), and [security](security.md)
+4. Review [configuration](configuration.md), [deployment and operations](operations.md), and [security](security.md)
    before exposing Control outside a development machine.
 5. Use [runtime administration](runtime-administration.md) when policy must change without restarts.
 6. Use the [development and contribution guide](development.md) to change the server.

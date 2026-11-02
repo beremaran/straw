@@ -9,7 +9,7 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - The repository root `COMPATIBILITY.md` defines cross-project compatibility and release guidance.
 - `docs/public/architecture.md` explains the runtime.
 - `docs/public/configuration.md` and `docs/public/api/requests.md` define public behavior.
-- `docs/public/operations.md`, `operations.md`, and `security.md` cover operator guidance.
+- `docs/public/operations.md` and `docs/public/security.md` cover operator guidance.
 - `docs/public/development.md` is the contributor handbook; `CONTRIBUTING.md` points to it.
 
 ## Repository map
