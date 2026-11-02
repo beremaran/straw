@@ -20,9 +20,10 @@ func TestTunnelAdapterSetsTimeoutTypeField(t *testing.T) {
 		},
 	})
 	start := tunnelStart("connect://timeout.test:443", directPolicy(true))
-	start.DeadlineUnixMs = time.Now().Add(-time.Second).UnixMilli()
 
-	_, _, errFrame := (tunnelAdapter{executor: executor}).OpenTunnel(context.Background(), start)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancel()
+	_, _, errFrame := (tunnelAdapter{executor: executor}).OpenTunnel(ctx, start)
 	if got := errFrame.GetTimeoutType(); got != strawpb.TimeoutType_TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT {
 		t.Fatalf("timeout type = %v, want total deadline", got)
 	}

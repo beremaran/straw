@@ -20,7 +20,7 @@ func FuzzStreamFrameSequences(f *testing.F) {
 		if proto.Unmarshal(raw, frame) != nil {
 			return
 		}
-		validator := NewStreamValidatorWithOptions(StreamValidatorOptions{Attempt: frame.GetAttempt(), InitialCredit: credit, IdleTimeout: time.Second})
+		validator := NewStreamValidatorWithOptions(StreamValidatorOptions{InitialCredit: credit, IdleTimeout: time.Second})
 		_ = validator.Accept(frame)
 		_ = validator.Accept(frame)
 	})

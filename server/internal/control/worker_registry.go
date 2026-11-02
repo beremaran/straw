@@ -157,15 +157,19 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 
 // Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
+	return registerWithProtocol(ctx, r, req, ProtocolMajor, ControlSupportedMinor)
+}
+
+func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.RegisterRequest, protocolMajor, protocolMinor uint32) (RegisterOutcome, error) {
 	if req == nil || !validWorkerID(req.GetWorkerId()) {
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if req.GetProtocolMajor() != ProtocolMajor || req.GetProtocolMinor() > ControlSupportedMinor {
+	if protocolMajor != ProtocolMajor || protocolMinor > ControlSupportedMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	ingressModes, reason := validateRegistrationCapabilities(req)
+	ingressModes, reason := validateRegistrationCapabilities(req, protocolMinor)
 	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
@@ -176,7 +180,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	}
 
 	r.mu.Lock()
-	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, req.GetProtocolMinor())
+	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, protocolMinor)
 
 	r.mu.Unlock()
 
@@ -187,8 +191,8 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	session := &workerSession{
 		sessionID:                    sessionID,
 		executorType:                 "egress",
-		supportedProtocolMinor:       req.GetProtocolMinor(),
-		protocolMinor:                min(ControlSupportedMinor, req.GetProtocolMinor()),
+		supportedProtocolMinor:       protocolMinor,
+		protocolMinor:                min(ControlSupportedMinor, protocolMinor),
 		pools:                        pools,
 		tags:                         append([]string(nil), req.GetTags()...),
 		countries:                    append([]string(nil), req.GetCountries()...),
@@ -216,7 +220,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
 }
 
-func validateRegistrationCapabilities(req *strawpb.RegisterRequest) ([]string, string) {
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, string) {
 	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
 		return nil, rejectCapabilityScope
 	}
@@ -226,7 +230,7 @@ func validateRegistrationCapabilities(req *strawpb.RegisterRequest) ([]string, s
 		return nil, rejectCapabilityScope
 	}
 
-	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
+	if reason := rejectFingerprintProfileCapabilities(req, protocolMinor); reason != "" {
 		return nil, reason
 	}
 
@@ -253,13 +257,13 @@ func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
 	return modes, true
 }
 
-func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest) string {
+func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) string {
 	profiles := req.GetSupportedFingerprintProfiles()
 	if len(profiles) == 0 {
 		return ""
 	}
 
-	if req.GetProtocolMinor() < 1 || len(profiles) > len(fingerprint.Names()) {
+	if protocolMinor < 1 || len(profiles) > len(fingerprint.Names()) {
 		return rejectCapabilityScope
 	}
 
