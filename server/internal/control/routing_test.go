@@ -148,11 +148,11 @@ func TestRouterHostAndIngressMatching(t *testing.T) {
 	}
 	router := testRouter(rules, testRoutingCandidates{routingHostPoolID: {routingCandidate("host-worker")}})
 
-	if got := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, TargetHost: "other.example.com"}); got.ErrorCode != RouteErrNoMatch {
-		t.Fatalf("wrong host outcome = %+v, want %s", got, RouteErrNoMatch)
+	if got := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, TargetHost: "other.example.com"}); got.ErrorCode != RouteNoMatch {
+		t.Fatalf("wrong host outcome = %+v, want %s", got, ErrorRegistry[RouteNoMatch].Code)
 	}
-	if got := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, TargetHost: routingHost}); got.ErrorCode != RouteErrNoMatch {
-		t.Fatalf("omitted ingress outcome = %+v, want %s", got, RouteErrNoMatch)
+	if got := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, TargetHost: routingHost}); got.ErrorCode != RouteNoMatch {
+		t.Fatalf("omitted ingress outcome = %+v, want %s", got, ErrorRegistry[RouteNoMatch].Code)
 	}
 	if got := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, TargetHost: routingHost}); !got.OK || got.WorkerID != "host-worker" {
 		t.Fatalf("matching host/ingress outcome = %+v", got)
@@ -221,8 +221,8 @@ func TestRouterMissingWorkerCapabilityIsNotWildcard(t *testing.T) {
 	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
 
 	outcome := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, Country: "AU", IngressType: IngressTypeREST})
-	if outcome.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("missing capability outcome = %+v, want %s", outcome, RouteErrUnavailable)
+	if outcome.ErrorCode != RouteUnavailable {
+		t.Fatalf("missing capability outcome = %+v, want %s", outcome, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 
@@ -234,8 +234,8 @@ func TestRouterCapacity(t *testing.T) {
 	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
 
 	outcome := router.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
-	if outcome.ErrorCode != RouteErrCapacityExhausted {
-		t.Fatalf("capacity outcome = %+v, want %s", outcome, RouteErrCapacityExhausted)
+	if outcome.ErrorCode != ExecutorCapacityExhausted {
+		t.Fatalf("capacity outcome = %+v, want %s", outcome, ErrorRegistry[ExecutorCapacityExhausted].Code)
 	}
 }
 
@@ -389,8 +389,8 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	noDegraded := policy
 	noDegraded.AllowDegradedWorkers = false
 	noDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{noDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
-	if outcome := noDegradedRouter.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("degraded-disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
+	if outcome := noDegradedRouter.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteUnavailable {
+		t.Fatalf("degraded-disabled outcome = %+v, want %s", outcome, ErrorRegistry[RouteUnavailable].Code)
 	}
 	allowDegraded := policy
 	allowDegraded.AllowDegradedWorkers = true
@@ -402,8 +402,8 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	disabled := policy
 	disabled.Enabled = false
 	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{disabled}), testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil, nil)
-	if outcome := disabledRouter.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("disabled outcome = %+v, want %s", outcome, RouteErrUnavailable)
+	if outcome := disabledRouter.Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}); outcome.ErrorCode != RouteUnavailable {
+		t.Fatalf("disabled outcome = %+v, want %s", outcome, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 
@@ -502,8 +502,8 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 		NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
 		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil, nil,
 	).Evaluate(context.Background(), RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST})
-	if withoutMatching.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("ineligible full candidates outcome = %+v, want %s", withoutMatching, RouteErrUnavailable)
+	if withoutMatching.ErrorCode != RouteUnavailable {
+		t.Fatalf("ineligible full candidates outcome = %+v, want %s", withoutMatching, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 

@@ -41,35 +41,6 @@ const (
 	errorCategoryEgress    = "egress"
 	errorCategoryStreaming = "streaming"
 	errorCategoryControl   = "control"
-
-	errorCodeAuthFailure               = "auth_failure"
-	errorCodeInvalidRequest            = "invalid_request"
-	errorCodeDestinationDenied         = "destination_denied"
-	errorCodeHeaderInjectionFailed     = "header_injection_failed"
-	errorCodeUnsupportedIngressMode    = "unsupported_ingress_mode"
-	errorCodeRouteNoMatch              = "route_no_match"
-	errorCodeRouteUnavailable          = "route_unavailable"
-	errorCodeStickySessionUnavailable  = "sticky_session_unavailable"
-	errorCodeExecutorCapacityExhausted = "executor_capacity_exhausted"
-	errorCodeAssignmentTimeout         = "assignment_timeout"
-	errorCodeWorkerDisconnected        = "worker_disconnected"
-	errorCodeTransportUnavailable      = "transport_unavailable"
-	errorCodeProtocolError             = "protocol_error"
-	errorCodeTimeoutExceeded           = "timeout_exceeded"
-	errorCodeUnsupportedFingerprint    = "unsupported_fingerprint"
-	errorCodeUpstreamDNSFailure        = "upstream_dns_failure"
-	errorCodeUpstreamTLSFailure        = "upstream_tls_failure"
-	errorCodeUpstreamConnectionRefused = "upstream_connection_refused"
-	errorCodeUpstreamConnectTimeout    = "upstream_connect_timeout"
-	errorCodeUpstreamReset             = "upstream_reset"
-	errorCodeUpstreamProxyFailure      = "upstream_proxy_failure"
-	errorCodeStreamUploadAborted       = "stream_upload_aborted"
-	errorCodeStreamDownloadAborted     = "stream_download_aborted"
-	errorCodeBodyRefUnavailable        = "body_ref_unavailable"
-	errorCodeBodyTooLarge              = "body_too_large"
-	errorCodeControlInternalError      = "control_internal_error"
-	errorCodeExecutorInternalError     = "executor_internal_error"
-	errorCodeCancelled                 = "cancelled"
 )
 
 const (
@@ -133,34 +104,34 @@ const (
 
 // ErrorRegistry maps ErrorCode to ErrorResponse fields.
 var ErrorRegistry = map[ErrorCode]ErrorEntry{
-	AuthFailure:               {Category: errorCategoryClient, Code: errorCodeAuthFailure, Message: "Invalid deployment token", Retryable: false, HTTPStatus: statusUnauthorized},
-	InvalidRequest:            {Category: errorCategoryClient, Code: errorCodeInvalidRequest, Message: "Malformed request or missing business fields", Retryable: false, HTTPStatus: statusBadRequest},
-	DestinationDenied:         {Category: errorCategoryClient, Code: errorCodeDestinationDenied, Message: "Deny rule matched", Retryable: false, HTTPStatus: statusForbidden},
-	HeaderInjectionFailed:     {Category: errorCategoryClient, Code: errorCodeHeaderInjectionFailed, Message: "Resolved injection invalid", Retryable: false, HTTPStatus: statusBadRequest},
-	UnsupportedIngressMode:    {Category: errorCategoryClient, Code: errorCodeUnsupportedIngressMode, Message: "Unsupported mode for endpoint or route", Retryable: false, HTTPStatus: statusBadRequest},
-	RouteNoMatch:              {Category: errorCategoryRouting, Code: errorCodeRouteNoMatch, Message: "No rule matched", Retryable: false, HTTPStatus: statusNotFound},
-	RouteUnavailable:          {Category: errorCategoryRouting, Code: errorCodeRouteUnavailable, Message: "Rule matched but no eligible executor", Retryable: true, HTTPStatus: statusServiceUnavailable},
-	StickySessionUnavailable:  {Category: errorCategoryRouting, Code: errorCodeStickySessionUnavailable, Message: "Sticky target unavailable and fallback not allowed", Retryable: false, HTTPStatus: statusServiceUnavailable},
-	ExecutorCapacityExhausted: {Category: errorCategoryRouting, Code: errorCodeExecutorCapacityExhausted, Message: "All eligible executors at capacity", Retryable: true, HTTPStatus: statusServiceUnavailable},
-	AssignmentTimeout:         {Category: errorCategoryTransport, Code: errorCodeAssignmentTimeout, Message: "No AssignAck before timeout", Retryable: true, HTTPStatus: statusGatewayTimeout},
-	WorkerDisconnected:        {Category: errorCategoryTransport, Code: errorCodeWorkerDisconnected, Message: "Worker lost mid-request", Retryable: true, HTTPStatus: statusBadGateway},
-	TransportUnavailable:      {Category: errorCategoryTransport, Code: errorCodeTransportUnavailable, Message: "NATS unavailable", Retryable: true, HTTPStatus: statusGatewayTimeout},
-	ProtocolError:             {Category: errorCategoryTransport, Code: errorCodeProtocolError, Message: "Invalid frame or sequence", Retryable: false, HTTPStatus: statusBadGateway},
-	TimeoutExceeded:           {Category: errorCategoryTransport, Code: errorCodeTimeoutExceeded, Message: "Request deadline exceeded", Retryable: false, HTTPStatus: statusGatewayTimeout},
-	UnsupportedFingerprint:    {Category: errorCategoryTransport, Code: errorCodeUnsupportedFingerprint, Message: "Executor cannot apply requested preset", Retryable: false, HTTPStatus: statusBadRequest},
-	UpstreamDNSFailure:        {Category: errorCategoryEgress, Code: errorCodeUpstreamDNSFailure, Message: "DNS resolution failed for target host", Retryable: true, HTTPStatus: statusBadGateway},
-	UpstreamTLSFailure:        {Category: errorCategoryEgress, Code: errorCodeUpstreamTLSFailure, Message: "TLS handshake or certificate failure", Retryable: true, HTTPStatus: statusBadGateway},
-	UpstreamConnectionRefused: {Category: errorCategoryEgress, Code: errorCodeUpstreamConnectionRefused, Message: "Connection refused", Retryable: true, HTTPStatus: statusBadGateway},
-	UpstreamConnectTimeout:    {Category: errorCategoryEgress, Code: errorCodeUpstreamConnectTimeout, Message: "Could not connect before timeout", Retryable: true, HTTPStatus: statusGatewayTimeout},
-	UpstreamReset:             {Category: errorCategoryEgress, Code: errorCodeUpstreamReset, Message: "Upstream closed or reset before complete response", Retryable: true, HTTPStatus: statusBadGateway},
-	UpstreamProxyFailure:      {Category: errorCategoryEgress, Code: errorCodeUpstreamProxyFailure, Message: "Configured upstream proxy failed", Retryable: true, HTTPStatus: statusBadGateway},
-	StreamUploadAborted:       {Category: errorCategoryStreaming, Code: errorCodeStreamUploadAborted, Message: "Upload interrupted", Retryable: false, HTTPStatus: statusBadGateway},
-	StreamDownloadAborted:     {Category: errorCategoryStreaming, Code: errorCodeStreamDownloadAborted, Message: "Download interrupted", Retryable: false, HTTPStatus: statusBadGateway},
-	BodyRefUnavailable:        {Category: errorCategoryStreaming, Code: errorCodeBodyRefUnavailable, Message: "Receipt body is unavailable or not eligible", Retryable: false, HTTPStatus: http.StatusConflict},
-	BodyTooLarge:              {Category: errorCategoryStreaming, Code: errorCodeBodyTooLarge, Message: "Request or response exceeds configured limit", Retryable: false, HTTPStatus: http.StatusRequestEntityTooLarge},
-	ControlInternalError:      {Category: errorCategoryControl, Code: errorCodeControlInternalError, Message: "Unexpected internal failure", Retryable: false, HTTPStatus: statusInternalServerError},
-	ExecutorInternalError:     {Category: errorCategoryEgress, Code: errorCodeExecutorInternalError, Message: "Unexpected executor failure", Retryable: false, HTTPStatus: statusBadGateway},
-	Cancelled:                 {Category: errorCategoryClient, Code: errorCodeCancelled, Message: "Request cancelled", Retryable: false, HTTPStatus: statusClientClosedRequest},
+	AuthFailure:               {Category: errorCategoryClient, Code: "auth_failure", Message: "Invalid deployment token", Retryable: false, HTTPStatus: statusUnauthorized},
+	InvalidRequest:            {Category: errorCategoryClient, Code: "invalid_request", Message: "Malformed request or missing business fields", Retryable: false, HTTPStatus: statusBadRequest},
+	DestinationDenied:         {Category: errorCategoryClient, Code: "destination_denied", Message: "Deny rule matched", Retryable: false, HTTPStatus: statusForbidden},
+	HeaderInjectionFailed:     {Category: errorCategoryClient, Code: "header_injection_failed", Message: "Resolved injection invalid", Retryable: false, HTTPStatus: statusBadRequest},
+	UnsupportedIngressMode:    {Category: errorCategoryClient, Code: "unsupported_ingress_mode", Message: "Unsupported mode for endpoint or route", Retryable: false, HTTPStatus: statusBadRequest},
+	RouteNoMatch:              {Category: errorCategoryRouting, Code: "route_no_match", Message: "No rule matched", Retryable: false, HTTPStatus: statusNotFound},
+	RouteUnavailable:          {Category: errorCategoryRouting, Code: "route_unavailable", Message: "Rule matched but no eligible executor", Retryable: true, HTTPStatus: statusServiceUnavailable},
+	StickySessionUnavailable:  {Category: errorCategoryRouting, Code: "sticky_session_unavailable", Message: "Sticky target unavailable and fallback not allowed", Retryable: false, HTTPStatus: statusServiceUnavailable},
+	ExecutorCapacityExhausted: {Category: errorCategoryRouting, Code: "executor_capacity_exhausted", Message: "All eligible executors at capacity", Retryable: true, HTTPStatus: statusServiceUnavailable},
+	AssignmentTimeout:         {Category: errorCategoryTransport, Code: "assignment_timeout", Message: "No AssignAck before timeout", Retryable: true, HTTPStatus: statusGatewayTimeout},
+	WorkerDisconnected:        {Category: errorCategoryTransport, Code: "worker_disconnected", Message: "Worker lost mid-request", Retryable: true, HTTPStatus: statusBadGateway},
+	TransportUnavailable:      {Category: errorCategoryTransport, Code: "transport_unavailable", Message: "NATS unavailable", Retryable: true, HTTPStatus: statusGatewayTimeout},
+	ProtocolError:             {Category: errorCategoryTransport, Code: "protocol_error", Message: "Invalid frame or sequence", Retryable: false, HTTPStatus: statusBadGateway},
+	TimeoutExceeded:           {Category: errorCategoryTransport, Code: "timeout_exceeded", Message: "Request deadline exceeded", Retryable: false, HTTPStatus: statusGatewayTimeout},
+	UnsupportedFingerprint:    {Category: errorCategoryTransport, Code: "unsupported_fingerprint", Message: "Executor cannot apply requested preset", Retryable: false, HTTPStatus: statusBadRequest},
+	UpstreamDNSFailure:        {Category: errorCategoryEgress, Code: "upstream_dns_failure", Message: "DNS resolution failed for target host", Retryable: true, HTTPStatus: statusBadGateway},
+	UpstreamTLSFailure:        {Category: errorCategoryEgress, Code: "upstream_tls_failure", Message: "TLS handshake or certificate failure", Retryable: true, HTTPStatus: statusBadGateway},
+	UpstreamConnectionRefused: {Category: errorCategoryEgress, Code: "upstream_connection_refused", Message: "Connection refused", Retryable: true, HTTPStatus: statusBadGateway},
+	UpstreamConnectTimeout:    {Category: errorCategoryEgress, Code: "upstream_connect_timeout", Message: "Could not connect before timeout", Retryable: true, HTTPStatus: statusGatewayTimeout},
+	UpstreamReset:             {Category: errorCategoryEgress, Code: "upstream_reset", Message: "Upstream closed or reset before complete response", Retryable: true, HTTPStatus: statusBadGateway},
+	UpstreamProxyFailure:      {Category: errorCategoryEgress, Code: "upstream_proxy_failure", Message: "Configured upstream proxy failed", Retryable: true, HTTPStatus: statusBadGateway},
+	StreamUploadAborted:       {Category: errorCategoryStreaming, Code: "stream_upload_aborted", Message: "Upload interrupted", Retryable: false, HTTPStatus: statusBadGateway},
+	StreamDownloadAborted:     {Category: errorCategoryStreaming, Code: "stream_download_aborted", Message: "Download interrupted", Retryable: false, HTTPStatus: statusBadGateway},
+	BodyRefUnavailable:        {Category: errorCategoryStreaming, Code: "body_ref_unavailable", Message: "Receipt body is unavailable or not eligible", Retryable: false, HTTPStatus: http.StatusConflict},
+	BodyTooLarge:              {Category: errorCategoryStreaming, Code: "body_too_large", Message: "Request or response exceeds configured limit", Retryable: false, HTTPStatus: http.StatusRequestEntityTooLarge},
+	ControlInternalError:      {Category: errorCategoryControl, Code: "control_internal_error", Message: "Unexpected internal failure", Retryable: false, HTTPStatus: statusInternalServerError},
+	ExecutorInternalError:     {Category: errorCategoryEgress, Code: "executor_internal_error", Message: "Unexpected executor failure", Retryable: false, HTTPStatus: statusBadGateway},
+	Cancelled:                 {Category: errorCategoryClient, Code: "cancelled", Message: "Request cancelled", Retryable: false, HTTPStatus: statusClientClosedRequest},
 }
 
 // ErrorEntry holds the metadata for a canonical error code.
@@ -172,28 +143,12 @@ type ErrorEntry struct {
 	HTTPStatus int    `json:"-"`
 }
 
-// ErrorCodeFromName looks up an ErrorCode by its string name.
-func ErrorCodeFromName(name string) ErrorCode {
-	for code, entry := range ErrorRegistry {
-		if entry.Code == name {
-			return code
-		}
-	}
-
-	return 0
-}
-
 // ErrorResponseFromCode builds an ErrorResponse for a canonical code.
 func ErrorResponseFromCode(code ErrorCode, requestID string, extraDetails map[string]string) ErrorResponse {
 	entry, ok := ErrorRegistry[code]
 	if !ok {
-		entry = ErrorEntry{
-			Category:   "control",
-			Code:       "control_internal_error",
-			Message:    "Unknown error code",
-			Retryable:  false,
-			HTTPStatus: statusInternalServerError,
-		}
+		entry = ErrorRegistry[ControlInternalError]
+		entry.Message = "Unknown error code"
 	}
 
 	resp := ErrorResponse{
@@ -226,9 +181,14 @@ func writeAPIError(w http.ResponseWriter, status int, code, message string) {
 
 // WriteValidationError writes a ValidationError as JSON with the appropriate status.
 func WriteValidationError(w http.ResponseWriter, requestID string, verr *ValidationError) {
-	WriteError(w, verr.HTTPStatus(), ErrorResponse{
+	entry, ok := ErrorRegistry[verr.Code]
+	if !ok {
+		entry = ErrorRegistry[InvalidRequest]
+	}
+
+	WriteError(w, entry.HTTPStatus, ErrorResponse{
 		Category:  "client",
-		Code:      verr.Code,
+		Code:      entry.Code,
 		Message:   verr.Message,
 		Retryable: false,
 		RequestID: requestID,

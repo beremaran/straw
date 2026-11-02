@@ -87,7 +87,7 @@ func TestAdminHandlerRejectsTrailingJSONWithCommonErrorEnvelope(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode error response: %v", err)
 	}
-	if response.Code != "invalid_request" || response.RequestID == "" {
+	if response.Code != ErrorRegistry[InvalidRequest].Code || response.RequestID == "" {
 		t.Fatalf("PUT error = %+v", response)
 	}
 }

@@ -201,17 +201,17 @@ func (h *ProxyHandler) validateConnectRequest(r *http.Request) (*ValidatedReques
 
 	host, portText, err := net.SplitHostPort(authority)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target must be host:port"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target must be host:port"}
 	}
 
 	host, err = normalizeHostname(host)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target host is not valid"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target host is not valid"}
 	}
 
 	port, err := strconv.ParseUint(portText, 10, 16)
 	if err != nil || port == 0 {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target port must be between 1 and 65535"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target port must be between 1 and 65535"}
 	}
 
 	target := &url.URL{Scheme: IngressTypeConnect, Host: net.JoinHostPort(host, strconv.FormatUint(port, 10))}
@@ -367,11 +367,11 @@ func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *Validat
 
 	data, err := io.ReadAll(io.LimitReader(body, limit))
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "request body could not be read"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "request body could not be read"}
 	}
 
 	if uint64(len(data)) > maxBytes {
-		return nil, &ValidationError{Code: errorCodeBodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
+		return nil, &ValidationError{Code: BodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
 			errorDetailDirectionKey:  errorDetailDirectionRequest,
 			errorDetailLimitBytesKey: strconv.FormatUint(maxBytes, 10),
 		}}
@@ -386,7 +386,7 @@ func asValidationError(err error) *ValidationError {
 		return validationErr
 	}
 
-	return &ValidationError{Code: errorCodeInvalidRequest, Message: "invalid proxy request"}
+	return &ValidationError{Code: InvalidRequest, Message: "invalid proxy request"}
 }
 
 func writeProxyAuthFailure(w http.ResponseWriter, requestID string) {

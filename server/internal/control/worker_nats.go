@@ -79,7 +79,7 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 
 	outcome, regErr := registerWithProtocol(ctx, reg, req, env.GetProtocolMajor(), env.GetProtocolMinor())
 	if regErr != nil {
-		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
+		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: ErrorRegistry[ControlInternalError].Code}
 
 		return
 	}
@@ -115,7 +115,7 @@ func handleHeartbeat(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Hear
 
 	ok, regErr := reg.Heartbeat(ctx, req)
 	if regErr != nil {
-		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
+		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: ErrorRegistry[ControlInternalError].Code}
 
 		return
 	}

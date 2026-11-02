@@ -66,7 +66,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	body, err := readRequestBody(r)
 	if err != nil {
-		WriteValidationError(w, requestID, &ValidationError{Code: errorCodeInvalidRequest, Message: "request body is required and must be JSON"})
+		WriteValidationError(w, requestID, &ValidationError{Code: InvalidRequest, Message: "request body is required and must be JSON"})
 
 		return
 	}

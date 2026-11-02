@@ -75,20 +75,10 @@ type RouteRequest struct {
 	FingerprintProfile string
 }
 
-// Route error codes, matching the canonical ErrorCode registry
-// (internal/control/errors.go).
-const (
-	RouteErrNoMatch                = "route_no_match"
-	RouteErrUnavailable            = "route_unavailable"
-	RouteErrStickyUnavailable      = "sticky_session_unavailable"
-	RouteErrCapacityExhausted      = "executor_capacity_exhausted"
-	RouteErrUnsupportedFingerprint = "unsupported_fingerprint"
-)
-
 // RouteOutcome is the result of evaluating one RouteRequest.
 type RouteOutcome struct {
 	OK                      bool
-	ErrorCode               string
+	ErrorCode               ErrorCode
 	RuleID                  string
 	PoolID                  string
 	WorkerID                string
@@ -189,7 +179,7 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	rules := rt.matchingRules(req)
 	if len(rules) == 0 {
-		return RouteOutcome{ErrorCode: RouteErrNoMatch}
+		return RouteOutcome{ErrorCode: RouteNoMatch}
 	}
 
 	profileRejected := false
@@ -206,14 +196,14 @@ func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	}
 
 	if profileRejected {
-		return RouteOutcome{ErrorCode: RouteErrUnsupportedFingerprint}
+		return RouteOutcome{ErrorCode: UnsupportedFingerprint}
 	}
 
 	if capacityRejected {
-		return RouteOutcome{ErrorCode: RouteErrCapacityExhausted}
+		return RouteOutcome{ErrorCode: ExecutorCapacityExhausted}
 	}
 
-	return RouteOutcome{ErrorCode: RouteErrUnavailable}
+	return RouteOutcome{ErrorCode: RouteUnavailable}
 }
 
 func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
@@ -278,7 +268,7 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
 	pinned, ok, err := rt.sticky.Get(ctx, req.DeploymentID, req.StickySessionID)
 	if err != nil {
-		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
 
 	if ok {
@@ -286,7 +276,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 			if c.WorkerID == pinned {
 				err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
 				if err != nil {
-					return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+					return RouteOutcome{ErrorCode: RouteUnavailable}, true
 				}
 
 				return successfulRouteOutcome(rule, policy, c, true), true
@@ -294,7 +284,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 		}
 		// Pinned target not in this rule's eligible pool: unavailable.
 		if !rule.AllowStickyFallback {
-			return RouteOutcome{ErrorCode: RouteErrStickyUnavailable}, true
+			return RouteOutcome{ErrorCode: StickySessionUnavailable}, true
 		}
 		// Fallback permitted: fall through to a fresh selection below.
 	}
@@ -306,7 +296,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 
 	err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
 	if err != nil {
-		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
 
 	return successfulRouteOutcome(rule, policy, picked, true), true

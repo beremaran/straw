@@ -22,7 +22,7 @@ func TestWriteJSONMarshalingFailureUsesCommonErrorEnvelope(t *testing.T) {
 	if err != nil {
 		t.Fatalf("decode error response: %v", err)
 	}
-	if response.Code != errorCodeControlInternalError || response.RequestID == "" {
+	if response.Code != ErrorRegistry[ControlInternalError].Code || response.RequestID == "" {
 		t.Fatalf("error response = %+v", response)
 	}
 }
@@ -76,7 +76,7 @@ func TestErrorRegistryRows(t *testing.T) {
 	}{
 		{AuthFailure, "auth_failure", errorCategoryClient, http.StatusUnauthorized, false},
 		{InvalidRequest, "invalid_request", errorCategoryClient, http.StatusBadRequest, false},
-		{DestinationDenied, errorCodeDestinationDenied, errorCategoryClient, http.StatusForbidden, false},
+		{DestinationDenied, "destination_denied", errorCategoryClient, http.StatusForbidden, false},
 		{HeaderInjectionFailed, "header_injection_failed", errorCategoryClient, http.StatusBadRequest, false},
 		{UnsupportedIngressMode, "unsupported_ingress_mode", errorCategoryClient, http.StatusBadRequest, false},
 		{RouteNoMatch, "route_no_match", errorCategoryRouting, http.StatusNotFound, false},
@@ -134,6 +134,41 @@ func TestErrorRegistryRows(t *testing.T) {
 	}
 }
 
+func TestWriteValidationErrorUsesRegistryCodeAndStatus(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		code       ErrorCode
+		httpStatus int
+	}{
+		{InvalidRequest, http.StatusBadRequest},
+		{DestinationDenied, http.StatusForbidden},
+		{BodyTooLarge, http.StatusRequestEntityTooLarge},
+	}
+
+	for _, tt := range tests {
+		t.Run(ErrorRegistry[tt.code].Code, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			WriteValidationError(rec, "req_abc123", &ValidationError{Code: tt.code, Message: "validation failed"})
+
+			if rec.Code != tt.httpStatus {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.httpStatus)
+			}
+
+			var response ErrorResponse
+			err := json.Unmarshal(rec.Body.Bytes(), &response)
+			if err != nil {
+				t.Fatalf("decode response: %v", err)
+			}
+			if response.Code != ErrorRegistry[tt.code].Code || response.Message != "validation failed" || response.RequestID != "req_abc123" {
+				t.Fatalf("response = %+v, want registered code and preserved message/request ID", response)
+			}
+		})
+	}
+}
+
 // TestErrorResponseIsPublicSafe checks that the ErrorResponse envelope never
 // carries worker_id or session_id, that details are string-valued, and that
 // request_id is always present (docs/public/architecture.md "ErrorResponse JSON Format").
@@ -182,7 +217,7 @@ func TestErrorResponseIsPublicSafe(t *testing.T) {
 // leaking an empty envelope.
 func TestErrorResponseFallbackAndOmissions(t *testing.T) {
 	resp := ErrorResponseFromCode(ErrorCode(99999), "req_x", nil)
-	if resp.Code != errorCodeControlInternalError || resp.Category != errorCategoryControl {
+	if resp.Code != ErrorRegistry[ControlInternalError].Code || resp.Category != errorCategoryControl {
 		t.Fatalf("unknown code fallback = %+v, want control_internal_error", resp)
 	}
 
@@ -287,16 +322,5 @@ func TestExecutorEmittableSetMatchesContract(t *testing.T) {
 		if !violation || mapped != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR {
 			t.Errorf("non-emittable code %v: mapped=%v violation=%v, want executor_internal_error violation", code, mapped, violation)
 		}
-	}
-}
-
-// TestErrorCodeFromName round-trips registry code names.
-func TestErrorCodeFromName(t *testing.T) {
-	if got := ErrorCodeFromName("header_injection_failed"); got != HeaderInjectionFailed {
-		t.Errorf("ErrorCodeFromName(header_injection_failed) = %d, want %d", got, HeaderInjectionFailed)
-	}
-
-	if got := ErrorCodeFromName("does_not_exist"); got != 0 {
-		t.Errorf("ErrorCodeFromName(unknown) = %d, want 0", got)
 	}
 }

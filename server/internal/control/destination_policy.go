@@ -97,7 +97,7 @@ type DestinationPolicyResult struct {
 // worker IDs, session IDs, or NATS subjects.
 func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyResult, *ValidationError) {
 	if req.TargetURL == nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "target url is required"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "target url is required"}
 	}
 
 	host, addr, isLiteralIP, verr := destinationRequestHost(req)
@@ -188,7 +188,7 @@ func allowedPrefixesContain(prefixes []netip.Prefix, match func(netip.Addr) bool
 func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError) {
 	hostname, err := normalizeHostname(u.Hostname())
 	if err != nil {
-		return "", netip.Addr{}, false, &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is not a valid hostname"}
+		return "", netip.Addr{}, false, &ValidationError{Code: InvalidRequest, Message: "url host is not a valid hostname"}
 	}
 
 	parsed, err := netip.ParseAddr(hostname)
@@ -411,7 +411,7 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 }
 
 func destinationDeniedError() *ValidationError {
-	return &ValidationError{Code: errorCodeDestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
+	return &ValidationError{Code: DestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
 }
 
 // resolveDestinationMode selects DIRECT_LOCAL or UPSTREAM_PROXY_REMOTE per
@@ -450,7 +450,7 @@ func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested s
 		}
 	}
 
-	return "", &ValidationError{Code: errorCodeUnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
+	return "", &ValidationError{Code: UnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
 }
 
 // resolveInjectionOperations copies prepared operations into a request-owned result.
@@ -464,7 +464,7 @@ func resolveInjectionOperations(operations []strawpb.InjectionOperation, maxByte
 
 		totalBytes += uint64(len(operation.HeaderName) + len(operation.Value))
 		if maxBytes > 0 && totalBytes > maxBytes {
-			return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
+			return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
 		}
 
 		out = append(out, &strawpb.InjectionOperation{
