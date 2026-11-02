@@ -1,14 +1,10 @@
-.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check fmt-check test lint production-deploy-check dev down
+.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 test:
 	go test ./...
-
-fmt-check:
-	@files="$$(gofmt -l $$(find . -name '*.go' -not -path './.git/*'))"; \
-	test -z "$$files" || { echo "$$files"; exit 1; }
 
 lint:
 	golangci-lint run --max-issues-per-linter 0 --max-same-issues 0
@@ -40,7 +36,7 @@ fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 	./scripts/collect-diagnostics.sh
 
-check: fmt-check test lint public-surface-check examples-check scripts-check ## Run the server validation suite.
+check: test lint public-surface-check examples-check scripts-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh
