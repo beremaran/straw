@@ -53,7 +53,7 @@ func main() {
 	}
 	if start.GetMethod() != "GET" || start.GetUrl() != "https://www.coles.com.au/api/products" ||
 		start.GetSelectedRouteId() != "route-proxy" || start.GetSelectedPoolId() != "pool-proxy" ||
-		start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+		start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		panic(fmt.Sprintf("old Go decoder lost known fields: %+v", start))
 	}
 	roundTrip, err := proto.MarshalOptions{Deterministic: true}.Marshal(&start)
@@ -96,7 +96,7 @@ func main() {
 	}
 	if start.GetMethod() != "GET" || start.GetUrl() != "https://www.example.com/api/products" ||
 		start.GetUpstreamProxy() != nil ||
-		start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL {
+		start.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL {
 		panic(fmt.Sprintf("new Go decoder rejected or changed old wire: %+v", start))
 	}
 }
@@ -119,7 +119,7 @@ assert start.method == "GET"
 assert start.url == "https://www.coles.com.au/api/products"
 assert start.selected_route_id == "route-proxy"
 assert start.selected_pool_id == "pool-proxy"
-assert start.destination_policy.resolution_mode == pb.DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE
+assert start.destination_policy.resolution_mode == pb.DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
 assert start.SerializeToString(deterministic=True) == wire
 PY
 
@@ -133,7 +133,7 @@ start = pb.RequestStart.FromString(wire)
 assert start.method == "GET"
 assert start.url == "https://www.example.com/api/products"
 assert not start.HasField("upstream_proxy")
-assert start.destination_policy.resolution_mode == pb.DESTINATION_RESOLUTION_DIRECT_LOCAL
+assert start.destination_policy.resolution_mode == pb.DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL
 PY
 
 echo "protocol compatibility: old decoders preserve field-16 wire; new decoders accept old wire"

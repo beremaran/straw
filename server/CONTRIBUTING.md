@@ -58,15 +58,14 @@ make check
 make production-deploy-check
 ```
 
-For tagged Python SDK integration:
+For Python SDK changes:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
-in `../sdks/python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development and
+tests live in `../sdks/python`.
 
 ## Choose verification by risk
 

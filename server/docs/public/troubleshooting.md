@@ -90,10 +90,10 @@ curl -fsS -X PUT \
 raise the reviewed static limit, or use a request/response receipt where the selected profile supports it. A response
 receipt requires object storage; it does not make an inline request body unlimited.
 
-`header_injection_failed` means a runtime injection operation produced a reserved, malformed, CR/LF-containing, or
-oversized header. Check the complete snapshot's base64 values and the reserved-header list in
-[Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by allowing hop-by-hop or
-`X-Straw-*` headers.
+`header_injection_failed` means a runtime injection operation produced a reserved or malformed header, contained
+invalid HTTP field-value control bytes, or exceeded a size limit. Check the complete snapshot's base64 values and the
+reserved-header list in [Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by
+allowing hop-by-hop or `X-Straw-*` headers.
 
 ## TLS proxy failures
 

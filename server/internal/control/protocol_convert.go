@@ -2,30 +2,22 @@ package control
 
 import (
 	"encoding/base64"
-	"strconv"
 	"strings"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
-func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome, configVersion uint64, deadline time.Time) *strawpb.AssignRequest {
+func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome) *strawpb.AssignRequest {
 	return &strawpb.AssignRequest{
 		Mode:                       requestMode(in.Request),
-		DeadlineUnixMs:             deadline.UnixMilli(),
 		ExpectedUploadBytes:        expectedUploadBytes(in.Request),
-		SelectedRouteId:            route.RuleID,
-		SelectedPoolId:             route.PoolID,
 		SelectedExecutorId:         route.WorkerID,
-		Replayable:                 in.Request.Replayable,
-		Attempt:                    defaultRequestAttempt,
-		PolicyVersion:              strconv.FormatUint(configVersion, 10),
-		InitialUploadCreditBytes:   d.opts.InitialUploadCreditBytes,
-		InitialDownloadCreditBytes: d.opts.InitialDownloadCreditBytes,
-		MaxInflightUploadBytes:     d.opts.MaxInflightUploadBytes,
-		MaxInflightDownloadBytes:   d.opts.MaxInflightDownloadBytes,
+		InitialUploadCreditBytes:   defaultInitialStreamCredit,
+		InitialDownloadCreditBytes: defaultInitialStreamCredit,
+		MaxInflightUploadBytes:     defaultMaxInflightStreamBytes,
+		MaxInflightDownloadBytes:   defaultMaxInflightStreamBytes,
 	}
 }
 
@@ -53,17 +45,17 @@ func expectedUploadBytes(req *ValidatedRequest) int64 {
 	return int64(len(req.BodyData))
 }
 
-func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot config.Snapshot) time.Time {
+func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cachedSnapshot) time.Time {
 	timeoutMs := req.TimeoutMs
 	if timeoutMs == 0 {
-		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.DefaultTimeoutMs)
+		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
 	}
 
-	if timeoutMs == 0 {
-		timeoutMs = defaultRequestTimeoutFallback
+	if timeoutMs > maxTimeoutDurationMs {
+		timeoutMs = maxTimeoutDurationMs
 	}
 
-	return d.opts.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
+	return time.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
 }
 
 func effectiveDefaultTimeout(staticMax, deploymentDefault uint64) uint64 {
@@ -117,8 +109,8 @@ func headersFromProto(headers []*strawpb.Header) []HeaderPair {
 }
 
 func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame {
-	env, err := natsx.UnmarshalEnvelope(raw)
-	if err != nil || env.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
+	env, err := sdkegress.UnmarshalEnvelope(raw)
+	if err != nil || env.GetProtocolMajor() != ProtocolMajor || env.GetAttempt() != defaultRequestAttempt || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
 		return nil
 	}
 
@@ -148,10 +140,5 @@ func uint64FromInt(v int) uint64 {
 		return 0
 	}
 
-	out, err := strconv.ParseUint(strconv.Itoa(v), 10, 64)
-	if err != nil {
-		return 0
-	}
-
-	return out
+	return uint64(v)
 }

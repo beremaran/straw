@@ -458,10 +458,6 @@ func (s sharedStickyBackend) Set(ctx context.Context, deploymentID, sessionID, w
 	return s.state.setSticky(ctx, deploymentID, sessionID, workerID, ttl)
 }
 
-func (s sharedStickyBackend) Refresh(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.Set(ctx, deploymentID, sessionID, workerID, ttl)
-}
-
 type requestOwnerRecord struct {
 	Owner        string `json:"owner"`
 	DeploymentID string `json:"deployment_id"`
