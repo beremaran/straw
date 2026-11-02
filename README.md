@@ -12,7 +12,6 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `bindings/python/` | straw-protos-python | Python bindings generated from `proto/` |
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
 | `sdks/python/` | straw-sdk-python | Python REST client |
-| `tools/harvester/` | harvester | Browser rendering worker |
 
 The Swift bindings, the iOS SDK, and the macOS and iPad egress apps moved on to
 [straw-apple](https://git.kwilabs.net/straw/straw-apple) with their history.
@@ -69,7 +68,6 @@ groups the change touches:
 
 - `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
   build files. It runs `make check-libraries` and `make -C server check`.
-- `harvester` covers `tools/harvester/`.
 
 Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
 `ok` job always runs and fails if any job failed, so make `CI / ok` the one
@@ -87,7 +85,6 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | Tag prefix | Publishes |
 | --- | --- |
 | `server/v` | `straw-control` and `straw-egress` images, plus binaries in the generic package `straw` |
-| `tools/harvester/v` | `harvester` image. Pushes to `main` also publish `harvester:edge` |
 | `bindings/go/v`, `sdks/go/v` | Nothing to upload. The tag is the Go module version |
 | `bindings/python/v`, `sdks/python/v` | Python packages |
 
