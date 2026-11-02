@@ -103,13 +103,12 @@ order, and the Control readiness path:
 ```sh
 docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
-make tls-proxy-check
 curl --fail-with-body --cacert /path/to/managed-ca.pem \
   "https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz"
 ```
 
-The checked-in TLS check uses an ephemeral QA certificate and is not a production certificate installation step. Keep
-certificate verification enabled when reproducing a client failure.
+`make production-deploy-check` validates the TLS Compose configuration. Keep certificate verification enabled when
+reproducing a client failure.
 
 ## `route_unavailable` or assignment errors
 

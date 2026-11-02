@@ -80,7 +80,7 @@ when the affected claim requires them:
 | Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
-| Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
+| Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
 | Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
