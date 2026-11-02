@@ -372,34 +372,67 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 		PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
 		Tags: []string{routingIPType}, AllowedCountries: []string{"AU"}, AllowedRegions: []string{routingRegion}, AllowedIPTypes: []string{routingIPType},
 	}
-	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}}, NewStickyStore(nil), nil, nil)
-
-	outcome := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST, Country: "AU", Region: routingRegion, IPType: routingIPType})
-	if !outcome.OK || outcome.WorkerID != "matching" {
-		t.Fatalf("restricted outcome = %+v, want matching worker", outcome)
-	}
-
 	degraded := matching
 	degraded.WorkerID = "degraded"
 	degraded.Degraded = true
-	noDegraded := policy
-	noDegraded.AllowDegradedWorkers = false
-	noDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{noDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
-	if outcome := noDegradedRouter.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); outcome.ErrorCode != RouteUnavailable {
-		t.Fatalf("degraded-disabled outcome = %+v, want %s", outcome, ErrorRegistry[RouteUnavailable].Code)
-	}
 	allowDegraded := policy
 	allowDegraded.AllowDegradedWorkers = true
-	allowDegradedRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{allowDegraded}), testRoutingCandidates{routingPoolID: {degraded}}, NewStickyStore(nil), nil, nil)
-	if outcome := allowDegradedRouter.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "degraded" {
-		t.Fatalf("degraded-enabled outcome = %+v", outcome)
-	}
-
 	disabled := policy
 	disabled.Enabled = false
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{disabled}), testRoutingCandidates{routingPoolID: {matching}}, NewStickyStore(nil), nil, nil)
-	if outcome := disabledRouter.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); outcome.ErrorCode != RouteUnavailable {
-		t.Fatalf("disabled outcome = %+v, want %s", outcome, ErrorRegistry[RouteUnavailable].Code)
+
+	tests := []struct {
+		name       string
+		policy     PoolPolicy
+		candidates testRoutingCandidates
+		request    RouteRequest
+		wantWorker string
+		wantError  ErrorCode
+	}{
+		{
+			name:       "filters type tags and capabilities",
+			policy:     policy,
+			candidates: testRoutingCandidates{routingPoolID: {wrongType, missingTag, wrongCapability, matching}},
+			request:    RouteRequest{IngressType: IngressTypeREST, Country: "AU", Region: routingRegion, IPType: routingIPType},
+			wantWorker: "matching",
+		},
+		{
+			name:       "rejects degraded workers by default",
+			policy:     policy,
+			candidates: testRoutingCandidates{routingPoolID: {degraded}},
+			request:    RouteRequest{IngressType: IngressTypeREST},
+			wantError:  RouteUnavailable,
+		},
+		{
+			name:       "allows degraded workers when enabled",
+			policy:     allowDegraded,
+			candidates: testRoutingCandidates{routingPoolID: {degraded}},
+			request:    RouteRequest{IngressType: IngressTypeREST},
+			wantWorker: "degraded",
+		},
+		{
+			name:       "rejects disabled pools",
+			policy:     disabled,
+			candidates: testRoutingCandidates{routingPoolID: {matching}},
+			request:    RouteRequest{IngressType: IngressTypeREST},
+			wantError:  RouteUnavailable,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{tt.policy}), tt.candidates, NewStickyStore(nil), nil, nil)
+			outcome := router.Evaluate(context.Background(), tt.request)
+			if tt.wantError != 0 {
+				if outcome.ErrorCode != tt.wantError {
+					t.Fatalf("outcome = %+v, want error %s", outcome, ErrorRegistry[tt.wantError].Code)
+				}
+
+				return
+			}
+			if !outcome.OK || outcome.WorkerID != tt.wantWorker {
+				t.Fatalf("outcome = %+v, want worker %s", outcome, tt.wantWorker)
+			}
+		})
 	}
 }
 
