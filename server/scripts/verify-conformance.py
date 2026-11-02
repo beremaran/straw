@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "conformance"
+FIXTURE_BASE = ROOT.parent / "proto" / "conformance"
 manifest = json.loads((BASE / "manifest.json").read_text())
 schema = json.loads((BASE / "manifest.schema.json").read_text())
 if schema.get("properties", {}).get("schema_version", {}).get("const") != 1:
@@ -18,7 +19,7 @@ for entry in manifest.get("fixtures", []):
     path = entry.get("path")
     if not isinstance(path, str) or entry.get("outcome") not in {"accept", "reject"}:
         raise SystemExit(f"invalid fixture entry: {entry!r}")
-    target = BASE / path
+    target = FIXTURE_BASE / path
     if not target.is_file():
         raise SystemExit(f"declared fixture is missing: {path}")
     try:
@@ -27,7 +28,7 @@ for entry in manifest.get("fixtures", []):
         raise SystemExit(f"invalid JSON fixture {path}: {exc}") from exc
     declared.add(path)
 
-present = {str(path.relative_to(BASE)) for path in (BASE / "fixtures").rglob("*.json")}
+present = {str(path.relative_to(FIXTURE_BASE)) for path in (FIXTURE_BASE / "fixtures").rglob("*.json")}
 if present != declared:
     raise SystemExit(
         f"conformance manifest mismatch; undeclared={sorted(present - declared)}, missing={sorted(declared - present)}"
