@@ -24,7 +24,7 @@ func TestRunRequest(t *testing.T) {
 			t.Fatalf("Authorization = %q", r.Header.Get("Authorization"))
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64","truncated":false},"timing":{}}`))
+		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64"},"timing":{}}`))
 	}))
 	defer server.Close()
 
@@ -59,7 +59,7 @@ func TestRunRequestUsesRoutingAndReplayabilityFlags(t *testing.T) {
 		if err != nil {
 			t.Errorf("decode request: %v", err)
 		}
-		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64","truncated":false},"timing":{}}`))
+		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64"},"timing":{}}`))
 	}))
 	defer server.Close()
 
@@ -75,6 +75,36 @@ func TestRunRequestUsesRoutingAndReplayabilityFlags(t *testing.T) {
 	tags, _ := routing["tags"].([]any)
 	if code != 0 || body["replayable"] != true || len(tags) != 2 || routing["country"] != "AU" || routing["sticky_session_id"] != "checkout-42" {
 		t.Fatalf("code=%d body=%#v stderr=%s", code, body, stderr.String())
+	}
+}
+
+func TestRunRequestReplayabilityPresence(t *testing.T) {
+	t.Parallel()
+	for _, test := range []struct {
+		name  string
+		flags []string
+		want  bool
+	}{
+		{name: "method default", want: true},
+		{name: "explicit false", flags: []string{"--replayable=false"}, want: false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var body map[string]any
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				err := json.NewDecoder(r.Body).Decode(&body)
+				if err != nil {
+					t.Errorf("decode request: %v", err)
+				}
+				_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64"},"timing":{}}`))
+			}))
+			defer server.Close()
+			args := append([]string{commandRequest, baseURLFlag, server.URL, urlFlag, targetURL}, test.flags...)
+			var stdout, stderr bytes.Buffer
+			code := Run(context.Background(), args, strings.NewReader(""), &stdout, &stderr)
+			if code != 0 || body["replayable"] != test.want {
+				t.Fatalf("code=%d replayable=%v want=%v stderr=%s", code, body["replayable"], test.want, stderr.String())
+			}
+		})
 	}
 }
 

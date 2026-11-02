@@ -58,15 +58,14 @@ make check
 make production-deploy-check
 ```
 
-For tagged Python SDK integration:
+For Python SDK changes:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
-in `../sdks/python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development and
+tests live in `../sdks/python`.
 
 ## Choose verification by risk
 
@@ -81,7 +80,7 @@ when the affected claim requires them:
 | Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
-| Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
+| Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
 | Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
