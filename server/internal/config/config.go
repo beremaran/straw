@@ -49,7 +49,7 @@ var (
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
-	errInvalidRuntimeState    = errors.New("runtime_state backend must be memory or redis")
+	errInvalidRuntimeState    = errors.New("runtime_state backend must be memory or jetstream")
 	errInvalidRuntimeStateTTL = errors.New("runtime_state TTLs must be positive and request_ttl_ms must exceed max_timeout_ms")
 	errInvalidObjectStorage   = errors.New("object_storage configuration is invalid")
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")
@@ -98,12 +98,11 @@ type ObjectStorageConfig struct {
 	KMSKeyID               string `json:"kms_key_id,omitempty"`
 }
 
-// RuntimeStateConfig selects the local development state store or opt-in
-// Redis coordination used by interchangeable Control instances.
+// RuntimeStateConfig selects local development state or shared JetStream coordination.
 type RuntimeStateConfig struct {
 	Backend            string `json:"backend"`
-	RedisURLEnv        string `json:"redis_url_env"`
-	KeyPrefix          string `json:"key_prefix"`
+	Bucket             string `json:"bucket"`
+	Prefix             string `json:"prefix"`
 	InstanceIDEnv      string `json:"instance_id_env"`
 	WorkerTTLMS        int    `json:"worker_ttl_ms"`
 	RequestTTLMS       int    `json:"request_ttl_ms"`
@@ -411,12 +410,12 @@ func (r *RuntimeStateConfig) applyDefaults() {
 		r.Backend = "memory"
 	}
 
-	if r.RedisURLEnv == "" {
-		r.RedisURLEnv = "STRAW_REDIS_URL"
+	if r.Bucket == "" {
+		r.Bucket = "STRAW_RUNTIME_STATE"
 	}
 
-	if r.KeyPrefix == "" {
-		r.KeyPrefix = "straw"
+	if r.Prefix == "" {
+		r.Prefix = "straw"
 	}
 
 	if r.InstanceIDEnv == "" {
@@ -559,16 +558,24 @@ func (o ObjectStorageConfig) validateEncryption() error {
 }
 
 func (r RuntimeStateConfig) validate(maxTimeoutMS uint64) error {
-	if r.Backend != "memory" && r.Backend != "redis" {
+	if r.Backend != "memory" && r.Backend != "jetstream" {
 		return fmt.Errorf("%w: %q", errInvalidRuntimeState, r.Backend)
 	}
 
+	return r.validateTTLs(maxTimeoutMS)
+}
+
+func (r RuntimeStateConfig) validateTTLs(maxTimeoutMS uint64) error {
 	if r.WorkerTTLMS < 1 || r.RequestTTLMS < 1 || r.InstanceTTLMS < 1 || r.OperationTimeoutMS < 1 {
 		return errInvalidRuntimeStateTTL
 	}
 
 	if uint64(r.RequestTTLMS) <= maxTimeoutMS {
 		return errInvalidRuntimeStateTTL
+	}
+
+	if r.WorkerTTLMS < 1000 || r.RequestTTLMS < 1000 || r.InstanceTTLMS < 1000 {
+		return fmt.Errorf("%w: JetStream key TTLs must be at least 1000 ms", errInvalidRuntimeStateTTL)
 	}
 
 	return nil

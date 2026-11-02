@@ -2,6 +2,7 @@ package control
 
 import (
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
@@ -185,7 +186,7 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 
 // Evaluate selects a rule and eligible executor for req, in ascending
 // priority order, applying sticky-session pinning when requested.
-func (rt *Router) Evaluate(req RouteRequest) RouteOutcome {
+func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	rules := rt.matchingRules(req)
 	if len(rules) == 0 {
 		return RouteOutcome{ErrorCode: RouteErrNoMatch}
@@ -195,7 +196,7 @@ func (rt *Router) Evaluate(req RouteRequest) RouteOutcome {
 	capacityRejected := false
 
 	for _, rule := range rules {
-		evaluation := rt.evaluateRule(req, rule)
+		evaluation := rt.evaluateRule(ctx, req, rule)
 		if evaluation.terminal || evaluation.selected {
 			return evaluation.outcome
 		}
@@ -215,7 +216,7 @@ func (rt *Router) Evaluate(req RouteRequest) RouteOutcome {
 	return RouteOutcome{ErrorCode: RouteErrUnavailable}
 }
 
-func (rt *Router) evaluateRule(req RouteRequest, rule RoutingRule) ruleEvaluation {
+func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
 	policy := rt.policies.PoolPolicy(req.DeploymentID, rule.TargetPoolID)
 	ordinary, atCapacity := rt.eligibleCandidates(req, rule, policy)
 	candidates := filterFingerprintCandidates(ordinary, req.FingerprintProfile)
@@ -228,7 +229,7 @@ func (rt *Router) evaluateRule(req RouteRequest, rule RoutingRule) ruleEvaluatio
 	}
 
 	if req.StickySessionID != "" {
-		outcome, handled := rt.evaluateSticky(req, rule, policy, candidates)
+		outcome, handled := rt.evaluateSticky(ctx, req, rule, policy, candidates)
 		if handled {
 			evaluation.outcome = outcome
 			evaluation.terminal = true
@@ -274,12 +275,19 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 // means "no usable pin under this rule, fall through to the next rule" — it
 // does not fall through once a rule has attempted a pin and exhausted
 // fallback; that returns a final outcome.
-func (rt *Router) evaluateSticky(req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
-	pinned, ok := rt.sticky.Get(req.DeploymentID, req.StickySessionID)
+func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
+	pinned, ok, err := rt.sticky.Get(ctx, req.DeploymentID, req.StickySessionID)
+	if err != nil {
+		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+	}
+
 	if ok {
 		for _, c := range candidates {
 			if c.WorkerID == pinned {
-				rt.sticky.Set(req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
+				err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
+				if err != nil {
+					return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+				}
 
 				return successfulRouteOutcome(rule, policy, c, true), true
 			}
@@ -296,7 +304,10 @@ func (rt *Router) evaluateSticky(req RouteRequest, rule RoutingRule, policy Pool
 		return RouteOutcome{}, false
 	}
 
-	rt.sticky.Set(req.DeploymentID, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
+	err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
+	if err != nil {
+		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+	}
 
 	return successfulRouteOutcome(rule, policy, picked, true), true
 }
@@ -570,8 +581,8 @@ const stickySweepInterval = time.Minute
 
 // StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
-	Get(deploymentID, sessionID string) (string, bool)
-	Set(deploymentID, sessionID, workerID string, ttl time.Duration)
+	Get(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
+	Set(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
 }
 
 type stickyEntry struct {
@@ -602,7 +613,7 @@ func stickyKey(deploymentID, sessionID string) string {
 }
 
 // Get returns the pinned worker_id if present and unexpired.
-func (s *StickyStore) Get(deploymentID, sessionID string) (string, bool) {
+func (s *StickyStore) Get(_ context.Context, deploymentID, sessionID string) (string, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -613,20 +624,20 @@ func (s *StickyStore) Get(deploymentID, sessionID string) (string, bool) {
 
 	e, ok := s.entries[key]
 	if !ok {
-		return "", false
+		return "", false, nil
 	}
 
 	if !now.Before(e.expiresAt) {
 		delete(s.entries, key)
 
-		return "", false
+		return "", false, nil
 	}
 
-	return e.workerID, true
+	return e.workerID, true, nil
 }
 
 // Set pins sessionID to workerID with the given TTL.
-func (s *StickyStore) Set(deploymentID, sessionID, workerID string, ttl time.Duration) {
+func (s *StickyStore) Set(_ context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -634,6 +645,8 @@ func (s *StickyStore) Set(deploymentID, sessionID, workerID string, ttl time.Dur
 	s.sweepExpiredLocked(now)
 
 	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
+
+	return nil
 }
 
 // sweepExpiredLocked rebuilds the map periodically so expired entries release
