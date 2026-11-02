@@ -58,13 +58,19 @@ func readFixture(t *testing.T, name string, target any) {
 	)
 	switch name {
 	case "envelope.json":
-		data, err = os.ReadFile("../../conformance/fixtures/v1/envelope.json")
+		data, err = os.ReadFile("../../../../proto/conformance/fixtures/v1/envelope.json")
 	case "streaming.json":
-		data, err = os.ReadFile("../../conformance/fixtures/v1/streaming.json")
+		data, err = os.ReadFile("../../../../proto/conformance/fixtures/v1/streaming.json")
 	default:
 		t.Fatalf("unknown fixture %q", name)
 	}
 	if err != nil {
+		if os.IsNotExist(err) {
+			_, workspaceErr := os.Stat("../../../../go.work")
+			if os.IsNotExist(workspaceErr) {
+				t.Skipf("canonical conformance fixture %s is available only in the monorepo checkout", name)
+			}
+		}
 		t.Fatalf("read %s: %v", name, err)
 	}
 

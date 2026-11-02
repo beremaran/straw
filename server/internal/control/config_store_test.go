@@ -16,7 +16,7 @@ type MemoryConfigStore struct {
 
 // NewMemoryConfigStore initializes deterministic in-process history.
 func NewMemoryConfigStore(initial config.Snapshot) *MemoryConfigStore {
-	return &MemoryConfigStore{records: []ConfigRecord{{Snapshot: initial.Clone(), Actor: "system", Action: "initialize", CreatedAt: time.Now().UTC(), Revision: 1}}}
+	return &MemoryConfigStore{records: []ConfigRecord{{Snapshot: initial.Clone(), Actor: "system", Action: ConfigAction{Kind: ConfigActionInitialize}, CreatedAt: time.Now().UTC(), Revision: 1}}}
 }
 
 // Current returns the latest in-memory record.

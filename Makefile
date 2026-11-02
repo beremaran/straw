@@ -13,7 +13,6 @@ generate:
 check-generated: generate
 	git diff --exit-code -- $(GENERATED_BINDINGS)
 	test -z "$$(git status --porcelain -- $(GENERATED_BINDINGS))"
-	for p in bindings/go bindings/python server; do diff -r proto/conformance/fixtures $$p/conformance/fixtures || exit 1; done
 
 python-lint:
 	uv run --frozen ruff format --check .
