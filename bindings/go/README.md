@@ -11,6 +11,9 @@ Protocol and generated binding release history is in [the protocol changelog](..
 `make generate` from the repository root writes the bindings from `proto/`. Generated files are never edited
 manually.
 
+The fixture-based tests read `proto/conformance/fixtures` from the monorepo. Standalone Go module copies do not
+include those fixtures, so that test reports an explicit skip outside the monorepo checkout.
+
 ```sh
 make check
 ```

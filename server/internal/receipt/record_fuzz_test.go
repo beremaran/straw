@@ -2,6 +2,7 @@ package receipt
 
 import (
 	"bytes"
+	"encoding/json"
 	"testing"
 )
 
@@ -13,8 +14,20 @@ func FuzzDecodeReceiptRecord(f *testing.F) {
 			t.Skip()
 		}
 		record, err := decodeRecord(bytes.NewReader(raw))
-		if err == nil {
-			_ = canTransition(record.State, StateExpired)
+		if err != nil {
+			return
+		}
+		encoded, err := json.Marshal(record)
+		if err != nil {
+			t.Fatalf("marshal accepted receipt record: %v", err)
+		}
+		roundTripped, err := decodeRecord(bytes.NewReader(encoded))
+		if err != nil {
+			t.Fatalf("decode marshaled receipt record: %v", err)
+		}
+		reencoded, marshalErr := json.Marshal(roundTripped)
+		if marshalErr != nil || !bytes.Equal(reencoded, encoded) {
+			t.Fatalf("receipt record changed after JSON round trip: got %#v, err %v", roundTripped, err)
 		}
 	})
 }
