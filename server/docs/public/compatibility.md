@@ -13,6 +13,17 @@ configuration changes only when release notes identify the change, migration, an
 | Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 
+## Repository and workspace
+
+| Area | Paths | Workspace or toolchain |
+| --- | --- | --- |
+| Go projects | `server/`, `bindings/go/`, `sdks/go/` | One Go workspace in `go.work` |
+| Python projects | `bindings/python/`, `sdks/python/` | One uv workspace and lockfile in the repository root |
+| Repository toolchain | Go, Python, uv, Buf, protoc, golangci-lint | Versions are listed in `.tool-versions` and `.python-version` |
+
+The Go workspace uses local sources for the server, Go bindings, and Go SDK. The Python workspace includes the
+Python bindings and Python SDK. Protocol changes in `proto/` and regenerated bindings belong in the same commit.
+
 ## Fingerprint profile catalogue
 
 The built-in fingerprint contract revision is `tls-client-v1.15.1-http1-http2`. Straw adapts the complete set of 79
