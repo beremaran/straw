@@ -7,8 +7,7 @@ This page is the entry point for contributors. The authoritative contributor han
 ## Set up
 
 Required for all changes: Go at the exact version declared by `go.mod`, Docker with Compose v2, `make`, and
-`golangci-lint`. Python changes also require Python 3.13 and uv; documentation-site changes require Node.js 20 or
-later.
+`golangci-lint`. Python changes also require Python 3.13 and uv.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -29,10 +28,9 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
-- Protocol source, generated bindings, and the Go/Python SDKs live in `../../../proto`, `../../../bindings`, and
-  `../../../sdks`.
-  See [Public components and provenance](components.md) for release history; never copy or hand-edit generated
-  bindings here.
+- Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
+  [repository and workspace table](compatibility.md#repository-and-workspace); never copy or hand-edit generated
+  bindings.
 
 `make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
