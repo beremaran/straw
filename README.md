@@ -41,6 +41,9 @@ compatible with published libraries.
 
 A change to `proto/` reaches every consumer in the same commit.
 
+The protocol and generated Go and Python binding release history is in
+[`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:
@@ -95,7 +98,8 @@ manifest. The server release runs `make -C server check` before it builds and
 publishes its artifacts. The Go and Python SDK releases check their released
 dependency pins with `scripts/check-published-deps.sh`. Release bindings before
 an SDK when its pinned dependency changes. The server release uses workspace
-sources, so it does not depend on released SDK or bindings tags.
+sources, so it does not depend on released SDK or bindings tags. Record protocol
+and binding release notes in [`proto/CHANGELOG.md`](proto/CHANGELOG.md).
 
 To install:
 
