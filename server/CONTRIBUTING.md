@@ -21,8 +21,8 @@ Required for all changes:
 - `make`
 - `golangci-lint`
 
-Python changes also require Python 3.13 and uv. Harvester changes require Node.js 22 and npm. The root
-`.tool-versions` and `.python-version` list the tool versions CI uses.
+Python changes also require uv. Documentation-site changes require Node.js 20 or later. The root `.tool-versions`
+pins the versions CI uses.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -37,12 +37,12 @@ The default stack uses ports 4222, 8222, 8080, and 9090. See `deploy/local/READM
 
 Commands contain flags, process lifecycle, health, and composition. Runtime behavior belongs in the corresponding
 `internal` package: `internal/control`, `internal/egress`, `internal/config`, `internal/natsx`, `internal/receipt`, or
-`internal/objectstore`. The Go and Python SDKs, protocol source, and generated bindings live under the repository
-root. The Go and Python projects use the root workspaces. Do not copy or hand-edit generated bindings.
+`internal/objectstore`. Public Go and Python consumers live in `../sdks/go` and `../sdks/python`. Protocol source
+and generated bindings live in `../proto` and `../bindings`; do not copy or hand-edit generated bindings here.
 
-`make dependency-check` uses `go list` to enforce the direct-import graph and exact external module pins. Stop before
-adding a dependency. If a new boundary is genuinely required, explain it in an issue and update the relevant ADR
-and compatibility documentation as part of the same reviewed change.
+`make lint` applies the depguard rules in the root `.golangci.yml` to enforce internal package direction. If a new
+boundary is genuinely required, explain it in an issue and update the relevant ADR and compatibility documentation
+as part of the same reviewed change.
 
 ## Making a change
 
@@ -57,15 +57,14 @@ make check
 make production-deploy-check
 ```
 
-For tagged Python SDK integration:
+For Python SDK changes:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
-in `../sdks/python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development and
+tests live in `../sdks/python`.
 
 ## Choose verification by risk
 
@@ -77,11 +76,10 @@ when the affected claim requires them:
 | Control, Egress, CLI, config, receipt | `go test ./internal/<package> -run TestName` | `make check` |
 | Concurrency, cancellation, streams, shared state | focused Go test | `make race` |
 | Parsers or state machines | unit/fuzz seed | `make fuzz-smoke` |
-| Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
-| Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
-| HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
-| Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
-| Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
+| Protocol fixture or binding compatibility | relevant producer/consumer test | `make check` |
+| Maintained examples | compile and syntax checks | `make examples-check` |
+| Production configuration/TLS | `make production-deploy-check` | `make check` |
+| Public documentation or example | focused live command where applicable | `make check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
 uniquely named disposable Compose projects and remove their resources on exit.
@@ -94,8 +92,8 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 1. Add positive and negative behavior tests in the owning package or repository.
 2. Update the normative page under `docs/public`; include defaults, limits, failure behavior, and compatibility.
 3. Update `CHANGELOG.md`. State whether the change is additive, deprecated, breaking, or internal-only.
-4. Run `make public-surface-check`. If protocol fixtures change, update the versioned conformance manifest and run
-   `make conformance`; orphaned fixtures are rejected.
+4. Run `make public-surface-check`. If protocol fixtures change, update the canonical fixtures and run
+   `make check`; orphaned fixtures are rejected.
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.

@@ -6,8 +6,9 @@ This page is the entry point for contributors. The authoritative contributor han
 
 ## Set up
 
-Required for server changes: Go at the version declared by `go.mod`, Docker with Compose v2, `make`, and
-`golangci-lint`. Python changes also require Python 3.13 and uv. Harvester changes require Node.js 22 and npm.
+Required for all changes: Go at the exact version declared by `go.mod`, Docker with Compose v2, `make`, and
+`golangci-lint`. Python changes also require Python 3.13 and uv; documentation-site changes require Node.js 20 or
+later.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -29,9 +30,10 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
 - Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
-  [repository and workspace table](compatibility.md#repository-and-workspace); never copy or hand-edit generated bindings.
+  [repository and workspace table](compatibility.md#repository-and-workspace); never copy or hand-edit generated
+  bindings.
 
-`make dependency-check` enforces the direct-import graph and exact external module pins.
+`make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
 ## The normal loop
 
@@ -43,14 +45,13 @@ make production-deploy-check
 ```
 
 Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the table in the
-[verification strategy](test-strategy.md). Tagged Python SDK integration uses the root lock:
+[verification strategy](test-strategy.md). Python SDK checks run from the sibling SDK project:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-Python SDK development happens in `sdks/python` of the monorepo, which shares the root `uv.lock`.
+Python SDK development and tests happen in `sdks/python` of the monorepo, which shares the root `uv.lock`.
 
 ## Change a public contract
 
@@ -62,7 +63,7 @@ The [compatibility policy](compatibility.md) defines what each release type may 
 
 ## CI and releases
 
-Fast public CI is unprivileged. Trusted cross-repository compatibility and release publishing run separately, so
+Fast public CI is unprivileged. Trusted compatibility and release publishing run separately, so
 pull-request code never receives maintainer credentials.
 
 The exact release graph, artifact verification, upgrade order, and rollback procedure live in the
