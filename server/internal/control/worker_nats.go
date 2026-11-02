@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
@@ -31,14 +33,14 @@ func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connecti
 
 	var err error
 
-	_, err = conn.QueueSubscribe(natsx.RegistrationSubject(), "control", func(msg *nats.Msg) {
+	_, err = conn.QueueSubscribe(sdkegress.RegistrationSubject(), "control", func(msg *nats.Msg) {
 		replyWorkerRegister(ctx, reg, msg)
 	})
 	if err != nil {
 		return fmt.Errorf("subscribe register: %w", err)
 	}
 
-	_, err = conn.QueueSubscribe(natsx.HeartbeatSubject(), "control", func(msg *nats.Msg) {
+	_, err = conn.QueueSubscribe(sdkegress.HeartbeatSubject(), "control", func(msg *nats.Msg) {
 		replyWorkerHeartbeat(ctx, reg, msg)
 	})
 	if err != nil {
@@ -54,16 +56,15 @@ func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connecti
 }
 
 func replyWorkerRegister(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
-	ack := &strawpb.RegisterAck{Ok: false, Error: workerNATSInvalidMessage}
+	ack := &strawpb.RegisterAck{Result: &strawpb.RegisterAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
-	env, err := natsx.UnmarshalEnvelope(msg.Data)
+	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err == nil {
 		handleRegister(ctx, reg, ack, env)
 	}
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
 		Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: ack},
 	})
 
@@ -76,33 +77,30 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 		return
 	}
 
-	outcome, regErr := reg.Register(ctx, req)
+	outcome, regErr := registerWithProtocol(ctx, reg, req, env.GetProtocolMajor(), env.GetProtocolMinor())
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
 
 		return
 	}
 
 	if outcome.OK {
-		ack.Ok = true
-		ack.SessionId = outcome.SessionID
-		ack.Error = ""
+		ack.Result = &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: outcome.SessionID}}
 	} else {
-		ack.Error = outcome.Reason
+		ack.Result = &strawpb.RegisterAck_ErrorMessage{ErrorMessage: outcome.Reason}
 	}
 }
 
 func replyWorkerHeartbeat(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
-	ack := &strawpb.HeartbeatAck{Ok: false, Error: workerNATSInvalidMessage}
+	ack := &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
-	env, err := natsx.UnmarshalEnvelope(msg.Data)
+	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 	if err == nil {
 		handleHeartbeat(ctx, reg, ack, env)
 	}
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
 		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 0,
 		Payload:       &strawpb.Envelope_HeartbeatAck{HeartbeatAck: ack},
 	})
 
@@ -117,16 +115,15 @@ func handleHeartbeat(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Hear
 
 	ok, regErr := reg.Heartbeat(ctx, req)
 	if regErr != nil {
-		ack.Error = errorCodeControlInternalError
+		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: errorCodeControlInternalError}
 
 		return
 	}
 
 	if ok {
-		ack.Ok = true
-		ack.Error = ""
+		ack.Result = &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}
 	} else {
-		ack.Error = "unknown_worker_session"
+		ack.Result = &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: "unknown_worker_session"}
 	}
 }
 
@@ -150,15 +147,13 @@ func buildReplyEnvelope(env *strawpb.Envelope, reply *strawpb.Envelope) *strawpb
 }
 
 func replyEnvelope(msg *nats.Msg, env *strawpb.Envelope) {
-	var err error
-
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return
 	}
 
-	err = msg.Respond(raw)
-	if err != nil {
-		return
+	respondErr := msg.Respond(raw)
+	if respondErr != nil {
+		slog.Debug("respond with envelope failed", "error", respondErr)
 	}
 }

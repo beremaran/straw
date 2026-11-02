@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/url"
 	"os"
-	"syscall"
+	"path/filepath"
+	"time"
 	"unicode/utf8"
 )
 
@@ -16,6 +18,7 @@ import (
 const (
 	Version                         = "v1"
 	defaultEgressHealthPort         = 8090
+	defaultEgressConcurrency        = 4
 	defaultNATSServer               = "nats://127.0.0.1:4222"
 	objectStorageBackendLocal       = "local"
 	objectStorageBackendS3          = "s3"
@@ -25,6 +28,9 @@ const (
 	defaultReceiptAssignmentSeconds = int64(300)
 	defaultReceiptCleanupSeconds    = int64(3600)
 )
+
+// MaxRequestTimeoutMS is the largest whole-millisecond timeout representable by time.Duration.
+const MaxRequestTimeoutMS = uint64(math.MaxInt64 / int64(time.Millisecond))
 
 const maxConfigFileBytes = 4 << 20
 
@@ -37,6 +43,7 @@ var (
 	errInvalidConfigVersion   = errors.New("invalid config_version")
 	errInvalidAPIPort         = errors.New("server.api_port must be between 1 and 65535")
 	errInvalidMetricsPort     = errors.New("server.metrics_port must be between 1 and 65535")
+	errInvalidRequestTimeout  = errors.New("request.max_timeout_ms exceeds the time.Duration range")
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
@@ -46,7 +53,6 @@ var (
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")
 	errDuplicateEgressPool    = errors.New("egress capabilities contain a duplicate pool membership")
 	errInvalidUpstreamProxy   = errors.New("invalid egress upstream proxy configuration")
-	errOpenConfig             = errors.New("open config file")
 )
 
 // File is the versioned top-level JSON configuration envelope.
@@ -269,21 +275,13 @@ func DefaultEgress() EgressConfig {
 }
 
 func loadFile(path string) (File, error) {
-	fd, err := syscall.Open(path, syscall.O_RDONLY, 0)
+	fileHandle, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
-
-	fileHandle := os.NewFile(uintptr(fd), path)
-	if fileHandle == nil {
-		_ = syscall.Close(fd)
-
-		return File{}, errOpenConfig
-	}
-
 	defer func() { _ = fileHandle.Close() }()
 
-	raw, err := io.ReadAll(fileHandle)
+	raw, err := io.ReadAll(io.LimitReader(fileHandle, maxConfigFileBytes+1))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
@@ -300,7 +298,7 @@ func decodeFile(raw []byte) (File, error) {
 		return File{}, errInvalidConfigUTF8
 	}
 
-	decoder := json.NewDecoder(io.LimitReader(bytes.NewReader(raw), maxConfigFileBytes))
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
 	var file File
@@ -483,6 +481,10 @@ func (c ControlConfig) validate() error {
 
 	if c.Server.MetricsPort < 1 || c.Server.MetricsPort > 65535 {
 		return fmt.Errorf("%w: %d", errInvalidMetricsPort, c.Server.MetricsPort)
+	}
+
+	if c.Request.MaxTimeoutMs > MaxRequestTimeoutMS {
+		return errInvalidRequestTimeout
 	}
 
 	if c.RuntimeAdmin.Enabled && (c.RuntimeAdmin.HistoryLimit < 1 || c.RuntimeAdmin.HistoryLimit > 64) {
@@ -711,6 +713,10 @@ func (e EgressConfig) validateUsedUpstreamProxies(usedProfiles map[string]struct
 }
 
 func (c *EgressCapabilities) applyDefaults() {
+	if c.MaxConcurrency == 0 {
+		c.MaxConcurrency = defaultEgressConcurrency
+	}
+
 	if len(c.SupportedIngressModes) == 0 {
 		c.SupportedIngressModes = []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
 	}

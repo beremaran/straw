@@ -2,10 +2,17 @@
 
 ## Unreleased
 
+- Make registration and heartbeat acknowledgements choose a success or error result. Make `EndFrame` represent normal
+  completion by its presence. Replace `ErrorFrame.retryable` and `retry_after_ms` with an optional `RetryInfo` message.
+  Reserve the removed field numbers and names. This is a pre-1.0 wire change.
+- Replace live operation, executor, ingress, and payload-capture strings with enums. Represent fingerprint instructions
+  as a typed profile-name message, and move error facts and timeout types to dedicated `ErrorFrame` fields. Control
+  continues to expose the fact as HTTP `details.fact`. This is a pre-1.0 wire change.
 - Remove unused `LogEvent`, `ErrorResponse`, `DirectStreamRef`, and `ErrorCategory` protocol types, along with
   `ErrorFrame.category`, unused identity, queue-depth, assignment-error, SNI-policy, and worker-health fields or
   values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.
 - Remove unused worker registration signing fields and reserve their field numbers and names.
+- Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
   execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct

@@ -1,5 +1,10 @@
 package config
 
+import (
+	"encoding/base64"
+	"fmt"
+)
+
 // Default deployment identifiers keep the existing wire protocol internal.
 const (
 	DefaultDeploymentID = "default"
@@ -80,6 +85,37 @@ type InjectionOperation struct {
 	Op          string `json:"op"`
 	HeaderName  string `json:"header_name"`
 	ValueBase64 string `json:"value_base64,omitempty"`
+	value       []byte
+	valueReady  bool
+}
+
+// PreparedValue returns an isolated copy of the value decoded during snapshot validation.
+func (op InjectionOperation) PreparedValue() []byte {
+	return append([]byte(nil), op.value...)
+}
+
+// PrepareInjectionValues decodes values from a trusted, already-validated peer snapshot.
+func PrepareInjectionValues(s Snapshot) (Snapshot, error) {
+	out := s.Clone()
+	for i := range out.InjectionPolicies {
+		policy := &out.InjectionPolicies[i]
+		for j := range policy.Operations {
+			op := &policy.Operations[j]
+			if op.valueReady {
+				continue
+			}
+
+			value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
+			if err != nil {
+				return Snapshot{}, fmt.Errorf("%w: injection policy %q has an invalid base64 value: %w", ErrInvalidSnapshot, policy.ID, err)
+			}
+
+			op.value = value
+			op.valueReady = true
+		}
+	}
+
+	return out, nil
 }
 
 // InjectionPolicy is an ordered group of header operations.
@@ -159,6 +195,10 @@ func cloneInjectionPolicies(in []InjectionPolicy) []InjectionPolicy {
 	out := make([]InjectionPolicy, len(in))
 	for i, policy := range in {
 		policy.Operations = append([]InjectionOperation(nil), policy.Operations...)
+		for j := range policy.Operations {
+			policy.Operations[j].value = append([]byte(nil), policy.Operations[j].value...)
+		}
+
 		out[i] = policy
 	}
 
