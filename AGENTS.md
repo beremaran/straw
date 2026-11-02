@@ -1,9 +1,9 @@
 # Agent guide
 
 This monorepo holds the Straw egress proxy (`server/`), its protocol (`proto/`), generated bindings
-(`bindings/go`, `bindings/python`), SDKs (`sdks/go`, `sdks/python`), and the harvester tool (`tools/harvester`).
-Each project keeps its own README and `Makefile`. Protocol and binding release history
-lives in `proto/CHANGELOG.md`; other projects keep their own changelogs. Read the project's `AGENTS.md` when it has one.
+(`bindings/go`, `bindings/python`), and SDKs (`sdks/go`, `sdks/python`). Each project keeps its own README and
+`Makefile`. Protocol and binding release history lives in `proto/CHANGELOG.md`; other projects keep their own
+changelogs. Read the project's `AGENTS.md` when it has one.
 
 ## How projects connect
 

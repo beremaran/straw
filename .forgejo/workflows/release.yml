@@ -4,7 +4,6 @@ on:
   push:
     tags:
       - server/v*
-      - tools/harvester/v*
       - bindings/go/v*
       - bindings/python/v*
       - sdks/go/v*
