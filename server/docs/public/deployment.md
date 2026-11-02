@@ -7,18 +7,18 @@
 | default | NATS only; no durable application state | one Control is sufficient and bodies fit inline limits |
 | runtime administration | NATS + JetStream storage | runtime snapshots/history must survive Control restarts |
 | receipts | NATS + shared object/record storage | request or response bodies exceed inline transport limits |
-| HA Control | NATS + Redis coordination | multiple interchangeable Controls and failure fencing are required |
+| HA Control | NATS + JetStream KV | multiple interchangeable Controls and failure fencing are required |
 
 ```mermaid
 flowchart LR
   D["default<br/>NATS only"]
   D -->|+ JetStream storage| RA["runtime administration<br/>durable snapshots and history"]
   D -->|+ object/record storage| RC["receipts<br/>large request/response bodies"]
-  D -->|+ Redis coordination| HA["HA Control<br/>interchangeable Controls"]
+  D -->|+ JetStream KV| HA["HA Control<br/>interchangeable Controls"]
 ```
 
 Profiles are additive only where the supplied overlays explicitly compose. Back up JetStream before admin-profile
-changes and receipt records/objects before receipt-profile changes. Redis coordination is expiring state and is not a
+changes and receipt records/objects before receipt-profile changes. HA coordination is expiring state and is not a
 backup authority.
 
 ## Local development
@@ -89,7 +89,7 @@ docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.object-storage.yml up -d --build
 ```
 
-The standalone HA example has its own NATS, Redis, two Controls, load balancer, and Egress service; run it as a
+The standalone HA example has its own NATS server with JetStream, two Controls, a load balancer, and Egress service; run it as a
 separate Compose project rather than layering it over `compose.yml`:
 
 ```sh
@@ -122,13 +122,11 @@ docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
 docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml up -d --build
-make tls-proxy-check
 ```
 
-`make tls-proxy-check` validates the checked-in HAProxy configuration and an ephemeral owned QA request path; it does
-not install or validate a production certificate. The example requires TLS 1.2+, forwards `X-Forwarded-Proto: https`,
-checks Control readiness, and leaves metrics/NATS off the public listener. Adapt hostname, managed certificate
-delivery, client/body/time limits, access logging, and network firewall before use.
+The example requires TLS 1.2+, forwards `X-Forwarded-Proto: https`, checks Control readiness, and leaves metrics/NATS
+off the public listener. Adapt hostname, managed certificate delivery, client/body/time limits, access logging, and
+network firewall before use.
 
 After any profile starts, verify the merged configuration, service health, and request path from the same network as
 your client:
@@ -147,8 +145,8 @@ disable certificate verification merely to make a smoke request pass.
 Start from measured peak concurrency and response sizes. Worker count is at least peak concurrent outbound requests
 divided by each worker's `max_concurrency`, plus failure headroom. Size Control for active request state and streaming
 buffers; size NATS bandwidth for request/response frames and keep its `max_payload` above Straw's frame envelope but
-below an intentionally reviewed bound. Size Redis for worker/request keys and operation latency rather than durable
-data. Size receipt storage for ingress plus response volume multiplied by retention and retry headroom.
+below an intentionally reviewed bound. Size JetStream storage and operation capacity for worker/request keys rather
+than durable application data. Size receipt storage for ingress plus response volume multiplied by retention and retry headroom.
 
 Containers run as non-root and support read-only root filesystems. Mount configuration read-only and grant writable
 access only to JetStream or local receipt volumes used by the selected profile. Set CPU/memory, process/file-descriptor
@@ -172,5 +170,5 @@ enabled.
 Validate the example with `make production-deploy-check`.
 
 For multiple interchangeable Controls, use the standalone `deploy/production/compose.ha.yml` example and read
-[Highly available Control](highly-available-control.md). It adds Redis and HAProxy while preserving the ordinary
+[Highly available Control](highly-available-control.md). It enables JetStream and adds HAProxy while preserving the ordinary
 NATS-only local path.

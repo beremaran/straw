@@ -11,8 +11,8 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
-	"syscall"
 
 	sdk "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
@@ -36,7 +36,6 @@ Environment:
 var (
 	errHeaderFormat = errors.New("header must be Name: value")
 	errMethodURL    = errors.New("request requires --url")
-	errOpenBody     = errors.New("open body file")
 	errUnknownCmd   = errors.New("unknown command")
 	errBodyConflict = errors.New("--body-file and --receipt-id are mutually exclusive")
 )
@@ -105,9 +104,10 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 
 	request := sdk.Request{
 		Method: *method, URL: *targetURL, TimeoutMs: *timeoutMS,
-		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode, Replayable: *replayable,
+		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode,
+		Replayable: replayableFlagValue(flags, replayable),
+		Routing:    routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID),
 	}
-	request.Routing = routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID)
 
 	request.Headers, err = encodeHeaders(headers)
 	if err != nil {
@@ -166,16 +166,9 @@ func setRequestBody(request *sdk.Request, bodyFile, receiptID string) error {
 }
 
 func readBody(path string) ([]byte, error) {
-	fd, err := syscall.Open(path, syscall.O_RDONLY, 0)
+	file, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("open: %w", err)
-	}
-
-	file := os.NewFile(uintptr(fd), path)
-	if file == nil {
-		_ = syscall.Close(fd)
-
-		return nil, errOpenBody
 	}
 	defer func() { _ = file.Close() }()
 
@@ -229,4 +222,16 @@ func envOr(name, fallback string) string {
 	}
 
 	return fallback
+}
+
+func replayableFlagValue(flags *flag.FlagSet, value *bool) *bool {
+	var override *bool
+
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "replayable" {
+			override = value
+		}
+	})
+
+	return override
 }

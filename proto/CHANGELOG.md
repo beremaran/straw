@@ -16,6 +16,7 @@
   `ErrorFrame.category`, unused identity, queue-depth, assignment-error, SNI-policy, and worker-health fields or
   values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.
 - Remove unused worker registration signing fields and reserve their field numbers and names.
+- Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
 
 ## bindings/go/v0.5.1
 
