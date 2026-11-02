@@ -65,7 +65,7 @@ curl -fsS http://localhost:9090/metrics | grep '^straw_'
 
 Use `docker compose -f deploy/local/docker-compose.yml logs -f` to follow logs. Run `make down` to stop the stack.
 Compose keeps named volumes unless you pass `-v`. If the default host ports are occupied, see
-[local port overrides](deployment.md#local-development).
+[local port overrides](operations.md#local-development).
 
 Next, read the [request API](api/requests.md), [proxy ingress](proxy-ingress.md), or try the
 [CLI and SDKs](sdk.md).

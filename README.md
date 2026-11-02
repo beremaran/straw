@@ -41,6 +41,8 @@ A change to `proto/` reaches every consumer in the same commit.
 The protocol and generated Go and Python binding release history is in
 [`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
 
+Compatibility rules for protocol, SDK, and runtime releases live in [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:
@@ -59,6 +61,13 @@ make check
 
 Each project keeps its own `Makefile` and README. Run its targets from its
 directory.
+
+## Go versions
+
+The `bindings/go` and `sdks/go` modules require Go 1.25.0 or newer. Their
+`go.mod` files declare this minimum. The repository pins Go 1.26.5 as its
+development and CI toolchain in `.tool-versions`; `go.work` and `server/go.mod`
+also declare Go 1.26.5 for the workspace and server.
 
 ## CI
 

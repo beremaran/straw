@@ -38,6 +38,8 @@ field; `Client.do` sends `true` by default for `GET`, `HEAD`, and `OPTIONS`, whi
 `BodyMode`, `ReceiptDirection`, and `ReceiptState` are exported string enums. Request constructors also accept their
 string values, and response parsing rejects unknown values.
 
+See the [root compatibility policy](../../COMPATIBILITY.md) for supported SDK and worker combinations.
+
 ```sh
 uv sync --frozen
 make check

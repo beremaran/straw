@@ -38,7 +38,7 @@ curl -sS http://localhost:8080/api/v1/requests \
 | `routing.ip_type` | no | Non-empty worker IP-type constraint, up to 128 bytes. |
 | `routing.sticky_session_id` | no | Session identifier used to prefer the same eligible worker while its rule pin remains valid. |
 | `response_body_mode` | no | `inline_base64` (default) or `receipt` when the object-storage profile is enabled. |
-| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../compatibility.md#fingerprint-profile-catalogue). |
+| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../../../../COMPATIBILITY.md#fingerprint-profiles). |
 | `timeout_ms` | no | Total deadline, from 1000 ms through the configured maximum. |
 | `replayable` | no | Wire default is `false` and Control never silently changes it. Tagged Go and Python clients default GET, HEAD, and OPTIONS to `true`. |
 
@@ -192,7 +192,7 @@ detail values are:
 | `body_too_large` during request validation | `direction` | `request` |
 | `body_too_large` during request validation | `limit_bytes` | active inline request-body limit |
 | timeout errors | `timeout_type` | `assignment_timeout`, `connect_timeout`, `response_header_timeout`, `idle_timeout`, `upload_timeout`, or `total_deadline_timeout` |
-| `upstream_proxy_failure` | `fact` | fixed safe CONNECT phase fact; see [Troubleshooting](../troubleshooting.md#upstream-proxy-failures) |
+| `upstream_proxy_failure` | `fact` | fixed safe CONNECT phase fact; see [Troubleshooting](../operations.md#upstream-proxy-failures) |
 
 Response-body size failures may omit `details`; use the stable error code and configured response limit. An upstream
 HTTP error status is still a successful Straw transport: it appears in the response envelope's `status` field while

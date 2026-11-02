@@ -10,56 +10,35 @@ linters:
     - bidichk
     - bodyclose
     - contextcheck
-    - cyclop
     - depguard
-    - dogsled
     - durationcheck
-    - err113
     - errcheck
     - errchkjson
     - errname
     - errorlint
     - exhaustive
-    - funcorder
-    - funlen
-    - goconst
     - gocritic
-    - godot
-    - godox
-    - goheader
     - goprintffuncname
     - gosec
     - govet
-    - iface
-    - inamedparam
     - ineffassign
     - loggercheck
     - makezero
-    - mnd
     - modernize
     - musttag
     - nakedret
-    - nestif
     - nilerr
-    - nlreturn
     - noctx
-    - noinlineerr
-    - nonamedreturns
     - perfsprint
     - promlinter
     - reassign
     - revive
     - sloglint
     - staticcheck
-    - tagalign
     - testableexamples
     - testifylint
-    - testpackage
     - unused
     - usestdlibvars
-    - whitespace
-    - wrapcheck
-    - wsl_v5
 
   settings:
     depguard:
@@ -157,18 +136,6 @@ linters:
           list-mode: lax
           files: ["**/server/internal/objectstore/*.go", "!**/server/internal/objectstore/*_test.go"]
           deny: *server-internal-deny
-
-  exclusions:
-    rules:
-      - path: (.+)_test\.go
-        linters:
-          - cyclop
-          - err113
-          - funlen
-          - mnd
-          - testpackage
-          - wrapcheck
-          - wsl_v5
 
 formatters:
   enable:

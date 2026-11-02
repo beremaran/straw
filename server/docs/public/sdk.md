@@ -165,7 +165,7 @@ Use the [Go worker SDK](egress_worker.md#custom-workers) to build a custom Egres
 
 The REST clients are the supported application SDK surface. The Go worker SDK follows the negotiated protocol
 compatibility matrix and may change between pre-1.0 minors. Generated package documentation and source are linked from
-the public tagged repositories; use only versions listed in [Compatibility and versioning](compatibility.md).
+the public tagged repositories; use only versions listed in [Compatibility and versioning](../../../COMPATIBILITY.md).
 
 Both public clients default `GET`, `HEAD`, and `OPTIONS` to replayable; other methods remain non-replayable unless the
 tagged client request type permits an explicit override. Neither client automatically retries a failed request.

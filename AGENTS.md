@@ -11,6 +11,7 @@ changelogs. Read the project's `AGENTS.md` when it has one.
   `go.work`; its Docker and release builds use the repository root as their workspace. Public Go SDKs keep tagged
   dependency pins.
 - Python projects form one uv workspace in the root `pyproject.toml` with one `uv.lock` and one `.venv`.
+- `COMPATIBILITY.md` is the canonical cross-project wire, SDK, and runtime compatibility policy.
 - A change to `proto/` reaches every consumer in the same commit. Run `make generate`, then commit the regenerated
   bindings.
 - Public SDK manifests pin released versions of their in-repo dependencies. `make published-deps-check` builds the

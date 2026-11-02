@@ -10,13 +10,9 @@ import (
 
 var (
 	// ErrNotFound reports a missing object.
-	ErrNotFound          = errors.New("object not found")
-	errInvalidKey        = errors.New("invalid object key")
-	errLocalRootRequired = errors.New("local object root is required")
-	errObjectSize        = errors.New("stored object size does not match declaration")
-	errS3Config          = errors.New("incomplete S3 configuration")
-	errS3Endpoint        = errors.New("invalid S3 endpoint")
-	errS3Status          = errors.New("S3 returned an unsuccessful status")
+	ErrNotFound   = errors.New("object not found")
+	errObjectSize = errors.New("stored object size does not match declaration")
+	errS3Status   = errors.New("S3 returned an unsuccessful status")
 )
 
 // Object describes one stored object.

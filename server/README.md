@@ -68,22 +68,13 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 
 ## Documentation
 
-- [Full documentation](docs/public/index.md)
-- [Quickstart](docs/public/quickstart.md)
-- [Install a release](docs/public/installation.md)
-- [Architecture](docs/public/architecture.md)
-- [Request API](docs/public/api/requests.md)
-- [HTTP and HTTPS proxy ingress](docs/public/proxy-ingress.md)
-- [Configuration](docs/public/configuration.md)
-- [Deployment patterns](docs/public/deployment.md)
-- [Runtime administration](docs/public/runtime-administration.md)
-- [Highly available Control](docs/public/highly-available-control.md)
-- [Object storage and receipts](docs/public/object-storage-receipts.md)
-- [Security](docs/public/security.md)
-- [Compatibility and supported versions](docs/public/compatibility.md)
-- [Support](SUPPORT.md)
-- [Governance](GOVERNANCE.md)
-- [Contributing](CONTRIBUTING.md)
+- [Full documentation](docs/public/index.md) and [quickstart](docs/public/quickstart.md)
+- [Request API](docs/public/api/requests.md), [proxy ingress](docs/public/proxy-ingress.md), and [SDKs](docs/public/sdk.md)
+- [Install and release](docs/public/installation.md)
+- [Deployment and operations](docs/public/operations.md)
+- [Security and threat model](docs/public/security.md)
+- [Development and contribution guide](docs/public/development.md)
+- [Compatibility](../COMPATIBILITY.md) and [security reporting](../SECURITY.md)
 
 ## Development
 
@@ -92,8 +83,8 @@ make check
 make production-deploy-check
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and contribution conventions. The supported development stack is in
-`deploy/local`; `deploy/production` is a security-conscious example to adapt to your environment.
+The supported development stack is in `deploy/local`; `deploy/production` is an adaptable example. See the
+[Development and contribution guide](docs/public/development.md) for setup and contribution conventions.
 
 ## Project status
 

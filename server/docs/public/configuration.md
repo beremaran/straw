@@ -260,7 +260,7 @@ in the bucket named by `bucket`.
 
 `request_ttl_ms` must exceed `request.max_timeout_ms`. Each runtime-state TTL must be at least 1000 ms because
 JetStream per-key expiry has one-second resolution. Instance IDs must be unique NATS subject tokens; if the named
-environment variable is empty, Control generates a process-unique ID. See [Highly available Control](highly-available-control.md)
+environment variable is empty, Control generates a process-unique ID. See [Highly available Control](operations.md#highly-available-control)
 for bucket and outage behavior.
 
 ### Optional object storage
@@ -378,7 +378,7 @@ provider account before rollout. The file has no credentials and is not selected
 The official Egress worker advertises the complete built-in fingerprint catalogue. The default Control snapshot
 enables those exact profiles with contract revision `tls-client-v1.15.1-http1-http2`; use their names in
 `fingerprint_profile`. Runtime-admin snapshots may disable profiles but cannot make an unknown profile executable.
-See [Compatibility](compatibility.md#fingerprint-profile-catalogue) for the normative list and PSK behavior.
+See [Compatibility](../../../COMPATIBILITY.md#fingerprint-profiles) for the normative list and PSK behavior.
 
 ## NATS authentication
 

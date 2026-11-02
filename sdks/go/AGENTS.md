@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples; Markdown files document the API, compatibility, contribution, security, and release context.
+This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples. `API.md`, `README.md`, and `CHANGELOG.md` document the SDK; shared compatibility and security policies live in the repository root.
 
 Keep the SDK independent of `server/internal/...`. The workspace builds it against `../../bindings/go`. Pin `go.mod` only to a `bindings/go` version that is already tagged.
 
@@ -11,13 +11,15 @@ Keep the SDK independent of `server/internal/...`. The workspace builds it again
 Run commands from the repository root:
 
 ```sh
-make check       # gofmt check, go vet, and all tests
+make check       # go vet, golangci-lint, and all tests
 go test ./...    # run the complete test suite
 go vet ./...     # run static analysis
 gofmt -w <files> # format changed Go files
 ```
 
-Use the Go version declared by `go.mod` (currently Go 1.25 or newer). CI runs `make check` on pushes to `main` and pull requests.
+The `sdks/go` and `bindings/go` modules support Go 1.25.0 as their verified minimum, as declared by their `go.mod` files. Development and CI use Go 1.26.5, pinned in the root `.tool-versions`. The CI libraries job runs root `make check-libraries`, which runs this module's `make check`.
+
+The egress runtime retries every failed registration, including a rejected registration acknowledgment. The delay doubles from 1 second to a 30-second cap. Registration retries stop when the context is canceled.
 
 ## Coding Style & Naming Conventions
 

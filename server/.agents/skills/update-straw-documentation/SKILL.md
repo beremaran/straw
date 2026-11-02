@@ -21,7 +21,7 @@ service. Do not document tenants, RBAC, quotas, billing, administration APIs, or
 - `configuration.md`: versioned Control/Egress JSON and environment secrets
 - `api/requests.md`: the public REST request contract and error envelope
 - `sdk.md`, `cli.md`, `egress_worker.md`: integration surfaces
-- `deployment.md`, `operations.md`, `security.md`, `troubleshooting.md`: operating guidance
+- `installation.md`, `operations.md`, `security.md`: install, operate, and secure guidance
 - `development.md`: contributor and release workflow
 
 ## Style
