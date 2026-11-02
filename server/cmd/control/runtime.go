@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
@@ -184,7 +185,7 @@ func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig, nats
 		}
 	}
 
-	err = natsx.ValidateSubjectToken(instanceID)
+	err = sdkegress.ValidateSubjectToken(instanceID)
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid Control instance id: %w", err)
 	}
@@ -210,12 +211,12 @@ func setupRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *
 		return fmt.Errorf("setup runtime administration: %w", err)
 	}
 
-	err = admin.SetupRolloutAcks(natsConn.Conn)
+	err = admin.SetupRolloutAcks(natsConn)
 	if err != nil {
 		return fmt.Errorf("setup runtime rollout status: %w", err)
 	}
 
-	err = admin.SetupConfigInvalidation(natsConn.Conn)
+	err = admin.SetupConfigInvalidation(natsConn)
 	if err != nil {
 		return fmt.Errorf("setup runtime configuration invalidation: %w", err)
 	}

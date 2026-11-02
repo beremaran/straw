@@ -9,9 +9,8 @@ The restored routing contract is additive to `Request`: `RoutingHints` is public
 `tags`, `country`, `region`, `ip_type`, and `sticky_session_id`. It does not change the worker protocol or generated
 protobuf bindings.
 
-`Request.Replayable` remains a `bool` so existing struct literals and field reads keep compiling. A bool alone cannot
-represent both “unset” and “explicit false”, so `Request.ReplayableOverride *bool` supplies the new presence-sensitive
-path. Use `BoolPtr(false)` to send an explicit false for GET, HEAD, or OPTIONS. With no override, those methods still
-serialize true; other methods preserve the bool value. This avoids the more disruptive alternative of changing
-`Replayable` itself to `*bool`, which would break existing literals such as `Request{Replayable: false}` and existing
-code that reads it as a bool. No unavoidable source break is introduced by this release.
+`Request.Replayable` is a `*bool` so nil can use the method default and a pointer to false remains explicit. GET, HEAD,
+and OPTIONS serialize true when the pointer is nil. Other methods omit the field when nil and rely on Control's false
+default. Use `BoolPtr(false)` to disable a safe-method default and `BoolPtr(true)` to opt another method in. This is a
+source breaking change for struct literals and field reads that used the former bool field; migrate those callers to
+`BoolPtr(value)` and dereference only after checking for nil.

@@ -1,7 +1,7 @@
 package control
 
 import (
-	"context"
+	"crypto/sha256"
 	"crypto/subtle"
 	"errors"
 	"strings"
@@ -9,8 +9,7 @@ import (
 
 const deploymentIdentityID = "deployment"
 
-// ScopeType is retained in the internal request context for protocol
-// compatibility. A self-hosted Straw process has exactly one scope.
+// ScopeType is retained in the authenticated request context.
 type ScopeType string
 
 // ScopeDeployment is the only supported request scope.
@@ -22,40 +21,54 @@ type Identity struct {
 	ScopeType ScopeType
 }
 
-// ErrAuthFailure indicates a missing or incorrect deployment token.
+// ErrAuthFailure indicates a missing or incorrect bearer token.
 var ErrAuthFailure = errors.New("auth failure")
 
-// Authenticator checks the optional deployment-wide bearer token.
+// Authenticator checks a bearer token and returns its configured identity.
 type Authenticator struct {
-	token string
+	tokenHash     [sha256.Size]byte
+	tokenRequired bool
+	identity      Identity
+}
+
+func newAuthenticator(token string, identity Identity) *Authenticator {
+	auth := &Authenticator{identity: identity}
+	if token != "" {
+		auth.tokenHash = sha256.Sum256([]byte(token))
+		auth.tokenRequired = true
+	}
+
+	return auth
 }
 
 // NewDeploymentAuthenticator creates a deployment authenticator. An empty
 // token allows requests, which is intended for loopback-only local use.
 func NewDeploymentAuthenticator(token string) *Authenticator {
-	return &Authenticator{token: token}
+	return newAuthenticator(token, Identity{
+		APIKeyID:  deploymentIdentityID,
+		ScopeType: ScopeDeployment,
+	})
 }
 
-// Authenticate checks the request and returns the single deployment identity.
-func (a *Authenticator) Authenticate(_ context.Context, authorizationHeader string) (Identity, error) {
+// Authenticate checks the bearer header and returns the configured identity.
+func (a *Authenticator) Authenticate(authorizationHeader string) (Identity, error) {
 	if a == nil {
 		return Identity{}, ErrAuthFailure
 	}
 
-	if a.token != "" {
+	if a.tokenRequired {
 		const bearerPrefix = "Bearer "
 		if !strings.HasPrefix(authorizationHeader, bearerPrefix) {
 			return Identity{}, ErrAuthFailure
 		}
 
 		provided := strings.TrimPrefix(authorizationHeader, bearerPrefix)
-		if len(provided) != len(a.token) || subtle.ConstantTimeCompare([]byte(provided), []byte(a.token)) != 1 {
+
+		providedHash := sha256.Sum256([]byte(provided))
+		if subtle.ConstantTimeCompare(providedHash[:], a.tokenHash[:]) != 1 {
 			return Identity{}, ErrAuthFailure
 		}
 	}
 
-	return Identity{
-		APIKeyID:  deploymentIdentityID,
-		ScopeType: ScopeDeployment,
-	}, nil
+	return a.identity, nil
 }

@@ -1,4 +1,4 @@
-"""Python client and Egress SDK for Straw."""
+"""Python client for Straw's REST API."""
 
 from .client import (
     REQUESTS_PATH,
