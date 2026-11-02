@@ -36,23 +36,23 @@ type RequestReceiptPreparer interface {
 	FinishRequest(ctx context.Context, deploymentID, receiptID, requestID string, consumed bool) error
 }
 
+var errRequestHandlerDependencies = errors.New("request handler dependencies are required")
+
 // NewRequestHandler creates the REST request handler.
-func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authenticator) *RequestHandler {
+func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authenticator, dispatcher RequestDispatcher, cache *ConfigCache, receipts RequestReceiptPreparer) (*RequestHandler, error) {
+	if auth == nil || dispatcher == nil || cache == nil {
+		return nil, errRequestHandlerDependencies
+	}
+
 	return &RequestHandler{
 		maxRequestBodyBytes: maxRequestBodyBytes,
 		maxTimeoutMs:        maxTimeoutMs,
 		authenticator:       auth,
-	}
+		dispatcher:          dispatcher,
+		configCache:         cache,
+		receipts:            receipts,
+	}, nil
 }
-
-// SetDispatcher attaches the request execution pipeline.
-func (h *RequestHandler) SetDispatcher(dispatcher RequestDispatcher) { h.dispatcher = dispatcher }
-
-// SetConfigCache attaches the immutable deployment policy.
-func (h *RequestHandler) SetConfigCache(cache *ConfigCache) { h.configCache = cache }
-
-// SetReceiptPreparer enables receipt request bodies.
-func (h *RequestHandler) SetReceiptPreparer(preparer RequestReceiptPreparer) { h.receipts = preparer }
 
 // ServeHTTP validates, dispatches, and returns one upstream response envelope.
 func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -80,12 +80,6 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			WriteError(w, http.StatusBadRequest, ErrorResponseFromCode(InvalidRequest, requestID, nil))
 		}
-
-		return
-	}
-
-	if h.dispatcher == nil {
-		writePipelineError(w, requestID, &PipelineError{Code: ControlInternalError})
 
 		return
 	}
@@ -154,18 +148,10 @@ func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, re
 }
 
 func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
-	if h.authenticator == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
 	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
 }
 
 func (h *RequestHandler) effectiveMaxTimeout() uint64 {
-	if h.configCache == nil {
-		return h.maxTimeoutMs
-	}
-
 	maxTimeout := h.configCache.maxTimeout()
 	if maxTimeout == 0 || maxTimeout > h.maxTimeoutMs {
 		return h.maxTimeoutMs

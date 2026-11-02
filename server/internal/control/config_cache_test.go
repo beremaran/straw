@@ -82,7 +82,7 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 		configCachePoolA: {routingCandidate("worker-a")},
 		configCachePoolB: {routingCandidate("worker-b")},
 	}
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 	in := DispatchInput{
 		Identity: Identity{APIKeyID: deploymentIdentityID, ScopeType: ScopeDeployment},
 		Request:  &ValidatedRequest{URL: &url.URL{Scheme: "https", Host: routingHost}, IngressType: IngressTypeREST},

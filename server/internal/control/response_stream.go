@@ -301,10 +301,6 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 }
 
 func (d *DefaultRequestDispatcher) sendCancel(c2eSubject string, in DispatchInput, deadline time.Time, seq uint64, reason string) {
-	if d.opts.NATS == nil {
-		return
-	}
-
 	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
 		Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
@@ -312,7 +308,7 @@ func (d *DefaultRequestDispatcher) sendCancel(c2eSubject string, in DispatchInpu
 }
 
 func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in DispatchInput, deadline time.Time, seq, bytes uint64) uint64 {
-	if bytes == 0 || d.opts.NATS == nil {
+	if bytes == 0 {
 		return seq
 	}
 
@@ -426,7 +422,7 @@ func (d *DefaultRequestDispatcher) streamLost(route RouteOutcome, code ErrorCode
 }
 
 func (d *DefaultRequestDispatcher) natsDisconnected() bool {
-	return d.opts.NATS != nil && !d.opts.NATS.IsConnected()
+	return !d.opts.NATS.IsConnected()
 }
 
 func egressMillis(start, end time.Time) int64 {

@@ -66,23 +66,48 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		sticky = control.NewSharedStickyBackend(state)
 	}
 
-	requestHandler, proxyHandler := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
+	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
+	if err != nil {
+		return fmt.Errorf("setup control handlers: %w", err)
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/v1/requests", requestHandler)
 
-	if receipts != nil {
-		control.NewReceiptHandler(receipts, control.NewDeploymentAuthenticator(os.Getenv("STRAW_AUTH_TOKEN"))).Register(mux)
+	err = registerReceiptHandlers(mux, receipts, os.Getenv("STRAW_AUTH_TOKEN"))
+	if err != nil {
+		return err
 	}
 
-	if cfg.RuntimeAdmin.Enabled {
-		err = setupRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
-		if err != nil {
-			return err
-		}
+	err = setupConfiguredRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
+	if err != nil {
+		return err
 	}
 
 	return serveDeployment(ctx, cfg, proxyHandler.Wrap(mux), metricsRegistry, runtimeReadiness(state))
+}
+
+func registerReceiptHandlers(mux *http.ServeMux, receipts *receipt.Service, token string) error {
+	if receipts == nil {
+		return nil
+	}
+
+	receiptHandler, err := control.NewReceiptHandler(receipts, control.NewDeploymentAuthenticator(token))
+	if err != nil {
+		return fmt.Errorf("setup receipt handler: %w", err)
+	}
+
+	receiptHandler.Register(mux)
+
+	return nil
+}
+
+func setupConfiguredRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, inflight *control.InFlightRegistry, mux *http.ServeMux) error {
+	if !cfg.RuntimeAdmin.Enabled {
+		return nil
+	}
+
+	return setupRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
 }
 
 func newMetricsRegistry(registry *control.WorkerRegistry, receipts *receipt.Service) (*prometheus.Registry, *control.Metrics) {
@@ -110,26 +135,31 @@ func runtimeReadiness(state control.RuntimeState) func(context.Context) bool {
 	}
 }
 
-func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler) {
+func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler, error) {
 	authenticator := control.NewDeploymentAuthenticator(os.Getenv("STRAW_AUTH_TOKEN"))
-	dispatcher := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{
+
+	dispatcher, err := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{
 		ConfigCache: configCache, Workers: registry, Sticky: sticky, NATS: natsConn,
 		MaxInlineResponseBodyBytes: cfg.Request.MaxInlineResponseBodyBytes,
 		MaxFrameDataBytes:          cfg.Transport.MaxFrameDataBytes, MaxTimeoutMs: cfg.Request.MaxTimeoutMs,
 		InFlight: inflight, Metrics: metrics,
 		Receipts: receipts,
 	})
-	requestHandler := control.NewRequestHandler(cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxTimeoutMs, authenticator)
-	requestHandler.SetConfigCache(configCache)
-	requestHandler.SetDispatcher(dispatcher)
-
-	if receipts != nil {
-		requestHandler.SetReceiptPreparer(receipts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create request dispatcher: %w", err)
 	}
 
-	proxyHandler := control.NewProxyHandler(cfg.Request.MaxInlineRequestBodyBytes, authenticator, dispatcher, dispatcher)
+	requestHandler, err := control.NewRequestHandler(cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxTimeoutMs, authenticator, dispatcher, configCache, receipts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create REST request handler: %w", err)
+	}
 
-	return requestHandler, proxyHandler
+	proxyHandler, err := control.NewProxyHandler(cfg.Request.MaxInlineRequestBodyBytes, authenticator, dispatcher, dispatcher)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create proxy handler: %w", err)
+	}
+
+	return requestHandler, proxyHandler, nil
 }
 
 func setupReceiptTransport(ctx context.Context, cfg config.ControlConfig) (*receipt.Service, error) {

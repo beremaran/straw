@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"io"
 	"net/http"
 	"time"
@@ -95,8 +96,20 @@ type DefaultRequestDispatcher struct {
 	cursor *roundRobinCursor
 }
 
+var errRequestDispatcherDependencies = errors.New("request dispatcher dependencies are required")
+
 // NewDefaultRequestDispatcher builds the real Control request dispatcher.
-func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) *DefaultRequestDispatcher {
+func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) (*DefaultRequestDispatcher, error) {
+	if missingRequestDispatcherDependencies(opts) {
+		return nil, errRequestDispatcherDependencies
+	}
+
+	opts = withRequestDispatcherDefaults(opts)
+
+	return &DefaultRequestDispatcher{opts: opts, cursor: newRoundRobinCursor()}, nil
+}
+
+func withRequestDispatcherDefaults(opts RequestDispatcherOptions) RequestDispatcherOptions {
 	if opts.MaxFrameDataBytes == 0 {
 		opts.MaxFrameDataBytes = defaultMaxFrameDataBytes
 	}
@@ -105,7 +118,11 @@ func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) *DefaultRequestD
 		opts.Sticky = NewStickyStore(time.Now)
 	}
 
-	return &DefaultRequestDispatcher{opts: opts, cursor: newRoundRobinCursor()}
+	return opts
+}
+
+func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
+	return opts.ConfigCache == nil || opts.Workers == nil || opts.NATS == nil || opts.InFlight == nil || opts.Metrics == nil
 }
 
 // Dispatch runs admission, routing, assignment, streaming, and response
@@ -156,7 +173,7 @@ func (d *DefaultRequestDispatcher) dispatchMeasured(ctx context.Context, in Disp
 }
 
 func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInput, streamer responseStreamer, started time.Time) (SuccessResponse, *PipelineError, bool) {
-	if in.Request == nil || !streamer.valid() || d.opts.ConfigCache == nil || d.opts.Workers == nil {
+	if in.Request == nil || !streamer.valid() {
 		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started), false
 	}
 

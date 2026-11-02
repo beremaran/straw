@@ -237,10 +237,6 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 }
 
 func (d *DefaultRequestDispatcher) setupAttemptStream(ctx context.Context, in DispatchInput, route RouteOutcome) (attemptStream, func(), *PipelineError) {
-	if d.opts.NATS == nil {
-		return attemptStream{}, nil, &PipelineError{Code: TransportUnavailable}
-	}
-
 	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
 	if err != nil {
 		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}

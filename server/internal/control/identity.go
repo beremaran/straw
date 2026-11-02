@@ -52,10 +52,6 @@ func NewDeploymentAuthenticator(token string) *Authenticator {
 
 // Authenticate checks the bearer header and returns the configured identity.
 func (a *Authenticator) Authenticate(authorizationHeader string) (Identity, error) {
-	if a == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
 	if a.tokenRequired {
 		const bearerPrefix = "Bearer "
 		if !strings.HasPrefix(authorizationHeader, bearerPrefix) {

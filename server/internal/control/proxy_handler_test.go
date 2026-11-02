@@ -39,7 +39,7 @@ func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := NewProxyHandler(1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "http://example.com/path?q=1", bytes.NewBufferString("payload"))
 	req.Header.Set("Proxy-Authorization", "Bearer secret")
 	req.Header.Set("Authorization", "Bearer destination-token")
@@ -121,7 +121,7 @@ func TestProxyHandlerRejectsMalformedAndOversizedRoutingHintsAfterAuthentication
 	} {
 		t.Run(name, func(t *testing.T) {
 			dispatcher := &proxyDispatcherStub{}
-			handler := NewProxyHandler(1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+			handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
 			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 			req.Header.Set("Proxy-Authorization", "Bearer secret")
 			switch name {
@@ -148,7 +148,7 @@ func TestProxyHandlerRequiresProxyAuthorization(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := NewProxyHandler(1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
 	rec := httptest.NewRecorder()
 
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil))
@@ -165,7 +165,7 @@ func TestProxyHandlerAuthenticatesBeforeParsingRoutingHints(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := NewProxyHandler(1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 	req.Header.Set("X-Straw-Route-Country", "not-a-country")
 	req.Header.Set("Proxy-Authorization", "Bearer wrong")
@@ -182,7 +182,7 @@ func TestProxyHandlerWrapSelectsIngressBeforeAPIPathRouting(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	proxy := NewProxyHandler(1024, NewDeploymentAuthenticator(""), dispatcher, dispatcher)
+	proxy := testProxyHandler(t, 1024, NewDeploymentAuthenticator(""), dispatcher, dispatcher)
 	apiCalled := false
 	wrapped := proxy.Wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		apiCalled = true
@@ -221,7 +221,7 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 
 		return SuccessResponse{Status: http.StatusOK}, nil
 	}}
-	handler := NewProxyHandler(1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://"+proxyTestAuthority, nil)
 	req.Host = proxyTestAuthority
 	req.Header.Set("Proxy-Authorization", "Bearer secret")
@@ -272,7 +272,7 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{})
 	var client bytes.Buffer
 	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
 	state.validator = sdkegress.NewStreamValidator(16, time.Second, time.Now)

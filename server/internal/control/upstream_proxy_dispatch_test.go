@@ -28,7 +28,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 			},
 		},
 	}
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: testRoutingCandidates{}})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: testRoutingCandidates{}})
 	snapshot := config.NewSnapshot(1)
 	prepared := prepareCachedSnapshot(snapshot)
 
@@ -77,7 +77,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 func TestMinor2RouteResponseFrameContract(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: testRoutingCandidates{}})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: testRoutingCandidates{}})
 	route := RouteOutcome{WorkerID: "worker-1", UpstreamProxyID: "proxy-1", ProtocolMinor: 2}
 	outbound, response := false, false
 
