@@ -114,3 +114,26 @@ func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) 
 		}
 	}
 }
+
+func TestUnknownEnumRoundTripsButFailsExecutableValidation(t *testing.T) {
+	wire := []byte{0x08, 0x63}
+	var ack strawpb.AssignAck
+	err := proto.Unmarshal(wire, &ack)
+	if err != nil {
+		t.Fatalf("unmarshal unknown enum: %v", err)
+	}
+	if got := int32(ack.Code); got != 99 {
+		t.Fatalf("decoded enum value = %d, want 99", got)
+	}
+	err = ack.Validate()
+	if err == nil {
+		t.Fatal("unknown enum value passed executable validation")
+	}
+	got, err := proto.Marshal(&ack)
+	if err != nil {
+		t.Fatalf("marshal unknown enum: %v", err)
+	}
+	if !bytes.Equal(got, wire) {
+		t.Fatalf("round-tripped wire = %x, want %x", got, wire)
+	}
+}
