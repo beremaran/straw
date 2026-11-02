@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Remove handwritten validation from the Go bindings so they contain generated protocol code only.
 - Rename enum values to satisfy Buf's standard prefix and zero-value lint rules. Keep every wire number and zero-value
   behavior: strict SNI mismatch, no-follow redirects, and no payload capture. Generated constant names and protobuf JSON
   enum strings change.
@@ -16,16 +17,32 @@
   values. Reserve removed field numbers and names. This follows the pre-1.0 no-backwards-compatibility policy.
 - Remove unused worker registration signing fields and reserve their field numbers and names.
 - Define generated `RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, and `RuntimeConfigAck` messages for worker lifecycle updates.
+
+## bindings/go/v0.5.1
+
+- Re-release after the `bindings/go/v0.5.0` workflow failed at its last step. This release has no code changes.
+
+## bindings/go/v0.5.0
+
+- Move the Go module to `git.kwilabs.net/straw/straw-monorepo/bindings/go` and update imports from
+  `github.com/beremaran/straw-protos-go`.
+
+## straw-protos/v0.4.0
+
 - Add `RegisterRequest.PoolRef.upstream_proxy_id` (field 3) for trusted upstream-proxy pool claims.
 - Add `UpstreamProxyInstruction` and `RequestStart.upstream_proxy` (field 16) for per-request upstream-proxy
-  execution. `DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct
+  execution. `DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE` requests must carry a non-empty instruction ID; direct
   requests must not carry an instruction.
 - Bump the supported protocol minor from 1 to 2. Same-major minors 0 and 1 are accepted as older; minor 3 is
   rejected. A non-empty pool `upstream_proxy_id` claim requires minor 2.
-- Update envelope, negotiation, and streaming fixtures for minor 2, including one direct and
+- Update envelope, registration-signing, negotiation, and streaming fixtures for minor 2, including one direct and
   one upstream-proxy `RequestStart` wire example.
 
-## v0.3.0 - pre-1.0 release
+Generated bindings for this protocol are tagged `straw-protos-go/v0.4.0`, `straw-protos-python/v0.4.0`,
+`bindings/go/v0.5.0`, `bindings/go/v0.5.1`, and `bindings/python/v0.4.0`. The Go v0.5.0 release moved the module
+path. The v0.5.1 release repeated that release after a workflow failure, without code changes.
+
+## straw-protos/v0.3.0 - pre-1.0 release
 
 - Establish the cleaned deployment-scoped `straw.v1` schema.
 - Reserve removed tenant, permission, quota, rate-limit, and auth-scope concepts.

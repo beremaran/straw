@@ -2,6 +2,7 @@ package objectstore
 
 import (
 	"bytes"
+	"encoding/xml"
 	"testing"
 )
 
@@ -12,6 +13,21 @@ func FuzzDecodeS3List(f *testing.F) {
 		if len(raw) > 4<<20 {
 			t.Skip()
 		}
-		_, _ = decodeS3List(bytes.NewReader(raw))
+		page, err := decodeS3List(bytes.NewReader(raw))
+		if err != nil {
+			return
+		}
+		encoded, err := xml.Marshal(page)
+		if err != nil {
+			t.Fatalf("marshal accepted S3 list: %v", err)
+		}
+		roundTripped, err := decodeS3List(bytes.NewReader(encoded))
+		if err != nil {
+			t.Fatalf("decode marshaled S3 list: %v", err)
+		}
+		reencoded, marshalErr := xml.Marshal(roundTripped)
+		if marshalErr != nil || !bytes.Equal(reencoded, encoded) {
+			t.Fatalf("S3 list changed after XML round trip: got %#v, err %v", roundTripped, err)
+		}
 	})
 }
