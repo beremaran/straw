@@ -97,7 +97,7 @@ func newProfiledHTTP2Config(profile profilecatalog.ClientProfile) profiledHTTP2C
 	}
 }
 
-func doProfiledHTTP2(req profiledRequest, conn net.Conn, config profiledHTTP2Config) (*http.Response, error) {
+func doProfiledHTTP2(req outboundRequest, conn net.Conn, config profiledHTTP2Config) (*http.Response, error) {
 	framer := http2.NewFramer(conn, conn)
 	framer.ReadMetaHeaders = hpack.NewDecoder(config.headerTableSize, nil)
 	framer.MaxHeaderListSize = config.maxHeaderListSize
@@ -174,7 +174,7 @@ func sendProfiledHTTP2Body(framer *http2.Framer, streamID uint32, bodyReader io.
 	return writeProfiledHTTP2Data(framer, streamID, body)
 }
 
-func encodeProfiledHTTP2Headers(req profiledRequest, pseudoHeaderOrder []string) ([]byte, error) {
+func encodeProfiledHTTP2Headers(req outboundRequest, pseudoHeaderOrder []string) ([]byte, error) {
 	var block bytes.Buffer
 
 	encoder := hpack.NewEncoder(&block)

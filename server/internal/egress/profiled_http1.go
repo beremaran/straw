@@ -22,7 +22,7 @@ func doProfiledRoundTrip(
 	target target,
 	profile profilecatalog.ClientProfile,
 	tlsConfig profiledTLSConfig,
-	req profiledRequest,
+	req outboundRequest,
 ) (*http.Response, net.Conn, error) {
 	address := net.JoinHostPort(target.host, strconv.FormatUint(uint64(target.port), 10))
 
@@ -77,7 +77,7 @@ func upgradeProfiledTLS(ctx context.Context, conn net.Conn, host string, profile
 	return profiledConn, nil
 }
 
-func roundTripProfiledProtocol(req profiledRequest, conn net.Conn, profile profilecatalog.ClientProfile) (*http.Response, error) {
+func roundTripProfiledProtocol(req outboundRequest, conn net.Conn, profile profilecatalog.ClientProfile) (*http.Response, error) {
 	if stateConn, ok := conn.(interface{ ConnectionState() utls.ConnectionState }); ok && stateConn.ConnectionState().NegotiatedProtocol == http2.NextProtoTLS {
 		return doProfiledHTTP2(req, conn, newProfiledHTTP2Config(profile))
 	}
@@ -85,7 +85,7 @@ func roundTripProfiledProtocol(req profiledRequest, conn net.Conn, profile profi
 	return doProfiledHTTP1(req, conn)
 }
 
-func doProfiledHTTP1(req profiledRequest, conn net.Conn) (*http.Response, error) {
+func doProfiledHTTP1(req outboundRequest, conn net.Conn) (*http.Response, error) {
 	wire, err := encodeProfiledHTTP1Request(req)
 	if err != nil {
 		return nil, err
@@ -99,7 +99,7 @@ func doProfiledHTTP1(req profiledRequest, conn net.Conn) (*http.Response, error)
 	return readProfiledHTTP1Response(bufio.NewReader(conn), req.request)
 }
 
-func encodeProfiledHTTP1Request(req profiledRequest) ([]byte, error) {
+func encodeProfiledHTTP1Request(req outboundRequest) ([]byte, error) {
 	var wire bytes.Buffer
 
 	requestURI := req.request.URL.RequestURI()

@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"bytes"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -9,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -25,11 +23,6 @@ type profiledResponse struct {
 	body       io.ReadCloser
 }
 
-type profiledRequest struct {
-	request     *http.Request
-	headerOrder []string
-}
-
 type profiledTLSConfig struct {
 	rootCAs            *x509.CertPool
 	insecureSkipVerify bool
@@ -37,6 +30,25 @@ type profiledTLSConfig struct {
 }
 
 var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
+
+// profiledDial selects the dial hook for a profiled request: the upstream proxy
+// when resolution is remote, otherwise the first validated IP.
+func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) (func(context.Context, string, string) (net.Conn, error), *executionError) {
+	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+		return e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy()), nil
+	}
+
+	ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())
+	if failure != nil {
+		return nil, failure
+	}
+
+	if len(ips) == 0 {
+		return nil, executorFailure(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE, dnsNoRecordsFact)
+	}
+
+	return e.profiledDialContext(ctx, target, ips[0]), nil
+}
 
 // doProfiledRequest executes one named profile request. Resolution is done by
 // Straw before the profile dial hook is installed; the hook only accepts
@@ -49,26 +61,17 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 		return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
 
-	var dial func(context.Context, string, string) (net.Conn, error)
-	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
-		dial = e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy())
-	} else {
-		ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())
-		if failure != nil {
-			return profiledResponse{}, func() {}, failure
-		}
-
-		if len(ips) == 0 {
-			return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE, dnsNoRecordsFact)
-		}
-
-		dial = e.profiledDialContext(ctx, target, ips[0])
+	dial, dialFailure := e.profiledDial(ctx, target, start)
+	if dialFailure != nil {
+		return profiledResponse{}, func() {}, dialFailure
 	}
 
-	req, requestFailure := buildProfiledRequest(ctx, start, body)
+	req, requestFailure := buildOutboundRequest(ctx, start, body)
 	if requestFailure != nil {
 		return profiledResponse{}, func() {}, requestFailure
 	}
+
+	req.request.Close = true
 
 	resp, conn, err := doProfiledRoundTrip(ctx, dial, target, profile, profiledTLSConfig{
 		rootCAs:            e.rootCAs,
@@ -151,94 +154,4 @@ func joinedDialContext(requestCtx, libraryCtx context.Context) (context.Context,
 	}()
 
 	return ctx, cancel
-}
-
-func buildProfiledRequest(ctx context.Context, start *strawpb.RequestStart, body []byte) (profiledRequest, *executionError) {
-	var reader io.Reader
-	if body != nil {
-		reader = bytes.NewReader(body)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, start.GetMethod(), start.GetUrl(), reader)
-	if err != nil {
-		return profiledRequest{}, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
-	req.Close = true
-	req.Header = make(http.Header)
-
-	order := make([]string, 0, len(start.GetHeaders())+len(start.GetInjectionOperations()))
-
-	for _, header := range start.GetHeaders() {
-		if !safeOutboundHeader(header.GetName(), header.GetValue()) {
-			return profiledRequest{}, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
-		}
-
-		req.Header.Add(header.GetName(), string(header.GetValue()))
-		appendProfiledHeaderOrder(&order, header.GetName())
-	}
-
-	failure := applyProfiledInjection(req.Header, &order, start.GetInjectionOperations())
-	if failure != nil {
-		return profiledRequest{}, failure
-	}
-
-	return profiledRequest{request: req, headerOrder: order}, nil
-}
-
-func applyProfiledInjection(headers http.Header, order *[]string, ops []*strawpb.InjectionOperation) *executionError {
-	seenSet := make(map[string]struct{})
-
-	for _, op := range ops {
-		name := op.GetHeaderName()
-		if !safeOutboundHeader(name, op.GetValue()) {
-			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
-		}
-
-		key := strings.ToLower(name)
-
-		switch op.GetOp() {
-		case opSet:
-			if _, ok := seenSet[key]; ok {
-				return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
-			}
-
-			seenSet[key] = struct{}{}
-
-			headers.Set(name, string(op.GetValue()))
-			appendProfiledHeaderOrder(order, name)
-		case opAppend:
-			headers.Add(name, string(op.GetValue()))
-			appendProfiledHeaderOrder(order, name)
-		case opRemove:
-			headers.Del(name)
-			removeProfiledHeaderOrder(order, key)
-		case strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_UNSPECIFIED:
-			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
-		default:
-			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
-		}
-	}
-
-	return nil
-}
-
-func appendProfiledHeaderOrder(order *[]string, name string) {
-	name = strings.ToLower(name)
-	if slices.Contains(*order, name) {
-		return
-	}
-
-	*order = append(*order, name)
-}
-
-func removeProfiledHeaderOrder(order *[]string, name string) {
-	filtered := (*order)[:0]
-	for _, existing := range *order {
-		if existing != name {
-			filtered = append(filtered, existing)
-		}
-	}
-
-	*order = filtered
 }
