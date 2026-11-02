@@ -1,79 +1,17 @@
 # Production deployment pattern
 
-This directory is an example, not a turnkey production platform. It demonstrates the minimum service topology and
-security boundaries for running Straw with Docker Compose:
+This directory is an adaptable example, not a turnkey production platform. Its single Compose stack demonstrates authenticated NATS, Control and Egress on an internal backend network, Control ports bound to loopback, read-only containers, health checks, and independently scalable workers. Build contexts remain rooted at the monorepo so the Dockerfiles can access shared source.
 
-- one Control service;
-- one or more Egress workers;
-- one authenticated NATS service on an internal network;
-- Control API and metrics bound to loopback for a host reverse proxy or load balancer.
-
-## Try the template
+Copy the environment template, replace every placeholder, and review the rendered configuration before any deployment:
 
 ```sh
 cp deploy/production/.env.example deploy/production/.env
 $EDITOR deploy/production/.env
 docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
-docker compose --env-file deploy/production/.env -f deploy/production/compose.yml up -d --build
 ```
 
-Send `Authorization: Bearer <STRAW_AUTH_TOKEN>` with every Control request.
+The example uses the single `control.json` and `egress.json` files in this directory. Keep the Control request token and NATS credentials in a secret manager in real deployments. See [Deployment](../../docs/public/deployment.md) for manual JetStream, receipts, HA, and TLS composition snippets.
 
-To enable the optional runtime-administration profile, also set a distinct `STRAW_ADMIN_TOKEN` and combine the files:
+Before production use, adapt NATS availability, TLS termination, image pins, resource limits, metrics access, persistent state, backup and recovery, and secret delivery. No production deployment is performed by validation.
 
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.runtime-admin.yml up -d --build
-```
-
-This enables file-backed JetStream. Adapt storage, replication, backup, and recovery before using the example.
-
-To enable receipt transport, adapt `control.object-storage.json` for your S3-compatible service, set the receipt and
-S3 secrets, and add `compose.object-storage.yml`. The example requests server-side encryption and proxies
-assignment-scoped downloads through Control so Egress never receives long-lived storage credentials.
-
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.object-storage.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.object-storage.yml up -d --build
-```
-
-For the optional TLS proxy, install a managed certificate followed by its private key at
-`deploy/production/secrets/straw.pem`, then set `STRAW_TLS_BIND` and `STRAW_TLS_PORT` if the defaults
-(`0.0.0.0:8443`) do not suit the host:
-
-```sh
-install -m 600 /path/to/managed-certificate-and-key.pem deploy/production/secrets/straw.pem
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml up -d --build
-```
-
-Scale workers independently:
-
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml up -d --scale egress=3
-```
-
-## Adapt it before production
-
-- Pin images to reviewed immutable tags or digests.
-- Put a TLS-terminating reverse proxy or load balancer in front of Control.
-- Store `STRAW_AUTH_TOKEN` and the NATS password in your secret manager rather than a file.
-- Run NATS in the topology and availability model your environment requires.
-- Restrict metrics to your monitoring network.
-- Set CPU, memory, file-descriptor, and log-retention limits.
-- Back up JetStream when the runtime-administration profile is enabled.
-- Use separate NATS accounts/credentials when stronger Control/worker separation is required.
-
-Validate the checked-in example with:
-
-```sh
-make production-deploy-check
-```
+Validate the retained local and production stacks with `make production-deploy-check`.

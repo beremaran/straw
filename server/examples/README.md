@@ -1,8 +1,8 @@
 # Runnable examples
 
-Start `make dev` first. The default endpoint is `http://localhost:8080`. Set `STRAW_BASE_URL` and
-`STRAW_AUTH_TOKEN` to use another deployment. Successful examples print upstream status `200`. Stop with
-`make dev-down`.
+Tested with Straw `main`, Python 3.13, and SDK tags in `docs/public/compatibility.md`. Start `make dev`
+first. The default endpoint is `http://localhost:8080`; set `STRAW_BASE_URL` and `STRAW_AUTH_TOKEN` for another
+deployment. Successful examples print upstream status `200`. Stop the local stack with `make down`.
 
 - `curl/request.sh`: REST request with ordered duplicate headers and inline body.
 - `cli/request.sh`: build and invoke the CLI with a bounded timeout.

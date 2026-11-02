@@ -1,15 +1,28 @@
 # Object storage and receipts
 
-Receipt transport is an optional profile for request or response bodies that exceed the inline base64 limit. The
-default `make dev` path still uses only NATS and inline bodies. Enable receipts locally with:
+Receipt transport is an optional configuration for request or response bodies that exceed the inline base64 limit. The
+default `make dev` path uses NATS and inline bodies. To enable receipts, edit the single Control configuration mounted by
+your chosen stack and add an `object_storage` object. For local development, use the `local` backend and mount a private
+persistent directory into Control. In production, adapt the S3-compatible settings and provide signing and S3 credentials
+through Control's environment. For example, add this object under `control` in the full JSON config:
 
-```sh
-make dev-receipts
+```json
+{
+  "enabled": true,
+  "backend": "s3",
+  "endpoint": "https://s3.example.invalid",
+  "bucket": "straw-receipts",
+  "region": "us-east-1",
+  "access_key_env": "STRAW_S3_ACCESS_KEY",
+  "secret_key_env": "STRAW_S3_SECRET_KEY",
+  "session_token_env": "STRAW_S3_SESSION_TOKEN",
+  "signing_key_env": "STRAW_RECEIPT_SIGNING_KEY",
+  "server_side_encryption": "AES256"
+}
 ```
 
-That overlay stores objects in a private persistent volume. Production deployments should adapt the S3-compatible
-example in `deploy/production/control.object-storage.json` and supply storage credentials through environment
-variables.
+Also set those variables on the Control service and mount any local object directory it needs. There are no receipt-specific
+Compose overlays; update the one stack's service mounts and environment with the configuration.
 
 The full round trip for a receipt-backed request body:
 
