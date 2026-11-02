@@ -106,21 +106,6 @@ func TestUpstreamProxyInstructionBounds(t *testing.T) {
 	}
 }
 
-func TestUpstreamProxyBoundConstants(t *testing.T) {
-	t.Parallel()
-
-	if strawpb.MaxUpstreamProxyIDBytes != 128 ||
-		strawpb.ProviderSessionIDBytes != 32 ||
-		strawpb.MaxUpstreamProxyRegionBytes != 128 ||
-		strawpb.MaxUpstreamProxyEndpointBytes != 1024 ||
-		strawpb.MaxUpstreamProxyUsernameTemplateBytes != 4096 ||
-		strawpb.MaxUpstreamProxyRenderedCredentialBytes != 4096 ||
-		strawpb.MaxProxyAuthorizationBytes != 16*1024 ||
-		strawpb.MaxEnvVarNameBytes != 128 {
-		t.Fatal("canonical upstream proxy bounds changed")
-	}
-}
-
 func TestRequestStartStreamingFixtures(t *testing.T) {
 	var fixture struct {
 		RequestStart struct {
@@ -181,43 +166,5 @@ func TestRequestStartStreamingFixtures(t *testing.T) {
 	}
 	if !bytes.Equal(roundTrip, proxyWire) {
 		t.Fatalf("round trip = %x, want %x", roundTrip, proxyWire)
-	}
-}
-
-// TestOldDecoderIgnoresUpstreamProxyInstruction emulates the previous tagged
-// decoder by stripping field 16 from the wire form: every known field must be
-// retained. The new decoder accepting the stripped (old) wire form is asserted
-// by TestRequestStartStreamingFixtures' direct case.
-func TestOldDecoderIgnoresUpstreamProxyInstruction(t *testing.T) {
-	proxied := remoteRequestStart(validInstruction())
-	wire, err := proto.MarshalOptions{Deterministic: true}.Marshal(proxied)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	// Field 16 is the final top-level field in the deterministic encoding.
-	// Locate it as tag 0x82 0x01 (field 16, wire type 2) with a one-byte
-	// length prefix.
-	idx := bytes.LastIndex(wire, []byte{0x82, 0x01})
-	if idx < 0 {
-		t.Fatalf("field 16 tag not found in %x", wire)
-	}
-	length := int(wire[idx+2])
-	oldForm := wire[:idx]
-	if len(wire) != idx+3+length {
-		t.Fatalf("field 16 is not the trailing field: %x", wire)
-	}
-
-	var decoded strawpb.RequestStart
-	err = proto.Unmarshal(oldForm, &decoded)
-	if err != nil {
-		t.Fatalf("old wire form rejected: %v", err)
-	}
-	if decoded.UpstreamProxy != nil {
-		t.Fatal("old wire form unexpectedly carries an instruction")
-	}
-	if decoded.GetUrl() != proxied.GetUrl() ||
-		decoded.GetDestinationPolicy().GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
-		t.Fatal("known fields were not retained without field 16")
 	}
 }

@@ -8,9 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// Canonical upstream-proxy field bounds. These constants are duplicated in
-// worker configuration packages; binding repositories cannot import runtime
-// internals, so conformance tests pin the values.
+// Canonical upstream-proxy field bounds. Server runtime packages use these
+// values without making the binding package depend on runtime internals.
 const (
 	// MaxUpstreamProxyIDBytes bounds the upstream proxy ID. IDs are 1-128
 	// ASCII bytes from [A-Za-z0-9._:-].

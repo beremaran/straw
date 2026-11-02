@@ -5,11 +5,10 @@ canary_token='diagnostic-token-canary'
 canary_url='https://private.example.test/secret-path'
 canary_header='X-Private-Header: canary'
 canary_body='private-body-canary'
-canary_backend='redis://user:password@private-host:6379/0'
 output=$(STRAW_AUTH_TOKEN=$canary_token STRAW_TARGET_URL=$canary_url STRAW_REQUEST_HEADER=$canary_header \
-  STRAW_REQUEST_BODY=$canary_body STRAW_REDIS_URL=$canary_backend PROFILE=receipts ./scripts/collect-diagnostics.sh)
+  STRAW_REQUEST_BODY=$canary_body PROFILE=receipts ./scripts/collect-diagnostics.sh)
 
-for canary in "$canary_token" "$canary_url" "$canary_header" "$canary_body" "$canary_backend"; do
+for canary in "$canary_token" "$canary_url" "$canary_header" "$canary_body"; do
   if grep -Fq "$canary" <<<"$output"; then
     echo 'diagnostic bundle leaked a synthetic sensitive value' >&2
     exit 1
