@@ -108,7 +108,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *RequestHandler) prepareReceipt(ctx context.Context, requestID string, request *ValidatedRequest) *PipelineError {
-	if request.ResponseBodyMode == bodyModeReceipt && h.receipts == nil {
+	if request.ResponseBodyMode == BodyModeReceipt && h.receipts == nil {
 		return &PipelineError{Code: BodyRefUnavailable, Message: "response receipts are not enabled"}
 	}
 
@@ -231,11 +231,11 @@ type SuccessResponse struct {
 
 // ResponseBody carries the base64-encoded upstream response body.
 type ResponseBody struct {
-	Mode       string `json:"mode"`
-	DataBase64 string `json:"data_base64,omitempty"`
-	ReceiptID  string `json:"receipt_id,omitempty"`
-	SizeBytes  uint64 `json:"size_bytes,omitempty"`
-	SHA256Hex  string `json:"sha256_hex,omitempty"`
+	Mode       BodyMode `json:"mode"`
+	DataBase64 string   `json:"data_base64,omitempty"`
+	ReceiptID  string   `json:"receipt_id,omitempty"`
+	SizeBytes  uint64   `json:"size_bytes,omitempty"`
+	SHA256Hex  string   `json:"sha256_hex,omitempty"`
 }
 
 // RequestTiming reports request pipeline phases in milliseconds.

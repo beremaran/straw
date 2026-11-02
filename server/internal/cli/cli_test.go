@@ -44,10 +44,19 @@ func TestRunRequestUsesReceipts(t *testing.T) {
 	}))
 	defer server.Close()
 	var stdout, stderr bytes.Buffer
-	code := Run(context.Background(), []string{commandRequest, baseURLFlag, server.URL, "--method", "POST", urlFlag, targetURL, "--receipt-id", "rcpt_request", "--response-body-mode", cliBodyModeReceipt}, strings.NewReader(""), &stdout, &stderr)
+	code := Run(context.Background(), []string{commandRequest, baseURLFlag, server.URL, "--method", "POST", urlFlag, targetURL, "--receipt-id", "rcpt_request", "--response-body-mode", "receipt"}, strings.NewReader(""), &stdout, &stderr)
 	requestBody, _ := body["body"].(map[string]any)
 	if code != 0 || requestBody["receipt_id"] != "rcpt_request" || body["response_body_mode"] != "receipt" {
 		t.Fatalf("code=%d body=%#v stderr=%s", code, body, stderr.String())
+	}
+}
+
+func TestRunRequestRejectsUnknownResponseBodyMode(t *testing.T) {
+	t.Parallel()
+	var stdout, stderr bytes.Buffer
+	code := Run(context.Background(), []string{commandRequest, urlFlag, targetURL, "--response-body-mode", "archive"}, strings.NewReader(""), &stdout, &stderr)
+	if code != 1 || !strings.Contains(stderr.String(), "invalid --response-body-mode") {
+		t.Fatalf("code=%d stderr=%q", code, stderr.String())
 	}
 }
 
