@@ -31,7 +31,7 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 		t.Fatalf("Heartbeat() = %v, %v; want success", ok, err)
 	}
 
-	candidates := registry.CandidatesForPool("default", "default")
+	candidates := registry.CandidatesForPool("default")
 	if len(candidates) != 1 || candidates[0].WorkerID != localWorkerID {
 		t.Fatalf("CandidatesForPool() = %+v, want local-worker", candidates)
 	}
@@ -50,6 +50,36 @@ func TestWorkerRegistrationRejectsUnknownTypedCapabilities(t *testing.T) {
 		if err != nil || outcome.OK || outcome.Reason != rejectCapabilityScope {
 			t.Errorf("Register(%s) = %+v, %v; want capability rejection", request.GetWorkerId(), outcome, err)
 		}
+	}
+}
+
+func TestWorkerHeartbeatIgnoresUnknownHealthValue(t *testing.T) {
+	t.Parallel()
+
+	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
+	request := &strawpb.RegisterRequest{
+		WorkerId: localWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 4,
+	}
+	outcome, err := registry.Register(context.Background(), request)
+	if err != nil || !outcome.OK {
+		t.Fatalf("Register() = %+v, %v; want success", outcome, err)
+	}
+
+	for _, health := range []strawpb.WorkerHealth{
+		strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		strawpb.WorkerHealth(99),
+	} {
+		ok, heartbeatErr := registry.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{
+			WorkerId: localWorkerID, SessionId: outcome.SessionID, Health: health,
+		})
+		if heartbeatErr != nil || !ok {
+			t.Fatalf("Heartbeat(%v) = %v, %v; want success", health, ok, heartbeatErr)
+		}
+	}
+
+	workers := registry.Workers()
+	if len(workers) != 1 || workers[0].State != RuntimeReady {
+		t.Fatalf("worker state after unknown health heartbeat = %+v, want one ready worker", workers)
 	}
 }
 
@@ -167,9 +197,9 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			continue
 		}
 
-		session := registry.workers[request.WorkerId]
-		if session.supportedProtocolMinor != test.minor || session.protocolMinor != min(ControlSupportedMinor, test.minor) {
-			t.Errorf("%s session minors = supported %d negotiated %d", test.name, session.supportedProtocolMinor, session.protocolMinor)
+		session, exists, sessionErr := registry.store.worker(context.Background(), request.WorkerId)
+		if sessionErr != nil || !exists || session.SupportedProtocolMinor != test.minor || session.ProtocolMinor != min(ControlSupportedMinor, test.minor) {
+			t.Errorf("%s session minors = supported %d negotiated %d, exists=%v, err=%v", test.name, session.SupportedProtocolMinor, session.ProtocolMinor, exists, sessionErr)
 		}
 
 		ok, heartbeatErr := registry.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{
@@ -180,7 +210,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			t.Fatalf("%s heartbeat = %v, %v", test.name, ok, heartbeatErr)
 		}
 		var candidate *PoolCandidate
-		for _, current := range registry.CandidatesForPool(config.DefaultDeploymentID, test.poolID) {
+		for _, current := range registry.CandidatesForPool(test.poolID) {
 			if current.WorkerID == request.WorkerId {
 				candidate = &current
 

@@ -1,62 +1,35 @@
 package control
 
 import (
-	"encoding/base64"
 	"net/netip"
 	"net/url"
-	"slices"
 	"sort"
 	"strconv"
-	"strings"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 const (
-	denyRuleTypeHost              = "host"
-	denyRuleTypeHostSuffix        = "host_suffix"
-	denyRuleTypeCIDR              = "cidr"
-	denyRuleTypeIP                = "ip"
-	denyRuleTypeCNAMESuffix       = "cname_suffix"
-	denyRuleTypeMetadataIP        = "metadata_ip"
-	denyRuleTypePrivateRange      = "private_range"
-	denyRuleActionDeny            = "deny"
-	denyRuleActionAllowOverride   = "allow_override"
-	injectionOpSet                = "set"
-	injectionOpAppend             = "append"
-	injectionOpRemove             = "remove"
-	deniedInjectionHeaderPrefix   = "x-straw-"
-	fingerprintProfileChrome120   = "chrome_120"
-	fingerprintProfileScopeGlobal = "global"
+	denyRuleTypeHost            = "host"
+	denyRuleTypeHostSuffix      = "host_suffix"
+	denyRuleTypeCIDR            = "cidr"
+	denyRuleTypeIP              = "ip"
+	denyRuleTypeCNAMESuffix     = "cname_suffix"
+	denyRuleTypeMetadataIP      = "metadata_ip"
+	denyRuleTypePrivateRange    = "private_range"
+	denyRuleActionDeny          = "deny"
+	denyRuleActionAllowOverride = "allow_override"
+	injectionOpSet              = "set"
+	injectionOpAppend           = "append"
+	injectionOpRemove           = "remove"
 )
 
 var (
-	denyRuleCIDRTypes            = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
-	denyRuleHostTypes            = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
-	alwaysDeniedInjectionHeaders = map[string]bool{
-		denyRuleTypeHost:             true,
-		headerNameContentLength:      true,
-		headerNameTransferEncoding:   true,
-		headerNameConnection:         true,
-		headerNameProxyAuthorization: true,
-	}
+	denyRuleCIDRTypes = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
+	denyRuleHostTypes = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
 )
-
-func denyRuleValue(rule config.DenyRule) string {
-	switch {
-	case denyRuleCIDRTypes[rule.RuleType]:
-		if rule.RuleType == denyRuleTypeIP {
-			return rule.NormalizedIP
-		}
-
-		return rule.NormalizedCIDR
-	case rule.RuleType == denyRuleTypeCNAMESuffix:
-		return rule.NormalizedName
-	default:
-		return rule.NormalizedHost
-	}
-}
 
 // This file resolves the static deployment's destination safety policy.
 // Egress remains responsible for final resolved-IP validation immediately
@@ -67,42 +40,12 @@ const (
 	baselineFingerprintProfileName = "baseline"
 )
 
-// defaultDeniedPrefixes and metadataIPs mirror
-// internal/egress/executor.go's default-deny set exactly
-// (docs/public/architecture.md "Default Denied CIDR Set") so Control's fail-fast
-// pre-dispatch check agrees with what Egress will actually enforce.
-// RFC1918/ULA private ranges, loopback, link-local, and multicast are
-// covered directly via netip.Addr predicates (IsPrivate, IsLoopback,
-// IsLinkLocalUnicast, IsMulticast) rather than a duplicated prefix list.
-var defaultDeniedPrefixes = []netip.Prefix{
-	netip.MustParsePrefix("0.0.0.0/8"),
-	netip.MustParsePrefix("100.64.0.0/10"),
-	netip.MustParsePrefix("192.0.0.0/24"),
-	netip.MustParsePrefix("192.0.2.0/24"),
-	netip.MustParsePrefix("192.88.99.0/24"),
-	netip.MustParsePrefix("198.18.0.0/15"),
-	netip.MustParsePrefix("198.51.100.0/24"),
-	netip.MustParsePrefix("203.0.113.0/24"),
-	netip.MustParsePrefix("240.0.0.0/4"),
-	netip.MustParsePrefix("255.255.255.255/32"),
-	netip.MustParsePrefix("::/128"),
-	netip.MustParsePrefix("64:ff9b::/96"),
-	netip.MustParsePrefix("100::/64"),
-	netip.MustParsePrefix("::ffff:0:0/96"),
-}
-
-var metadataIPs = []netip.Addr{
-	netip.MustParseAddr("169.254.169.254"),
-	netip.MustParseAddr("169.254.169.253"),
-	netip.MustParseAddr("169.254.170.2"),
-	netip.MustParseAddr("100.100.100.200"),
-	netip.MustParseAddr("100.100.100.201"),
-}
-
 // DestinationPolicyRequest is the input to ResolveDestinationPolicy. Snapshot
 // is captured at request start. TargetURL must already be validated.
 type DestinationPolicyRequest struct {
 	Snapshot                    config.Snapshot
+	compiledDeny                *compiledDenyPolicy
+	normalizedTargetHost        string
 	TargetURL                   *url.URL
 	RequestedFingerprintProfile string // empty means baseline transport
 
@@ -118,6 +61,7 @@ type DestinationPolicyRequest struct {
 	// control.transport.max_frame_data_bytes"); callers pass
 	// ControlConfig.Transport.MaxFrameDataBytes.
 	MaxInjectedHeaderBytes uint64
+	injectionOperations    []strawpb.InjectionOperation
 }
 
 // DestinationPolicyResult is the resolved bundle RequestStart carries to
@@ -138,27 +82,23 @@ type DestinationPolicyResult struct {
 // worker IDs, session IDs, or NATS subjects.
 func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyResult, *ValidationError) {
 	if req.TargetURL == nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "target url is required"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "target url is required"}
 	}
 
-	if req.TargetURL.User != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "url userinfo is rejected"}
-	}
-
-	host, addr, isLiteralIP, verr := normalizeTargetHost(req.TargetURL)
+	host, addr, isLiteralIP, verr := destinationRequestHost(req)
 	if verr != nil {
 		return nil, verr
 	}
 
-	deniedCidrs, allowedCidrs, deniedHostSuffixes, deniedCNAMESuffixes := compileDenyRules(req.Snapshot.DenyRules)
+	compiled := denyPolicyForRequest(req)
 
-	verr = evaluateHostDeny(host, req.Snapshot.DenyRules)
+	verr = evaluateHostDeny(host, compiled.hostRules)
 	if verr != nil {
 		return nil, verr
 	}
 
 	if isLiteralIP {
-		verr = evaluateLiteralIPDeny(addr, deniedCidrs, allowedCidrs)
+		verr = evaluateLiteralIPDeny(addr, compiled.deniedCIDRPrefixes, compiled.allowedCIDRPrefixes)
 		if verr != nil {
 			return nil, verr
 		}
@@ -174,21 +114,21 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		return nil, verr
 	}
 
-	ops, verr := resolveInjectionOperations(req.Snapshot.InjectionPolicies, req.MaxInjectedHeaderBytes)
+	ops, verr := resolveInjectionOperations(req.injectionOperations, req.MaxInjectedHeaderBytes)
 	if verr != nil {
 		return nil, verr
 	}
 
 	policy := &strawpb.DestinationPolicy{
-		AllowLoopback:         allowedPrefixesContain(allowedCidrs, func(addr netip.Addr) bool { return addr.IsLoopback() }),
-		AllowPrivateRanges:    allowedPrefixesContain(allowedCidrs, func(addr netip.Addr) bool { return addr.IsPrivate() }),
-		AllowLinkLocal:        allowedPrefixesContain(allowedCidrs, func(addr netip.Addr) bool { return addr.IsLinkLocalUnicast() }),
-		AllowMulticast:        allowedPrefixesContain(allowedCidrs, func(addr netip.Addr) bool { return addr.IsMulticast() }),
-		AllowMetadataIps:      allowedPrefixesContain(allowedCidrs, isMetadataAddr),
-		DeniedCidrs:           deniedCidrs,
-		AllowedCidrs:          allowedCidrs,
-		DeniedHostSuffixes:    deniedHostSuffixes,
-		DeniedCnameSuffixes:   deniedCNAMESuffixes,
+		AllowLoopback:         allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLoopback() }),
+		AllowPrivateRanges:    allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsPrivate() }),
+		AllowLinkLocal:        allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLinkLocalUnicast() }),
+		AllowMulticast:        allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsMulticast() }),
+		AllowMetadataIps:      allowedPrefixesContain(compiled.allowedCIDRPrefixes, netpolicy.IsMetadataIP),
+		DeniedCidrs:           append([]string(nil), compiled.deniedCIDRs...),
+		AllowedCidrs:          append([]string(nil), compiled.allowedCIDRs...),
+		DeniedHostSuffixes:    append([]string(nil), compiled.deniedHostSuffixes...),
+		DeniedCnameSuffixes:   append([]string(nil), compiled.deniedCNAMESuffixes...),
 		SniHostMismatchPolicy: strawpb.SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED,
 		RedirectPolicy:        strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		PolicyVersion:         strconv.FormatUint(req.Snapshot.ConfigVersion, 10),
@@ -198,13 +138,28 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 	return &DestinationPolicyResult{Policy: policy, InjectionOperations: ops, FingerprintProfile: fingerprint}, nil
 }
 
-func allowedPrefixesContain(prefixes []string, match func(netip.Addr) bool) bool {
-	for _, raw := range prefixes {
-		prefix, err := netip.ParsePrefix(raw)
-		if err != nil {
-			continue
-		}
+func destinationRequestHost(req DestinationPolicyRequest) (string, netip.Addr, bool, *ValidationError) {
+	if req.normalizedTargetHost == "" {
+		return normalizeTargetHost(req.TargetURL)
+	}
 
+	addr, err := netip.ParseAddr(req.normalizedTargetHost)
+
+	return req.normalizedTargetHost, addr, err == nil, nil
+}
+
+func denyPolicyForRequest(req DestinationPolicyRequest) *compiledDenyPolicy {
+	if req.compiledDeny != nil {
+		return req.compiledDeny
+	}
+
+	prepared := compileDenyRules(req.Snapshot.DenyRules)
+
+	return &prepared
+}
+
+func allowedPrefixesContain(prefixes []netip.Prefix, match func(netip.Addr) bool) bool {
+	for _, prefix := range prefixes {
 		if match(prefix.Addr()) {
 			return true
 		}
@@ -213,22 +168,29 @@ func allowedPrefixesContain(prefixes []string, match func(netip.Addr) bool) bool
 	return false
 }
 
-func isMetadataAddr(addr netip.Addr) bool {
-	return slices.Contains(metadataIPs, addr)
-}
-
 // normalizeTargetHost lowercases, IDNA-normalizes, and trims the trailing dot
 // from the URL host. It reports whether the normalized host is an IP literal.
 func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError) {
 	hostname, err := normalizeHostname(u.Hostname())
 	if err != nil {
-		return "", netip.Addr{}, false, &ValidationError{Code: errorCodeInvalidRequest, Message: "url host is not a valid hostname"}
+		return "", netip.Addr{}, false, &ValidationError{Code: InvalidRequest, Message: "url host is not a valid hostname"}
 	}
 
 	parsed, err := netip.ParseAddr(hostname)
 	isLiteralIP := err == nil
 
 	return hostname, parsed, isLiteralIP, nil
+}
+
+// compiledDenyPolicy holds deny data compiled for one cache generation.
+type compiledDenyPolicy struct {
+	deniedCIDRs         []string
+	allowedCIDRs        []string
+	deniedCIDRPrefixes  []netip.Prefix
+	allowedCIDRPrefixes []netip.Prefix
+	deniedHostSuffixes  []string
+	deniedCNAMESuffixes []string
+	hostRules           []config.DenyRule
 }
 
 // compileDenyRules partitions deployment deny rules into the bundle fields
@@ -242,7 +204,9 @@ func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError
 // cname can only be evaluated post-resolution, so cname_suffix rules are
 // never evaluated Control-side the way host/host_suffix are in
 // evaluateHostDeny).
-func compileDenyRules(rules []config.DenyRule) ([]string, []string, []string, []string) {
+func compileDenyRules(rules []config.DenyRule) compiledDenyPolicy {
+	compiled := compiledDenyPolicy{}
+
 	var deniedCidrs, allowedCidrs []string
 
 	var deniedHostVals, allowedHostVals, deniedCnameVals, allowedCnameVals []string
@@ -256,29 +220,35 @@ func compileDenyRules(rules []config.DenyRule) ([]string, []string, []string, []
 		case denyRuleCIDRTypes[r.RuleType]:
 			deniedCidrs, allowedCidrs = compileCIDRDenyRule(r, deniedCidrs, allowedCidrs)
 		case denyRuleHostTypes[r.RuleType]:
+			compiled.hostRules = append(compiled.hostRules, r)
 			if r.Action == denyRuleActionAllowOverride {
-				allowedHostVals = append(allowedHostVals, r.NormalizedHost)
+				allowedHostVals = append(allowedHostVals, r.Normalized)
 			} else {
-				deniedHostVals = append(deniedHostVals, r.NormalizedHost)
+				deniedHostVals = append(deniedHostVals, r.Normalized)
 			}
 		case r.RuleType == denyRuleTypeCNAMESuffix:
 			if r.Action == denyRuleActionAllowOverride {
-				allowedCnameVals = append(allowedCnameVals, r.NormalizedName)
+				allowedCnameVals = append(allowedCnameVals, r.Normalized)
 			} else {
-				deniedCnameVals = append(deniedCnameVals, r.NormalizedName)
+				deniedCnameVals = append(deniedCnameVals, r.Normalized)
 			}
 		}
 	}
 
-	deniedHostSuffixes := subtractOverrides(deniedHostVals, allowedHostVals)
-	deniedCNAMESuffixes := subtractOverrides(deniedCnameVals, allowedCnameVals)
+	compiled.deniedHostSuffixes = subtractOverrides(deniedHostVals, allowedHostVals)
+	compiled.deniedCNAMESuffixes = subtractOverrides(deniedCnameVals, allowedCnameVals)
 
 	sort.Strings(deniedCidrs)
 	sort.Strings(allowedCidrs)
-	sort.Strings(deniedHostSuffixes)
-	sort.Strings(deniedCNAMESuffixes)
+	sort.Strings(compiled.deniedHostSuffixes)
+	sort.Strings(compiled.deniedCNAMESuffixes)
 
-	return deniedCidrs, allowedCidrs, deniedHostSuffixes, deniedCNAMESuffixes
+	compiled.deniedCIDRs = deniedCidrs
+	compiled.allowedCIDRs = allowedCidrs
+	compiled.deniedCIDRPrefixes = parseCIDRs(deniedCidrs)
+	compiled.allowedCIDRPrefixes = parseCIDRs(allowedCidrs)
+
+	return compiled
 }
 
 // subtractOverrides removes any denied value also present in allowed,
@@ -307,7 +277,7 @@ func subtractOverrides(denied, allowed []string) []string {
 }
 
 func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) ([]string, []string) {
-	value := denyRuleValue(r)
+	value := r.Normalized
 	if value == "" {
 		return deniedCidrs, allowedCidrs
 	}
@@ -331,8 +301,8 @@ func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) 
 // evaluateHostDeny rejects the request when host matches an enabled
 // host/host_suffix deny rule that has no matching enabled allow_override rule
 // (docs/public/architecture.md "Destination Deny Normalization"). host matches exactly;
-// host_suffix additionally matches subdomains, mirroring Egress's
-// hostMatchesSuffix (internal/egress/executor.go).
+// host_suffix additionally matches subdomains through the shared netpolicy
+// suffix predicate.
 func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
 	denied := false
 	allowed := false
@@ -358,25 +328,10 @@ func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
 
 func hostMatchesDenyRule(host string, r config.DenyRule) bool {
 	if r.RuleType == denyRuleTypeHostSuffix {
-		return hostMatchesSuffix(host, r.NormalizedHost)
+		return netpolicy.HostMatchesSuffix(host, r.Normalized)
 	}
 
-	return host == r.NormalizedHost
-}
-
-// hostMatchesSuffix mirrors internal/egress/executor.go's hostMatchesSuffix
-// exactly, so host_suffix rules pre-checked here agree with Egress's
-// downstream DeniedHostSuffixes enforcement.
-func hostMatchesSuffix(host, suffix string) bool {
-	if suffix == "" {
-		return false
-	}
-
-	if host == suffix {
-		return true
-	}
-
-	return strings.HasSuffix(host, "."+suffix)
+	return host == r.Normalized
 }
 
 // evaluateLiteralIPDeny is Control's fail-fast pre-dispatch check for
@@ -387,20 +342,20 @@ func hostMatchesSuffix(host, suffix string) bool {
 // (docs/public/architecture.md "Dial target invariant"). internal/egress/executor.go's
 // validateResolvedIP (task 26) checks AllowedCidrs first, before denied_cidrs
 // or any default-deny predicate, matching this override precedence exactly.
-func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []string) *ValidationError {
+func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Prefix) *ValidationError {
 	if addr.Is4In6() {
 		return destinationDeniedError()
 	}
 
-	if prefixesContainAddr(parseCIDRs(allowedCidrs), addr) {
+	if prefixesContainAddr(allowedCidrs, addr) {
 		return nil
 	}
 
-	if prefixesContainAddr(parseCIDRs(deniedCidrs), addr) {
+	if prefixesContainAddr(deniedCidrs, addr) {
 		return destinationDeniedError()
 	}
 
-	if containsAddr(metadataIPs, addr) {
+	if netpolicy.IsMetadataIP(addr) {
 		return destinationDeniedError()
 	}
 
@@ -408,7 +363,7 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []string) 
 		return destinationDeniedError()
 	}
 
-	if prefixesContainAddr(defaultDeniedPrefixes, addr) {
+	if netpolicy.IsInDefaultDeniedPrefix(addr) {
 		return destinationDeniedError()
 	}
 
@@ -440,12 +395,8 @@ func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
 	return false
 }
 
-func containsAddr(addrs []netip.Addr, addr netip.Addr) bool {
-	return slices.Contains(addrs, addr)
-}
-
 func destinationDeniedError() *ValidationError {
-	return &ValidationError{Code: errorCodeDestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
+	return &ValidationError{Code: DestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
 }
 
 // resolveDestinationMode selects DIRECT_LOCAL or UPSTREAM_PROXY_REMOTE per
@@ -484,74 +435,31 @@ func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested s
 		}
 	}
 
-	return "", &ValidationError{Code: errorCodeUnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
+	return "", &ValidationError{Code: UnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
 }
 
-// resolveInjectionOperations concatenates enabled static injection policies,
-// orders them for determinism, and validates the combined list and size.
-func resolveInjectionOperations(policies []config.InjectionPolicy, maxBytes uint64) ([]*strawpb.InjectionOperation, *ValidationError) {
-	sorted := make([]config.InjectionPolicy, len(policies))
-	copy(sorted, policies)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
+// resolveInjectionOperations copies prepared operations into a request-owned result.
+func resolveInjectionOperations(operations []strawpb.InjectionOperation, maxBytes uint64) ([]*strawpb.InjectionOperation, *ValidationError) {
+	out := make([]*strawpb.InjectionOperation, 0, len(operations))
 
-	seenSet := make(map[string]bool)
+	var totalBytes uint64
 
-	var (
-		out        []*strawpb.InjectionOperation
-		totalBytes uint64
-	)
+	for i := range operations {
+		operation := &operations[i]
 
-	for _, pol := range sorted {
-		if !pol.Enabled {
-			continue
+		totalBytes += uint64(len(operation.HeaderName) + len(operation.Value))
+		if maxBytes > 0 && totalBytes > maxBytes {
+			return nil, &ValidationError{Code: HeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
 		}
 
-		for _, op := range pol.Operations {
-			resolved, verr := resolveInjectionOperation(op, seenSet)
-			if verr != nil {
-				return nil, verr
-			}
-
-			totalBytes += uint64(len(op.HeaderName) + len(resolved.Value))
-			if maxBytes > 0 && totalBytes > maxBytes {
-				return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "injected header bytes exceed configured maximum"}
-			}
-
-			out = append(out, resolved)
-		}
+		out = append(out, &strawpb.InjectionOperation{
+			Op:         operation.Op,
+			HeaderName: operation.HeaderName,
+			Value:      append([]byte(nil), operation.Value...),
+		})
 	}
 
 	return out, nil
-}
-
-func resolveInjectionOperation(op config.InjectionOperation, seenSet map[string]bool) (*strawpb.InjectionOperation, *ValidationError) {
-	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation has an invalid op"}
-	}
-
-	lower := strings.ToLower(op.HeaderName)
-	if alwaysDeniedInjectionHeaders[lower] || strings.HasPrefix(lower, deniedInjectionHeaderPrefix) {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection operation targets a denied header"}
-	}
-
-	if op.Op == injectionOpSet {
-		if seenSet[lower] {
-			return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "duplicate set operation for the same header"}
-		}
-
-		seenSet[lower] = true
-	}
-
-	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value is not valid base64"}
-	}
-
-	if strings.ContainsAny(string(value), "\r\n") {
-		return nil, &ValidationError{Code: errorCodeHeaderInjectionFailed, Message: "resolved injection value contains CR or LF"}
-	}
-
-	return &strawpb.InjectionOperation{Op: injectionOperationType(op.Op), HeaderName: op.HeaderName, Value: value}, nil
 }
 
 func injectionOperationType(op string) strawpb.InjectionOperationType {

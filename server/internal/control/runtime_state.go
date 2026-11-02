@@ -3,38 +3,38 @@ package control
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
-	"sync/atomic"
 	"time"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-)
+	"github.com/nats-io/nats.go"
+	"github.com/nats-io/nats.go/jetstream"
 
-var errInvalidRedisScanReply = errors.New("invalid Redis SCAN reply")
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+)
 
 const (
 	runtimeInstanceIDBytes = 12
 	instanceDrainTimeout   = 2 * time.Second
+	runtimeMarkerTTL       = time.Minute
 )
 
-// RuntimeState is the shared coordination boundary required by multi-Control
-// deployments. The in-memory WorkerRegistry and StickyStore remain the default;
-// RedisRuntimeState implements this interface for the opt-in HA profile.
+var (
+	errRuntimeStateKeyTTLUnsupported = errors.New("runtime-state bucket does not support per-key TTL")
+	errRuntimeStateKeyTTLInvalid     = errors.New("runtime-state TTL must be at least one second")
+)
+
+// RuntimeState is the shared coordination boundary for multi-Control deployments.
 type RuntimeState interface {
 	Ping(ctx context.Context) error
-	putWorker(ctx context.Context, workerID string, worker sharedWorker, ttl time.Duration) error
-	heartbeatWorker(ctx context.Context, workerID, sessionID string, worker sharedWorker, ttl time.Duration) (bool, error)
-	workers(ctx context.Context) (map[string]sharedWorker, error)
-	recordWorkerFailure(ctx context.Context, workerID, sessionID string, timings WorkerTimings) error
-	workerCoolingDown(ctx context.Context, workerID, sessionID string) (bool, error)
-	getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
-	setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
-	claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error)
+	workerStore
+	getSticky(ctx context.Context, sessionID string) (string, bool, error)
+	setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
+	claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	renewRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	releaseRequest(ctx context.Context, requestID, owner string) error
 	requests(ctx context.Context) ([]InFlightRequest, error)
@@ -42,293 +42,518 @@ type RuntimeState interface {
 	touchInstance(ctx context.Context, instanceID, state string, ttl time.Duration) error
 }
 
-type sharedWorker struct {
-	SessionID                    string               `json:"session_id"`
-	ExecutorType                 string               `json:"executor_type"`
-	SupportedProtocolMinor       uint32               `json:"supported_protocol_minor,omitempty"`
-	ProtocolMinor                uint32               `json:"protocol_minor,omitempty"`
-	Pools                        []AllowedPool        `json:"pools"`
-	Tags                         []string             `json:"tags,omitempty"`
-	Countries                    []string             `json:"countries,omitempty"`
-	Regions                      []string             `json:"regions,omitempty"`
-	IPTypes                      []string             `json:"ip_types,omitempty"`
-	IngressModes                 []string             `json:"ingress_modes,omitempty"`
-	SupportedFingerprintProfiles []string             `json:"supported_fingerprint_profiles,omitempty"`
-	MaxConcurrency               uint32               `json:"max_concurrency"`
-	ActiveRequests               uint32               `json:"active_requests"`
-	AvailableCapacity            uint32               `json:"available_capacity"`
-	Health                       strawpb.WorkerHealth `json:"health"`
-	Draining                     bool                 `json:"draining"`
-	RegisteredAt                 time.Time            `json:"registered_at"`
-	LastHeartbeat                time.Time            `json:"last_heartbeat"`
-	HasHeartbeat                 bool                 `json:"has_heartbeat"`
+// JetStreamRuntimeState stores expiring coordination records in JetStream KV.
+type JetStreamRuntimeState struct {
+	kv     jetstream.KeyValue
+	js     jetstream.JetStream
+	prefix string
 }
 
-func sharedFromSession(s *workerSession) sharedWorker {
-	return sharedWorker{
-		SessionID: s.sessionID, ExecutorType: s.executorType, SupportedProtocolMinor: s.supportedProtocolMinor,
-		ProtocolMinor: s.protocolMinor, Pools: s.pools, Tags: s.tags,
-		Countries: s.countries, Regions: s.regions, IPTypes: s.ipTypes, IngressModes: s.ingressModes,
-		SupportedFingerprintProfiles: s.supportedFingerprintProfiles, MaxConcurrency: s.maxConcurrency,
-		ActiveRequests: s.activeRequests, AvailableCapacity: s.availableCapacity, Health: s.health,
-		Draining: s.draining, RegisteredAt: s.registeredAt, LastHeartbeat: s.lastHeartbeat, HasHeartbeat: s.hasHeartbeat,
+var _ RuntimeState = (*JetStreamRuntimeState)(nil)
+
+// NewJetStreamRuntimeState opens the expiring runtime-state bucket.
+func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, prefix string) (*JetStreamRuntimeState, error) {
+	if conn == nil {
+		return nil, errRuntimeNATSRequired
 	}
-}
 
-func (w sharedWorker) session() *workerSession {
-	return &workerSession{
-		sessionID: w.SessionID, executorType: w.ExecutorType, supportedProtocolMinor: w.SupportedProtocolMinor,
-		protocolMinor: w.ProtocolMinor, pools: w.Pools, tags: w.Tags,
-		countries: w.Countries, regions: w.Regions, ipTypes: w.IPTypes, ingressModes: w.IngressModes,
-		supportedFingerprintProfiles: w.SupportedFingerprintProfiles, maxConcurrency: w.MaxConcurrency,
-		activeRequests: w.ActiveRequests, availableCapacity: w.AvailableCapacity, health: w.Health,
-		draining: w.Draining, registeredAt: w.RegisteredAt, lastHeartbeat: w.LastHeartbeat, hasHeartbeat: w.HasHeartbeat,
+	js, err := jetstream.New(conn)
+	if err != nil {
+		return nil, fmt.Errorf("open JetStream: %w", err)
 	}
-}
 
-type redisDoer interface {
-	do(ctx context.Context, args ...string) (any, error)
-}
-
-// RedisRuntimeState stores only ephemeral coordination in Redis. Durable
-// configuration remains in JetStream KV.
-type RedisRuntimeState struct {
-	redis      redisDoer
-	prefix     string
-	available  atomic.Bool
-	operations atomic.Uint64
-	errors     atomic.Uint64
-}
-
-// NewRedisRuntimeState creates a Redis-backed ephemeral coordination store.
-func NewRedisRuntimeState(redis *RESPClient, prefix string) *RedisRuntimeState {
-	r := &RedisRuntimeState{redis: redis, prefix: strings.TrimSuffix(prefix, ":")}
-
-	return r
-}
-
-// Stats returns bounded-cardinality shared-state metrics.
-func (r *RedisRuntimeState) Stats() RuntimeStateStats {
-	return RuntimeStateStats{Available: r.available.Load(), Operations: r.operations.Load(), Errors: r.errors.Load()}
-}
-
-// Available reports whether the most recent Redis operation succeeded.
-func (r *RedisRuntimeState) Available() bool { return r.available.Load() }
-
-// Ping checks whether Redis is reachable and updates availability.
-func (r *RedisRuntimeState) Ping(ctx context.Context) error {
-	_, err := r.run(ctx, "PING")
-
-	return err
-}
-
-func (r *RedisRuntimeState) key(parts ...string) string {
-	return r.prefix + ":" + strings.Join(parts, ":")
-}
-
-func (r *RedisRuntimeState) run(ctx context.Context, args ...string) (any, error) {
-	value, err := r.redis.do(ctx, args...)
-	r.operations.Add(1)
+	kv, err := js.KeyValue(ctx, bucket)
+	if errors.Is(err, jetstream.ErrBucketNotFound) {
+		kv, err = js.CreateKeyValue(ctx, jetstream.KeyValueConfig{
+			Bucket: bucket, Description: "Straw expiring runtime coordination", History: 1,
+			Storage: jetstream.FileStorage, LimitMarkerTTL: runtimeMarkerTTL,
+		})
+	}
 
 	if err != nil {
-		r.errors.Add(1)
+		return nil, fmt.Errorf("open runtime-state bucket: %w", err)
 	}
 
-	r.available.Store(err == nil)
-
+	status, err := kv.Status(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("execute Redis runtime-state operation: %w", err)
+		return nil, fmt.Errorf("read runtime-state bucket status: %w", err)
 	}
 
-	return value, nil
+	if status.LimitMarkerTTL() == 0 {
+		return nil, fmt.Errorf("%w: %q", errRuntimeStateKeyTTLUnsupported, bucket)
+	}
+
+	return &JetStreamRuntimeState{kv: kv, js: js, prefix: strings.TrimSuffix(prefix, ".") + "."}, nil
 }
 
-func (r *RedisRuntimeState) putWorker(ctx context.Context, id string, w sharedWorker, ttl time.Duration) error {
-	raw, err := json.Marshal(w)
+// Ping verifies that the runtime-state bucket is reachable.
+func (s *JetStreamRuntimeState) Ping(ctx context.Context) error {
+	_, err := s.kv.Status(ctx)
+	if err != nil {
+		return fmt.Errorf("check JetStream runtime state: %w", err)
+	}
+
+	return nil
+}
+
+func (s *JetStreamRuntimeState) key(parts ...string) string {
+	return s.prefix + strings.Join(parts, ".")
+}
+
+func (s *JetStreamRuntimeState) get(ctx context.Context, key string) (jetstream.KeyValueEntry, bool, error) {
+	entry, err := s.kv.Get(ctx, key)
+	if errors.Is(err, jetstream.ErrKeyNotFound) {
+		return nil, false, nil
+	}
+
+	if err != nil {
+		return nil, false, fmt.Errorf("read runtime-state key: %w", err)
+	}
+
+	return entry, true, nil
+}
+
+func (s *JetStreamRuntimeState) put(ctx context.Context, key string, value []byte, ttl time.Duration) error {
+	ttl, err := normalizeRuntimeStateTTL(ttl)
+	if err != nil {
+		return err
+	}
+
+	for {
+		entry, exists, err := s.get(ctx, key)
+		if err != nil {
+			return err
+		}
+
+		if !exists {
+			_, err = s.kv.Create(ctx, key, value, jetstream.KeyTTL(ttl))
+			if errors.Is(err, jetstream.ErrKeyExists) {
+				continue
+			}
+
+			if err != nil {
+				return fmt.Errorf("create runtime-state key: %w", err)
+			}
+
+			return nil
+		}
+
+		_, err = s.update(ctx, key, value, entry.Revision(), ttl)
+		if errors.Is(err, jetstream.ErrKeyExists) {
+			continue
+		}
+
+		if err != nil {
+			return fmt.Errorf("update runtime-state key: %w", err)
+		}
+
+		return nil
+	}
+}
+
+func normalizeRuntimeStateTTL(ttl time.Duration) (time.Duration, error) {
+	if ttl < time.Second {
+		return 0, errRuntimeStateKeyTTLInvalid
+	}
+
+	if remainder := ttl % time.Second; remainder != 0 {
+		ttl = ttl.Truncate(time.Second) + time.Second
+	}
+
+	return ttl, nil
+}
+
+func (s *JetStreamRuntimeState) update(ctx context.Context, key string, value []byte, revision uint64, ttl time.Duration) (uint64, error) {
+	ttl, err := normalizeRuntimeStateTTL(ttl)
+	if err != nil {
+		return 0, err
+	}
+
+	// KeyTTL is only available on Create, so publish updates with a fresh Nats-TTL.
+	ack, err := s.js.PublishMsg(ctx, &nats.Msg{
+		Subject: "$KV." + s.kv.Bucket() + "." + key,
+		Data:    value,
+	}, jetstream.WithExpectStream("KV_"+s.kv.Bucket()), jetstream.WithExpectLastSequencePerSubject(revision), jetstream.WithMsgTTL(ttl))
+	if err != nil {
+		return 0, fmt.Errorf("publish runtime-state key update: %w", err)
+	}
+
+	return ack.Sequence, nil
+}
+
+func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker workerSession, ttl time.Duration) error {
+	raw, err := json.Marshal(worker)
 	if err != nil {
 		return fmt.Errorf("encode shared worker: %w", err)
 	}
 
-	script := `redis.call('SET',KEYS[1],ARGV[1],'PX',ARGV[3]); redis.call('SET',KEYS[2],ARGV[2],'PX',ARGV[3]); return 1`
-	_, err = r.run(ctx, "EVAL", script, "2", r.key("worker-fence", id), r.key("worker", id), w.SessionID, string(raw), ms(ttl))
-
-	return err
+	return s.put(ctx, s.key("worker", id), raw, ttl)
 }
 
-func (r *RedisRuntimeState) heartbeatWorker(ctx context.Context, id, session string, w sharedWorker, ttl time.Duration) (bool, error) {
-	raw, err := json.Marshal(w)
+func (s *JetStreamRuntimeState) worker(ctx context.Context, id string) (workerSession, bool, error) {
+	entry, exists, err := s.get(ctx, s.key("worker", id))
+	if err != nil || !exists {
+		return workerSession{}, exists, err
+	}
+
+	var worker workerSession
+
+	err = json.Unmarshal(entry.Value(), &worker)
+	if err != nil {
+		return workerSession{}, false, fmt.Errorf("decode shared worker: %w", err)
+	}
+
+	return worker, true, nil
+}
+
+func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, sessionID string, worker workerSession, ttl time.Duration) (bool, error) {
+	entry, exists, err := s.get(ctx, s.key("worker", id))
+	if err != nil || !exists {
+		return false, err
+	}
+
+	var current workerSession
+
+	err = json.Unmarshal(entry.Value(), &current)
+	if err != nil {
+		return false, fmt.Errorf("decode shared worker heartbeat: %w", err)
+	}
+
+	if current.SessionID != sessionID {
+		return false, nil
+	}
+
+	raw, err := json.Marshal(worker)
 	if err != nil {
 		return false, fmt.Errorf("encode shared worker heartbeat: %w", err)
 	}
 
-	script := `if redis.call('GET',KEYS[1])~=ARGV[1] then return 0 end; redis.call('PEXPIRE',KEYS[1],ARGV[3]); redis.call('SET',KEYS[2],ARGV[2],'PX',ARGV[3]); return 1`
-	v, err := r.run(ctx, "EVAL", script, "2", r.key("worker-fence", id), r.key("worker", id), session, string(raw), ms(ttl))
-
-	return integer(v) == 1, err
-}
-
-func (r *RedisRuntimeState) workers(ctx context.Context) (map[string]sharedWorker, error) {
-	keys, err := r.scan(ctx, r.key("worker", "*"))
-	if err != nil {
-		return nil, err
+	_, err = s.update(ctx, s.key("worker", id), raw, entry.Revision(), ttl)
+	if errors.Is(err, jetstream.ErrKeyExists) {
+		return false, nil
 	}
 
-	out := make(map[string]sharedWorker, len(keys))
+	if err != nil {
+		return false, fmt.Errorf("update shared worker heartbeat: %w", err)
+	}
+
+	return true, nil
+}
+
+func (s *JetStreamRuntimeState) workers(ctx context.Context) (map[string]workerSession, error) {
+	keys, err := s.kv.Keys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list runtime-state keys: %w", err)
+	}
+
+	prefix := s.key("worker", "")
+	workers := make(map[string]workerSession)
+
 	for _, key := range keys {
-		v, getErr := r.run(ctx, "GET", key)
+		if !strings.HasPrefix(key, prefix) {
+			continue
+		}
+
+		id := strings.TrimPrefix(key, prefix)
+
+		worker, exists, getErr := s.worker(ctx, id)
 		if getErr != nil {
 			return nil, getErr
 		}
 
-		if v == nil {
-			continue
+		if exists {
+			workers[id] = worker
 		}
-
-		var w sharedWorker
-
-		decodeErr := json.Unmarshal([]byte(stringValue(v)), &w)
-		if decodeErr != nil {
-			return nil, fmt.Errorf("decode shared worker: %w", decodeErr)
-		}
-
-		out[strings.TrimPrefix(key, r.key("worker", ""))] = w
 	}
 
-	return out, nil
+	return workers, nil
 }
 
-func (r *RedisRuntimeState) recordWorkerFailure(ctx context.Context, id, session string, t WorkerTimings) error {
-	key := r.key("failure", id, session)
-	script := `local n=redis.call('INCR',KEYS[1]); if n==1 then redis.call('PEXPIRE',KEYS[1],ARGV[1]) end; if n>=tonumber(ARGV[2]) then redis.call('SET',KEYS[2],'1','PX',ARGV[3]); redis.call('DEL',KEYS[1]) end; return n`
-	_, err := r.run(ctx, "EVAL", script, "2", key, r.key("cooldown", id, session), ms(t.CooldownWindow), strconv.Itoa(t.CooldownFailureCount), ms(t.CooldownDuration))
-
-	return err
+type failureWindow struct {
+	Count     int       `json:"count"`
+	StartedAt time.Time `json:"started_at"`
 }
 
-func (r *RedisRuntimeState) workerCoolingDown(ctx context.Context, id, session string) (bool, error) {
-	v, err := r.run(ctx, "EXISTS", r.key("cooldown", id, session))
-
-	return integer(v) == 1, err
-}
-
-func (r *RedisRuntimeState) getSticky(ctx context.Context, deployment, session string) (string, bool, error) {
-	v, err := r.run(ctx, "GET", r.key("sticky", deployment, session))
-
-	return stringValue(v), v != nil, err
-}
-
-func (r *RedisRuntimeState) setSticky(ctx context.Context, deployment, session, worker string, ttl time.Duration) error {
-	_, err := r.run(ctx, "SET", r.key("sticky", deployment, session), worker, "PX", ms(ttl))
-
-	return err
-}
-
-func (r *RedisRuntimeState) claimRequest(ctx context.Context, requestID, deployment, owner string, ttl time.Duration) (bool, error) {
-	v, err := r.run(ctx, "SET", r.key("request", requestID), owner+"|"+deployment, "NX", "PX", ms(ttl))
-
-	return stringValue(v) == "OK", err
-}
-
-func (r *RedisRuntimeState) renewRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
-	script := `local v=redis.call('GET',KEYS[1]); if not v or string.sub(v,1,string.len(ARGV[1])+1)~=ARGV[1]..'|' then return 0 end; redis.call('PEXPIRE',KEYS[1],ARGV[2]); return 1`
-	v, err := r.run(ctx, "EVAL", script, "1", r.key("request", requestID), owner, ms(ttl))
-
-	return integer(v) == 1, err
-}
-
-func (r *RedisRuntimeState) releaseRequest(ctx context.Context, requestID, owner string) error {
-	script := `local v=redis.call('GET',KEYS[1]); if v and string.sub(v,1,string.len(ARGV[1])+1)==ARGV[1]..'|' then return redis.call('DEL',KEYS[1]) end; return 0`
-	_, err := r.run(ctx, "EVAL", script, "1", r.key("request", requestID), owner)
-
-	return err
-}
-
-func (r *RedisRuntimeState) requestOwner(ctx context.Context, requestID string) (string, bool, error) {
-	v, err := r.run(ctx, "GET", r.key("request", requestID))
-	if v == nil {
-		return "", false, err
+func (s *JetStreamRuntimeState) recordWorkerFailure(ctx context.Context, id string, timings WorkerTimings) error {
+	worker, exists, err := s.worker(ctx, id)
+	if err != nil || !exists {
+		return err
 	}
 
-	owner, _, _ := strings.Cut(stringValue(v), "|")
+	key := s.key("failure", id, worker.SessionID)
 
-	return owner, true, err
-}
-
-func (r *RedisRuntimeState) requests(ctx context.Context) ([]InFlightRequest, error) {
-	keys, err := r.scan(ctx, r.key("request", "*"))
+	window, revision, err := s.incrementFailureWindow(ctx, key, timings.CooldownWindow)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	out := make([]InFlightRequest, 0, len(keys))
-	for _, key := range keys {
-		v, getErr := r.run(ctx, "GET", key)
-		if getErr != nil {
-			return nil, getErr
-		}
-
-		if v == nil {
-			continue
-		}
-
-		_, dep, _ := strings.Cut(stringValue(v), "|")
-		out = append(out, InFlightRequest{RequestID: strings.TrimPrefix(key, r.key("request", "")), DeploymentID: dep})
+	if window.Count < timings.CooldownFailureCount {
+		return nil
 	}
 
-	return out, nil
+	err = s.put(ctx, s.key("cooldown", id, worker.SessionID), []byte("1"), timings.CooldownDuration)
+	if err != nil {
+		return err
+	}
+
+	err = s.kv.Delete(ctx, key, jetstream.LastRevision(revision))
+	if err != nil && !errors.Is(err, jetstream.ErrKeyExists) && !errors.Is(err, jetstream.ErrKeyNotFound) {
+		return fmt.Errorf("clear worker failure window: %w", err)
+	}
+
+	return nil
 }
 
-func (r *RedisRuntimeState) touchInstance(ctx context.Context, id, state string, ttl time.Duration) error {
-	_, err := r.run(ctx, "SET", r.key("instance", id), state, "PX", ms(ttl))
-
-	return err
-}
-
-func (r *RedisRuntimeState) scan(ctx context.Context, pattern string) ([]string, error) {
-	var out []string
-
-	cursor := "0"
+func (s *JetStreamRuntimeState) incrementFailureWindow(ctx context.Context, key string, duration time.Duration) (failureWindow, uint64, error) {
 	for {
-		v, err := r.run(ctx, "SCAN", cursor, "MATCH", pattern, "COUNT", "100")
+		entry, found, getErr := s.get(ctx, key)
+		if getErr != nil {
+			return failureWindow{}, 0, getErr
+		}
+
+		now := time.Now()
+
+		window, ttl, windowErr := nextFailureWindow(entry, found, now, duration)
+		if windowErr != nil {
+			return failureWindow{}, 0, windowErr
+		}
+
+		raw, marshalErr := json.Marshal(window)
+		if marshalErr != nil {
+			return failureWindow{}, 0, fmt.Errorf("encode worker failure window: %w", marshalErr)
+		}
+
+		var (
+			revision uint64
+			writeErr error
+		)
+
+		if found {
+			revision, writeErr = s.update(ctx, key, raw, entry.Revision(), ttl)
+		} else {
+			revision, writeErr = s.kv.Create(ctx, key, raw, jetstream.KeyTTL(ttl))
+		}
+
+		if errors.Is(writeErr, jetstream.ErrKeyExists) {
+			continue
+		}
+
+		if writeErr != nil {
+			return failureWindow{}, 0, fmt.Errorf("update worker failure window: %w", writeErr)
+		}
+
+		return window, revision, nil
+	}
+}
+
+func nextFailureWindow(entry jetstream.KeyValueEntry, found bool, now time.Time, duration time.Duration) (failureWindow, time.Duration, error) {
+	window := failureWindow{Count: 1, StartedAt: now}
+	ttl := duration
+
+	if found {
+		err := json.Unmarshal(entry.Value(), &window)
 		if err != nil {
-			return nil, err
+			return failureWindow{}, 0, fmt.Errorf("decode worker failure window: %w", err)
 		}
 
-		a, ok := v.([]any)
-		if !ok || len(a) != 2 {
-			return nil, errInvalidRedisScanReply
-		}
-
-		cursor = stringValue(a[0])
-		for _, item := range a[1].([]any) {
-			out = append(out, stringValue(item))
-		}
-
-		if cursor == "0" {
-			return out, nil
+		elapsed := now.Sub(window.StartedAt)
+		if elapsed >= duration {
+			window = failureWindow{Count: 1, StartedAt: now}
+		} else {
+			window.Count++
+			ttl = duration - elapsed
 		}
 	}
-}
-func ms(d time.Duration) string { return strconv.FormatInt(d.Milliseconds(), 10) }
-func integer(v any) int64 {
-	n, _ := v.(int64)
 
-	return n
+	ttl, err := normalizeRuntimeStateTTL(ttl)
+	if err != nil {
+		return failureWindow{}, 0, err
+	}
+
+	return window, ttl, nil
 }
 
-func stringValue(v any) string {
-	if v == nil {
-		return ""
+func (s *JetStreamRuntimeState) workerCoolingDown(ctx context.Context, id, sessionID string) (bool, error) {
+	_, exists, err := s.get(ctx, s.key("cooldown", id, sessionID))
+
+	return exists, err
+}
+
+func encodeKeyPart(value string) string {
+	return base64.RawURLEncoding.EncodeToString([]byte(value))
+}
+
+func (s *JetStreamRuntimeState) getSticky(ctx context.Context, sessionID string) (string, bool, error) {
+	entry, exists, err := s.get(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)))
+	if err != nil || !exists {
+		return "", exists, err
 	}
 
-	switch x := v.(type) {
-	case string:
-		return x
-	case []byte:
-		return string(x)
-	default:
-		return fmt.Sprint(x)
+	return string(entry.Value()), true, nil
+}
+
+func (s *JetStreamRuntimeState) setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.put(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)), []byte(workerID), ttl)
+}
+
+type sharedStickyBackend struct{ state RuntimeState }
+
+// NewSharedStickyBackend adapts shared runtime state to the routing interface.
+func NewSharedStickyBackend(state RuntimeState) StickyBackend {
+	return sharedStickyBackend{state: state}
+}
+
+func (s sharedStickyBackend) Get(ctx context.Context, sessionID string) (string, bool, error) {
+	return s.state.getSticky(ctx, sessionID)
+}
+
+func (s sharedStickyBackend) Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.state.setSticky(ctx, sessionID, workerID, ttl)
+}
+
+type requestOwnerRecord struct {
+	Owner string `json:"owner"`
+}
+
+func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
+	ttl, err := normalizeRuntimeStateTTL(ttl)
+	if err != nil {
+		return false, err
 	}
+
+	raw, err := json.Marshal(requestOwnerRecord{Owner: owner})
+	if err != nil {
+		return false, fmt.Errorf("encode request owner: %w", err)
+	}
+
+	_, err = s.kv.Create(ctx, s.key("request", requestID), raw, jetstream.KeyTTL(ttl.Round(time.Second)))
+	if errors.Is(err, jetstream.ErrKeyExists) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("claim shared request: %w", err)
+	}
+
+	return true, nil
+}
+
+func (s *JetStreamRuntimeState) renewRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
+	key := s.key("request", requestID)
+
+	entry, exists, err := s.get(ctx, key)
+	if err != nil || !exists {
+		return false, err
+	}
+
+	var record requestOwnerRecord
+
+	err = json.Unmarshal(entry.Value(), &record)
+	if err != nil {
+		return false, fmt.Errorf("decode request owner: %w", err)
+	}
+
+	if record.Owner != owner {
+		return false, nil
+	}
+
+	_, err = s.update(ctx, key, entry.Value(), entry.Revision(), ttl)
+	if errors.Is(err, jetstream.ErrKeyExists) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("renew shared request: %w", err)
+	}
+
+	return true, nil
+}
+
+func (s *JetStreamRuntimeState) releaseRequest(ctx context.Context, requestID, owner string) error {
+	key := s.key("request", requestID)
+
+	entry, exists, err := s.get(ctx, key)
+	if err != nil || !exists {
+		return err
+	}
+
+	var record requestOwnerRecord
+
+	err = json.Unmarshal(entry.Value(), &record)
+	if err != nil {
+		return fmt.Errorf("decode request owner: %w", err)
+	}
+
+	if record.Owner != owner {
+		return nil
+	}
+
+	err = s.kv.Delete(ctx, key, jetstream.LastRevision(entry.Revision()))
+	if err != nil && !errors.Is(err, jetstream.ErrKeyNotFound) {
+		return fmt.Errorf("release shared request: %w", err)
+	}
+
+	return nil
+}
+
+func (s *JetStreamRuntimeState) requestOwner(ctx context.Context, requestID string) (string, bool, error) {
+	entry, exists, err := s.get(ctx, s.key("request", requestID))
+	if err != nil || !exists {
+		return "", exists, err
+	}
+
+	var record requestOwnerRecord
+
+	err = json.Unmarshal(entry.Value(), &record)
+	if err != nil {
+		return "", false, fmt.Errorf("decode request owner: %w", err)
+	}
+
+	return record.Owner, true, nil
+}
+
+func (s *JetStreamRuntimeState) requests(ctx context.Context) ([]InFlightRequest, error) {
+	keys, err := s.kv.Keys(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list shared requests: %w", err)
+	}
+
+	prefix := s.key("request", "")
+
+	requests := make([]InFlightRequest, 0, len(keys))
+	for _, key := range keys {
+		if !strings.HasPrefix(key, prefix) {
+			continue
+		}
+
+		entry, exists, getErr := s.get(ctx, key)
+		if getErr != nil {
+			return nil, getErr
+		}
+
+		if !exists {
+			continue
+		}
+
+		var record requestOwnerRecord
+
+		err = json.Unmarshal(entry.Value(), &record)
+		if err != nil {
+			return nil, fmt.Errorf("decode shared request: %w", err)
+		}
+
+		if record.Owner == "" {
+			continue
+		}
+
+		requests = append(requests, InFlightRequest{RequestID: strings.TrimPrefix(key, prefix)})
+	}
+
+	return requests, nil
+}
+
+func (s *JetStreamRuntimeState) touchInstance(ctx context.Context, id, state string, ttl time.Duration) error {
+	return s.put(ctx, s.key("instance", id), []byte(state), ttl)
 }
 
 // NewRuntimeInstanceID generates a process-unique fencing identity.
@@ -343,14 +568,7 @@ func NewRuntimeInstanceID() (string, error) {
 	return "control-" + hex.EncodeToString(b), nil
 }
 
-// RuntimeStateStats is the bounded-cardinality operational view.
-type RuntimeStateStats struct {
-	Available          bool
-	Operations, Errors uint64
-}
-
-// RunInstanceLease advertises active/draining lifecycle and continuously
-// probes Redis so readiness recovers without restarting Control.
+// RunInstanceLease advertises active/draining lifecycle with an expiring KV entry.
 func RunInstanceLease(ctx context.Context, state RuntimeState, instanceID string, ttl time.Duration) {
 	touch := func(ctx context.Context, status string) { _ = state.touchInstance(ctx, instanceID, status, ttl) }
 	touch(ctx, "active")
@@ -375,33 +593,4 @@ func RunInstanceLease(ctx context.Context, state RuntimeState, instanceID string
 			touch(ctx, "active")
 		}
 	}
-}
-
-// RedisStickyBackend adapts shared runtime state to the routing interface. A
-// Redis outage drops optional affinity; readiness simultaneously fails closed.
-type RedisStickyBackend struct {
-	ctx   context.Context
-	state RuntimeState
-}
-
-// NewRedisStickyBackend adapts shared state to the routing sticky-store boundary.
-func NewRedisStickyBackend(ctx context.Context, state RuntimeState) *RedisStickyBackend {
-	return &RedisStickyBackend{ctx: ctx, state: state}
-}
-
-// Get returns a shared sticky-session pin.
-func (s *RedisStickyBackend) Get(deploymentID, sessionID string) (string, bool) {
-	v, ok, err := s.state.getSticky(s.ctx, deploymentID, sessionID)
-
-	return v, ok && err == nil
-}
-
-// Set stores a shared sticky-session pin.
-func (s *RedisStickyBackend) Set(deploymentID, sessionID, workerID string, ttl time.Duration) {
-	_ = s.state.setSticky(s.ctx, deploymentID, sessionID, workerID, ttl)
-}
-
-// Refresh extends a shared sticky-session pin.
-func (s *RedisStickyBackend) Refresh(deploymentID, sessionID, workerID string, ttl time.Duration) {
-	s.Set(deploymentID, sessionID, workerID, ttl)
 }
