@@ -31,6 +31,25 @@ type profiledTLSConfig struct {
 
 var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
 
+// profiledDial selects the dial hook for a profiled request: the upstream proxy
+// when resolution is remote, otherwise the first validated IP.
+func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) (func(context.Context, string, string) (net.Conn, error), *executionError) {
+	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+		return e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy()), nil
+	}
+
+	ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())
+	if failure != nil {
+		return nil, failure
+	}
+
+	if len(ips) == 0 {
+		return nil, executorFailure(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE, dnsNoRecordsFact)
+	}
+
+	return e.profiledDialContext(ctx, target, ips[0]), nil
+}
+
 // doProfiledRequest executes one named profile request. Resolution is done by
 // Straw before the profile dial hook is installed; the hook only accepts
 // the original host/port and always dials the selected validated IP.
@@ -42,20 +61,9 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 		return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
 
-	var dial func(context.Context, string, string) (net.Conn, error)
-	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
-		dial = e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy())
-	} else {
-		ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())
-		if failure != nil {
-			return profiledResponse{}, func() {}, failure
-		}
-
-		if len(ips) == 0 {
-			return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE, dnsNoRecordsFact)
-		}
-
-		dial = e.profiledDialContext(ctx, target, ips[0])
+	dial, dialFailure := e.profiledDial(ctx, target, start)
+	if dialFailure != nil {
+		return profiledResponse{}, func() {}, dialFailure
 	}
 
 	req, requestFailure := buildOutboundRequest(ctx, start, body)

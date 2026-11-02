@@ -22,10 +22,6 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	if mode != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP && mode != strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
 	if mode == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
 		failure := validateRequestMethod(start, true)
 		if failure != nil {
@@ -42,19 +38,22 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 		return failure
 	}
 
-	if mode == strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
-		failure := validateRequestMethod(start, false)
-		if failure != nil {
-			return failure
-		}
-	} else {
-		failure := validateTunnelStartFields(start)
-		if failure != nil {
-			return failure
-		}
-	}
+	return validateModeFields(start, mode)
+}
 
-	return nil
+// validateModeFields applies the rules that differ between decoded HTTP and raw
+// tunnel starts. An unknown mode fails closed.
+func validateModeFields(start *strawpb.RequestStart, mode strawpb.RequestMode) *executionError {
+	switch mode {
+	case strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP:
+		return validateRequestMethod(start, false)
+	case strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL:
+		return validateTunnelStartFields(start)
+	case strawpb.RequestMode_REQUEST_MODE_UNSPECIFIED:
+		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	default:
+		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	}
 }
 
 func validateRequestMethod(start *strawpb.RequestStart, wantConnect bool) *executionError {
