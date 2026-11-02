@@ -14,6 +14,5 @@ the monorepo module paths in `go.mod`, `pyproject.toml`, and `uv.lock`.
 | Python SDK | [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/f0570ffebde263d048135915ad16e0761757c88e/sdks/python) / `straw-sdk-python/v0.2.1` | `f0570ffebde263d048135915ad16e0761757c88e` | REST client; the tagged release also contains an unsupported worker package that current source removes |
 
 Each project directory contains its own MIT `LICENSE`. Public SDK manifests pin released dependency tags. The server
-builds against the Go workspace in the repository, including its Docker images; the conformance manifest names
-protocol producers and consumers. A release changing protocol source publishes source, generated bindings, SDKs, then
+builds against the Go workspace in the repository, including its Docker images. A release changing protocol source publishes source, generated bindings, SDKs, then
 Straw in that order. The release workflow publishes Straw binaries with checksums and an SBOM.
