@@ -2,7 +2,7 @@ package receipt
 
 // legalTransitions is the single lifecycle policy. Persistence and object
 // composition code may request a transition but must not invent one.
-var legalTransitions = map[string]map[string]struct{}{
+var legalTransitions = map[State]map[State]struct{}{
 	StateUploading: {
 		StateVerifying: {}, StateCancelled: {}, StateExpired: {},
 	},
@@ -17,13 +17,13 @@ var legalTransitions = map[string]map[string]struct{}{
 	},
 }
 
-func canTransition(from, to string) bool {
+func canTransition(from, to State) bool {
 	_, ok := legalTransitions[from][to]
 
 	return ok
 }
 
-func transition(record *Record, to string) error {
+func transition(record *Record, to State) error {
 	if record.State == to {
 		return nil
 	}
