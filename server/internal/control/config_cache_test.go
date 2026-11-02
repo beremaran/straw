@@ -107,12 +107,12 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 
 					return
 				}
-				if snapshot.config.ConfigVersion == 1 && (outcome.PoolID != configCachePoolA || outcome.WorkerID != "worker-a") {
+				if snapshot.config.ConfigVersion == 1 && (outcome.PoolID != configCachePoolA || outcome.WorkerID != proxyTestWorkerA) {
 					t.Errorf("version 1 route = %+v, want pool-a and worker-a", outcome)
 
 					return
 				}
-				if snapshot.config.ConfigVersion == 2 && (outcome.PoolID != configCachePoolB || outcome.WorkerID != "worker-b") {
+				if snapshot.config.ConfigVersion == 2 && (outcome.PoolID != configCachePoolB || outcome.WorkerID != routingWorkerB) {
 					t.Errorf("version 2 route = %+v, want pool-b and worker-b", outcome)
 
 					return

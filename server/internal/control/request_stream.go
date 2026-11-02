@@ -9,7 +9,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 type requestBodyUpload struct {
@@ -90,7 +90,6 @@ func (s *c2eStreamSender) data(offset uint64, data []byte) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: data}},
 		}
 	})
@@ -104,7 +103,6 @@ func (s *c2eStreamSender) credit(bytes uint64) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: bytes}},
 		}
 	})
@@ -114,7 +112,6 @@ func (s *c2eStreamSender) cancel(reason string) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
 		}
 	})
@@ -134,7 +131,7 @@ func (d *DefaultRequestDispatcher) startStreamingRequestBody(ctx context.Context
 		return nil
 	}
 
-	gate := newTunnelUploadGate(d.opts.InitialUploadCreditBytes)
+	gate := newTunnelUploadGate(defaultInitialStreamCredit)
 	errs := make(chan error, 1)
 	upload := &requestBodyUpload{
 		gate: gate,
@@ -234,7 +231,6 @@ func (d *DefaultRequestDispatcher) sendRequestDataFrames(subject string, in Disp
 
 		err := d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: chunk}},
 		})
 		if err != nil {
@@ -288,7 +284,7 @@ func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput
 		Payload:        &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
 
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		return fmt.Errorf("marshal stream frame: %w", err)
 	}

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
@@ -53,7 +54,13 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	})
 
 	server := testutil.NewFakeNATSServer(t, 1<<20)
-	conn, err := natsx.Connect(natsx.ConnectOptions{Servers: []string{server.URL()}})
+	conn, err := natsx.Connect(natsx.ConnectOptions{
+		Servers:           []string{server.URL()},
+		ReconnectAttempts: 10,
+		ReconnectWait:     25 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
+	})
 	if err != nil {
 		t.Fatalf("connect fake NATS: %v", err)
 	}
@@ -75,7 +82,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	})
 	time.Sleep(10 * time.Millisecond)
 
-	assignSubject, err := natsx.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
+	assignSubject, err := sdkegress.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +100,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	snapshot.RoutingRules = []config.RoutingRule{{ID: "integration-proxy-route", Enabled: true, TargetPoolID: integrationProxyPoolID}}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{
 		ConfigCache: NewConfigCache(snapshot), Workers: testRoutingCandidates{integrationProxyPoolID: {candidate}}, NATS: conn,
-		MaxInlineResponseBodyBytes: 1024, FrameIdleTimeout: time.Second,
+		MaxInlineResponseBodyBytes: 1024,
 	})
 
 	destinationURL, err := url.Parse(destination.URL)

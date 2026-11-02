@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"crypto/ed25519"
 	"slices"
 	"testing"
 
@@ -16,24 +15,18 @@ const sdkTypesTestChrome120 = "chrome_120"
 
 const (
 	testWorker1 = "worker-1"
-	testWcred1  = "wcred_1"
 	testTenantA = "ten_a"
 	testPool1   = "pool_1"
-	testEgress  = "egress"
 )
 
-func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
+func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	t.Parallel()
 
-	pub, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
+	poolRef := &strawpb.RegisterRequest_PoolRef{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
+		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{
-			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
+			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{poolRef, nil},
 			Tags:                  []string{"local"},
 			Countries:             []string{"AU"},
 			Regions:               []string{"wa"},
@@ -48,36 +41,29 @@ func TestBuildRegisterRequestSignsVerifiably(t *testing.T) {
 		t.Fatalf("BuildRegisterRequest: %v", err)
 	}
 
-	if req.GetProtocolMajor() != ProtocolMajor {
-		t.Fatalf("protocol major = %d, want %d", req.GetProtocolMajor(), ProtocolMajor)
-	}
-	if !strawpb.VerifyRegistrationSignature(pub, req, req.GetSignedToken()) {
-		t.Fatal("signature produced by BuildRegisterRequest did not verify")
-	}
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
 	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
 	}
-
-	otherPub, _, _ := ed25519.GenerateKey(nil)
-	if strawpb.VerifyRegistrationSignature(otherPub, req, req.GetSignedToken()) {
-		t.Fatal("signature verified under the wrong public key")
+	if req.GetAllowedPools()[0] != poolRef {
+		t.Fatal("allowed pool reference was copied")
+	}
+	if req.GetAllowedPools()[1] == nil || req.GetAllowedPools()[1].GetPoolId() != "" {
+		t.Fatalf("nil allowed pool reference = %v, want an empty reference", req.GetAllowedPools()[1])
+	}
+	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS || !slices.Equal(req.GetSupportedIngressModes(), []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}) {
+		t.Fatalf("typed capabilities = executor %v, ingress %v", req.GetExecutorType(), req.GetSupportedIngressModes())
 	}
 }
 
 func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	t.Parallel()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
 	profiles := []string{sdkTypesTestChrome120}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, CredentialID: testWcred1, ExecutorType: testEgress, PrivateKey: priv},
+		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{SupportedFingerprintProfiles: profiles},
 	)
 	if err != nil {
@@ -88,16 +74,35 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	if got := req.GetSupportedFingerprintProfiles(); !slices.Equal(got, []string{sdkTypesTestChrome120}) {
 		t.Fatalf("supported fingerprint profiles = %v, want copied [chrome_120]", got)
 	}
-	if req.GetProtocolMinor() != ProtocolMinor {
-		t.Fatalf("protocol minor = %d, want %d", req.GetProtocolMinor(), ProtocolMinor)
+}
+
+func TestBuildRegisterRequestRejectsUnknownCapabilityLabels(t *testing.T) {
+	t.Parallel()
+
+	_, executorErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: "http"}, Capabilities{})
+	if executorErr == nil {
+		t.Fatal("unknown executor type accepted")
+	}
+	_, ingressErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress}, Capabilities{SupportedIngressModes: []string{"mitm"}})
+	if ingressErr == nil {
+		t.Fatal("unknown ingress mode accepted")
 	}
 }
 
 func TestBuildHeartbeat(t *testing.T) {
 	t.Parallel()
 
-	hb := BuildHeartbeat(Identity{WorkerID: testWorker1}, "sess_1", strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED, 2, 6, 8, true)
-	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED {
+	args := HeartbeatArgs{
+		Identity:          Identity{WorkerID: testWorker1},
+		SessionID:         "sess_1",
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		ActiveRequests:    2,
+		AvailableCapacity: 6,
+		MaxConcurrency:    8,
+		Draining:          true,
+	}
+	hb := BuildHeartbeat(args)
+	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_READY {
 		t.Fatalf("heartbeat = %+v, unexpected identity/session/health", hb)
 	}
 	if hb.GetActiveRequests() != 2 || hb.GetAvailableCapacity() != 6 || hb.GetMaxConcurrency() != 8 || !hb.GetDraining() {
@@ -156,6 +161,46 @@ func TestSubjectsValidateSafeTokens(t *testing.T) {
 	}
 }
 
+func TestValidateMaxPayload(t *testing.T) {
+	t.Parallel()
+
+	maxPayload := uint64(1_120_000)
+	err := ValidateMaxPayload(&maxPayload, 1_048_576, 1_000_000, 1_000_000)
+	if err != nil {
+		t.Fatalf("ValidateMaxPayload() error = %v", err)
+	}
+	tooSmall := uint64(1_100_000)
+	err = ValidateMaxPayload(&tooSmall, 1_048_576, 1_000_000, 1_000_000)
+	if err == nil {
+		t.Fatal("ValidateMaxPayload() = nil, want error")
+	}
+}
+
+func TestValidateServersRejectsWhitespaceOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, server := range []string{"", " \t\n"} {
+		err := ValidateServers([]string{server})
+		if err == nil {
+			t.Fatalf("ValidateServers(%q) = nil, want error", server)
+		}
+	}
+}
+
+func TestValidateServersAcceptsConfiguredListAndRejectsEmptyList(t *testing.T) {
+	t.Parallel()
+
+	err := ValidateServers([]string{"nats://nats:4222"})
+	if err != nil {
+		t.Fatalf("ValidateServers() error = %v", err)
+	}
+
+	err = ValidateServers(nil)
+	if err == nil {
+		t.Fatal("ValidateServers(nil) = nil, want error")
+	}
+}
+
 func TestEnvelopeRoundTrip(t *testing.T) {
 	t.Parallel()
 
@@ -169,7 +214,6 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 		Payload: &strawpb.Envelope_StreamFrame{
 			StreamFrame: &strawpb.StreamFrame{
 				StreamSeq: 1,
-				Attempt:   1,
 				Payload: &strawpb.StreamFrame_Data{
 					Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")},
 				},
@@ -187,6 +231,12 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 	}
 	if got.GetRequestId() != env.GetRequestId() || string(got.GetStreamFrame().GetData().GetData()) != "hello" {
 		t.Fatalf("round trip = %+v, want request/data preserved", got)
+	}
+	if decodeStreamFrame(raw, 1) == nil {
+		t.Fatal("stream frame with matching envelope attempt was rejected")
+	}
+	if decodeStreamFrame(raw, 2) != nil {
+		t.Fatal("stream frame with mismatched envelope attempt was accepted")
 	}
 	_, err = MarshalEnvelope(nil)
 	if err == nil {

@@ -10,7 +10,7 @@ configuration changes only when release notes identify the change, migration, an
 | Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
 | worker protocol and Go binding | `v0.4.0` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
 | Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
-| Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; Python worker runtime remains direct-only at protocol minor 1 |
+| Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 | Go / Python / Node | 1.26.5 / 3.13 / 20+ | Development and CI toolchains |
 
@@ -31,8 +31,8 @@ chrome_133 chrome_133_PSK chrome_144 chrome_144_PSK chrome_146 chrome_146_PSK
 cloudscraper confirmed_android confirmed_ios
 firefox_102 firefox_104 firefox_105 firefox_106 firefox_108 firefox_110 firefox_117 firefox_120 firefox_123
 firefox_132 firefox_133 firefox_135 firefox_146_PSK firefox_147 firefox_147_PSK firefox_148
-mesh_android mesh_android_1 mesh_android_2 mesh_ios mesh_ios_1 mesh_ios_2
-mms_ios mms_ios_1 mms_ios_2 mms_ios_3
+mesh_android mesh_android_2 mesh_ios mesh_ios_2
+mms_ios mms_ios_2 mms_ios_3
 nike_android_mobile nike_ios_mobile
 okhttp4_android_7 okhttp4_android_8 okhttp4_android_9 okhttp4_android_10 okhttp4_android_11 okhttp4_android_12
 okhttp4_android_13

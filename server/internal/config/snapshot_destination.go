@@ -6,6 +6,8 @@ import (
 	"strings"
 
 	"golang.org/x/net/idna"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 const (
@@ -18,7 +20,6 @@ const (
 	denyRuleTypePrivateRange = "private_range"
 	denyRuleActionDeny       = "deny"
 	denyRuleActionAllow      = "allow_override"
-	metadataIP169254169254   = "169.254.169.254"
 )
 
 var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
@@ -66,13 +67,9 @@ func normalizeDestinationRules(rules []DenyRule) error {
 }
 
 func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		return snapshotError("raw_pattern is required")
-	}
-
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
-		return snapshotError("raw_pattern is invalid")
+		return snapshotError("raw_pattern is required")
 	}
 
 	rule.Normalized = ""
@@ -152,7 +149,7 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
@@ -221,7 +218,7 @@ func validateNormalizedIP(value, ruleType string) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if ruleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
+	if ruleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
@@ -279,14 +276,4 @@ func validateHostnameLabel(label string) error {
 	}
 
 	return nil
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }
