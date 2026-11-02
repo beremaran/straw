@@ -48,6 +48,33 @@ func TestLoadMinimalControl(t *testing.T) {
 	}
 }
 
+func TestDeploymentConfigsLoad(t *testing.T) {
+	t.Parallel()
+
+	for _, path := range []string{
+		"../../deploy/local/control.json",
+		"../../deploy/local/egress.json",
+		"../../deploy/production/control.json",
+		"../../deploy/production/egress.json",
+	} {
+		t.Run(path, func(t *testing.T) {
+			if strings.HasSuffix(path, "control.json") {
+				_, err := LoadControl(path)
+				if err != nil {
+					t.Fatalf("LoadControl(%q) error = %v", path, err)
+				}
+
+				return
+			}
+
+			_, err := LoadEgress(path)
+			if err != nil {
+				t.Fatalf("LoadEgress(%q) error = %v", path, err)
+			}
+		})
+	}
+}
+
 func TestLoadMinimalEgress(t *testing.T) {
 	t.Parallel()
 

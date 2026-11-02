@@ -29,6 +29,9 @@ func parseTarget(start *strawpb.RequestStart) (target, *executionError) {
 	}
 
 	host := strings.TrimSuffix(strings.ToLower(parsed.Hostname()), ".")
+	if host == "" {
+		return target{}, executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	}
 
 	return target{host: host, port: port}, nil
 }
