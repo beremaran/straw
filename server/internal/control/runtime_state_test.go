@@ -71,8 +71,9 @@ func TestSharedHeartbeatRetainsProtocolAndProxyClaim(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2,
-		AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS,
+		MaxConcurrency: 2,
+		AllowedPools:   []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
 	})
 	if err != nil || !outcome.OK {
 		t.Fatalf("Register() = %+v, %v", outcome, err)
@@ -106,7 +107,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	)
 
 	now := time.Now()
-	legacy := sharedWorker{
+	legacy := workerSession{
 		SessionID: "legacy-session", ExecutorType: errorCategoryEgress,
 		Pools:        []AllowedPool{{PoolID: directPoolID}, {PoolID: proxyPoolID}},
 		IngressModes: []string{IngressTypeREST}, MaxConcurrency: 1, AvailableCapacity: 1,
@@ -120,7 +121,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		t.Fatalf("zero-value compatibility fields were serialized: %s", raw)
 	}
 
-	var decoded sharedWorker
+	var decoded workerSession
 	err = json.Unmarshal(raw, &decoded)
 	if err != nil {
 		t.Fatalf("unmarshal legacy row: %v", err)
@@ -136,7 +137,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		rule(directPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: directPoolID, Enabled: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
 		t.Fatalf("legacy direct route = %+v", direct)
 	}
@@ -145,9 +146,9 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		rule(proxyPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
-	if proxy.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("legacy proxy route = %+v, want %s", proxy, RouteErrUnavailable)
+	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	if proxy.ErrorCode != RouteUnavailable {
+		t.Fatalf("legacy proxy route = %+v, want %s", proxy, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 
@@ -170,17 +171,19 @@ func TestSharedInFlightRoutesCancellationToOwningControl(t *testing.T) {
 }
 
 type fakeRuntimeState struct {
-	mu       sync.Mutex
-	sessions map[string]sharedWorker
-	owners   map[string]string
-	sticky   map[string]string
+	mu        sync.Mutex
+	sessions  map[string]workerSession
+	failures  map[string][]time.Time
+	cooldowns map[string]time.Time
+	owners    map[string]string
+	sticky    map[string]string
 }
 
 func newFakeRuntimeState() *fakeRuntimeState {
-	return &fakeRuntimeState{sessions: make(map[string]sharedWorker), owners: make(map[string]string), sticky: make(map[string]string)}
+	return &fakeRuntimeState{sessions: make(map[string]workerSession), failures: make(map[string][]time.Time), cooldowns: make(map[string]time.Time), owners: make(map[string]string), sticky: make(map[string]string)}
 }
 func (f *fakeRuntimeState) Ping(context.Context) error { return nil }
-func (f *fakeRuntimeState) putWorker(_ context.Context, id string, w sharedWorker, _ time.Duration) error {
+func (f *fakeRuntimeState) putWorker(_ context.Context, id string, w workerSession, _ time.Duration) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.sessions[id] = w
@@ -188,7 +191,15 @@ func (f *fakeRuntimeState) putWorker(_ context.Context, id string, w sharedWorke
 	return nil
 }
 
-func (f *fakeRuntimeState) heartbeatWorker(_ context.Context, id, session string, w sharedWorker, _ time.Duration) (bool, error) {
+func (f *fakeRuntimeState) worker(_ context.Context, id string) (workerSession, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w, ok := f.sessions[id]
+
+	return w, ok, nil
+}
+
+func (f *fakeRuntimeState) heartbeatWorker(_ context.Context, id, session string, w workerSession, _ time.Duration) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	old, ok := f.sessions[id]
@@ -200,21 +211,46 @@ func (f *fakeRuntimeState) heartbeatWorker(_ context.Context, id, session string
 	return true, nil
 }
 
-func (f *fakeRuntimeState) workers(context.Context) (map[string]sharedWorker, error) {
+func (f *fakeRuntimeState) workers(context.Context) (map[string]workerSession, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	out := make(map[string]sharedWorker, len(f.sessions))
+	out := make(map[string]workerSession, len(f.sessions))
 	maps.Copy(out, f.sessions)
 
 	return out, nil
 }
 
-func (f *fakeRuntimeState) recordWorkerFailure(context.Context, string, string, WorkerTimings) error {
+func (f *fakeRuntimeState) recordWorkerFailure(_ context.Context, id string, timings WorkerTimings) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	worker, exists := f.sessions[id]
+	if !exists {
+		return nil
+	}
+	now := time.Now()
+	key := id + "\x00" + worker.SessionID
+	cutoff := now.Add(-timings.CooldownWindow)
+	kept := f.failures[key][:0]
+	for _, failure := range f.failures[key] {
+		if failure.After(cutoff) {
+			kept = append(kept, failure)
+		}
+	}
+	kept = append(kept, now)
+	f.failures[key] = kept
+	if len(kept) >= timings.CooldownFailureCount {
+		f.cooldowns[key] = now.Add(timings.CooldownDuration)
+		delete(f.failures, key)
+	}
+
 	return nil
 }
 
-func (f *fakeRuntimeState) workerCoolingDown(context.Context, string, string) (bool, error) {
-	return false, nil
+func (f *fakeRuntimeState) workerCoolingDown(_ context.Context, id, sessionID string) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return time.Now().Before(f.cooldowns[id+"\x00"+sessionID]), nil
 }
 
 func (f *fakeRuntimeState) getSticky(_ context.Context, deployment, session string) (string, bool, error) {
@@ -236,15 +272,15 @@ func (f *fakeRuntimeState) setSticky(_ context.Context, deployment, session, wor
 func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	t.Parallel()
 	state := newFakeRuntimeState()
-	backendA := NewRedisStickyBackend(context.Background(), state)
-	backendB := NewRedisStickyBackend(context.Background(), state)
+	backendA := NewSharedStickyBackend(state)
+	backendB := NewSharedStickyBackend(state)
 	rules := []RoutingRule{{ID: "sticky-route", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
 	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true}})
 	request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
-	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(request)
-	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(request)
+	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(context.Background(), request)
+	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(context.Background(), request)
 	if !first.OK || !second.OK || !first.Sticky || !second.Sticky || first.WorkerID != second.WorkerID {
 		t.Fatalf("shared sticky outcomes = %+v and %+v", first, second)
 	}

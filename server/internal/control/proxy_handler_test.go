@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/base64"
 	"io"
+	"math"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -14,8 +15,25 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
+
+const (
+	headerCanonicalConnection   = "Connection"
+	testProxyKeepHeaderName     = "X-Keep"
+	testProxyHopHeaderName      = "X-Hop"
+	testProxyOtherHopHeaderName = "X-Also"
+	testStrawInternalHeaderName = "X-Straw-Internal"
+)
+
+func TestReadBoundedProxyBodyHandlesMaximumLimit(t *testing.T) {
+	t.Parallel()
+
+	body, validationError := readBoundedProxyBody(io.NopCloser(strings.NewReader("payload")), math.MaxUint64)
+	if validationError != nil || string(body) != "payload" {
+		t.Fatalf("readBoundedProxyBody() = (%q, %+v), want payload without an error", body, validationError)
+	}
+}
 
 func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	t.Parallel()
@@ -31,8 +49,9 @@ func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	req.Header.Set("X-Straw-Route-IP-Type", routingIPType)
 	req.Header.Set("X-Straw-Route-Sticky-Session", testStickySessionID)
 	req.Header.Set("X-Straw-Future-Control", "must-not-forward")
-	req.Header.Set("Connection", "X-Hop")
-	req.Header.Set("X-Hop", "remove-me")
+	req.Header.Set(headerCanonicalConnection, "x-HoP, "+testProxyOtherHopHeaderName)
+	req.Header.Set(testProxyHopHeaderName, "remove-me")
+	req.Header.Set(testProxyOtherHopHeaderName, "remove-me-too")
 	req.Header.Add("X-Keep", "one")
 	req.Header.Add("X-Keep", "two")
 	rec := httptest.NewRecorder()
@@ -57,10 +76,37 @@ func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	if got := decodedHeaderValues(dispatcher.raw.Request.Headers, "X-Keep"); len(got) != 2 || got[0] != "one" || got[1] != "two" {
 		t.Fatalf("X-Keep = %v", got)
 	}
-	for _, name := range []string{"Proxy-Authorization", "Connection", "X-Hop", "Content-Length", "X-Straw-Route-Tags", "X-Straw-Route-Country", "X-Straw-Route-Region", "X-Straw-Route-IP-Type", "X-Straw-Route-Sticky-Session", "X-Straw-Future-Control"} {
+	for _, name := range []string{"Proxy-Authorization", headerCanonicalConnection, testProxyHopHeaderName, testProxyOtherHopHeaderName, headerCanonicalContentLength, "X-Straw-Route-Tags", "X-Straw-Route-Country", "X-Straw-Route-Region", "X-Straw-Route-IP-Type", "X-Straw-Route-Sticky-Session", "X-Straw-Future-Control"} {
 		if got := decodedHeaderValues(dispatcher.raw.Request.Headers, name); len(got) != 0 {
 			t.Fatalf("stripped header %s = %v", name, got)
 		}
+	}
+}
+
+func TestProxyRequestHeaderPolicy(t *testing.T) {
+	t.Parallel()
+
+	headers, err := proxyRequestHeaders(http.Header{
+		"cOnNeCtIoN":            {"x-HoP"},
+		testProxyHopHeaderName:  {"remove-me"},
+		"uPgRaDe":               {"websocket"},
+		testProxyKeepHeaderName: {"ok"},
+	})
+	if err != nil {
+		t.Fatalf("proxyRequestHeaders() error = %v", err)
+	}
+
+	if got := decodedHeaderValues(headers, testProxyKeepHeaderName); len(got) != 1 || got[0] != "ok" {
+		t.Fatalf("X-Keep = %v, want ok", got)
+	}
+	for _, name := range []string{headerCanonicalConnection, testProxyHopHeaderName, "Upgrade"} {
+		if got := decodedHeaderValues(headers, name); len(got) != 0 {
+			t.Errorf("%s = %v, want it stripped", name, got)
+		}
+	}
+	_, hostErr := proxyRequestHeaders(http.Header{"hOsT": {"destination.example"}})
+	if hostErr == nil {
+		t.Fatal("proxyRequestHeaders() accepted a client-supplied Host header")
 	}
 }
 
@@ -226,36 +272,35 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Now: time.Now})
+	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
 	var client bytes.Buffer
-	state := tunnelStreamState{
-		dispatcher: dispatcher,
-		validator:  natsx.NewStreamValidator(16, time.Second, time.Now),
-		rw:         &client,
-	}
+	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
+	state.validator = sdkegress.NewStreamValidator(16, time.Second, time.Now)
+	state.result.status = http.StatusOK
+	sink := tunnelResponseSink{rw: &client}
+	state.sink = &sink
 
-	frames := []*strawpb.StreamFrame{
+	frames := make(chan *strawpb.StreamFrame, 5)
+	for _, frame := range []*strawpb.StreamFrame{
 		{StreamSeq: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
 		{StreamSeq: 2, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
 		{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+		{StreamSeq: 4, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 5, Data: []byte(strings.Repeat("x", 16))}}},
+		{StreamSeq: 5, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+	} {
+		frames <- frame
+	}
+	close(frames)
+	committed, perr := state.run(context.Background(), frames)
+	if perr != nil || !committed {
+		t.Fatalf("stream result committed=%v error=%v", committed, perr)
 	}
 
-	for i, frame := range frames {
-		done, perr := state.accept(frame)
-		if perr != nil {
-			t.Fatalf("frame %d error = %v", i, perr)
-		}
-		if done != (i == len(frames)-1) {
-			t.Fatalf("frame %d done = %v", i, done)
-		}
-	}
-
-	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello" {
+	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello"+strings.Repeat("x", 16) {
 		t.Fatalf("client bytes = %q", got)
 	}
-	if state.result.status != http.StatusOK || state.result.size != 5 || state.validator.RemainingCredit() != 16 {
-		t.Fatalf("result=%+v remaining_credit=%d", state.result, state.validator.RemainingCredit())
+	if state.result.status != http.StatusOK || state.result.size != 21 {
+		t.Fatalf("result=%+v", state.result)
 	}
 }
 
@@ -263,17 +308,26 @@ func TestRawProxyResponseStripsHopByHopHeaders(t *testing.T) {
 	t.Parallel()
 
 	headers := []*strawpb.Header{
-		{Name: "Connection", Value: []byte("X-Hop")},
-		{Name: "X-Hop", Value: []byte("remove-me")},
+		{Name: "cOnNeCtIoN", Value: []byte("x-HoP, " + testProxyOtherHopHeaderName)},
+		{Name: testProxyHopHeaderName, Value: []byte("remove-me")},
+		{Name: testProxyOtherHopHeaderName, Value: []byte("remove-me-too")},
 		{Name: "Proxy-Authenticate", Value: []byte("Basic")},
+		{Name: testStrawInternalHeaderName, Value: []byte("hidden")},
+		{Name: "Host", Value: []byte("response.example")},
 		{Name: "X-Keep", Value: []byte("ok")},
 	}
-	connectionHeaders := responseConnectionHeaders(headers)
-	if rawResponseHeaderAllowed("Connection", connectionHeaders) || rawResponseHeaderAllowed("X-Hop", connectionHeaders) || rawResponseHeaderAllowed("Proxy-Authenticate", connectionHeaders) {
-		t.Fatal("hop-by-hop response header was allowed")
+	rec := httptest.NewRecorder()
+	writeRawResponseStart(rec, http.StatusOK, headers)
+
+	for _, name := range []string{headerCanonicalConnection, testProxyHopHeaderName, testProxyOtherHopHeaderName, "Proxy-Authenticate", testStrawInternalHeaderName} {
+		if got := rec.Header().Values(name); len(got) != 0 {
+			t.Errorf("response header %s = %v, want it stripped", name, got)
+		}
 	}
-	if !rawResponseHeaderAllowed("X-Keep", connectionHeaders) {
-		t.Fatal("end-to-end response header was rejected")
+	for name, want := range map[string]string{"Host": "response.example", "X-Keep": "ok"} {
+		if got := rec.Header().Get(name); got != want {
+			t.Errorf("response header %s = %q, want %q", name, got, want)
+		}
 	}
 }
 
