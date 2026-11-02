@@ -44,10 +44,10 @@ func TestResponseStreamSinksShareFrameLifecycle(t *testing.T) {
 
 			frames := make(chan *strawpb.StreamFrame, 4)
 			for _, frame := range []*strawpb.StreamFrame{
-				{StreamSeq: 1, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{}}},
-				{StreamSeq: 2, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
-				{StreamSeq: 3, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte(responseStreamTestBody)}}},
-				{StreamSeq: 4, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+				{StreamSeq: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{}}},
+				{StreamSeq: 2, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
+				{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte(responseStreamTestBody)}}},
+				{StreamSeq: 4, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 			} {
 				frames <- frame
 			}

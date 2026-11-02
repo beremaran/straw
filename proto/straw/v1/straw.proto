@@ -156,8 +156,8 @@ message RegisterRequest {
 
   string worker_id = 1;
   ExecutorType executor_type = 2;
-  uint32 protocol_major = 5;
-  uint32 protocol_minor = 6;
+  reserved 5, 6;
+  reserved "protocol_major", "protocol_minor";
   string software_version = 7;
   repeated PoolRef allowed_pools = 8;
   repeated string tags = 9;
@@ -232,15 +232,11 @@ message AssignRequest {
   reserved 7;
   reserved "stable_egress_identity";
 
+  reserved 2, 4, 5, 8 to 10;
+  reserved "deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", "attempt", "policy_version";
   RequestMode mode = 1;
-  int64 deadline_unix_ms = 2;
   int64 expected_upload_bytes = 3;
-  string selected_route_id = 4;
-  string selected_pool_id = 5;
   string selected_executor_id = 6;
-  bool replayable = 8;
-  uint32 attempt = 9;
-  string policy_version = 10;
   uint64 initial_upload_credit_bytes = 11;
   uint64 initial_download_credit_bytes = 12;
   uint64 max_inflight_upload_bytes = 13;
@@ -255,8 +251,10 @@ message AssignAck {
 }
 
 message StreamFrame {
+  reserved 2;
+  reserved "attempt";
+
   uint64 stream_seq = 1;
-  uint32 attempt = 2;
 
   oneof payload {
     RequestStart request_start = 10;
@@ -370,21 +368,19 @@ message UpstreamProxyInstruction {
 }
 
 message RequestStart {
-  RequestMode mode = 1;
+  reserved 1, 8, 13, 15;
+  reserved "mode", "deadline_unix_ms", "redirect_policy", "policy_version";
   string method = 2;
   string url = 3;
   repeated Header headers = 4;
   map<string, string> routing_metadata = 5;
   string selected_route_id = 6;
   string selected_pool_id = 7;
-  int64 deadline_unix_ms = 8;
   bool replayable = 9;
   PayloadCaptureDecision payload_capture_decision = 10;
   FingerprintInstruction fingerprint_instruction = 11;
   repeated InjectionOperation injection_operations = 12;
-  RedirectPolicy redirect_policy = 13;
   DestinationPolicy destination_policy = 14;
-  string policy_version = 15;
   UpstreamProxyInstruction upstream_proxy = 16;
 }
 
@@ -394,10 +390,12 @@ message FingerprintInstruction {
 }
 
 message OutboundStartFrame {
+  reserved 4;
+  reserved "attempt";
+
   string target_host = 1;
   uint32 target_port = 2;
   string upstream_proxy_id = 3;
-  uint32 attempt = 4;
   int64 worker_timestamp_ms = 5;
   string executed_fingerprint_profile = 6;
 }

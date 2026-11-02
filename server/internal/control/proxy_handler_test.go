@@ -239,18 +239,18 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
 	var client bytes.Buffer
 	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
-	state.validator = sdkegress.NewStreamValidator(defaultRequestAttempt, 16, time.Second, time.Now)
+	state.validator = sdkegress.NewStreamValidator(16, time.Second, time.Now)
 	state.result.status = http.StatusOK
 	sink := tunnelResponseSink{rw: &client}
 	state.sink = &sink
 
 	frames := make(chan *strawpb.StreamFrame, 5)
 	for _, frame := range []*strawpb.StreamFrame{
-		{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
-		{StreamSeq: 2, Attempt: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
-		{StreamSeq: 3, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Attempt: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 5, Data: []byte(strings.Repeat("x", 16))}}},
-		{StreamSeq: 5, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
+		{StreamSeq: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
+		{StreamSeq: 2, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
+		{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
+		{StreamSeq: 4, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 5, Data: []byte(strings.Repeat("x", 16))}}},
+		{StreamSeq: 5, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	} {
 		frames <- frame
 	}

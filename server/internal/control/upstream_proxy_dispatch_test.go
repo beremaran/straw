@@ -134,8 +134,8 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	t.Parallel()
 
 	env := &strawpb.Envelope{
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1,
-		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
+		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1, Attempt: defaultRequestAttempt,
+		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
 	}
 	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
@@ -147,6 +147,16 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	if decodeDispatchFrame(raw, 2) != nil {
 		t.Fatal("mismatched minor response accepted")
 	}
+
+	env.Attempt++
+	raw, err = sdkegress.MarshalEnvelope(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decodeDispatchFrame(raw, 1) != nil {
+		t.Fatal("mismatched attempt response accepted")
+	}
+	env.Attempt = defaultRequestAttempt
 
 	env.ProtocolMinor = 0
 	raw, err = sdkegress.MarshalEnvelope(env)

@@ -41,9 +41,6 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 		t.Fatalf("BuildRegisterRequest: %v", err)
 	}
 
-	if req.GetProtocolMajor() != ProtocolMajor {
-		t.Fatalf("protocol major = %d, want %d", req.GetProtocolMajor(), ProtocolMajor)
-	}
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
@@ -76,9 +73,6 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 	profiles[0] = "mutated_after_build"
 	if got := req.GetSupportedFingerprintProfiles(); !slices.Equal(got, []string{sdkTypesTestChrome120}) {
 		t.Fatalf("supported fingerprint profiles = %v, want copied [chrome_120]", got)
-	}
-	if req.GetProtocolMinor() != ProtocolMinor {
-		t.Fatalf("protocol minor = %d, want %d", req.GetProtocolMinor(), ProtocolMinor)
 	}
 }
 
@@ -220,7 +214,6 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 		Payload: &strawpb.Envelope_StreamFrame{
 			StreamFrame: &strawpb.StreamFrame{
 				StreamSeq: 1,
-				Attempt:   1,
 				Payload: &strawpb.StreamFrame_Data{
 					Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")},
 				},
@@ -238,6 +231,12 @@ func TestEnvelopeRoundTrip(t *testing.T) {
 	}
 	if got.GetRequestId() != env.GetRequestId() || string(got.GetStreamFrame().GetData().GetData()) != "hello" {
 		t.Fatalf("round trip = %+v, want request/data preserved", got)
+	}
+	if decodeStreamFrame(raw, 1) == nil {
+		t.Fatal("stream frame with matching envelope attempt was rejected")
+	}
+	if decodeStreamFrame(raw, 2) != nil {
+		t.Fatal("stream frame with mismatched envelope attempt was accepted")
 	}
 	_, err = MarshalEnvelope(nil)
 	if err == nil {
