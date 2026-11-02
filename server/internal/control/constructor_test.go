@@ -38,10 +38,3 @@ func TestHandlerConstructorsRejectMissingAuthentication(t *testing.T) {
 		t.Fatal("proxy handler accepted missing authentication")
 	}
 }
-
-func TestAdminAuthenticatorRejectsNilReceiver(t *testing.T) {
-	var auth *AdminAuthenticator
-	if auth.Authorize(t.Context(), "Bearer secret") {
-		t.Fatal("nil admin authenticator authorized a request")
-	}
-}

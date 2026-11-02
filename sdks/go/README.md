@@ -16,9 +16,9 @@ Per-request worker constraints and affinity are available through `Request.Routi
 object is serialized exactly as Straw's `POST /api/v1/requests` contract expects:
 `tags`, `country`, `region`, `ip_type`, and `sticky_session_id`.
 
-`GET`, `HEAD`, and `OPTIONS` requests serialize `replayable: true` by default. The legacy `Request.Replayable bool`
-field remains source-compatible; use `ReplayableOverride: straw.BoolPtr(false)` when an explicit false is required for
-one of those methods.
+`GET`, `HEAD`, and `OPTIONS` requests serialize `replayable: true` by default. Set `Request.Replayable` to
+`straw.BoolPtr(false)` to disable that default, or to `straw.BoolPtr(true)` to opt another method in. Nil uses the
+method default.
 
 `BodyMode`, `ReceiptDirection`, and `ReceiptState` are string-backed REST enums. Their JSON values stay unchanged,
 and the client rejects unknown values when it decodes a response.

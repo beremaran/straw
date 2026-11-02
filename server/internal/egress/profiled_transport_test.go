@@ -56,7 +56,7 @@ func TestProfilePinnedDialPreservesOriginalHostAndCertificate(t *testing.T) {
 		}(),
 	})
 	start := requestStart(target, directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	frames := exec.Execute(context.Background(), start, nil, 1, nil)
 	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
@@ -102,7 +102,7 @@ func TestProfileConformanceStreamsBodyAndLateTrailers(t *testing.T) {
 		InsecureSkipVerify: true,
 	})
 	start := requestStart(target, directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	var (
 		mu       sync.Mutex
@@ -187,7 +187,7 @@ func TestProfileConformanceUploadsMaximumInlineBodyWithFlowControl(t *testing.T)
 	})
 	start := requestStart(target, directPolicy(true))
 	start.Method = http.MethodPost
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
 	frames := exec.Execute(context.Background(), start, body, 1, nil)
 	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
@@ -230,7 +230,7 @@ func TestProfileConnectionIsolationDoesNotFollowRedirects(t *testing.T) {
 	}
 	redirectURL.Path = "/redirect"
 	redirect := requestStart(redirectURL.String(), directPolicy(true))
-	redirect.FingerprintInstruction = chrome120FingerprintProfile
+	redirect.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	redirectFrames := exec.Execute(context.Background(), redirect, nil, 1, nil)
 	if errFrame := terminalErrorOrNil(redirectFrames); errFrame != nil {
 		t.Fatalf("redirect request error = %#v", errFrame)
@@ -241,7 +241,7 @@ func TestProfileConnectionIsolationDoesNotFollowRedirects(t *testing.T) {
 
 	for range 2 {
 		start := requestStart(target, directPolicy(true))
-		start.FingerprintInstruction = chrome120FingerprintProfile
+		start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 		frames := exec.Execute(context.Background(), start, nil, 1, nil)
 		if errFrame := terminalErrorOrNil(frames); errFrame != nil {
 			t.Fatalf("profiled request error = %#v", errFrame)
@@ -267,7 +267,7 @@ func TestProfileCancellationStopsPinnedDial(t *testing.T) {
 		},
 	})
 	start := requestStart("http://cancel.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan []*strawpb.StreamFrame, 1)
 	go func() { done <- exec.Execute(ctx, start, nil, 1, nil) }()
@@ -301,10 +301,11 @@ func TestProfileDeadlineDuringPinnedDial(t *testing.T) {
 		},
 	})
 	start := requestStart("http://deadline.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = chrome120FingerprintProfile
-	start.DeadlineUnixMs = time.Now().Add(20 * time.Millisecond).UnixMilli()
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
 
-	frames := exec.Execute(context.Background(), start, nil, 1, nil)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(20*time.Millisecond))
+	defer cancel()
+	frames := exec.Execute(ctx, start, nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED {
 		t.Fatalf("error code = %v, want timeout_exceeded", got)
 	}

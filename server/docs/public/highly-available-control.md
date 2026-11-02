@@ -76,24 +76,5 @@ without mixing coordination records with durable configuration.
 - **NATS is unavailable:** request transport and worker coordination cannot proceed. Use NATS availability and
   monitoring appropriate to the deployment.
 
-## Run the failure drills
-
-The drill script affects only the Compose resources in the HA example. Export the request token stored in `.env`
-before the Control-loss drill:
-
-```sh
-export STRAW_AUTH_TOKEN='the-value-from-deploy/production/.env'
-deploy/production/failure-drill.sh control-loss
-deploy/production/failure-drill.sh jetstream-outage
-```
-
-`control-loss` stops one Control, sends a request through HAProxy, and restarts the instance on exit.
-`jetstream-outage` pauses NATS, waits for both readiness endpoints to return `503`, and always unpauses NATS on exit.
-After either drill, confirm readiness:
-
-```sh
-curl -fsS http://127.0.0.1:9091/readyz
-```
-
 Monitor NATS JetStream health, worker heartbeat age, and the number of ready Control targets. Control redundancy
 depends on resilient NATS and JetStream deployments.
