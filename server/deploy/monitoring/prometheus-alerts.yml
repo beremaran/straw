@@ -11,11 +11,6 @@ groups:
         for: 5m
         labels: {severity: warning}
         annotations: {summary: Straw is observing NATS transport errors}
-      - alert: StrawHAStateUnavailable
-        expr: straw_runtime_state_available == 0
-        for: 1m
-        labels: {severity: critical}
-        annotations: {summary: Straw HA coordination is unavailable}
       - alert: StrawReceiptRejections
         expr: increase(straw_receipts_rejected_total[15m]) > 0
         labels: {severity: warning}

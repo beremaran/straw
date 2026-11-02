@@ -15,15 +15,10 @@ type Request struct {
 	Routing            *RoutingHints `json:"routing,omitempty"`
 	FingerprintProfile string        `json:"fingerprint_profile,omitempty"`
 	TimeoutMs          uint64        `json:"timeout_ms,omitempty"`
-	// Replayable is retained as a bool for source compatibility. For GET,
-	// HEAD, and OPTIONS, its false zero value means "use the client default"
-	// unless ReplayableOverride is provided.
-	Replayable bool `json:"replayable"`
-	// ReplayableOverride supplies presence-sensitive replayability. Set it to
-	// BoolPtr(false) to explicitly disable replayability for a method that is
-	// replayable by default.
-	ReplayableOverride *bool  `json:"-"`
-	ResponseBodyMode   string `json:"response_body_mode,omitempty"`
+	// Replayable overrides the method default when non-nil. GET, HEAD, and
+	// OPTIONS default to true; other methods default to false.
+	Replayable       *bool  `json:"replayable,omitempty"`
+	ResponseBodyMode string `json:"response_body_mode,omitempty"`
 }
 
 // RoutingHints constrain routing-rule matching and worker selection for one request.
@@ -133,43 +128,19 @@ func (e *APIError) Error() string {
 // without mutating the request. Avoiding mutation keeps one Request safe to
 // serialize concurrently when its caller does not mutate its fields.
 func (r Request) MarshalJSON() ([]byte, error) {
-	data, err := json.Marshal(struct {
-		Method             string        `json:"method"`
-		URL                string        `json:"url"`
-		Headers            []Header      `json:"headers,omitempty"`
-		Body               *RequestBody  `json:"body,omitempty"`
-		Routing            *RoutingHints `json:"routing,omitempty"`
-		FingerprintProfile string        `json:"fingerprint_profile,omitempty"`
-		TimeoutMs          uint64        `json:"timeout_ms,omitempty"`
-		Replayable         bool          `json:"replayable"`
-		ResponseBodyMode   string        `json:"response_body_mode,omitempty"`
-	}{
-		Method:             r.Method,
-		URL:                r.URL,
-		Headers:            r.Headers,
-		Body:               r.Body,
-		Routing:            r.Routing,
-		FingerprintProfile: r.FingerprintProfile,
-		TimeoutMs:          r.TimeoutMs,
-		Replayable:         r.effectiveReplayable(),
-		ResponseBodyMode:   r.ResponseBodyMode,
-	})
+	if r.Replayable == nil {
+		switch r.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			r.Replayable = BoolPtr(true)
+		}
+	}
+
+	type requestAlias Request
+
+	data, err := json.Marshal(requestAlias(r))
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
 	return data, nil
-}
-
-func (r Request) effectiveReplayable() bool {
-	if r.ReplayableOverride != nil {
-		return *r.ReplayableOverride
-	}
-
-	switch r.Method {
-	case http.MethodGet, http.MethodHead, http.MethodOptions:
-		return true
-	}
-
-	return r.Replayable
 }
