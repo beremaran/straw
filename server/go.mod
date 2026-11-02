@@ -3,8 +3,6 @@ module git.kwilabs.net/straw/straw-monorepo/server
 go 1.26.5
 
 require (
-	git.kwilabs.net/straw/straw-monorepo/bindings/go v0.5.0
-	git.kwilabs.net/straw/straw-monorepo/sdks/go v0.5.0
 	github.com/bogdanfinn/utls v1.7.7-barnius
 	github.com/nats-io/nats-server/v2 v2.11.9
 	github.com/nats-io/nats.go v1.52.0

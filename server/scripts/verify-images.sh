@@ -1,19 +1,22 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+root=$(git rev-parse --show-toplevel)
+cd "$root"
+
 control_image=${STRAW_CONTROL_IMAGE:-straw-control:readiness}
 egress_image=${STRAW_EGRESS_IMAGE:-straw-egress:readiness}
 
-expected_context=$'**\n!go.mod\n!go.sum\n!cmd/\n!cmd/**\n!internal/\n!internal/**\n!LICENSE\n!THIRD_PARTY_NOTICES.md'
+expected_context=$'**\n!go.work\n!go.work.sum\n!bindings/\n!bindings/go/\n!bindings/go/**\n!sdks/\n!sdks/go/\n!sdks/go/**\n!server/\n!server/go.mod\n!server/go.sum\n!server/cmd/\n!server/cmd/**\n!server/internal/\n!server/internal/**\n!server/LICENSE\n!server/THIRD_PARTY_NOTICES.md'
 [[ $(<.dockerignore) == "$expected_context" ]] || {
-  echo '.dockerignore must remain an explicit production-build allowlist' >&2
+  echo '.dockerignore must remain an explicit workspace build allowlist' >&2
   exit 1
 }
 
 ensure_image() {
   local component=$1 image=$2
   if ! docker image inspect "$image" >/dev/null 2>&1; then
-    docker build -f "deploy/docker/Dockerfile.$component" -t "$image" .
+    docker build -f "server/deploy/docker/Dockerfile.$component" -t "$image" .
   fi
 }
 
