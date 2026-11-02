@@ -21,5 +21,5 @@ wait_for_url() {
     if curl --fail --silent --show-error --max-time 3 "$url" >/dev/null 2>&1; then return 0; fi
     sleep 2
   done
-  die "$label did not become ready within 120 seconds; run 'make dev-status'"
+  die "$label did not become ready within 120 seconds; inspect the Compose logs"
 }
