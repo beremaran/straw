@@ -17,7 +17,7 @@ type bodyStreamExecutor struct {
 	chunk int
 }
 
-func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}})
 	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: 200}}})
 

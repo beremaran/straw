@@ -29,7 +29,7 @@ type conformanceExecutor struct {
 	errorMode bool
 }
 
-func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if e.errorMode {
 		return []*strawpb.StreamFrame{{
 			StreamSeq: 1,
