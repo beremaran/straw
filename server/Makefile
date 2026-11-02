@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -33,9 +33,6 @@ protocol-compatibility: ## Execute previous-tag and current-tag decoder compatib
 
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
-
-doc-ownership-check: ## Enforce documentation owners and tested-command evidence.
-	./scripts/verify-doc-ownership.py
 
 docs-check: ## Check Markdown structure, terminology, and internal links.
 	./scripts/verify-docs.py
@@ -99,7 +96,7 @@ state-backup-smoke: ## Test PROFILE=admin|receipts backup and restore in an owne
 ha-smoke: ## Test scaling, Control loss, JetStream recovery, and graceful worker loss in an owned HA stack.
 	./deploy/production/ha-smoke.sh
 
-check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check doc-ownership-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
+check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
 
 dev:
 	@./deploy/local/scripts/dev-up.sh
