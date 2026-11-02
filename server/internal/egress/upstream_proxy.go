@@ -37,8 +37,6 @@ const (
 	upstreamProxyResponseLineCapacity    = 128
 	upstreamProxyAuthNone                = "none"
 	upstreamProxyAuthBasic               = "basic"
-	upstreamProxySentinelSession         = "0123456789abcdef0123456789abcdef"
-	upstreamProxySecondSentinelSession   = "fedcba9876543210fedcba9876543210"
 
 	upstreamProxyInstructionInvalidFact = "upstream_proxy_instruction_invalid"
 	upstreamProxyConnectFailedFact      = "upstream_proxy_connect_failed"
@@ -47,28 +45,27 @@ const (
 	upstreamProxyAuthenticationFact     = "upstream_proxy_authentication_failed"
 	upstreamProxyConnectRejectedFact    = "upstream_proxy_connect_rejected"
 
-	upstreamProxyReasonHeaderTooLarge           = "upstream proxy response header too large"
-	upstreamProxyReasonProtocol                 = "invalid upstream proxy response"
-	upstreamProxyReasonProfileDuplicated        = "profile is duplicated"
-	upstreamProxyReasonProfileIDInvalid         = "upstream proxy profile id is invalid"
-	upstreamProxyReasonEndpointInvalid          = "endpoint is invalid"
-	upstreamProxyReasonDefaultsInvalid          = "defaults are invalid"
-	upstreamProxyReasonAuthInvalid              = "auth is invalid"
-	upstreamProxyReasonUsernameEnvInvalid       = "username environment variable name is invalid"
-	upstreamProxyReasonUsernameEnvUnset         = "username environment variable is unset or empty"
-	upstreamProxyReasonPasswordEnvInvalid       = "password environment variable name is invalid"
-	upstreamProxyReasonPasswordEnvUnset         = "password environment variable is unset"
-	upstreamProxyReasonPasswordInvalid          = "password is invalid"
-	upstreamProxyReasonUsernameTemplateInvalid  = "username template is invalid"
-	upstreamProxyReasonUsernameFunctionInvalid  = "username template uses an unsupported function"
-	upstreamProxyReasonDefaultRenderingInvalid  = "default credential rendering is invalid"
-	upstreamProxyReasonSentinelRenderingInvalid = "sentinel credential rendering is invalid"
-	upstreamProxyReasonUsernameRenderingFailed  = "upstream proxy username rendering failed"
-	upstreamProxyReasonRenderedUsernameInvalid  = "rendered upstream proxy username is invalid"
-	upstreamProxyReasonAuthorizationTooLarge    = "upstream proxy authorization is too large"
-	upstreamProxyReasonCredentialTooLarge       = "rendered upstream proxy credential too large"
-	upstreamProxyReasonWriteConnect             = "write upstream proxy CONNECT request"
-	upstreamProxyReasonBufferedConnectionRead   = "read buffered upstream proxy connection"
+	upstreamProxyReasonHeaderTooLarge          = "upstream proxy response header too large"
+	upstreamProxyReasonProtocol                = "invalid upstream proxy response"
+	upstreamProxyReasonProfileDuplicated       = "profile is duplicated"
+	upstreamProxyReasonProfileIDInvalid        = "upstream proxy profile id is invalid"
+	upstreamProxyReasonEndpointInvalid         = "endpoint is invalid"
+	upstreamProxyReasonDefaultsInvalid         = "defaults are invalid"
+	upstreamProxyReasonAuthInvalid             = "auth is invalid"
+	upstreamProxyReasonUsernameEnvInvalid      = "username environment variable name is invalid"
+	upstreamProxyReasonUsernameEnvUnset        = "username environment variable is unset or empty"
+	upstreamProxyReasonPasswordEnvInvalid      = "password environment variable name is invalid"
+	upstreamProxyReasonPasswordEnvUnset        = "password environment variable is unset"
+	upstreamProxyReasonPasswordInvalid         = "password is invalid"
+	upstreamProxyReasonUsernameTemplateInvalid = "username template is invalid"
+	upstreamProxyReasonUsernameFunctionInvalid = "username template uses an unsupported function"
+	upstreamProxyReasonDefaultRenderingInvalid = "default credential rendering is invalid"
+	upstreamProxyReasonUsernameRenderingFailed = "upstream proxy username rendering failed"
+	upstreamProxyReasonRenderedUsernameInvalid = "rendered upstream proxy username is invalid"
+	upstreamProxyReasonAuthorizationTooLarge   = "upstream proxy authorization is too large"
+	upstreamProxyReasonCredentialTooLarge      = "rendered upstream proxy credential too large"
+	upstreamProxyReasonWriteConnect            = "write upstream proxy CONNECT request"
+	upstreamProxyReasonBufferedConnectionRead  = "read buffered upstream proxy connection"
 )
 
 type upstreamProxyError struct {
@@ -222,19 +219,6 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities Up
 	_, err = profile.proxyAuthorization(&strawpb.UpstreamProxyInstruction{})
 	if err != nil {
 		return UpstreamProxyProfile{}, newUpstreamProxyError(configured.ID, upstreamProxyReasonDefaultRenderingInvalid, err)
-	}
-
-	first := &strawpb.UpstreamProxyInstruction{ProviderSessionId: upstreamProxySentinelSession, Country: "AU", Region: "sentinel-region", IpType: "sentinel-ip-type"}
-	second := &strawpb.UpstreamProxyInstruction{ProviderSessionId: upstreamProxySecondSentinelSession, Country: "AU", Region: "sentinel-region", IpType: "sentinel-ip-type"}
-	firstValue, firstErr := profile.renderUsername(first)
-	secondValue, secondErr := profile.renderUsername(second)
-
-	if firstErr != nil || secondErr != nil {
-		return UpstreamProxyProfile{}, newUpstreamProxyError(configured.ID, upstreamProxyReasonSentinelRenderingInvalid, errors.Join(firstErr, secondErr))
-	}
-
-	if firstValue == secondValue {
-		slog.Warn("upstream proxy profile discards provider session", "upstream_proxy_id", configured.ID)
 	}
 
 	return profile, nil

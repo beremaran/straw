@@ -101,8 +101,10 @@ materially changing provider account, zone, endpoint, or default semantics, and 
 Endpoints must use `http` or `https` with an explicit hostname and port. Authentication is `none` or `basic`; Basic
 credentials come from the environment variables named by `username_env` and optional `password_env`. A missing
 `username_template` is `{{.Username}}`. Templates expose only `Username`, `Session`, `Country`, `Region`, and `IPType`,
-with only `lower` and `upper` functions. Per-request country, region, and IP type override profile defaults. A template
-must include `.Session` for provider-managed sticky sessions unless the account has an equivalent static-exit contract.
+with only `lower` and `upper` functions. The worker validates template syntax and functions at startup, then renders the
+template for each request. It does not check whether the template uses `.Session`. Include `.Session` when a provider
+requires a per-session sticky username; otherwise the rendered username can stay the same across sessions when the other
+template fields stay the same. Per-request country, region, and IP type override profile defaults.
 
 The official worker ignores process `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. It uses one HTTP CONNECT connector for
 decoded HTTP, decoded HTTPS, named fingerprints, HTTP/2 targets, and raw tunnels. Every proxied request gets a new

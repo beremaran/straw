@@ -44,6 +44,8 @@ are tagged.
   accumulate in memory.
 - Upstream proxy profile errors now carry a typed reason, include the profile ID when available, and preserve underlying
   causes.
+- Egress no longer warns when an upstream username template omits `.Session`. The worker applies the configured
+  template to each request.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 - Reject request timeout caps that exceed the range supported by `time.Duration` during config loading.

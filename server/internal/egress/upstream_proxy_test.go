@@ -2,11 +2,13 @@ package egress
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
 	"io"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +31,7 @@ const (
 	testUpstreamProxyEndpoint = "http://proxy.test:8080"
 	testUpstreamProxyRegion   = "nsw"
 	testUpstreamProxyIPType   = "residential"
+	testUpstreamProxySession  = "0123456789abcdef0123456789abcdef"
 )
 
 func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
@@ -36,7 +39,7 @@ func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
 	t.Setenv("TEST_PROXY_PASSWORD", "secret")
 
 	instruction := &strawpb.UpstreamProxyInstruction{
-		ProviderSessionId: upstreamProxySentinelSession,
+		ProviderSessionId: testUpstreamProxySession,
 		Country:           "NZ",
 	}
 	tests := map[string]struct {
@@ -121,6 +124,11 @@ func TestResolveUpstreamProxyProfilesOptionalFieldsAndEmptyPassword(t *testing.T
 }
 
 func TestResolveUpstreamProxyProfilesDefaultsUsernameTemplate(t *testing.T) {
+	var logs bytes.Buffer
+	previousLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+
 	t.Setenv("TEST_PROXY_DEFAULT_USERNAME", testUpstreamProxyUsername)
 
 	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
@@ -134,13 +142,24 @@ func TestResolveUpstreamProxyProfilesDefaultsUsernameTemplate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
 	}
+	if strings.Contains(logs.String(), "discards provider session") {
+		t.Fatalf("profile validation logged a provider session warning: %s", logs.String())
+	}
 
-	got, err := profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{})
+	got, err := profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-one"})
 	if err != nil {
 		t.Fatalf("renderUsername() error = %v", err)
 	}
 	if got != testUpstreamProxyUsername {
 		t.Fatalf("rendered username = %q, want %q", got, testUpstreamProxyUsername)
+	}
+
+	got, err = profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-two"})
+	if err != nil {
+		t.Fatalf("renderUsername() error = %v", err)
+	}
+	if got != testUpstreamProxyUsername {
+		t.Fatalf("rendered username = %q, want %q when the session changes", got, testUpstreamProxyUsername)
 	}
 }
 
@@ -728,7 +747,7 @@ func remotePolicy() *strawpb.DestinationPolicy {
 func testProxyInstruction() *strawpb.UpstreamProxyInstruction {
 	return &strawpb.UpstreamProxyInstruction{
 		UpstreamProxyId:   testUpstreamProxyID,
-		ProviderSessionId: upstreamProxySentinelSession,
+		ProviderSessionId: testUpstreamProxySession,
 		Country:           "AU",
 		Region:            testUpstreamProxyRegion,
 		IpType:            testUpstreamProxyIPType,
