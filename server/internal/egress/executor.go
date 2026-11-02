@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
-	"sync"
 	"time"
 
 	utls "github.com/bogdanfinn/utls"
@@ -22,9 +21,7 @@ import (
 )
 
 const (
-	schemeHTTPS             = "https"
-	defaultFallbackCacheTTL = 5 * time.Minute
-	errorFactDetailKey      = "fact"
+	schemeHTTPS = "https"
 
 	injectionFactFailed     = "header_injection_failed"
 	invalidRequestStartFact = "invalid_request_start"
@@ -33,6 +30,7 @@ const (
 	dnsDeniedIPFact         = "dns_denied_ip"
 	hostDeniedSuffixFact    = "host_denied_suffix"
 	cnameDeniedSuffixFact   = "cname_denied_suffix"
+	cnameLookupFailedFact   = "cname_lookup_failed"
 	dnsNoRecordsFact        = "dns_no_records"
 	tcpRefusedFact          = "tcp_refused"
 	tlsHandshakeFailedFact  = "tls_handshake_failed"
@@ -41,14 +39,12 @@ const (
 	executorInternalFact    = "executor_internal_error"
 	unsupportedFingerprint  = "unsupported_fingerprint_profile"
 	requestCancelledFact    = "request_cancelled"
-	opSet                   = "set"
-	opAppend                = "append"
-	opRemove                = "remove"
+	opSet                   = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_SET
+	opAppend                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_APPEND
+	opRemove                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
 	responseFrameDataBytes  = 32 << 10
-	defaultPoolIdleTimeout  = 30 * time.Second
-	defaultPoolMaxLifetime  = 5 * time.Minute
 	profileHTTP11           = "http/1.1"
 	httpProtocol11          = "HTTP/1.1"
 	httpProtocol20          = "HTTP/2.0"
@@ -58,8 +54,8 @@ const (
 type Resolver interface {
 	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
 
-	// LookupCNAME returns all CNAME hops for host (each lowercase, trailing dot
-	// stripped), or a slice containing only host if there are no CNAMEs.
+	// LookupCNAME returns canonical names for host (lowercase, trailing dot
+	// stripped). The default resolver returns the final canonical name.
 	LookupCNAME(ctx context.Context, host string) ([]string, error)
 }
 
@@ -86,7 +82,7 @@ type Executor struct {
 	pool                  *upstreamConnectionPool
 	http2Enabled          bool
 	fallbackCacheTTL      time.Duration
-	http11Cache           sync.Map
+	http11Cache           http11FallbackCache
 	rootCAs               *x509.CertPool
 	insecureSkipVerify    bool
 	bodyRefHTTPClient     *http.Client
@@ -111,7 +107,7 @@ type UpstreamConnectionPoolOptions struct {
 func NewExecutor(opts ExecutorOptions) *Executor {
 	resolver := opts.Resolver
 	if resolver == nil {
-		resolver = defaultResolver{}
+		resolver = defaultResolver{resolver: net.DefaultResolver}
 	}
 
 	dialContext := opts.DialContext
@@ -206,9 +202,9 @@ func (e *Executor) Execute(ctx context.Context, start *strawpb.RequestStart, bod
 // once here keeps every one of them counted without a metrics call per return.
 // Request bytes are the body handed to the executor, so they are counted for
 // an attempt that failed before reaching the wire too.
-func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	started := e.now()
-	frames := e.executeWithDeployment(ctx, deploymentID, start, body, attempt, send)
+	frames := e.executeWithDeployment(ctx, deploymentID, start, body, send)
 
 	e.metrics.AddRequestBytes(uint64FromInt(len(body)))
 	e.metrics.ObserveRequest(terminalErrorCode(frames), e.now().Sub(started))
@@ -216,15 +212,15 @@ func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID strin
 	return frames
 }
 
-func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
-	frames := newFrameBuilder(attempt)
+func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+	frames := newFrameBuilder()
 
 	target, upstreamProxyID, executedProfile, failure := e.validateExecutionStart(start)
 	if failure != nil {
 		return []*strawpb.StreamFrame{frames.error(failure)}
 	}
 
-	reqCtx, cancel := e.deadlineContext(ctx, start.GetDeadlineUnixMs())
+	reqCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	err := reqCtx.Err()
@@ -234,7 +230,7 @@ func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID strin
 
 	emit := emitOrBatch(frames.outboundStart(target.host, target.port, executedProfile, upstreamProxyID), send)
 
-	if start.GetFingerprintInstruction() != "" {
+	if start.GetFingerprintInstruction().GetProfileName() != "" {
 		return e.executeProfiled(reqCtx, target, start, body, frames, emit, send)
 	}
 
@@ -273,12 +269,12 @@ func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, 
 		return target, upstreamProxyID, "", failure
 	}
 
-	failure = validateStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP)
 	if failure != nil {
 		return target, upstreamProxyID, "", failure
 	}
 
-	executedProfile, failure := resolveFingerprintInstruction(start.GetFingerprintInstruction())
+	executedProfile, failure := resolveFingerprintInstruction(start.GetFingerprintInstruction().GetProfileName())
 	if failure != nil {
 		return target, upstreamProxyID, "", failure
 	}
@@ -322,7 +318,7 @@ func (e *Executor) downloadBodyRef(ctx context.Context, frame *strawpb.BodyRefFr
 
 	body, failure := resolver.DownloadBodyRef(ctx, frame)
 	if failure != nil {
-		return nil, executorFailure(failure.GetCode(), failure.GetDetails()[errorFactDetailKey])
+		return nil, executorFailure(failure.GetCode(), failure.GetFact())
 	}
 
 	return body, nil
@@ -348,7 +344,7 @@ func (e *Executor) doRequestWithRetry(ctx context.Context, deploymentID string, 
 func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart, body []byte, attemptIdx int, isReplayable bool) (*http.Response, bool, *executionError) {
 	tr, client, pooled, key, hasKey := e.httpClient(ctx, deploymentID, target, start)
 
-	req, buildFailure := buildHTTPRequest(ctx, start, body)
+	req, buildFailure := buildOutboundRequest(ctx, start, body)
 	if buildFailure != nil {
 		if !pooled {
 			tr.CloseIdleConnections()
@@ -357,7 +353,7 @@ func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, targ
 		return nil, false, buildFailure
 	}
 
-	resp, err := client.Do(req)
+	resp, err := client.Do(req.request)
 	if err != nil {
 		retry, execErr := e.handleDoError(ctx, err, target.host, attemptIdx, isReplayable, pooled, tr, hasKey, key)
 
@@ -410,7 +406,7 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 		return nil, target, upstreamProxyID, failure
 	}
 
-	failure = validateTunnelStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure != nil {
 		return nil, target, "", failure
 	}
@@ -425,7 +421,7 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 		return nil, target, "", failure
 	}
 
-	reqCtx, cancel := e.deadlineContext(ctx, start.GetDeadlineUnixMs())
+	reqCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	if upstreamProxyID != "" {
@@ -527,24 +523,11 @@ func (e *Executor) httpClient(ctx context.Context, deploymentID string, target t
 }
 
 func (e *Executor) isHTTP11Only(host string) bool {
-	if val, ok := e.http11Cache.Load(host); ok {
-		if expire, ok := val.(time.Time); ok {
-			if time.Now().Before(expire) {
-				return true
-			}
-		}
-	}
-
-	return false
+	return e.http11Cache.has(host, e.now())
 }
 
 func (e *Executor) cacheHTTP11Only(host string) {
-	ttl := defaultFallbackCacheTTL
-	if e.fallbackCacheTTL > 0 {
-		ttl = e.fallbackCacheTTL
-	}
-
-	e.http11Cache.Store(host, time.Now().Add(ttl))
+	e.http11Cache.store(host, e.now().Add(e.fallbackCacheTTL))
 }
 
 func (e *Executor) configureHTTP2(tr *http.Transport, useHTTP2 bool, host string, onFallback func(), dialContext func(context.Context, string, string) (net.Conn, error)) {
@@ -637,7 +620,7 @@ func (e *Executor) poolKey(ctx context.Context, deploymentID string, target targ
 		host:               target.host,
 		port:               target.port,
 		dialIP:             ips[0].String(),
-		fingerprintProfile: start.GetFingerprintInstruction(),
+		fingerprintProfile: start.GetFingerprintInstruction().GetProfileName(),
 		useHTTP2:           useHTTP2,
 	}
 
@@ -646,19 +629,6 @@ func (e *Executor) poolKey(ctx context.Context, deploymentID string, target targ
 	}
 
 	return key, nil
-}
-
-func (e *Executor) deadlineContext(ctx context.Context, deadlineUnixMs int64) (context.Context, context.CancelFunc) {
-	if deadlineUnixMs <= 0 {
-		return context.WithCancel(ctx)
-	}
-
-	deadline := time.UnixMilli(deadlineUnixMs)
-	if existing, ok := ctx.Deadline(); ok && existing.Before(deadline) {
-		return context.WithCancel(ctx)
-	}
-
-	return context.WithDeadline(ctx, deadline)
 }
 
 func (e *Executor) dialValidated(ctx context.Context, network, address string, policy *strawpb.DestinationPolicy) (net.Conn, error) {

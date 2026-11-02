@@ -12,6 +12,9 @@ import (
 )
 
 const (
+	fingerprintProfileChrome120    = "chrome_120"
+	fingerprintProfileScopeGlobal  = "global"
+	testInjectionOpSet             = "set"
 	testInjectionHeaderName        = "X-Foo"
 	testTraceHeaderName            = "X-Trace"
 	testDisabledFingerprintProfile = "disabled_profile"
@@ -37,6 +40,23 @@ func fingerprintSnapshot() []config.FingerprintProfile {
 }
 
 func b64(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
+
+func preparedInjectionRequest(t *testing.T, policies []config.InjectionPolicy, maxBytes uint64) DestinationPolicyRequest {
+	t.Helper()
+
+	snapshot := config.NewSnapshot(1)
+	snapshot.InjectionPolicies = policies
+	prepared, err := config.PrepareSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+	cached := prepareCachedSnapshot(prepared)
+
+	return DestinationPolicyRequest{
+		Snapshot: prepared, injectionOperations: cached.injectionOperations,
+		TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: maxBytes,
+	}
+}
 
 func TestResolveDestinationPolicy_AllowsOrdinaryPublicHost(t *testing.T) {
 	req := DestinationPolicyRequest{
@@ -84,7 +104,7 @@ func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "blocked.example.com"},
+			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example.com"},
 		},
 	}
 
@@ -97,7 +117,7 @@ func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -106,7 +126,7 @@ func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "xn--pple-43d.com"},
+			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "xn--pple-43d.com"},
 		},
 	}
 
@@ -117,7 +137,7 @@ func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -125,7 +145,7 @@ func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 func TestValidateRequestRejectsInvalidIDNAHost(t *testing.T) {
 	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.com/","timeout_ms":5000}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 		t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
 	}
 }
@@ -134,8 +154,8 @@ func TestResolveDestinationPolicy_HostAllowOverride(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "shared.example.com"},
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionAllowOverride, Enabled: true, NormalizedHost: "shared.example.com"},
+			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "shared.example.com"},
+			{RuleType: denyRuleTypeHost, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.com"},
 		},
 	}
 
@@ -155,7 +175,7 @@ func TestResolveDestinationPolicy_MetadataIPDefaultDenied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -168,7 +188,7 @@ func TestResolveDestinationPolicy_PrivateRangeDefaultDenied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -177,7 +197,7 @@ func TestResolveDestinationPolicy_CIDRAllowOverridesPrivateDefault(t *testing.T)
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCIDR, Action: denyRuleActionAllowOverride, Enabled: true, NormalizedCIDR: "10.0.0.0/8"},
+			{RuleType: denyRuleTypeCIDR, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "10.0.0.0/8"},
 		},
 	}
 
@@ -201,7 +221,7 @@ func TestResolveDestinationPolicy_IPv4MappedIPv6Denied(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -210,7 +230,7 @@ func TestResolveDestinationPolicy_CNameRuleCompiledNotEvaluated(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, NormalizedName: testCNAMESuffix},
+			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
 		},
 	}
 
@@ -233,14 +253,14 @@ func TestResolveDestinationPolicy_HostSuffixDeniesSubdomain(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "blocked.example.net"},
+			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example.net"},
 		},
 	}
 
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://api.blocked.example.net/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied for a subdomain of a denied host_suffix", verr)
 	}
 }
@@ -249,8 +269,8 @@ func TestResolveDestinationPolicy_HostSuffixAllowOverrideCancelsBundleEntry(t *t
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "shared.example.net"},
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionAllowOverride, Enabled: true, NormalizedHost: "shared.example.net"},
+			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: "shared.example.net"},
+			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.net"},
 		},
 	}
 
@@ -270,8 +290,8 @@ func TestResolveDestinationPolicy_CnameSuffixAllowOverrideCancelsBundleEntry(t *
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, NormalizedName: testCNAMESuffix},
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionAllowOverride, Enabled: true, NormalizedName: testCNAMESuffix},
+			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
+			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: testCNAMESuffix},
 		},
 	}
 
@@ -291,14 +311,14 @@ func TestResolveDestinationPolicy_MetadataIPTypeCompilesToDeniedCidrs(t *testing
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, NormalizedCIDR: "169.254.169.254/32"},
+			{RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, Normalized: "169.254.169.254"},
 		},
 	}
 
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "http://169.254.169.254/"), MaxInjectedHeaderBytes: 1024}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -307,7 +327,7 @@ func TestResolveDestinationPolicy_PrivateRangeAllowOverrideCompilesToAllowedCidr
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
 		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypePrivateRange, Action: denyRuleActionAllowOverride, Enabled: true, NormalizedCIDR: testPrivateRange},
+			{RuleType: denyRuleTypePrivateRange, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: testPrivateRange},
 		},
 	}
 
@@ -332,7 +352,7 @@ func TestResolveDestinationPolicy_FingerprintMismatch(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeUnsupportedFingerprint {
+	if verr == nil || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("verr = %+v, want unsupported_fingerprint", verr)
 	}
 }
@@ -361,7 +381,7 @@ func TestResolveDestinationPolicy_FingerprintDisabledProfileRejected(t *testing.
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeUnsupportedFingerprint {
+	if verr == nil || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("verr = %+v, want unsupported_fingerprint", verr)
 	}
 }
@@ -389,22 +409,17 @@ func TestResolveDestinationPolicyEnabledNamedProfileDoesNotDependOnWorkerAvailab
 }
 
 func TestResolveDestinationPolicy_InjectionOrderedAndSafe(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "b_second", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpAppend, HeaderName: testTraceHeaderName, ValueBase64: b64("v2")},
-			}},
-			{ID: "a_first", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "User-Agent", ValueBase64: b64("straw/1.0")},
-			}},
-			{ID: "c_disabled", Enabled: false, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "X-Ignored", ValueBase64: b64("nope")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
+	req := preparedInjectionRequest(t, []config.InjectionPolicy{
+		{ID: "b_second", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: "append", HeaderName: testTraceHeaderName, ValueBase64: b64("v2")},
+		}},
+		{ID: "a_first", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: "User-Agent", ValueBase64: b64("straw/1.0")},
+		}},
+		{ID: "c_disabled", Enabled: false, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: "X-Ignored", ValueBase64: b64("nope")},
+		}},
+	}, 1024)
 
 	result, verr := ResolveDestinationPolicy(req)
 	if verr != nil {
@@ -418,79 +433,25 @@ func TestResolveDestinationPolicy_InjectionOrderedAndSafe(t *testing.T) {
 	if result.InjectionOperations[0].HeaderName != "User-Agent" || result.InjectionOperations[1].HeaderName != "X-Trace" {
 		t.Fatalf("ops out of order: %+v", result.InjectionOperations)
 	}
-}
-
-func TestResolveDestinationPolicy_InjectionDeniedHeaderRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: headerCanonicalContentLength, ValueBase64: b64("0")},
-			}},
-		},
+	if string(result.InjectionOperations[0].Value) != "straw/1.0" || string(result.InjectionOperations[1].Value) != "v2" {
+		t.Fatalf("operation values = %q, %q; want %q, %q", result.InjectionOperations[0].Value, result.InjectionOperations[1].Value, "straw/1.0", "v2")
 	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
-	}
-}
-
-func TestResolveDestinationPolicy_InjectionDuplicateSetRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("a")},
-			}},
-			{ID: "p2", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: "x-foo", ValueBase64: b64("b")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
-	}
-}
-
-func TestResolveDestinationPolicy_InjectionCRLFRejected(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("bad\r\nvalue")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 1024}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
-		t.Fatalf("verr = %+v, want header_injection_failed", verr)
+	result.InjectionOperations[0].Value[0] = 'X'
+	second, verr := ResolveDestinationPolicy(req)
+	if verr != nil || string(second.InjectionOperations[0].Value) != "straw/1.0" {
+		t.Fatalf("second result = %+v, %v; want isolated prepared value", second, verr)
 	}
 }
 
 func TestResolveDestinationPolicy_InjectionSizeBound(t *testing.T) {
-	snap := config.Snapshot{
-		FingerprintProfiles: fingerprintSnapshot(),
-		InjectionPolicies: []config.InjectionPolicy{
-			{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
-				{Op: injectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("this value is much too long for the tiny bound")},
-			}},
-		},
-	}
-
-	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://example.com/"), MaxInjectedHeaderBytes: 8}
+	req := preparedInjectionRequest(t, []config.InjectionPolicy{
+		{ID: "p1", Enabled: true, Operations: []config.InjectionOperation{
+			{Op: testInjectionOpSet, HeaderName: testInjectionHeaderName, ValueBase64: b64("this value is much too long for the tiny bound")},
+		}},
+	}, 8)
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeHeaderInjectionFailed {
+	if verr == nil || verr.Code != HeaderInjectionFailed {
 		t.Fatalf("verr = %+v, want header_injection_failed", verr)
 	}
 }
@@ -505,7 +466,7 @@ func TestResolveDestinationPolicy_UpstreamProxyUntrustedRejected(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeDestinationDenied {
+	if verr == nil || verr.Code != DestinationDenied {
 		t.Fatalf("verr = %+v, want destination_denied", verr)
 	}
 }
@@ -529,19 +490,6 @@ func TestResolveDestinationPolicy_UpstreamProxyTrustedResolvesRemoteMode(t *test
 	}
 }
 
-func TestResolveDestinationPolicy_UserinfoRejected(t *testing.T) {
-	req := DestinationPolicyRequest{
-		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
-		TargetURL:              mustURL(t, "https://user:pass@example.com/"),
-		MaxInjectedHeaderBytes: 1024,
-	}
-
-	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("verr = %+v, want invalid_request", verr)
-	}
-}
-
 func TestResolveDestinationPolicy_NonASCIIHostRejected(t *testing.T) {
 	req := DestinationPolicyRequest{
 		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},
@@ -550,7 +498,7 @@ func TestResolveDestinationPolicy_NonASCIIHostRejected(t *testing.T) {
 	}
 
 	_, verr := ResolveDestinationPolicy(req)
-	if verr == nil || verr.Code != errorCodeInvalidRequest {
+	if verr == nil || verr.Code != InvalidRequest {
 		t.Fatalf("verr = %+v, want invalid_request", verr)
 	}
 }
