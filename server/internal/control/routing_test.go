@@ -60,6 +60,8 @@ func (c testRoutingCandidates) CandidatesForPool(poolID string) []PoolCandidate 
 	return append([]PoolCandidate(nil), c[poolID]...)
 }
 
+func (c testRoutingCandidates) RecordFailure(string) {}
+
 func routingCandidate(id string) PoolCandidate {
 	return PoolCandidate{
 		WorkerID:       id,

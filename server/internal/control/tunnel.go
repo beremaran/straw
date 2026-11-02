@@ -59,7 +59,7 @@ func (s *tunnelResponseSink) onData(state *responseStreamState, data *strawpb.Da
 }
 
 func (s *tunnelResponseSink) onTrailers(state *responseStreamState, _ *strawpb.TrailersFrame) *PipelineError {
-	routeFailure(state.dispatcher.opts.Workers, state.route.WorkerID)
+	state.dispatcher.opts.Workers.RecordFailure(state.route.WorkerID)
 
 	return &PipelineError{Code: ProtocolError}
 }

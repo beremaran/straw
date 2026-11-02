@@ -103,10 +103,11 @@ type PoolPolicyProvider interface {
 	PoolPolicy(poolID string) PoolPolicy
 }
 
-// CandidateSource returns eligible worker candidates for a pool
-// (implemented by *WorkerRegistry).
+// CandidateSource provides routing candidates and records execution failures.
+// WorkerRegistry implements it in production.
 type CandidateSource interface {
 	CandidatesForPool(poolID string) []PoolCandidate
+	RecordFailure(workerID string)
 }
 
 // roundRobinCursor rotates tied candidates across calls. Share one cursor

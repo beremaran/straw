@@ -38,7 +38,7 @@ func (s *rawResponseSink) onStart(state *responseStreamState, _ *strawpb.Respons
 
 func (s *rawResponseSink) onData(state *responseStreamState, data *strawpb.DataFrame) (uint64, *PipelineError) {
 	if !s.wroteHeader {
-		routeFailure(state.dispatcher.opts.Workers, state.route.WorkerID)
+		state.dispatcher.opts.Workers.RecordFailure(state.route.WorkerID)
 
 		return 0, &PipelineError{Code: ProtocolError}
 	}

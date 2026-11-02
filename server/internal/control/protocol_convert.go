@@ -124,13 +124,6 @@ func dispatchEnvelopeMinorCompatible(actual, negotiated uint32) bool {
 	return actual == negotiated || actual == 0 && negotiated == 1
 }
 
-func routeFailure(candidates CandidateSource, workerID string) {
-	recorder, ok := candidates.(interface{ RecordFailure(workerID string) })
-	if ok {
-		recorder.RecordFailure(workerID)
-	}
-}
-
 func millisSince(start, end time.Time) int64 {
 	return end.Sub(start).Milliseconds()
 }

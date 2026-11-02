@@ -111,7 +111,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return outcome
 	}
 
-	routeFailure(d.opts.Workers, outcome.route.WorkerID)
+	d.opts.Workers.RecordFailure(outcome.route.WorkerID)
 
 	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: outcome.route.WorkerID})
 	if !fallback.OK {
@@ -135,6 +135,10 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 type excludeWorkers struct {
 	base     CandidateSource
 	workerID string
+}
+
+func (e excludeWorkers) RecordFailure(workerID string) {
+	e.base.RecordFailure(workerID)
 }
 
 func (e excludeWorkers) CandidatesForPool(poolID string) []PoolCandidate {

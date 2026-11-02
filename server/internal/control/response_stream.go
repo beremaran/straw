@@ -240,7 +240,7 @@ func (s *responseStreamState) acceptTerminal(frame *strawpb.StreamFrame) (bool, 
 
 		return true, nil
 	default:
-		routeFailure(s.dispatcher.opts.Workers, s.route.WorkerID)
+		s.dispatcher.opts.Workers.RecordFailure(s.route.WorkerID)
 
 		return true, &PipelineError{Code: ProtocolError}
 	}
@@ -389,7 +389,7 @@ func (d *DefaultRequestDispatcher) validateResponseEndFrame(route RouteOutcome, 
 }
 
 func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, message string) *PipelineError {
-	routeFailure(d.opts.Workers, route.WorkerID)
+	d.opts.Workers.RecordFailure(route.WorkerID)
 
 	return &PipelineError{Code: ProtocolError, Message: message}
 }
@@ -409,14 +409,14 @@ func acceptedResponseFrame(outcome sdkegress.FrameOutcome) (bool, bool, *Pipelin
 func (d *DefaultRequestDispatcher) executorError(route RouteOutcome, frame *strawpb.ErrorFrame) *PipelineError {
 	code, violation := ValidateExecutorError(frame.GetCode())
 	if violation {
-		routeFailure(d.opts.Workers, route.WorkerID)
+		d.opts.Workers.RecordFailure(route.WorkerID)
 	}
 
 	return errorFramePipelineError(code, frame)
 }
 
 func (d *DefaultRequestDispatcher) streamLost(route RouteOutcome, code ErrorCode) *PipelineError {
-	routeFailure(d.opts.Workers, route.WorkerID)
+	d.opts.Workers.RecordFailure(route.WorkerID)
 
 	if code == TransportUnavailable {
 		d.opts.Metrics.IncNATSError(errorCodeLabel(code))

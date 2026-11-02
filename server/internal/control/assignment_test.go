@@ -19,6 +19,8 @@ func (s testCandidateSource) CandidatesForPool(string) []PoolCandidate {
 	return s.candidates
 }
 
+func (s testCandidateSource) RecordFailure(string) {}
+
 func TestExcludeWorkersCandidatesForPoolDoesNotModifySourceCandidates(t *testing.T) {
 	sourceCandidates := []PoolCandidate{
 		{WorkerID: excludedCandidateWorkerA},
