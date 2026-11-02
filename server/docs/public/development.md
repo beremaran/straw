@@ -1,8 +1,7 @@
-# Development and releases
+# Development and contribution guide
 
-This page is the entry point for contributors. The authoritative contributor handbook is
-[`CONTRIBUTING.md`](../../CONTRIBUTING.md); read it before sending a change. The root [`SECURITY.md`](../../../SECURITY.md)
-describes private vulnerability reporting.
+This page is the contributor handbook for the Straw server. The root [SECURITY.md](../../../SECURITY.md) describes
+private vulnerability reporting. Follow the root [Code of Conduct](../../../CODE_OF_CONDUCT.md) when contributing.
 
 ## Set up
 
@@ -16,8 +15,8 @@ make dev
 make check
 ```
 
-Use `make help` for every maintained command. The default stack uses ports 4222, 8222, 8080, and 9090; see the
-[deployment guide](deployment.md#local-development) for port overrides.
+Use `make help` to list maintained commands. The default stack uses ports 4222, 8222, 8080, and 9090. See the
+[deployment guide](operations.md#local-development) for host port overrides.
 
 ## Repository map
 
@@ -34,16 +33,23 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
 
 `make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
-## The normal loop
+## Make a change
+
+Search open issues and pull requests first. Open an issue before a large behavior change, a new dependency, or a protocol
+change. Keep each pull request focused. Never include credentials, production traffic, or customer data.
+
+1. Branch from the current default branch.
+2. Add the smallest test that demonstrates the behavior.
+3. Keep changes within existing package boundaries where possible.
+4. Update `docs/public` and `CHANGELOG.md` when public behavior changes.
+5. Run the checks below before opening a pull request.
 
 ```sh
-make dev
-go test ./internal/control -run TestName
 make check
 make production-deploy-check
 ```
 
-Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the table in the
+Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the
 [verification strategy](test-strategy.md). Python SDK checks run from the sibling SDK project:
 
 ```sh
@@ -54,17 +60,19 @@ Python SDK development and tests happen in `sdks/python` of the monorepo, which 
 
 ## Change a public contract
 
-Public contracts include static config, runtime snapshots, REST routes and JSON, stable errors, CLI flags/output,
-metrics, protobuf/NATS messages, SDK behavior, and compatibility guarantees. Any such change must, in the same
-reviewed change: add positive and negative tests, update the normative page under `docs/public`, classify the change
-in `CHANGELOG.md`, pass `make public-surface-check`, and exercise a representative request or maintained example.
-The [compatibility policy](../../../COMPATIBILITY.md) defines what each release type may change.
+Public contracts include static config, runtime snapshots, REST routes and JSON, stable errors, CLI flags and output,
+metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibility guarantees. For a contract change,
+add positive and negative tests, update the normative page under `docs/public`, classify the change in `CHANGELOG.md`,
+run `make public-surface-check`, and exercise a representative request or maintained example. When protocol fixtures
+change, run `make check` from the repository root to validate fixture JSON and confirm that each consumer has the same
+fixtures. Follow the root [compatibility guide](../../../COMPATIBILITY.md) for release guarantees.
 
-## CI and releases
+## Pull requests and releases
 
-Fast public CI is unprivileged. Trusted compatibility and release publishing run separately, so
-pull-request code never receives maintainer credentials.
+Explain the problem, the chosen boundary, verification, and compatibility or operational effects. Add screenshots only
+when they clarify a documentation or UI change. Use imperative commit summaries. Never bypass hooks with `--no-verify`.
 
-The exact release graph, artifact verification, upgrade order, and rollback procedure live in the
-[release procedure](releases.md); do not release from this summary alone. Documentation changes follow the
-[documentation policy](documentation-policy.md).
+CI runs on pushes to `main` and pull requests. Fast public CI does not receive release credentials. Push a
+`server/v<version>` tag on `main` to run the server release workflow. See the root
+[release guide](../../../README.md#releases).
+Documentation changes follow the [documentation policy](documentation-policy.md).

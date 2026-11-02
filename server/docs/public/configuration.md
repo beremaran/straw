@@ -260,7 +260,7 @@ in the bucket named by `bucket`.
 
 `request_ttl_ms` must exceed `request.max_timeout_ms`. Each runtime-state TTL must be at least 1000 ms because
 JetStream per-key expiry has one-second resolution. Instance IDs must be unique NATS subject tokens; if the named
-environment variable is empty, Control generates a process-unique ID. See [Highly available Control](highly-available-control.md)
+environment variable is empty, Control generates a process-unique ID. See [Highly available Control](operations.md#highly-available-control)
 for bucket and outage behavior.
 
 ### Optional object storage

@@ -10,7 +10,7 @@ $EDITOR deploy/production/.env
 docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
 ```
 
-The example uses the single `control.json` and `egress.json` files in this directory. Keep the Control request token and NATS credentials in a secret manager in real deployments. See [Deployment](../../docs/public/deployment.md) for manual JetStream, receipts, HA, and TLS composition snippets.
+The example uses the single `control.json` and `egress.json` files in this directory. Keep the Control request token and NATS credentials in a secret manager in real deployments. See [Deployment and operations](../../docs/public/operations.md#deploy) for manual JetStream, receipts, HA, and TLS composition snippets.
 
 Before production use, adapt NATS availability, TLS termination, image pins, resource limits, metrics access, persistent state, backup and recovery, and secret delivery. No production deployment is performed by validation.
 

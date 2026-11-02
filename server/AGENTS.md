@@ -9,7 +9,8 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - The repository root `COMPATIBILITY.md` defines cross-project compatibility and release guidance.
 - `docs/public/architecture.md` explains the runtime.
 - `docs/public/configuration.md` and `docs/public/api/requests.md` define public behavior.
-- `CONTRIBUTING.md` defines the contributor workflow.
+- `docs/public/operations.md` and `docs/public/security.md` cover operator guidance.
+- `docs/public/development.md` is the contributor handbook; `CONTRIBUTING.md` points to it.
 
 ## Repository map
 
@@ -33,8 +34,9 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 Python SDK tests live in `../sdks/python` and use the monorepo's root `uv.lock`. See the root `AGENTS.md` for how
 projects connect.
 
-`.agents/skills` is the canonical source for repository-specific agent skills. Do not copy those skills into
-tool-specific directories; add a generated projection and parity check only when a real consumer requires one.
+The root `SECURITY.md` and `CODE_OF_CONDUCT.md` hold canonical project policies. `.agents/skills` is the canonical
+source for repository-specific agent skills. Do not copy those skills into tool-specific directories; add a generated
+projection and parity check only when a real consumer requires one.
 
 ## Verification
 

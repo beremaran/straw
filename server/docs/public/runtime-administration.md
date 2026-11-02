@@ -48,28 +48,6 @@ volumes:
 Use a private local token. Then run `make dev`. Open `http://localhost:8080/admin/`, enter the token, and choose
 **Connect**. The old runtime-admin overlay has been removed.
 
-To prove worker behavior changes while requests continue, start a slow request in one terminal, then drain the worker
-in another:
-
-```sh
-curl -sS -H 'Content-Type: application/json' \
-  -d '{"method":"GET","url":"https://httpbingo.org/delay/5"}' \
-  http://localhost:8080/api/v1/requests &
-
-revision="$(curl -sS -D - -o /dev/null \
-  -H 'Authorization: Bearer local-admin' \
-  http://localhost:8080/api/v1/admin/config |
-  awk -F '"' 'tolower($1) == "etag: " {print $2}')"
-
-curl -sS -X POST \
-  -H 'Authorization: Bearer local-admin' \
-  -H "If-Match: $revision" \
-  http://localhost:8080/api/v1/admin/workers/egress-1/drain
-```
-
-The running request finishes. New requests receive `route_unavailable` until the worker is undrained. Repeat the
-configuration read to obtain the new ETag, then call the `undrain` action.
-
 ## Authenticate administrative actions
 
 When `runtime_admin.enabled` is true, Control refuses to start unless the environment variable named by

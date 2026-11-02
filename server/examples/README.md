@@ -1,6 +1,6 @@
 # Runnable examples
 
-Tested with Straw `main`, Python 3.13, and SDK tags in `docs/public/compatibility.md`. Start `make dev`
+Tested with Straw `main`, Python 3.13, and SDK tags in the root [`COMPATIBILITY.md`](../../COMPATIBILITY.md). Start `make dev`
 first. The default endpoint is `http://localhost:8080`; set `STRAW_BASE_URL` and `STRAW_AUTH_TOKEN` for another
 deployment. Successful examples print upstream status `200`. Stop the local stack with `make down`.
 
