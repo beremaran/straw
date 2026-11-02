@@ -17,8 +17,7 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 
 	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: localWorkerID, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: 1, MaxConcurrency: 4,
+		WorkerId: localWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 4,
 	})
 	if err != nil || !outcome.OK {
 		t.Fatalf("Register() = %+v, %v; want success", outcome, err)
@@ -32,9 +31,55 @@ func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 		t.Fatalf("Heartbeat() = %v, %v; want success", ok, err)
 	}
 
-	candidates := registry.CandidatesForPool("default", "default")
+	candidates := registry.CandidatesForPool("default")
 	if len(candidates) != 1 || candidates[0].WorkerID != localWorkerID {
 		t.Fatalf("CandidatesForPool() = %+v, want local-worker", candidates)
+	}
+}
+
+func TestWorkerRegistrationRejectsUnknownTypedCapabilities(t *testing.T) {
+	t.Parallel()
+
+	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
+	requests := []*strawpb.RegisterRequest{
+		{WorkerId: "unknown-executor", ExecutorType: strawpb.ExecutorType(99)},
+		{WorkerId: "unknown-ingress", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode(99)}},
+	}
+	for _, request := range requests {
+		outcome, err := registerWithProtocol(context.Background(), registry, request, ProtocolMajor, ControlSupportedMinor)
+		if err != nil || outcome.OK || outcome.Reason != rejectCapabilityScope {
+			t.Errorf("Register(%s) = %+v, %v; want capability rejection", request.GetWorkerId(), outcome, err)
+		}
+	}
+}
+
+func TestWorkerHeartbeatIgnoresUnknownHealthValue(t *testing.T) {
+	t.Parallel()
+
+	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
+	request := &strawpb.RegisterRequest{
+		WorkerId: localWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 4,
+	}
+	outcome, err := registry.Register(context.Background(), request)
+	if err != nil || !outcome.OK {
+		t.Fatalf("Register() = %+v, %v; want success", outcome, err)
+	}
+
+	for _, health := range []strawpb.WorkerHealth{
+		strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		strawpb.WorkerHealth(99),
+	} {
+		ok, heartbeatErr := registry.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{
+			WorkerId: localWorkerID, SessionId: outcome.SessionID, Health: health,
+		})
+		if heartbeatErr != nil || !ok {
+			t.Fatalf("Heartbeat(%v) = %v, %v; want success", health, ok, heartbeatErr)
+		}
+	}
+
+	workers := registry.Workers()
+	if len(workers) != 1 || workers[0].State != RuntimeReady {
+		t.Fatalf("worker state after unknown health heartbeat = %+v, want one ready worker", workers)
 	}
 }
 
@@ -44,8 +89,7 @@ func TestWorkerRegistrationAcceptsOnlyExactCatalogueCapabilities(t *testing.T) {
 	registry := NewDeploymentWorkerRegistry(DefaultWorkerTimings(), nil)
 	request := func(id string, profiles []string) *strawpb.RegisterRequest {
 		return &strawpb.RegisterRequest{
-			WorkerId: id, ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor,
-			ProtocolMinor: 1, MaxConcurrency: 4, SupportedFingerprintProfiles: profiles,
+			WorkerId: id, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 4, SupportedFingerprintProfiles: profiles,
 		}
 	}
 
@@ -80,7 +124,7 @@ func TestWorkerRegistrationValidatesConfiguredPoolMembership(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	request := func(refs ...*strawpb.RegisterRequest_PoolRef) *strawpb.RegisterRequest {
-		return &strawpb.RegisterRequest{WorkerId: "pool-worker", ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, AllowedPools: refs}
+		return &strawpb.RegisterRequest{WorkerId: "pool-worker", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, AllowedPools: refs}
 	}
 
 	accepted, err := registry.Register(context.Background(), request(
@@ -142,11 +186,10 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 
 	for i, test := range tests {
 		request := &strawpb.RegisterRequest{
-			WorkerId: "protocol-worker-" + string(rune('a'+i)), ExecutorType: errorCategoryEgress,
-			ProtocolMajor: ProtocolMajor, ProtocolMinor: test.minor, MaxConcurrency: 1,
+			WorkerId: "protocol-worker-" + string(rune('a'+i)), ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 1,
 			AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: test.poolID, UpstreamProxyId: test.upstreamProxyID}},
 		}
-		outcome, err := registry.Register(context.Background(), request)
+		outcome, err := registerWithProtocol(context.Background(), registry, request, ProtocolMajor, test.minor)
 		if err != nil || outcome.OK != test.wantOK || outcome.Reason != test.wantReason {
 			t.Errorf("%s registration = %+v, %v; want ok=%v reason=%q", test.name, outcome, err, test.wantOK, test.wantReason)
 		}
@@ -154,9 +197,9 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			continue
 		}
 
-		session := registry.workers[request.WorkerId]
-		if session.supportedProtocolMinor != test.minor || session.protocolMinor != min(ControlSupportedMinor, test.minor) {
-			t.Errorf("%s session minors = supported %d negotiated %d", test.name, session.supportedProtocolMinor, session.protocolMinor)
+		session, exists, sessionErr := registry.store.worker(context.Background(), request.WorkerId)
+		if sessionErr != nil || !exists || session.SupportedProtocolMinor != test.minor || session.ProtocolMinor != min(ControlSupportedMinor, test.minor) {
+			t.Errorf("%s session minors = supported %d negotiated %d, exists=%v, err=%v", test.name, session.SupportedProtocolMinor, session.ProtocolMinor, exists, sessionErr)
 		}
 
 		ok, heartbeatErr := registry.Heartbeat(context.Background(), &strawpb.HeartbeatRequest{
@@ -167,7 +210,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			t.Fatalf("%s heartbeat = %v, %v", test.name, ok, heartbeatErr)
 		}
 		var candidate *PoolCandidate
-		for _, current := range registry.CandidatesForPool(config.DefaultDeploymentID, test.poolID) {
+		for _, current := range registry.CandidatesForPool(test.poolID) {
 			if current.WorkerID == request.WorkerId {
 				candidate = &current
 

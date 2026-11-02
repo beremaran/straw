@@ -86,7 +86,7 @@ required_doc_fragments = {
     ],
     "docs/public/egress_worker.md": [
         "straw.v1.control.register",
-        "make protocol-compatibility",
+        "root `make check`",
         "_INBOX.wrk.<worker_id>",
     ],
 }

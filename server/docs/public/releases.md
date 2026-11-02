@@ -17,27 +17,11 @@ observation are owner actions.
 5. Verify the checksums, pull the images by digest, and run the default request smoke test and the enabled profile
    smoke tests.
 
-## Protocol minor-2 decoder evidence
+## Protocol compatibility
 
-The root `make check` validates fixture JSON and confirms that each consumer has the same fixtures. It does not execute a
-previous tagged decoder and is insufficient evidence for additive field compatibility. The release record must prove
-all four cells below against the canonical `v0.4.0` `streaming.json` fixture:
-
-| Decoder | Input | Required assertion |
-| --- | --- | --- |
-| Go binding `v0.3.0` | new proxy `RequestStart` containing field 16 | decode succeeds, all fields 1-15 retain their values, and field 16 remains unknown to the old generated type |
-| Python binding `v0.3.0` | new proxy `RequestStart` containing field 16 | decode succeeds, all fields 1-15 retain their values, and field 16 remains unknown to the old generated type |
-| Go binding `v0.4.0` | old wire form without field 16 | decode succeeds and known fields retain their values |
-| Python binding `v0.4.0` | old wire form without field 16 | decode succeeds and known fields retain their values |
-
-Run the maintained cross-tag gate. It creates disposable Go modules and a Python environment pinned to the actual
-`v0.3.0` bindings, feeds them the unmodified proxy fixture, and also runs `v0.4.0` decoders against the old direct wire:
-
-```sh
-make protocol-compatibility
-```
-
-Retain the command log as release evidence; do not mark compatibility complete from JSON checks alone.
+`make check` from the repository root validates fixture JSON and confirms that each consumer has the same fixtures. It
+does not run decoders from earlier binding releases. See the
+[compatibility matrix](compatibility.md#supported-matrix) for supported versions.
 
 ## Minor-2 runtime rollout
 
