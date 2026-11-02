@@ -62,7 +62,7 @@ func TestReadyzReflectsSharedState(t *testing.T) {
 	ready.Store(true)
 	sharedReady := &atomic.Bool{}
 	sharedReady.Store(false)
-	mux := newMetricsMuxWithCheck(ready, prometheus.NewRegistry(), sharedReady.Load)
+	mux := newMetricsMuxWithCheck(ready, prometheus.NewRegistry(), func(context.Context) bool { return sharedReady.Load() })
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/readyz", nil))
 	if rec.Code != http.StatusServiceUnavailable {

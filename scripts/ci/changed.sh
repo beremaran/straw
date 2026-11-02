@@ -11,10 +11,13 @@ else
   files=ALL
 fi
 
-shared='^(\.forgejo/workflows/ci\.yml|\.tool-versions|scripts/ci/)'
+# Workflow changes can affect every job. Tool version and installer changes
+# (.tool-versions, scripts/) can change the Python toolchain, so they run the
+# python group too. Harvester and Playwright are tested in their own repositories.
+shared='^\.forgejo/workflows/'
 declare -A groups=(
-  [straw]="$shared|^(proto|bindings|sdks|server)/|^(go\.work|go\.work\.sum|pyproject\.toml|uv\.lock|\.python-version|Makefile|\.golangci\.yml)$|^scripts/"
-  [harvester]="$shared|^tools/harvester/"
+  [straw]="$shared|^(proto|bindings|sdks|server)/|^(go\.work|go\.work\.sum|pyproject\.toml|uv\.lock|\.python-version|\.tool-versions|Makefile|\.golangci\.yml)$|^scripts/"
+  [python]="$shared|^(proto|bindings/python|sdks/python)/|^(pyproject\.toml|uv\.lock|\.python-version|\.tool-versions)$|^scripts/"
 )
 for group in "${!groups[@]}"; do
   if [ "$files" = ALL ] || grep -qE "${groups[$group]}" <<<"$files"; then
