@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"strconv"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
@@ -126,10 +125,5 @@ func uint64FromInt(v int) uint64 {
 		return 0
 	}
 
-	out, err := strconv.ParseUint(strconv.Itoa(v), 10, 64)
-	if err != nil {
-		return 0
-	}
-
-	return out
+	return uint64(v)
 }
