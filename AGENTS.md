@@ -7,13 +7,16 @@ lives in `proto/CHANGELOG.md`; other projects keep their own changelogs. Read th
 
 ## How projects connect
 
-- Go modules live at `git.kwilabs.net/straw/straw-monorepo/<dir>`. `go.work` builds them from this checkout.
+- Go modules live at `git.kwilabs.net/straw/straw-monorepo/<dir>`. The server resolves in-repo Go modules through
+  `go.work`; its Docker and release builds use the repository root as their workspace. Public Go SDKs keep tagged
+  dependency pins.
 - Python projects form one uv workspace in the root `pyproject.toml` with one `uv.lock` and one `.venv`.
   `tools/playwright_stealth` stays outside it and uses Poetry.
 - A change to `proto/` reaches every consumer in the same commit. Run `make generate`, then commit the regenerated
   bindings.
-- `go.mod` and `pyproject.toml` pin the released version of each in-repo dependency. Bump a pin only to a version that
-  is already tagged. `make published-deps-check` builds each package against its pins outside the workspace.
+- Public SDK manifests pin released versions of their in-repo dependencies. `make published-deps-check` builds the
+  SDKs against those pins outside the workspace. The server uses the in-repo Go workspace directly and has no
+  released-version pins for in-repo Go modules.
 
 ## Commands
 

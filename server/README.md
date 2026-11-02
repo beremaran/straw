@@ -17,8 +17,8 @@ flowchart LR
 ```
 
 One deployment is one trust boundary. Straw has no tenants, accounts, RBAC, billing, quotas, or analytics database.
-NATS is the only required backing service; optional JetStream, Redis, and object-storage profiles provide durable
-runtime configuration, multi-Control coordination, and large-body receipts respectively.
+NATS is the only required backing service; optional JetStream and object-storage profiles provide durable runtime
+configuration, multi-Control coordination, and large-body receipts respectively.
 
 ## Quickstart
 
