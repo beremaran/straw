@@ -5,9 +5,8 @@ private vulnerability reporting. Follow the root [Code of Conduct](../../../CODE
 
 ## Set up
 
-Use the Go version declared by `go.mod`, Docker with Compose v2, `make`, and `golangci-lint`. Python changes also need
-Python 3.13 and uv. Harvester changes need Node.js 22 and npm. The root `.tool-versions` and `.python-version` list the
-versions used by CI.
+Required for all changes: Go at the exact version declared by `go.mod`, Docker with Compose v2, `make`, and
+`golangci-lint`. Python changes also require Python 3.13 and uv.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
@@ -21,16 +20,18 @@ Use `make help` to list maintained commands. The default stack uses ports 4222, 
 
 ## Repository map
 
-- `cmd/control`, `cmd/egress`, and `cmd/straw` contain process composition, flags, lifecycle, and health.
-- `internal/control`, `internal/egress`, `internal/config`, `internal/natsx`, `internal/receipt`, and `internal/objectstore`
-  contain request handling, worker execution, configuration, transport, receipt lifecycle, and object storage.
-- `deploy/local` contains the supported development stack. `deploy/production` contains an adaptable example.
-- `docs/public` contains the shipped manual. Protocol source, bindings, and Go/Python SDKs live in the repository root.
-  See the root [workspace and toolchain table](../../../COMPATIBILITY.md#repository-workspaces-and-toolchains). Never copy or
-  hand-edit generated bindings.
+- `cmd/control`, `cmd/egress`, `cmd/straw`: process composition, flags, lifecycle, and health for the three binaries.
+- `internal/control`, `internal/egress`: request pipeline and worker executor; runtime behavior belongs here, not in
+  `cmd`.
+- `internal/config`, `internal/natsx`, `internal/receipt`, `internal/objectstore`: configuration, NATS transport,
+  receipt lifecycle, and object storage.
+- `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
+- `docs/public`: the shipped manual.
+- Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
+  [repository workspace and toolchain table](../../../COMPATIBILITY.md#repository-workspaces-and-toolchains); never copy
+  or hand-edit generated bindings.
 
-`make dependency-check` enforces the direct-import graph and exact external module pins. Stop before adding a dependency.
-If a new boundary is required, explain it in an issue and update the relevant ADR and compatibility guide in the same change.
+`make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
 ## Make a change
 
@@ -48,41 +49,23 @@ make check
 make production-deploy-check
 ```
 
-For tagged Python SDK integration, use the root workspace and lockfile:
+Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the
+[verification strategy](test-strategy.md). Python SDK checks run from the sibling SDK project:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-Python SDK development happens in `../sdks/python`.
-
-## Choose verification by risk
-
-Start with a focused check, then add broader evidence when the affected claim needs it.
-
-| Change | Focused evidence | Broader evidence |
-| --- | --- | --- |
-| Control, Egress, CLI, config, or receipt | `go test ./internal/<package> -run TestName` | `make check` |
-| Concurrency, cancellation, streams, or shared state | focused Go test | `make race` |
-| Parsers or state machines | unit test or fuzz seed | `make fuzz-smoke` |
-| Protocol fixture or binding compatibility | producer/consumer test | `make conformance` |
-| Default, admin, or receipt deployment | representative request and profile checks in isolated staging | `make production-deploy-check` |
-| HA or recovery | failure and restore drills in isolated staging | `make production-deploy-check` for Compose validation |
-| Production config or TLS | focused render check | `make production-deploy-check`; verify the managed certificate and readiness path in staging |
-| Public docs or examples | focused command where applicable | `make docs-check` and `make check` |
-
-Never run destructive profile or recovery checks against shared infrastructure. Use an isolated staging deployment for
-profile and recovery verification.
+Python SDK development and tests happen in `sdks/python` of the monorepo, which shares the root `uv.lock`.
 
 ## Change a public contract
 
 Public contracts include static config, runtime snapshots, REST routes and JSON, stable errors, CLI flags and output,
 metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibility guarantees. For a contract change,
 add positive and negative tests, update the normative page under `docs/public`, classify the change in `CHANGELOG.md`,
-run `make public-surface-check`, and exercise a representative request or maintained example. Update the conformance
-manifest and run `make conformance` when protocol fixtures change. Follow the root
-[compatibility guide](../../../COMPATIBILITY.md) for release guarantees.
+run `make public-surface-check`, and exercise a representative request or maintained example. When protocol fixtures
+change, run `make check` from the repository root to validate fixture JSON and confirm that each consumer has the same
+fixtures. Follow the root [compatibility guide](../../../COMPATIBILITY.md) for release guarantees.
 
 ## Pull requests and releases
 

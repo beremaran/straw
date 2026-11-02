@@ -1,9 +1,10 @@
-"""Python client and Egress SDK for Straw."""
+"""Python client for Straw's REST API."""
 
 from .client import (
     REQUESTS_PATH,
     RECEIPTS_PATH,
     APIError,
+    BodyMode,
     Client,
     ErrorResponse,
     Header,
@@ -11,6 +12,8 @@ from .client import (
     RequestBody,
     RoutingHints,
     Receipt,
+    ReceiptDirection,
+    ReceiptState,
     Response,
     ResponseBody,
     Timing,
@@ -20,6 +23,7 @@ __all__ = [
     "REQUESTS_PATH",
     "RECEIPTS_PATH",
     "APIError",
+    "BodyMode",
     "Client",
     "ErrorResponse",
     "Header",
@@ -27,6 +31,8 @@ __all__ = [
     "RequestBody",
     "RoutingHints",
     "Receipt",
+    "ReceiptDirection",
+    "ReceiptState",
     "Response",
     "ResponseBody",
     "Timing",

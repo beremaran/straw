@@ -5,8 +5,7 @@ description: Write or update Straw's public documentation under docs/public for 
 
 # Update Straw documentation
 
-Use this skill for public guides, API references, quickstarts, deployment documentation, and other content published by
-the Docusaurus site.
+Use this skill for public guides, API references, quickstarts, and deployment documentation.
 
 ## Source of truth
 
@@ -36,7 +35,7 @@ turnkey platform. Never use placeholder behavior that the repository does not sh
 Run examples against the local Compose stack when behavior changes. Check the pages with:
 
 ```sh
-make docs-check
+make check
 ```
 
-Also run `make check` when documentation accompanies code or configuration changes.
+Use focused checks where applicable when documentation accompanies code or configuration changes.

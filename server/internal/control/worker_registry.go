@@ -12,9 +12,9 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (
@@ -49,7 +49,6 @@ const (
 	RuntimeDead        WorkerRuntimeState = "dead"
 	RuntimeDraining    WorkerRuntimeState = "draining"
 	RuntimeCooldown    WorkerRuntimeState = "cooldown"
-	RuntimeUnhealthy   WorkerRuntimeState = "unhealthy"
 	RuntimeDisabled    WorkerRuntimeState = "disabled"
 )
 
@@ -87,48 +86,56 @@ type AllowedPool struct {
 }
 
 type workerSession struct {
-	sessionID                    string
-	executorType                 string
-	supportedProtocolMinor       uint32
-	protocolMinor                uint32
-	pools                        []AllowedPool
-	tags                         []string
-	countries                    []string
-	regions                      []string
-	ipTypes                      []string
-	ingressModes                 []string
-	supportedFingerprintProfiles []string
-	maxConcurrency               uint32
-	activeRequests               uint32
-	availableCapacity            uint32
-	health                       strawpb.WorkerHealth
-	draining                     bool
-	registeredAt                 time.Time
-	lastHeartbeat                time.Time
-	hasHeartbeat                 bool
+	SessionID                    string               `json:"session_id"`
+	ExecutorType                 string               `json:"executor_type"`
+	SupportedProtocolMinor       uint32               `json:"supported_protocol_minor,omitempty"`
+	ProtocolMinor                uint32               `json:"protocol_minor,omitempty"`
+	Pools                        []AllowedPool        `json:"pools"`
+	Tags                         []string             `json:"tags,omitempty"`
+	Countries                    []string             `json:"countries,omitempty"`
+	Regions                      []string             `json:"regions,omitempty"`
+	IPTypes                      []string             `json:"ip_types,omitempty"`
+	IngressModes                 []string             `json:"ingress_modes,omitempty"`
+	SupportedFingerprintProfiles []string             `json:"supported_fingerprint_profiles,omitempty"`
+	MaxConcurrency               uint32               `json:"max_concurrency"`
+	ActiveRequests               uint32               `json:"active_requests"`
+	AvailableCapacity            uint32               `json:"available_capacity"`
+	Health                       strawpb.WorkerHealth `json:"health"`
+	Draining                     bool                 `json:"draining"`
+	RegisteredAt                 time.Time            `json:"registered_at"`
+	LastHeartbeat                time.Time            `json:"last_heartbeat"`
+	HasHeartbeat                 bool                 `json:"has_heartbeat"`
 	failures                     []time.Time
 	cooldownUntil                time.Time
 }
 
-func (s *workerSession) lastSeen() time.Time {
-	if s.hasHeartbeat {
-		return s.lastHeartbeat
-	}
-
-	return s.registeredAt
+type workerStore interface {
+	putWorker(ctx context.Context, workerID string, worker workerSession, ttl time.Duration) error
+	worker(ctx context.Context, workerID string) (workerSession, bool, error)
+	heartbeatWorker(ctx context.Context, workerID, sessionID string, worker workerSession, ttl time.Duration) (bool, error)
+	workers(ctx context.Context) (map[string]workerSession, error)
+	recordWorkerFailure(ctx context.Context, workerID string, timings WorkerTimings) error
+	workerCoolingDown(ctx context.Context, workerID, sessionID string) (bool, error)
 }
 
-// WorkerRegistry tracks live worker sessions in memory.
+func (s *workerSession) lastSeen() time.Time {
+	if s.HasHeartbeat {
+		return s.LastHeartbeat
+	}
+
+	return s.RegisteredAt
+}
+
+// WorkerRegistry exposes worker sessions from its configured store.
 type WorkerRegistry struct {
-	mu        sync.Mutex
-	now       func() time.Time
-	timings   WorkerTimings
-	workers   map[string]*workerSession
-	settings  map[string]config.WorkerSetting
-	pools     map[string]config.ExecutorPool
-	shared    RuntimeState
-	sharedTTL time.Duration
-	ctx       context.Context
+	mu       sync.Mutex
+	now      func() time.Time
+	timings  WorkerTimings
+	settings map[string]config.WorkerSetting
+	pools    map[string]config.ExecutorPool
+	store    workerStore
+	storeTTL time.Duration
+	ctx      context.Context
 }
 
 // NewDeploymentWorkerRegistry creates the in-process worker registry.
@@ -138,7 +145,7 @@ func NewDeploymentWorkerRegistry(timings WorkerTimings, now func() time.Time) *W
 	}
 
 	return &WorkerRegistry{
-		now: now, timings: timings, workers: make(map[string]*workerSession), settings: make(map[string]config.WorkerSetting),
+		now: now, timings: timings, store: newMemoryWorkerStore(now), settings: make(map[string]config.WorkerSetting),
 		pools: map[string]config.ExecutorPool{
 			config.DefaultPoolID: {ID: config.DefaultPoolID, ExecutorType: errorCategoryEgress, Enabled: true},
 		},
@@ -147,9 +154,9 @@ func NewDeploymentWorkerRegistry(timings WorkerTimings, now func() time.Time) *W
 
 // NewSharedWorkerRegistry creates a registry whose ephemeral worker sessions,
 // heartbeats, capacity and cooldowns are visible to every Control instance.
-func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now func() time.Time, state RuntimeState, ttl time.Duration) *WorkerRegistry {
+func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now func() time.Time, store workerStore, ttl time.Duration) *WorkerRegistry {
 	r := NewDeploymentWorkerRegistry(timings, now)
-	r.shared, r.sharedTTL = state, ttl
+	r.store, r.storeTTL = store, ttl
 	r.ctx = ctx
 
 	return r
@@ -157,15 +164,20 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 
 // Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
+	return registerWithProtocol(ctx, r, req, ProtocolMajor, ControlSupportedMinor)
+}
+
+func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.RegisterRequest, protocolMajor, protocolMinor uint32) (RegisterOutcome, error) {
 	if req == nil || !validWorkerID(req.GetWorkerId()) {
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if req.GetProtocolMajor() != ProtocolMajor || req.GetProtocolMinor() > ControlSupportedMinor {
+	if protocolMajor != ProtocolMajor || protocolMinor > ControlSupportedMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
+	ingressModes, reason := validateRegistrationCapabilities(req, protocolMinor)
+	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
 
@@ -175,7 +187,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	}
 
 	r.mu.Lock()
-	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, req.GetProtocolMinor())
+	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, protocolMinor)
 
 	r.mu.Unlock()
 
@@ -184,44 +196,68 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	}
 
 	session := &workerSession{
-		sessionID:                    sessionID,
-		executorType:                 req.GetExecutorType(),
-		supportedProtocolMinor:       req.GetProtocolMinor(),
-		protocolMinor:                min(ControlSupportedMinor, req.GetProtocolMinor()),
-		pools:                        pools,
-		tags:                         append([]string(nil), req.GetTags()...),
-		countries:                    append([]string(nil), req.GetCountries()...),
-		regions:                      append([]string(nil), req.GetRegions()...),
-		ipTypes:                      append([]string(nil), req.GetIpTypes()...),
-		ingressModes:                 append([]string(nil), req.GetSupportedIngressModes()...),
-		supportedFingerprintProfiles: append([]string(nil), req.GetSupportedFingerprintProfiles()...),
-		maxConcurrency:               req.GetMaxConcurrency(),
-		health:                       strawpb.WorkerHealth_WORKER_HEALTH_READY,
-		draining:                     req.GetInitialDraining(),
-		registeredAt:                 r.now(),
+		SessionID: sessionID, ExecutorType: errorCategoryEgress,
+		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(ControlSupportedMinor, protocolMinor),
+		Pools: pools, Tags: append([]string(nil), req.GetTags()...), Countries: append([]string(nil), req.GetCountries()...),
+		Regions: append([]string(nil), req.GetRegions()...), IPTypes: append([]string(nil), req.GetIpTypes()...),
+		IngressModes:                 ingressModes,
+		SupportedFingerprintProfiles: append([]string(nil), req.GetSupportedFingerprintProfiles()...),
+		MaxConcurrency:               req.GetMaxConcurrency(), Health: strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		Draining: req.GetInitialDraining(), RegisteredAt: r.now(),
 	}
 
-	r.mu.Lock()
-	r.workers[req.GetWorkerId()] = session
-	r.mu.Unlock()
-
-	if r.shared != nil {
-		err = r.shared.putWorker(ctx, req.GetWorkerId(), sharedFromSession(session), r.sharedTTL)
-		if err != nil {
-			return RegisterOutcome{}, fmt.Errorf("store shared worker session: %w", err)
-		}
+	err = r.store.putWorker(ctx, req.GetWorkerId(), *session, r.storeTTL)
+	if err != nil {
+		return RegisterOutcome{}, fmt.Errorf("store worker session: %w", err)
 	}
 
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
 }
 
-func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest) string {
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, string) {
+	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
+		return nil, rejectCapabilityScope
+	}
+
+	ingressModes, ok := ingressModeNames(req.GetSupportedIngressModes())
+	if !ok {
+		return nil, rejectCapabilityScope
+	}
+
+	if reason := rejectFingerprintProfileCapabilities(req, protocolMinor); reason != "" {
+		return nil, reason
+	}
+
+	return ingressModes, ""
+}
+
+func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
+	modes := make([]string, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case strawpb.IngressMode_INGRESS_MODE_REST:
+			modes = append(modes, IngressTypeREST)
+		case strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY:
+			modes = append(modes, IngressTypeHTTPProxy)
+		case strawpb.IngressMode_INGRESS_MODE_CONNECT:
+			modes = append(modes, IngressTypeConnect)
+		case strawpb.IngressMode_INGRESS_MODE_UNSPECIFIED:
+			return nil, false
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
+}
+
+func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) string {
 	profiles := req.GetSupportedFingerprintProfiles()
 	if len(profiles) == 0 {
 		return ""
 	}
 
-	if req.GetProtocolMinor() < 1 || len(profiles) > len(fingerprint.Names()) {
+	if protocolMinor < 1 || len(profiles) > len(fingerprint.Names()) {
 		return rejectCapabilityScope
 	}
 
@@ -250,7 +286,7 @@ func deploymentPools(refs []*strawpb.RegisterRequest_PoolRef, configured map[str
 	seen := make(map[string]struct{}, len(refs))
 
 	for _, ref := range refs {
-		_, poolID, ok := deploymentPoolIDs(ref)
+		poolID, ok := deploymentPoolID(ref)
 		if !ok {
 			return nil, rejectInvalidPool
 		}
@@ -272,14 +308,13 @@ func deploymentPools(refs []*strawpb.RegisterRequest_PoolRef, configured map[str
 	return pools, ""
 }
 
-func deploymentPoolIDs(ref *strawpb.RegisterRequest_PoolRef) (string, string, bool) {
+func deploymentPoolID(ref *strawpb.RegisterRequest_PoolRef) (string, bool) {
 	if ref == nil {
-		return "", "", false
+		return "", false
 	}
 
-	deploymentID := ref.GetDeploymentId()
-	if deploymentID == "" {
-		deploymentID = config.DefaultDeploymentID
+	if deploymentID := ref.GetDeploymentId(); deploymentID != "" && deploymentID != config.DefaultDeploymentID {
+		return "", false
 	}
 
 	poolID := ref.GetPoolId()
@@ -287,7 +322,7 @@ func deploymentPoolIDs(ref *strawpb.RegisterRequest_PoolRef) (string, string, bo
 		poolID = config.DefaultPoolID
 	}
 
-	return deploymentID, poolID, deploymentID == config.DefaultDeploymentID
+	return poolID, true
 }
 
 func allowedDeploymentPool(ref *strawpb.RegisterRequest_PoolRef, poolID string, configured map[string]config.ExecutorPool, protocolMinor uint32) (AllowedPool, string) {
@@ -322,91 +357,46 @@ func (r *WorkerRegistry) Heartbeat(ctx context.Context, hb *strawpb.HeartbeatReq
 		return false, nil
 	}
 
-	if r.shared != nil {
-		shared, exists, err := r.shared.worker(ctx, hb.GetWorkerId())
-		if err != nil {
-			return false, fmt.Errorf("read shared worker session: %w", err)
-		}
-
-		if !exists || shared.SessionID != hb.GetSessionId() {
-			return false, nil
-		}
-
-		session := shared.session()
-		applyHeartbeat(session, hb, r.now())
-
-		ok, err := r.shared.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), sharedFromSession(session), r.sharedTTL)
-		if err != nil {
-			return false, fmt.Errorf("update shared worker heartbeat: %w", err)
-		}
-
-		return ok, nil
+	session, exists, err := r.store.worker(ctx, hb.GetWorkerId())
+	if err != nil {
+		return false, fmt.Errorf("read worker session: %w", err)
 	}
 
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	session := r.workers[hb.GetWorkerId()]
-	if session == nil || session.sessionID != hb.GetSessionId() {
+	if !exists || session.SessionID != hb.GetSessionId() {
 		return false, nil
 	}
 
-	applyHeartbeat(session, hb, r.now())
+	applyHeartbeat(&session, hb, r.now())
 
-	return true, nil
+	ok, err := r.store.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), session, r.storeTTL)
+	if err != nil {
+		return false, fmt.Errorf("update worker heartbeat: %w", err)
+	}
+
+	return ok, nil
 }
 
 func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now time.Time) {
-	session.hasHeartbeat = true
+	session.HasHeartbeat = true
 
-	session.lastHeartbeat = now
-	if hb.Health.Valid() && hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_UNSPECIFIED {
-		session.health = hb.GetHealth()
+	session.LastHeartbeat = now
+	if _, known := strawpb.WorkerHealth_name[int32(hb.GetHealth())]; known && hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_UNSPECIFIED {
+		session.Health = hb.GetHealth()
 	}
 
-	session.activeRequests = hb.GetActiveRequests()
+	session.ActiveRequests = hb.GetActiveRequests()
 
-	session.availableCapacity = hb.GetAvailableCapacity()
+	session.AvailableCapacity = hb.GetAvailableCapacity()
 	if hb.GetMaxConcurrency() > 0 {
-		session.maxConcurrency = hb.GetMaxConcurrency()
+		session.MaxConcurrency = hb.GetMaxConcurrency()
 	}
 
-	session.draining = hb.GetDraining()
+	session.Draining = hb.GetDraining()
 }
 
 // RecordFailure contributes to a worker's short cooldown circuit breaker.
 func (r *WorkerRegistry) RecordFailure(workerID string) {
-	if r.shared != nil {
-		_ = r.shared.recordWorkerFailure(r.ctx, workerID, r.timings)
-
-		return
-	}
-
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	session := r.workers[workerID]
-	if session == nil {
-		return
-	}
-
-	now := r.now()
-	cutoff := now.Add(-r.timings.CooldownWindow)
-
-	kept := session.failures[:0]
-	for _, failure := range session.failures {
-		if failure.After(cutoff) {
-			kept = append(kept, failure)
-		}
-	}
-
-	kept = append(kept, now)
-
-	session.failures = kept
-	if len(session.failures) >= r.timings.CooldownFailureCount {
-		session.cooldownUntil = now.Add(r.timings.CooldownDuration)
-		session.failures = nil
-	}
+	_ = r.store.recordWorkerFailure(r.ctx, workerID, r.timings)
 }
 
 // PoolCandidate is a live worker eligible for routing.
@@ -431,93 +421,50 @@ type PoolCandidate struct {
 }
 
 // CandidatesForPool returns live workers advertising the requested pool.
-func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandidate {
-	if r.shared != nil {
-		workers, err := r.shared.workers(r.ctx)
-		if err != nil {
-			return nil
-		}
-
-		return candidatesFromShared(r, workers, poolID)
+func (r *WorkerRegistry) CandidatesForPool(poolID string) []PoolCandidate {
+	workers, err := r.store.workers(r.ctx)
+	if err != nil {
+		return nil
 	}
 
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	now := r.now()
-
-	candidates := make([]PoolCandidate, 0, len(r.workers))
-	for workerID, session := range r.workers {
-		state := r.runtimeState(workerID, session, now)
-
-		pool, inPool := sessionPool(session, poolID)
-		if state != RuntimeReady && state != RuntimeDegraded || !inPool {
-			continue
-		}
-
-		subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
-		if err != nil {
-			continue
-		}
-
-		candidates = append(candidates, candidateFromSession(workerID, subject, session, pool, state == RuntimeDegraded))
-	}
-
-	return candidates
-}
-
-func candidatesFromShared(r *WorkerRegistry, workers map[string]sharedWorker, poolID string) []PoolCandidate {
-	r.mu.Lock()
-
 	settings := make(map[string]config.WorkerSetting, len(r.settings))
 	maps.Copy(settings, r.settings)
 	r.mu.Unlock()
 	now := r.now()
 
 	out := make([]PoolCandidate, 0, len(workers))
-	for workerID, shared := range workers {
-		candidate, ok := sharedCandidate(r, settings, workerID, shared, poolID, now)
-		if ok {
-			out = append(out, candidate)
+	for workerID, session := range workers {
+		state, err := r.storedRuntimeState(settings, workerID, &session, now)
+		if err != nil {
+			continue
+		}
+
+		if state != RuntimeReady && state != RuntimeDegraded {
+			continue
+		}
+
+		pool, ok := sessionPool(&session, poolID)
+		if !ok {
+			continue
+		}
+
+		subject, err := sdkegress.AssignmentSubject(workerID, session.SessionID)
+		if err == nil {
+			out = append(out, candidateFromSession(workerID, subject, &session, pool, state == RuntimeDegraded))
 		}
 	}
 
 	return out
 }
 
-func sharedCandidate(r *WorkerRegistry, settings map[string]config.WorkerSetting, workerID string, shared sharedWorker, poolID string, now time.Time) (PoolCandidate, bool) {
-	session := shared.session()
-
-	state := runtimeStateWithSettings(r.timings, settings, workerID, session, now)
-	if state != RuntimeReady && state != RuntimeDegraded {
-		return PoolCandidate{}, false
-	}
-
-	pool, ok := sessionPool(session, poolID)
-	if !ok {
-		return PoolCandidate{}, false
-	}
-
-	coolingDown, err := r.shared.workerCoolingDown(r.ctx, workerID, session.sessionID)
-	if err != nil || coolingDown {
-		return PoolCandidate{}, false
-	}
-
-	subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
-	if err != nil {
-		return PoolCandidate{}, false
-	}
-
-	return candidateFromSession(workerID, subject, session, pool, state == RuntimeDegraded), true
-}
-
 func candidateFromSession(workerID, subject string, session *workerSession, pool AllowedPool, degraded bool) PoolCandidate {
 	return PoolCandidate{
-		WorkerID: workerID, SessionID: session.sessionID, AssignSubject: subject, ExecutorType: session.executorType,
-		SupportedProtocolMinor: session.supportedProtocolMinor, ProtocolMinor: session.protocolMinor, UpstreamProxyID: pool.UpstreamProxyID,
-		Degraded: degraded, Tags: session.tags, Countries: session.countries, Regions: session.regions, IPTypes: session.ipTypes,
-		IngressModes: session.ingressModes, SupportedFingerprintProfiles: append([]string(nil), session.supportedFingerprintProfiles...),
-		ActiveRequests: session.activeRequests, MaxConcurrency: session.maxConcurrency, AvailableCap: session.availableCapacity,
+		WorkerID: workerID, SessionID: session.SessionID, AssignSubject: subject, ExecutorType: session.ExecutorType,
+		SupportedProtocolMinor: session.SupportedProtocolMinor, ProtocolMinor: session.ProtocolMinor, UpstreamProxyID: pool.UpstreamProxyID,
+		Degraded: degraded, Tags: session.Tags, Countries: session.Countries, Regions: session.Regions, IPTypes: session.IPTypes,
+		IngressModes: session.IngressModes, SupportedFingerprintProfiles: append([]string(nil), session.SupportedFingerprintProfiles...),
+		ActiveRequests: session.ActiveRequests, MaxConcurrency: session.MaxConcurrency, AvailableCap: session.AvailableCapacity,
 	}
 }
 
@@ -554,66 +501,33 @@ type WorkerInfo struct {
 
 // Workers returns a stable administrative snapshot of all registered workers.
 func (r *WorkerRegistry) Workers() []WorkerInfo {
-	if r.shared != nil {
-		workers, err := r.shared.workers(r.ctx)
-		if err != nil {
-			return nil
-		}
-
-		return workerInfoFromShared(r, workers)
+	workers, err := r.store.workers(r.ctx)
+	if err != nil {
+		return nil
 	}
 
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	now := r.now()
-
-	out := make([]WorkerInfo, 0, len(r.workers))
-	for workerID, session := range r.workers {
-		setting, overridden := r.settings[workerID]
-
-		enabled, draining := true, session.draining
-		if overridden {
-			enabled, draining = setting.Enabled, setting.Draining || session.draining
-		}
-
-		pools := make([]string, 0, len(session.pools))
-		for _, pool := range session.pools {
-			pools = append(pools, pool.PoolID)
-		}
-
-		out = append(out, WorkerInfo{WorkerID: workerID, SessionID: session.sessionID, State: r.runtimeState(workerID, session, now), Enabled: enabled, Draining: draining, ExecutorType: session.executorType, ActiveRequests: session.activeRequests, AvailableCapacity: session.availableCapacity, MaxConcurrency: session.maxConcurrency, LastSeen: session.lastSeen(), Pools: pools})
-	}
-
-	slices.SortFunc(out, func(a, b WorkerInfo) int { return strings.Compare(a.WorkerID, b.WorkerID) })
-
-	return out
-}
-
-func workerInfoFromShared(r *WorkerRegistry, workers map[string]sharedWorker) []WorkerInfo {
-	r.mu.Lock()
-
 	settings := make(map[string]config.WorkerSetting, len(r.settings))
 	maps.Copy(settings, r.settings)
 	r.mu.Unlock()
 	now := r.now()
 
 	out := make([]WorkerInfo, 0, len(workers))
-	for workerID, shared := range workers {
-		s := shared.session()
+	for workerID, session := range workers {
 		setting, overridden := settings[workerID]
 
-		enabled, draining := true, s.draining
+		enabled, draining := true, session.Draining
 		if overridden {
-			enabled, draining = setting.Enabled, setting.Draining || s.draining
+			enabled, draining = setting.Enabled, setting.Draining || session.Draining
 		}
 
-		pools := make([]string, 0, len(s.pools))
-		for _, p := range s.pools {
-			pools = append(pools, p.PoolID)
+		pools := make([]string, 0, len(session.Pools))
+		for _, pool := range session.Pools {
+			pools = append(pools, pool.PoolID)
 		}
 
-		out = append(out, WorkerInfo{WorkerID: workerID, SessionID: s.sessionID, State: runtimeStateWithSettings(r.timings, settings, workerID, s, now), Enabled: enabled, Draining: draining, ExecutorType: s.executorType, ActiveRequests: s.activeRequests, AvailableCapacity: s.availableCapacity, MaxConcurrency: s.maxConcurrency, LastSeen: s.lastSeen(), Pools: pools})
+		state, _ := r.storedRuntimeState(settings, workerID, &session, now)
+		out = append(out, WorkerInfo{WorkerID: workerID, SessionID: session.SessionID, State: state, Enabled: enabled, Draining: draining, ExecutorType: session.ExecutorType, ActiveRequests: session.ActiveRequests, AvailableCapacity: session.AvailableCapacity, MaxConcurrency: session.MaxConcurrency, LastSeen: session.lastSeen(), Pools: pools})
 	}
 
 	slices.SortFunc(out, func(a, b WorkerInfo) int { return strings.Compare(a.WorkerID, b.WorkerID) })
@@ -622,7 +536,7 @@ func workerInfoFromShared(r *WorkerRegistry, workers map[string]sharedWorker) []
 }
 
 func sessionPool(session *workerSession, poolID string) (AllowedPool, bool) {
-	for _, pool := range session.pools {
+	for _, pool := range session.Pools {
 		if pool.PoolID == poolID {
 			return pool, true
 		}
@@ -641,11 +555,11 @@ func runtimeStateForSession(timings WorkerTimings, session *workerSession, now t
 		return RuntimeUnavailable
 	}
 
-	if !session.hasHeartbeat {
+	if !session.HasHeartbeat {
 		return RuntimeRegistered
 	}
 
-	if session.draining {
+	if session.Draining {
 		return RuntimeDraining
 	}
 
@@ -653,7 +567,7 @@ func runtimeStateForSession(timings WorkerTimings, session *workerSession, now t
 		return RuntimeCooldown
 	}
 
-	return healthRuntimeState(session.health)
+	return healthRuntimeState(session.Health)
 }
 
 func healthRuntimeState(health strawpb.WorkerHealth) WorkerRuntimeState {
@@ -679,70 +593,52 @@ type WorkerRegistryStats struct {
 
 // Stats returns current aggregate worker counts and capacity.
 func (r *WorkerRegistry) Stats() WorkerRegistryStats {
-	if r.shared != nil {
-		workers, err := r.shared.workers(r.ctx)
-		if err != nil {
-			return WorkerRegistryStats{}
-		}
-
-		return r.statsFromShared(workers)
+	workers, err := r.store.workers(r.ctx)
+	if err != nil {
+		return WorkerRegistryStats{}
 	}
 
 	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	now := r.now()
-
-	stats := WorkerRegistryStats{Sessions: len(r.workers)}
-	for workerID, session := range r.workers {
-		state := r.runtimeState(workerID, session, now)
-		if state == RuntimeReady || state == RuntimeDegraded {
-			stats.Available++
-		}
-
-		if session.hasHeartbeat {
-			stats.MaxHeartbeatAgeSeconds = max(stats.MaxHeartbeatAgeSeconds, now.Sub(session.lastHeartbeat).Seconds())
-		}
-
-		stats.ActiveRequests += uint64(session.activeRequests)
-		stats.MaxConcurrency += uint64(session.maxConcurrency)
-		stats.AvailableCapacity += uint64(session.availableCapacity)
-	}
-
-	return stats
-}
-
-func (r *WorkerRegistry) statsFromShared(workers map[string]sharedWorker) WorkerRegistryStats {
-	r.mu.Lock()
-
 	settings := make(map[string]config.WorkerSetting, len(r.settings))
 	maps.Copy(settings, r.settings)
 	r.mu.Unlock()
 	now := r.now()
 
 	stats := WorkerRegistryStats{Sessions: len(workers)}
-	for id, w := range workers {
-		s := w.session()
-
-		state := runtimeStateWithSettings(r.timings, settings, id, s, now)
+	for id, session := range workers {
+		state, _ := r.storedRuntimeState(settings, id, &session, now)
 		if state == RuntimeReady || state == RuntimeDegraded {
 			stats.Available++
 		}
 
-		if s.hasHeartbeat {
-			stats.MaxHeartbeatAgeSeconds = max(stats.MaxHeartbeatAgeSeconds, now.Sub(s.lastHeartbeat).Seconds())
+		if session.HasHeartbeat {
+			stats.MaxHeartbeatAgeSeconds = max(stats.MaxHeartbeatAgeSeconds, now.Sub(session.LastHeartbeat).Seconds())
 		}
 
-		stats.ActiveRequests += uint64(s.activeRequests)
-		stats.MaxConcurrency += uint64(s.maxConcurrency)
-		stats.AvailableCapacity += uint64(s.availableCapacity)
+		stats.ActiveRequests += uint64(session.ActiveRequests)
+		stats.MaxConcurrency += uint64(session.MaxConcurrency)
+		stats.AvailableCapacity += uint64(session.AvailableCapacity)
 	}
 
 	return stats
 }
 
-func (r *WorkerRegistry) runtimeState(workerID string, session *workerSession, now time.Time) WorkerRuntimeState {
-	return runtimeStateWithSettings(r.timings, r.settings, workerID, session, now)
+func (r *WorkerRegistry) storedRuntimeState(settings map[string]config.WorkerSetting, workerID string, session *workerSession, now time.Time) (WorkerRuntimeState, error) {
+	state := runtimeStateWithSettings(r.timings, settings, workerID, session, now)
+	if state != RuntimeReady && state != RuntimeDegraded {
+		return state, nil
+	}
+
+	coolingDown, err := r.store.workerCoolingDown(r.ctx, workerID, session.SessionID)
+	if err != nil {
+		return state, err
+	}
+
+	if coolingDown {
+		return RuntimeCooldown, nil
+	}
+
+	return state, nil
 }
 
 func runtimeStateWithSettings(timings WorkerTimings, settings map[string]config.WorkerSetting, workerID string, session *workerSession, now time.Time) WorkerRuntimeState {
@@ -771,5 +667,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return natsx.ValidateSubjectToken(workerID) == nil
+	return sdkegress.ValidateSubjectToken(workerID) == nil
 }

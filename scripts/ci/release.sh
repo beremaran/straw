@@ -50,6 +50,7 @@ publish_python() {
 }
 
 publish_server() {
+  make -C server check
   dist=$(mktemp -d)
   for os in linux darwin; do
     for arch in amd64 arm64; do
@@ -80,23 +81,10 @@ publish_server() {
   done
 }
 
-publish_harvester() {
-  require_version "$(node -p "require('./tools/harvester/package.json').version")"
-  (cd tools/harvester && npm ci && npm run check && npm test)
-  IFS=. read -r major minor _ <<<"${version%%[-+]*}"
-  docker_login
-  docker buildx build --push --platform linux/amd64,linux/arm64 \
-    --build-arg "APP_VERSION=$version" \
-    -t "$host/straw/harvester:$version" -t "$host/straw/harvester:$major.$minor" \
-    -t "$host/straw/harvester:$major" -t "$host/straw/harvester:latest" tools/harvester
-}
-
 case "$project" in
   server) publish_server ;;
-  tools/harvester) publish_harvester ;;
   bindings/go | sdks/go) publish_go ;;
   bindings/python) make -C "$project" check; publish_python straw_protos ;;
   sdks/python) make -C "$project" check; scripts/check-published-deps.sh "$project"; publish_python straw ;;
-  tools/playwright_stealth) publish_python playwright_stealth ;;
   *) echo "no release recipe for $project" >&2; exit 1 ;;
 esac

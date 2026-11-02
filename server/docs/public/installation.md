@@ -86,11 +86,11 @@ Push a `<project-path>/v<version>` tag on `main`. Follow the root
 
 Before promoting a release, verify each advertised claim against its normative reference and executable evidence:
 
-- run the project checks and `make clean-room-check`;
+- run the project checks;
 - verify the quickstart request and expected response;
 - run smoke tests and failure drills for every advertised optional profile on owned infrastructure;
 - check the request, admin, receipt, CLI, configuration, metrics, error, and compatibility references;
-- review the threat model and run `make license-check`;
+- review the threat model;
 - verify binaries, checksums, SBOM, license notices, and multi-architecture images;
 - review upgrade, rollback, backup, recovery, diagnostics, and support instructions;
 - download published binaries, verify checksums, pull images by digest, and run request and enabled-profile smoke tests.

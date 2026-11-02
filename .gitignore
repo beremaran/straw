@@ -19,10 +19,6 @@ htmlcov/
 node_modules/
 *.tsbuildinfo
 coverage/
-.docusaurus/
-.cache-loader/
-/tools/harvester/web-dist/
-/tools/harvester/.vite/
 test-results/
 playwright-report/
 playwright/.cache/
@@ -40,3 +36,5 @@ playwright/.cache/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+.audit/

@@ -1,7 +1,7 @@
 # Object storage and receipts
 
-Receipt transport is an optional configuration for request or response bodies that exceed the inline base64 limit.
-The default `make dev` path uses NATS and inline bodies. To enable receipts, edit the single Control configuration mounted by
+Receipt transport is an optional configuration for request or response bodies that exceed the inline base64 limit. The
+default `make dev` path uses NATS and inline bodies. To enable receipts, edit the single Control configuration mounted by
 your chosen stack and add an `object_storage` object. For local development, use the `local` backend and mount a private
 persistent directory into Control. In production, adapt the S3-compatible settings and provide signing and S3 credentials
 through Control's environment. For example, add this object under `control` in the full JSON config:
@@ -21,8 +21,8 @@ through Control's environment. For example, add this object under `control` in t
 }
 ```
 
-Also set those variables on the Control service and mount any local object directory it needs. Configure the one stack's
-service mounts and environment alongside the Control configuration.
+Also set those variables on the Control service and mount any local object directory it needs. There are no receipt-specific
+Compose overlays; update the one stack's service mounts and environment with the configuration.
 
 The full round trip for a receipt-backed request body:
 
