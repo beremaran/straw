@@ -1,20 +1,20 @@
 # Verification strategy
 
-Coverage is diagnostic; release confidence comes from matching each risk to the layer capable of proving it.
+## Automated checks
 
-| Claim/risk | Evidence | Local command | Remote gate |
-| --- | --- | --- | --- |
-| Validation, state, errors | Go/Python unit and table tests | `make test` and `make -C ../sdks/python check` | CI |
-| Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
-| Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol fixtures | Versioned manifest and JSON fixtures | `make check` | CI |
-| Public dependency graph | Empty private-module settings and exact tags | `make check` | CI |
-| Package direction | `depguard` import-direction rules | `make lint` | CI |
-| Secret residue | Tracked-tree credential pattern scan | `make check` | CI |
-| Production Compose configurations | Docker Compose validates each supported configuration | `make production-deploy-check` | CI |
-| Maintained examples | Go and Python examples compile | `make examples-check` | CI |
-| Documentation contracts | Markdown structure, links, and source-surface coverage | `make check` | CI |
-| Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
+The [CI workflow](../../../.forgejo/workflows/ci.yml) selects jobs by changed project paths. For Straw changes, its
+`libraries` job runs `make check-libraries`, and its `server` job runs `make -C server check`,
+`make -C server fuzz-smoke`, `make -C sdks/go fuzz-smoke`, and `make -C server production-deploy-check`. The `check`
+target runs the format, test, lint, public-surface, examples, and shell-script checks listed in the
+[server Makefile](../../Makefile).
+
+The [release workflow](../../../.forgejo/workflows/release.yml) runs on project version tags and invokes the release
+script. It does not run the manual checks below.
+
+## Manual checks
+
+Other local Makefile targets such as `race` and `diagnostic-bundle` remain manual. The workflows do not invoke these
+targets.
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
 tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by conformance fixtures or prior failures;

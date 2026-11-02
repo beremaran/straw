@@ -1,7 +1,7 @@
 # Straw monorepo
 
-This repository holds the Straw egress proxy, its protocol, SDKs,
-and the tools around them. Each directory was a separate repository. Its full
+This repository holds the Straw egress proxy, its protocol, and SDKs. Each
+directory was a separate repository. Its full
 history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 
 | Path | Former repository | What it is |
@@ -65,15 +65,9 @@ directory.
 ## CI
 
 Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and
-every pull request. Its first job runs `scripts/ci/changed.sh` to pick the job
-groups the change touches:
-
-- `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
-  build files. It runs `make check-libraries` and `make -C server check`.
-
-Changes to `scripts/ci/`, `.tool-versions`, or `ci.yml` run every group. The
-`ok` job always runs and fails if any job failed, so make `CI / ok` the one
-required check.
+every pull request. It runs `make check-libraries`, the supported Python
+version checks, and the server checks on every change. The `ok` job always runs
+and fails if any job failed, so make `CI / ok` the one required check.
 
 Tool versions live in `.tool-versions` and `.python-version`.
 

@@ -5,8 +5,7 @@ description: Write or update Straw's public documentation under docs/public for 
 
 # Update Straw documentation
 
-Use this skill for public guides, API references, quickstarts, deployment documentation, and other content published by
-the Docusaurus site.
+Use this skill for public guides, API references, quickstarts, and deployment documentation.
 
 ## Source of truth
 

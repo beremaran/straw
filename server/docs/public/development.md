@@ -7,8 +7,7 @@ describes private vulnerability reporting.
 ## Set up
 
 Required for all changes: Go at the exact version declared by `go.mod`, Docker with Compose v2, `make`, and
-`golangci-lint`. Python changes also require Python 3.13 and uv; documentation-site changes require Node.js 20 or
-later.
+`golangci-lint`. Python changes also require Python 3.13 and uv.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
