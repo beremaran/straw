@@ -37,6 +37,16 @@ const (
 	upstreamProxyResponseLineCapacity    = 128
 	upstreamProxyAuthNone                = "none"
 	upstreamProxyAuthBasic               = "basic"
+	upstreamProxySentinelSession         = "0123456789abcdef0123456789abcdef"
+	upstreamProxySecondSentinelSession   = "fedcba9876543210fedcba9876543210"
+	maxUpstreamProxyIDBytes              = 128
+	maxUpstreamProxyRegionBytes          = 128
+	maxUpstreamProxyEndpointBytes        = 1024
+	maxUpstreamProxyUsernameTemplate     = 4096
+	maxUpstreamProxyRenderedCredential   = 4096
+	maxUpstreamProxyAuthorizationBytes   = 16 * 1024
+	maxUpstreamProxyEnvNameBytes         = 128
+	serverProviderSessionIDBytes         = 32
 
 	upstreamProxyInstructionInvalidFact = "upstream_proxy_instruction_invalid"
 	upstreamProxyConnectFailedFact      = "upstream_proxy_connect_failed"
@@ -184,7 +194,7 @@ func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig, capabilities Up
 }
 
 func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities UpstreamProxyCapabilities) (UpstreamProxyProfile, error) {
-	if !strawpb.ValidUpstreamProxyID(configured.ID) {
+	if !ValidUpstreamProxyID(configured.ID) {
 		return UpstreamProxyProfile{}, newUpstreamProxyError("", upstreamProxyReasonProfileIDInvalid, nil)
 	}
 
@@ -225,7 +235,7 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities Up
 }
 
 func resolveUpstreamProxyEndpoint(profileID, raw string) (*url.URL, error) {
-	if raw == "" || len(raw) > strawpb.MaxUpstreamProxyEndpointBytes {
+	if raw == "" || len(raw) > maxUpstreamProxyEndpointBytes {
 		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonEndpointInvalid, nil)
 	}
 
@@ -266,7 +276,7 @@ func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefa
 		Region:          configured.Region,
 		IpType:          configured.IPType,
 	}
-	if instruction.Validate() != nil {
+	if !validServerWireProxyInstruction(instruction) {
 		return upstreamProxyDefaults{}, newUpstreamProxyError(profileID, upstreamProxyReasonDefaultsInvalid, nil)
 	}
 
@@ -360,7 +370,7 @@ func resolveUpstreamProxyUsernameTemplate(profileID, configured string) (*templa
 		rawTemplate = upstreamProxyDefaultUsernameTemplate
 	}
 
-	if len(rawTemplate) > strawpb.MaxUpstreamProxyUsernameTemplateBytes {
+	if len(rawTemplate) > maxUpstreamProxyUsernameTemplate {
 		return nil, newUpstreamProxyError(profileID, upstreamProxyReasonUsernameTemplateInvalid, nil)
 	}
 
@@ -377,7 +387,7 @@ func resolveUpstreamProxyUsernameTemplate(profileID, configured string) (*templa
 }
 
 func validUpstreamProxyEnvName(name string) bool {
-	if name == "" || len(name) > strawpb.MaxEnvVarNameBytes || !isASCIIAlpha(name[0]) && name[0] != '_' {
+	if name == "" || len(name) > maxUpstreamProxyEnvNameBytes || !isASCIIAlpha(name[0]) && name[0] != '_' {
 		return false
 	}
 
@@ -392,6 +402,28 @@ func validUpstreamProxyEnvName(name string) bool {
 
 func isASCIIAlpha(c byte) bool {
 	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
+}
+
+func validUpstreamProxyText(value string) bool {
+	if value == "" {
+		return true
+	}
+
+	if len(value) > maxUpstreamProxyRegionBytes || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
+		return false
+	}
+
+	for _, r := range value {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func validUpstreamProxyCountry(value string) bool {
+	return len(value) == 2 && value[0] >= 'A' && value[0] <= 'Z' && value[1] >= 'A' && value[1] <= 'Z'
 }
 
 func (p UpstreamProxyProfile) renderUsername(instruction *strawpb.UpstreamProxyInstruction) (string, error) {
@@ -433,7 +465,7 @@ func (p UpstreamProxyProfile) proxyAuthorization(instruction *strawpb.UpstreamPr
 	}
 
 	value := "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+p.auth.password))
-	if len(value) > strawpb.MaxProxyAuthorizationBytes {
+	if len(value) > maxUpstreamProxyAuthorizationBytes {
 		return "", newUpstreamProxyError(p.id, upstreamProxyReasonAuthorizationTooLarge, nil)
 	}
 
@@ -441,7 +473,7 @@ func (p UpstreamProxyProfile) proxyAuthorization(instruction *strawpb.UpstreamPr
 }
 
 func validRenderedCredential(value string) bool {
-	if len(value) > strawpb.MaxUpstreamProxyRenderedCredentialBytes || !utf8.ValidString(value) {
+	if len(value) > maxUpstreamProxyRenderedCredential || !utf8.ValidString(value) {
 		return false
 	}
 
@@ -467,7 +499,7 @@ type boundedCredentialBuffer struct {
 }
 
 func (b *boundedCredentialBuffer) Write(value []byte) (int, error) {
-	if len(value) > strawpb.MaxUpstreamProxyRenderedCredentialBytes-len(b.value) {
+	if len(value) > maxUpstreamProxyRenderedCredential-len(b.value) {
 		return 0, newUpstreamProxyError("", upstreamProxyReasonCredentialTooLarge, nil)
 	}
 

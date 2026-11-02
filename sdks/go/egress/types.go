@@ -223,7 +223,7 @@ func (c Capacity) supportsMode(mode strawpb.RequestMode) bool {
 // EvaluateAssignment implements the executor-side admission decision for an
 // AssignRequest.
 func EvaluateAssignment(req *strawpb.AssignRequest, capacity Capacity) strawpb.AssignAckCode {
-	if req == nil || req.Validate() != nil {
+	if ValidateAssignRequest(req) != nil {
 		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR
 	}
 

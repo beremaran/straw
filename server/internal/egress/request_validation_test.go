@@ -127,7 +127,7 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 	}
 
 	profiledTunnel := tunnelStart("http://example.test:443/", directPolicy(false))
-	profiledTunnel.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "profile"}
+	profiledTunnel.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "named-profile"}
 	failure = validateStart(profiledTunnel, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure == nil || failure.code != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
 		t.Fatalf("profiled tunnel failure = %#v, want unsupported fingerprint", failure)

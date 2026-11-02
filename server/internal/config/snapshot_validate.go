@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
@@ -415,7 +415,7 @@ func validSnapshotString(value string, maxBytes int) bool {
 }
 
 func validSnapshotID(value string) bool {
-	return strawpb.ValidUpstreamProxyID(value)
+	return internalegress.ValidUpstreamProxyID(value)
 }
 
 func validHTTPHeaderName(value string) bool {

@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Keep protocol validation at the Go SDK and server boundaries after removing handwritten validation from generated bindings.
 - Store each destination rule's derived value in one `normalized` field selected by `rule_type`. Snapshots now require
   `raw_pattern`; normalized-only legacy snapshots are rejected.
 - Replace Redis coordination with expiring JetStream KV records and remove the RESP client and Redis deployment setup.

@@ -177,7 +177,7 @@ func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
 			profile.ID = "bad profile"
 		},
 		"oversized id": func(profile *UpstreamProxyConfig) {
-			profile.ID = strings.Repeat("x", strawpb.MaxUpstreamProxyIDBytes+1)
+			profile.ID = strings.Repeat("x", maxUpstreamProxyIDBytes+1)
 		},
 		"empty endpoint": func(profile *UpstreamProxyConfig) {
 			profile.Endpoint = ""
@@ -210,7 +210,7 @@ func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
 			profile.Endpoint = testUpstreamProxyEndpoint + "#fragment"
 		},
 		"oversized endpoint": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://" + strings.Repeat("x", strawpb.MaxUpstreamProxyEndpointBytes) + ":80"
+			profile.Endpoint = "http://" + strings.Repeat("x", maxUpstreamProxyEndpointBytes) + ":80"
 		},
 		"unsupported auth": func(profile *UpstreamProxyConfig) {
 			profile.Auth.Type = "bearer"
@@ -231,7 +231,7 @@ func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
 			profile.Defaults.Region = testUpstreamProxyRegion + "\n"
 		},
 		"oversized default ip type": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.IPType = strings.Repeat("x", strawpb.MaxUpstreamProxyRegionBytes+1)
+			profile.Defaults.IPType = strings.Repeat("x", maxUpstreamProxyRegionBytes+1)
 		},
 	}
 
@@ -337,13 +337,13 @@ func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *te
 		},
 		"invalid-template":     {username: testUpstreamProxyUsername, template: "{{"},
 		"unsupported-function": {username: testUpstreamProxyUsername, template: "{{printf \"%s\" .Username}}"},
-		"oversized-template":   {username: testUpstreamProxyUsername, template: strings.Repeat("x", strawpb.MaxUpstreamProxyUsernameTemplateBytes+1)},
+		"oversized-template":   {username: testUpstreamProxyUsername, template: strings.Repeat("x", maxUpstreamProxyUsernameTemplate+1)},
 		"username-control":     {username: "account\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
 		"password-control":     {username: testUpstreamProxyUsername, password: "secret\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
 		"template-nul":         {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + "\x00"},
 		"username-colon":       {username: "account:zone", template: upstreamProxyDefaultUsernameTemplate},
 		"rendered-colon":       {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + ":zone"},
-		"rendered-oversize":    {username: strings.Repeat("x", strawpb.MaxUpstreamProxyRenderedCredentialBytes+1), template: upstreamProxyDefaultUsernameTemplate},
+		"rendered-oversize":    {username: strings.Repeat("x", maxUpstreamProxyRenderedCredential+1), template: upstreamProxyDefaultUsernameTemplate},
 	}
 
 	for name, test := range tests {

@@ -13,36 +13,51 @@ import (
 
 const chrome120Profile = "chrome_120"
 
-func TestValidateRejectsUnknownEnums(t *testing.T) {
-	t.Run("assignment mode", func(t *testing.T) {
-		err := (&strawpb.AssignRequest{Mode: strawpb.RequestMode(99)}).Validate()
-		if err == nil {
-			t.Fatal("expected unknown request mode to be rejected")
-		}
-	})
+func TestStreamFrameBodyRefCompiles(t *testing.T) {
+	frame := &strawpb.StreamFrame{
+		Payload: &strawpb.StreamFrame_BodyRef{
+			BodyRef: &strawpb.BodyRefFrame{
+				ExpectedSizeBytes: 42,
+			},
+		},
+	}
 
-	t.Run("destination policy redirect", func(t *testing.T) {
-		err := (&strawpb.DestinationPolicy{RedirectPolicy: strawpb.RedirectPolicy(99)}).Validate()
-		if err == nil {
-			t.Fatal("expected unknown redirect policy to be rejected")
-		}
-	})
+	got := frame.GetBodyRef()
+	if got == nil {
+		t.Fatal("expected body ref payload")
+	}
+	if got.ExpectedSizeBytes != 42 {
+		t.Fatalf("expected size 42, got %d", got.ExpectedSizeBytes)
+	}
+}
 
-	t.Run("removed worker health values", func(t *testing.T) {
-		if (strawpb.WorkerHealth(2)).Valid() || (strawpb.WorkerHealth(3)).Valid() {
-			t.Fatal("removed worker health values must be rejected")
-		}
-	})
+func TestAssignRequestCreditFieldsExist(t *testing.T) {
+	req := &strawpb.AssignRequest{
+		InitialUploadCreditBytes:   1,
+		InitialDownloadCreditBytes: 2,
+		MaxInflightUploadBytes:     3,
+		MaxInflightDownloadBytes:   4,
+	}
 
-	t.Run("removed SNI mismatch policies", func(t *testing.T) {
-		if (strawpb.SniHostMismatchPolicy(1)).Valid() || (strawpb.SniHostMismatchPolicy(2)).Valid() {
-			t.Fatal("removed SNI mismatch policies must be rejected")
-		}
-	})
+	if req.InitialUploadCreditBytes != 1 || req.InitialDownloadCreditBytes != 2 {
+		t.Fatalf("unexpected initial credit fields: %+v", req)
+	}
+	if req.MaxInflightUploadBytes != 3 || req.MaxInflightDownloadBytes != 4 {
+		t.Fatalf("unexpected inflight credit fields: %+v", req)
+	}
+}
+
+func TestExecutorDelegatedDestinationResolutionKeepsWireNumber(t *testing.T) {
+	if got := strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED.Number(); got != 3 {
+		t.Fatalf("expected executor-delegated resolution wire number 3, got %d", got)
+	}
 }
 
 func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 	t.Parallel()
+
+	profiles := requireStringField(t, &strawpb.RegisterRequest{}, "supported_fingerprint_profiles", 19)
+	executed := requireStringField(t, &strawpb.OutboundStartFrame{}, "executed_fingerprint_profile", 6)
 
 	legacy := &strawpb.RegisterRequest{
 		WorkerId: "worker-1",
@@ -55,7 +70,7 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 		t.Fatalf("legacy registration bytes changed: got %x, want %x", legacyWire, want)
 	}
 
-	legacy.SupportedFingerprintProfiles = []string{chrome120Profile}
+	setStringList(t, legacy, profiles, []string{chrome120Profile})
 	profileWire, err := proto.Marshal(legacy)
 	if err != nil {
 		t.Fatalf("marshal registration with profile capability: %v", err)
@@ -65,14 +80,12 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unmarshal registration with profile capability: %v", err)
 	}
-	if got := decoded.SupportedFingerprintProfiles; !slices.Equal(got, []string{chrome120Profile}) {
+	if got := stringList(&decoded, profiles); !slices.Equal(got, []string{chrome120Profile}) {
 		t.Fatalf("supported fingerprint profiles = %v, want [chrome_120]", got)
 	}
 
-	outbound := &strawpb.OutboundStartFrame{
-		TargetHost:                 "example.test",
-		ExecutedFingerprintProfile: chrome120Profile,
-	}
+	outbound := &strawpb.OutboundStartFrame{TargetHost: "example.test"}
+	outbound.ProtoReflect().Set(executed, protoreflect.ValueOfString(chrome120Profile))
 	outboundWire, err := proto.Marshal(outbound)
 	if err != nil {
 		t.Fatalf("marshal outbound start frame: %v", err)
@@ -82,9 +95,46 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unmarshal outbound start frame: %v", err)
 	}
-	if got := decodedOutbound.ExecutedFingerprintProfile; got != chrome120Profile {
+	if got := decodedOutbound.ProtoReflect().Get(executed).String(); got != chrome120Profile {
 		t.Fatalf("executed fingerprint profile = %q, want chrome_120", got)
 	}
+}
+
+func requireStringField(t *testing.T, message proto.Message, name string, number protoreflect.FieldNumber) protoreflect.FieldDescriptor {
+	t.Helper()
+
+	field := message.ProtoReflect().Descriptor().Fields().ByName(protoreflect.Name(name))
+	if field == nil {
+		t.Fatalf("%s is missing required field %q", message.ProtoReflect().Descriptor().FullName(), name)
+	}
+	if field.Number() != number || field.Kind() != protoreflect.StringKind {
+		t.Fatalf("%s = number %d kind %s, want number %d string", name, field.Number(), field.Kind(), number)
+	}
+
+	return field
+}
+
+func setStringList(t *testing.T, message proto.Message, field protoreflect.FieldDescriptor, values []string) {
+	t.Helper()
+
+	if !field.IsList() {
+		t.Fatalf("%s is not repeated", field.FullName())
+	}
+	list := message.ProtoReflect().Mutable(field).List()
+	list.Truncate(0)
+	for _, value := range values {
+		list.Append(protoreflect.ValueOfString(value))
+	}
+}
+
+func stringList(message proto.Message, field protoreflect.FieldDescriptor) []string {
+	list := message.ProtoReflect().Get(field).List()
+	values := make([]string, list.Len())
+	for i := range list.Len() {
+		values[i] = list.Get(i).String()
+	}
+
+	return values
 }
 
 func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) {
@@ -115,7 +165,7 @@ func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) 
 	}
 }
 
-func TestUnknownEnumRoundTripsButFailsExecutableValidation(t *testing.T) {
+func TestUnknownEnumRoundTrips(t *testing.T) {
 	wire := []byte{0x08, 0x63}
 	var ack strawpb.AssignAck
 	err := proto.Unmarshal(wire, &ack)
@@ -124,10 +174,6 @@ func TestUnknownEnumRoundTripsButFailsExecutableValidation(t *testing.T) {
 	}
 	if got := int32(ack.Code); got != 99 {
 		t.Fatalf("decoded enum value = %d, want 99", got)
-	}
-	err = ack.Validate()
-	if err == nil {
-		t.Fatal("unknown enum value passed executable validation")
 	}
 	got, err := proto.Marshal(&ack)
 	if err != nil {

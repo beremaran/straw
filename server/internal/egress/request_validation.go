@@ -3,6 +3,7 @@ package egress
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"slices"
@@ -17,7 +18,7 @@ import (
 const headerContentLength = "content-length"
 
 func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *executionError {
-	err := start.Validate()
+	err := validateRequestStart(start)
 	if err != nil {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
@@ -83,6 +84,92 @@ func validateTunnelStartFields(start *strawpb.RequestStart) *executionError {
 	}
 
 	return nil
+}
+
+var errInvalidWireRequest = errors.New("invalid wire request")
+
+func validateRequestStart(start *strawpb.RequestStart) error {
+	if start == nil || start.GetDestinationPolicy() == nil {
+		return errInvalidWireRequest
+	}
+
+	policy := start.GetDestinationPolicy()
+	if !validServerDestinationPolicy(policy) {
+		return errInvalidWireRequest
+	}
+
+	remote := policy.GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
+	if remote != (start.GetUpstreamProxy() != nil) {
+		return errInvalidWireRequest
+	}
+
+	if remote && !validServerWireProxyInstruction(start.GetUpstreamProxy()) {
+		return errInvalidWireRequest
+	}
+
+	return nil
+}
+
+func validServerDestinationPolicy(policy *strawpb.DestinationPolicy) bool {
+	if _, ok := strawpb.SniHostMismatchPolicy_name[int32(policy.GetSniHostMismatchPolicy())]; !ok {
+		return false
+	}
+
+	if _, ok := strawpb.RedirectPolicy_name[int32(policy.GetRedirectPolicy())]; !ok {
+		return false
+	}
+
+	if _, ok := strawpb.DestinationResolutionMode_name[int32(policy.GetResolutionMode())]; !ok {
+		return false
+	}
+
+	return true
+}
+
+func validServerWireProxyInstruction(instruction *strawpb.UpstreamProxyInstruction) bool {
+	if instruction == nil || !ValidUpstreamProxyID(instruction.GetUpstreamProxyId()) {
+		return false
+	}
+
+	if sessionID := instruction.GetProviderSessionId(); sessionID != "" && !validServerProviderSessionID(sessionID) {
+		return false
+	}
+
+	if country := instruction.GetCountry(); country != "" && !validUpstreamProxyCountry(country) {
+		return false
+	}
+
+	return validUpstreamProxyText(instruction.GetRegion()) && validUpstreamProxyText(instruction.GetIpType())
+}
+
+// ValidUpstreamProxyID reports whether an upstream proxy identifier uses the
+// server's bounded ASCII identifier format.
+func ValidUpstreamProxyID(value string) bool {
+	if len(value) == 0 || len(value) > maxUpstreamProxyIDBytes {
+		return false
+	}
+
+	for _, c := range []byte(value) {
+		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-", rune(c)) {
+			return false
+		}
+	}
+
+	return true
+}
+
+func validServerProviderSessionID(value string) bool {
+	if len(value) != serverProviderSessionIDBytes {
+		return false
+	}
+
+	for _, c := range []byte(value) {
+		if !strings.ContainsRune("0123456789abcdef", rune(c)) {
+			return false
+		}
+	}
+
+	return true
 }
 
 type outboundRequest struct {

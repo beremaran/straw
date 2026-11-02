@@ -5,8 +5,6 @@ import (
 	"errors"
 	"strings"
 	"testing"
-
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 const (
@@ -88,7 +86,7 @@ func TestPrepareSnapshotUpstreamProxy(t *testing.T) {
 		"untrusted":                    {ID: "brightdata-resi"},
 		"empty id":                     {TrustedRemoteResolution: true},
 		"invalid id":                   {ID: "bad proxy", TrustedRemoteResolution: true},
-		"oversized id":                 {ID: strings.Repeat("x", strawpb.MaxUpstreamProxyIDBytes+1), TrustedRemoteResolution: true},
+		"oversized id":                 {ID: strings.Repeat("x", maxSnapshotListBytes+1), TrustedRemoteResolution: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			s := validRuntimeSnapshot()
