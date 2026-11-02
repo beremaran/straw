@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"sync"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -25,7 +24,7 @@ var (
 type ConfigRecord struct {
 	Snapshot  config.Snapshot `json:"snapshot"`
 	Actor     string          `json:"actor"`
-	Action    string          `json:"action"`
+	Action    ConfigAction    `json:"action"`
 	CreatedAt time.Time       `json:"created_at"`
 	Revision  uint64          `json:"revision,omitempty"`
 }
@@ -67,7 +66,7 @@ func NewNATSConfigStore(conn *nats.Conn, bucket string, history uint8, initial c
 	if errors.Is(err, nats.ErrKeyNotFound) {
 		initial.ConfigVersion = max(initial.ConfigVersion, 1)
 
-		raw, marshalErr := json.Marshal(ConfigRecord{Snapshot: initial, Actor: "system", Action: "initialize", CreatedAt: time.Now().UTC()})
+		raw, marshalErr := json.Marshal(ConfigRecord{Snapshot: initial, Actor: "system", Action: ConfigAction{Kind: ConfigActionInitialize}, CreatedAt: time.Now().UTC()})
 		if marshalErr != nil {
 			return nil, fmt.Errorf("encode initial runtime configuration: %w", marshalErr)
 		}
@@ -143,55 +142,6 @@ func decodeConfigRecord(entry nats.KeyValueEntry) (ConfigRecord, error) {
 	record.Revision = entry.Revision()
 
 	return record, nil
-}
-
-// MemoryConfigStore is the deterministic implementation used by unit tests.
-type MemoryConfigStore struct {
-	mu      sync.Mutex
-	records []ConfigRecord
-}
-
-// NewMemoryConfigStore initializes deterministic in-process history.
-func NewMemoryConfigStore(initial config.Snapshot) *MemoryConfigStore {
-	return &MemoryConfigStore{records: []ConfigRecord{{Snapshot: initial.Clone(), Actor: "system", Action: "initialize", CreatedAt: time.Now().UTC(), Revision: 1}}}
-}
-
-// Current returns the latest in-memory record.
-func (s *MemoryConfigStore) Current() (ConfigRecord, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	return cloneRecord(s.records[len(s.records)-1]), nil
-}
-
-// Save compare-and-swaps an in-memory record.
-func (s *MemoryConfigStore) Save(expectedRevision uint64, record ConfigRecord) (ConfigRecord, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	if expectedRevision != s.records[len(s.records)-1].Revision {
-		return ConfigRecord{}, ErrConfigConflict
-	}
-
-	record.Revision = expectedRevision + 1
-	record.CreatedAt = time.Now().UTC()
-	record.Snapshot = record.Snapshot.Clone()
-	s.records = append(s.records, record)
-
-	return cloneRecord(record), nil
-}
-
-// History returns newest-first in-memory records.
-func (s *MemoryConfigStore) History() ([]ConfigRecord, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	out := make([]ConfigRecord, 0, len(s.records))
-	for _, v := range slices.Backward(s.records) {
-		out = append(out, cloneRecord(v))
-	}
-
-	return out, nil
 }
 
 func cloneRecord(record ConfigRecord) ConfigRecord {

@@ -1,6 +1,9 @@
 package control
 
-import "testing"
+import (
+	"reflect"
+	"testing"
+)
 
 func FuzzValidateRequest(f *testing.F) {
 	f.Add([]byte(`{"method":"GET","url":"https://example.com"}`))
@@ -10,6 +13,14 @@ func FuzzValidateRequest(f *testing.F) {
 		if len(raw) > 1<<20 {
 			t.Skip()
 		}
-		_, _ = ValidateRequest(raw, 1<<20, 60_000)
+		validated, err := ValidateRequest(raw, 1<<20, 60_000)
+		if err != nil {
+			return
+		}
+
+		revalidated, err := ValidateRequest(raw, 1<<20, 60_000)
+		if err != nil || !reflect.DeepEqual(revalidated, validated) {
+			t.Fatalf("accepted request changed when validated again: got %#v, err %v", revalidated, err)
+		}
 	})
 }

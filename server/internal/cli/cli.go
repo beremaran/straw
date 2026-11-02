@@ -11,18 +11,16 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
-	"syscall"
 
 	sdk "git.kwilabs.net/straw/straw-monorepo/sdks/go"
 )
 
 const (
-	defaultBaseURL     = "http://localhost:8080"
-	commandRequest     = "request"
-	cliBodyModeReceipt = "receipt"
-	cliBodyModeInline  = "inline_base64"
-	usage              = `Straw CLI
+	defaultBaseURL = "http://localhost:8080"
+	commandRequest = "request"
+	usage          = `Straw CLI
 
 Usage:
   straw request --url URL [--method METHOD] [routing flags] [--header "Name: value"] [--body-file PATH | --receipt-id ID]
@@ -36,7 +34,6 @@ Environment:
 var (
 	errHeaderFormat = errors.New("header must be Name: value")
 	errMethodURL    = errors.New("request requires --url")
-	errOpenBody     = errors.New("open body file")
 	errUnknownCmd   = errors.New("unknown command")
 	errBodyConflict = errors.New("--body-file and --receipt-id are mutually exclusive")
 )
@@ -103,11 +100,17 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 		return errMethodURL
 	}
 
+	responseMode, err := parseResponseBodyMode(*responseBodyMode)
+	if err != nil {
+		return fmt.Errorf("invalid --response-body-mode: %w", err)
+	}
+
 	request := sdk.Request{
 		Method: *method, URL: *targetURL, TimeoutMs: *timeoutMS,
-		FingerprintProfile: *fingerprint, ResponseBodyMode: *responseBodyMode, Replayable: *replayable,
+		FingerprintProfile: *fingerprint, ResponseBodyMode: responseMode,
+		Replayable: replayableFlagValue(flags, replayable),
+		Routing:    routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID),
 	}
-	request.Routing = routingHints(routeTags, *routeCountry, *routeRegion, *routeIPType, *stickySessionID)
 
 	request.Headers, err = encodeHeaders(headers)
 	if err != nil {
@@ -119,7 +122,24 @@ func runRequest(ctx context.Context, args []string, stdout io.Writer) error {
 		return err
 	}
 
-	response, err := sdk.NewClient(*baseURL, *token).Do(ctx, request)
+	return sendRequest(ctx, *baseURL, *token, request, stdout)
+}
+
+func parseResponseBodyMode(value string) (sdk.BodyMode, error) {
+	if value == "" {
+		return "", nil
+	}
+
+	mode, err := sdk.ParseBodyMode(value)
+	if err != nil {
+		return "", fmt.Errorf("parse response body mode: %w", err)
+	}
+
+	return mode, nil
+}
+
+func sendRequest(ctx context.Context, baseURL, token string, request sdk.Request, stdout io.Writer) error {
+	response, err := sdk.NewClient(baseURL, token).Do(ctx, request)
 	if err != nil {
 		return fmt.Errorf("request failed: %w", err)
 	}
@@ -146,7 +166,7 @@ func setRequestBody(request *sdk.Request, bodyFile, receiptID string) error {
 	}
 
 	if receiptID != "" {
-		request.Body = &sdk.RequestBody{Mode: cliBodyModeReceipt, ReceiptID: receiptID}
+		request.Body = &sdk.RequestBody{Mode: sdk.BodyModeReceipt, ReceiptID: receiptID}
 
 		return nil
 	}
@@ -160,22 +180,15 @@ func setRequestBody(request *sdk.Request, bodyFile, receiptID string) error {
 		return fmt.Errorf("read body file: %w", err)
 	}
 
-	request.Body = &sdk.RequestBody{Mode: cliBodyModeInline, DataBase64: base64.StdEncoding.EncodeToString(body)}
+	request.Body = &sdk.RequestBody{Mode: sdk.BodyModeInlineBase64, DataBase64: base64.StdEncoding.EncodeToString(body)}
 
 	return nil
 }
 
 func readBody(path string) ([]byte, error) {
-	fd, err := syscall.Open(path, syscall.O_RDONLY, 0)
+	file, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return nil, fmt.Errorf("open: %w", err)
-	}
-
-	file := os.NewFile(uintptr(fd), path)
-	if file == nil {
-		_ = syscall.Close(fd)
-
-		return nil, errOpenBody
 	}
 	defer func() { _ = file.Close() }()
 
@@ -229,4 +242,16 @@ func envOr(name, fallback string) string {
 	}
 
 	return fallback
+}
+
+func replayableFlagValue(flags *flag.FlagSet, value *bool) *bool {
+	var override *bool
+
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "replayable" {
+			override = value
+		}
+	})
+
+	return override
 }
