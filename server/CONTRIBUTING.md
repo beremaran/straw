@@ -40,9 +40,9 @@ Commands contain flags, process lifecycle, health, and composition. Runtime beha
 `internal/objectstore`. Public Go and Python consumers live in `../sdks/go` and `../sdks/python`. Protocol source
 and generated bindings live in `../proto` and `../bindings`; do not copy or hand-edit generated bindings here.
 
-`make dependency-check` uses `go list` to enforce the direct-import graph and exact external module pins. Stop before
-adding a dependency. If a new boundary is genuinely required, explain it in an issue and update the relevant ADR
-and compatibility documentation as part of the same reviewed change.
+`make lint` applies the depguard rules in the root `.golangci.yml` to enforce internal package direction. If a new
+boundary is genuinely required, explain it in an issue and update the relevant ADR and compatibility documentation
+as part of the same reviewed change.
 
 ## Making a change
 
@@ -76,10 +76,10 @@ when the affected claim requires them:
 | Control, Egress, CLI, config, receipt | `go test ./internal/<package> -run TestName` | `make check` |
 | Concurrency, cancellation, streams, shared state | focused Go test | `make race` |
 | Parsers or state machines | unit/fuzz seed | `make fuzz-smoke` |
-| Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
+| Protocol fixture or binding compatibility | relevant producer/consumer test | `make check` |
 | Maintained examples | compile and syntax checks | `make examples-check` |
-| Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
-| Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
+| Production configuration/TLS | `make production-deploy-check` | `make check` |
+| Public documentation or example | focused live command where applicable | `make check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
 uniquely named disposable Compose projects and remove their resources on exit.
@@ -92,8 +92,8 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 1. Add positive and negative behavior tests in the owning package or repository.
 2. Update the normative page under `docs/public`; include defaults, limits, failure behavior, and compatibility.
 3. Update `CHANGELOG.md`. State whether the change is additive, deprecated, breaking, or internal-only.
-4. Run `make public-surface-check`. If protocol fixtures change, update the versioned conformance manifest and run
-   `make conformance`; orphaned fixtures are rejected.
+4. Run `make public-surface-check`. If protocol fixtures change, update the canonical fixtures and run
+   `make check`; orphaned fixtures are rejected.
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
