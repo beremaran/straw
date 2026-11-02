@@ -78,52 +78,38 @@ func NewMetrics(registerer prometheus.Registerer) *Metrics {
 
 // IncActiveRequests increments the number of requests currently being handled.
 func (m *Metrics) IncActiveRequests() {
-	if m != nil {
-		m.activeRequests.Inc()
-	}
+	m.activeRequests.Inc()
 }
 
 // DecActiveRequests decrements the number of requests currently being handled.
 func (m *Metrics) DecActiveRequests() {
-	if m != nil {
-		m.activeRequests.Dec()
-	}
+	m.activeRequests.Dec()
 }
 
 // ObserveRequest records a completed request and its end-to-end duration.
 func (m *Metrics) ObserveRequest(errorCode string, duration time.Duration) {
-	if m != nil {
-		m.requestsTotal.WithLabelValues(errorCode).Inc()
-		m.requestDuration.Observe(duration.Seconds())
-	}
+	m.requestsTotal.WithLabelValues(errorCode).Inc()
+	m.requestDuration.Observe(duration.Seconds())
 }
 
 // ObserveRouting records how long worker selection took.
 func (m *Metrics) ObserveRouting(duration time.Duration) {
-	if m != nil {
-		m.routingDuration.Observe(duration.Seconds())
-	}
+	m.routingDuration.Observe(duration.Seconds())
 }
 
 // ObserveAssignment records how long worker assignment took.
 func (m *Metrics) ObserveAssignment(duration time.Duration) {
-	if m != nil {
-		m.assignmentDuration.Observe(duration.Seconds())
-	}
+	m.assignmentDuration.Observe(duration.Seconds())
 }
 
 // ObserveNATSRequest records a NATS request/reply duration.
 func (m *Metrics) ObserveNATSRequest(duration time.Duration) {
-	if m != nil {
-		m.natsDuration.Observe(duration.Seconds())
-	}
+	m.natsDuration.Observe(duration.Seconds())
 }
 
 // IncNATSError records a NATS transport error.
 func (m *Metrics) IncNATSError(errorCode string) {
-	if m != nil {
-		m.natsErrors.WithLabelValues(errorCode).Inc()
-	}
+	m.natsErrors.WithLabelValues(errorCode).Inc()
 }
 
 func errorCodeLabel(code ErrorCode) string {
@@ -149,20 +135,4 @@ func RegisterWorkerCollector(registerer prometheus.Registerer, source workerStat
 	registerer.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 		Name: "straw_worker_heartbeat_age_seconds", Help: "Age of the stalest worker heartbeat.",
 	}, func() float64 { return source.Stats().MaxHeartbeatAgeSeconds }))
-}
-
-type runtimeStateStatsSource interface{ Stats() RuntimeStateStats }
-
-// RegisterRuntimeStateCollector exposes Redis coordination availability and
-// cumulative operation/error counts without deployment-specific labels.
-func RegisterRuntimeStateCollector(registerer prometheus.Registerer, source runtimeStateStatsSource) {
-	registerer.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{Name: "straw_runtime_state_available", Help: "Whether shared runtime state is currently reachable."}, func() float64 {
-		if source.Stats().Available {
-			return 1
-		}
-
-		return 0
-	}))
-	registerer.MustRegister(prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "straw_runtime_state_operations_total", Help: "Shared runtime-state operations."}, func() float64 { return float64(source.Stats().Operations) }))
-	registerer.MustRegister(prometheus.NewCounterFunc(prometheus.CounterOpts{Name: "straw_runtime_state_errors_total", Help: "Shared runtime-state operation errors."}, func() float64 { return float64(source.Stats().Errors) }))
 }

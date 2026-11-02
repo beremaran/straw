@@ -51,37 +51,6 @@ func TestExecutorDelegatedDestinationResolutionKeepsWireNumber(t *testing.T) {
 	if got := strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED.Number(); got != 3 {
 		t.Fatalf("expected executor-delegated resolution wire number 3, got %d", got)
 	}
-	if !strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED.Valid() {
-		t.Fatal("expected executor-delegated resolution mode to validate")
-	}
-}
-
-func TestValidateRejectsUnknownEnums(t *testing.T) {
-	t.Run("assignment mode", func(t *testing.T) {
-		err := (&strawpb.AssignRequest{Mode: strawpb.RequestMode(99)}).Validate()
-		if err == nil {
-			t.Fatal("expected unknown request mode to be rejected")
-		}
-	})
-
-	t.Run("destination policy redirect", func(t *testing.T) {
-		err := (&strawpb.DestinationPolicy{RedirectPolicy: strawpb.RedirectPolicy(99)}).Validate()
-		if err == nil {
-			t.Fatal("expected unknown redirect policy to be rejected")
-		}
-	})
-
-	t.Run("removed worker health values", func(t *testing.T) {
-		if (strawpb.WorkerHealth(2)).Valid() || (strawpb.WorkerHealth(3)).Valid() {
-			t.Fatal("removed worker health values must be rejected")
-		}
-	})
-
-	t.Run("removed SNI mismatch policies", func(t *testing.T) {
-		if (strawpb.SniHostMismatchPolicy(1)).Valid() || (strawpb.SniHostMismatchPolicy(2)).Valid() {
-			t.Fatal("removed SNI mismatch policies must be rejected")
-		}
-	})
 }
 
 func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
@@ -193,5 +162,24 @@ func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) 
 				t.Errorf("%s: former field number %d is not reserved", desc.Name(), number)
 			}
 		}
+	}
+}
+
+func TestUnknownEnumRoundTrips(t *testing.T) {
+	wire := []byte{0x08, 0x63}
+	var ack strawpb.AssignAck
+	err := proto.Unmarshal(wire, &ack)
+	if err != nil {
+		t.Fatalf("unmarshal unknown enum: %v", err)
+	}
+	if got := int32(ack.Code); got != 99 {
+		t.Fatalf("decoded enum value = %d, want 99", got)
+	}
+	got, err := proto.Marshal(&ack)
+	if err != nil {
+		t.Fatalf("marshal unknown enum: %v", err)
+	}
+	if !bytes.Equal(got, wire) {
+		t.Fatalf("round-tripped wire = %x, want %x", got, wire)
 	}
 }

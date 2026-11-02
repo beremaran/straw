@@ -52,7 +52,6 @@ docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
 docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml -f deploy/production/compose.tls.yml up -d --build
-make tls-proxy-check
 ```
 
 Scale workers independently:

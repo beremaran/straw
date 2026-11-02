@@ -10,16 +10,44 @@ const routingCountryField = "country"
 func TestValidateRequestRejectsDuplicateFingerprintProfileMembers(t *testing.T) {
 	t.Parallel()
 
-	_, err := ValidateRequest([]byte(`{
-		"method":"GET",
-		"url":"https://example.com/",
-		"fingerprint_profile":"chrome_120",
-		"fingerprint_profile":"default",
-		"timeout_ms":5000
-	}`), 1<<20, 5000)
+	for _, key := range []string{"fingerprint_profile", "Fingerprint_Profile"} {
+		t.Run(key, func(t *testing.T) {
+			t.Parallel()
+
+			raw := `{"method":"GET","url":"https://example.com/","` + key + `":"chrome_120","fingerprint_profile":"default"}`
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for duplicate fingerprint_profile members", err)
+			}
+		})
+	}
+}
+
+func TestValidateRequestRejectsNonStringFingerprintProfile(t *testing.T) {
+	t.Parallel()
+
+	for _, value := range []string{"null", "120"} {
+		t.Run(value, func(t *testing.T) {
+			t.Parallel()
+
+			raw := `{"method":"GET","url":"https://example.com/","fingerprint_profile":` + value + `}`
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request for non-string fingerprint_profile", err)
+			}
+		})
+	}
+}
+
+func TestValidateRequestRejectsURLUserinfo(t *testing.T) {
+	t.Parallel()
+
+	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://user:pass@example.com/"}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
-		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for duplicate fingerprint_profile members", err)
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
+		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for URL userinfo", err)
 	}
 }
 
@@ -33,7 +61,7 @@ func TestValidateRequestRejectsLiteralBaselineFingerprintProfile(t *testing.T) {
 		"timeout_ms":5000
 	}`), 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeUnsupportedFingerprint {
+	if !errors.As(err, &verr) || verr.Code != UnsupportedFingerprint {
 		t.Fatalf("ValidateRequest() error = %#v, want unsupported_fingerprint for literal baseline", err)
 	}
 }
@@ -46,7 +74,7 @@ func TestValidateRequestRejectsMalformedUTF8FingerprintProfile(t *testing.T) {
 
 	_, err := ValidateRequest(raw, 1<<20, 5000)
 	var verr *ValidationError
-	if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+	if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 		t.Fatalf("ValidateRequest() error = %#v, want invalid_request for malformed UTF-8 fingerprint_profile", err)
 	}
 }
@@ -68,6 +96,19 @@ func TestValidateRequestAcceptsRoutingHints(t *testing.T) {
 	}
 }
 
+func TestValidateRoutingHintsDoesNotModifyCountry(t *testing.T) {
+	t.Parallel()
+
+	hints := &RoutingHints{Country: "au"}
+	err := validateRoutingHints(hints)
+	if err != nil {
+		t.Fatalf("validateRoutingHints() error = %v", err)
+	}
+	if hints.Country != "au" {
+		t.Fatalf("country = %q, want unchanged input %q", hints.Country, "au")
+	}
+}
+
 func TestValidateRequestRejectsInvalidRoutingHints(t *testing.T) {
 	t.Parallel()
 
@@ -83,7 +124,7 @@ func TestValidateRequestRejectsInvalidRoutingHints(t *testing.T) {
 			raw := `{"method":"GET","url":"https://example.com/","routing":` + routing + `}`
 			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
 			var verr *ValidationError
-			if !errors.As(err, &verr) || verr.Code != errorCodeInvalidRequest {
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
 				t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
 			}
 		})
@@ -96,6 +137,16 @@ func TestValidateRequestRejectsUnsupportedLegacyHints(t *testing.T) {
 	_, err := ValidateRequest([]byte(`{"method":"GET","url":"https://example.com/","capture_hint":"all"}`), 1<<20, 5000)
 	if err == nil {
 		t.Fatal("ValidateRequest() error = nil, want unknown-field rejection")
+	}
+}
+
+func TestValidateRequestRejectsTrailingJSON(t *testing.T) {
+	t.Parallel()
+
+	raw := []byte(`{"method":"GET","url":"https://example.com/"} {}`)
+	_, err := ValidateRequest(raw, 1<<20, 5000)
+	if err == nil {
+		t.Fatal("ValidateRequest() error = nil, want trailing JSON to be rejected")
 	}
 }
 
@@ -124,6 +175,25 @@ func TestValidateRequestAcceptsReceiptBodyAndStoredResponseMode(t *testing.T) {
 	}
 	if req.BodyReceiptID != "rcpt_1" || req.ResponseBodyMode != bodyModeReceipt || len(req.BodyData) != 0 {
 		t.Fatalf("request = %#v", req)
+	}
+}
+
+func TestValidateRequestRejectsInvalidHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, raw := range map[string]string{
+		"invalid name":       `{"method":"GET","url":"https://example.com/","headers":[{"name":"X Bad","value_base64":"eA=="}]}`,
+		"control byte value": `{"method":"GET","url":"https://example.com/","headers":[{"name":"X-Test","value_base64":"AA=="}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
+			}
+		})
 	}
 }
 
