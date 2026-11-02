@@ -30,7 +30,7 @@ func TestSharedRegistriesRouteSameWorkerFleet(t *testing.T) {
 		t.Fatalf("Heartbeat() = %v, %v", ok, err)
 	}
 	for name, registry := range map[string]*WorkerRegistry{"registering Control": a, "heartbeat Control": b} {
-		candidates := registry.CandidatesForPool("default", "default")
+		candidates := registry.CandidatesForPool("default")
 		if len(candidates) != 1 || candidates[0].WorkerID != sharedTestWorkerID || candidates[0].SessionID != out.SessionID {
 			t.Fatalf("%s candidates = %+v", name, candidates)
 		}
@@ -91,7 +91,7 @@ func TestSharedHeartbeatRetainsProtocolAndProxyClaim(t *testing.T) {
 	if stored.SupportedProtocolMinor != 2 || stored.ProtocolMinor != 2 || len(stored.Pools) != 1 || stored.Pools[0].UpstreamProxyID != proxyID {
 		t.Fatalf("shared heartbeat row = %+v", stored)
 	}
-	candidates := registry.CandidatesForPool(config.DefaultDeploymentID, poolID)
+	candidates := registry.CandidatesForPool(poolID)
 	if len(candidates) != 1 || candidates[0].SupportedProtocolMinor != 2 || candidates[0].ProtocolMinor != 2 || candidates[0].UpstreamProxyID != proxyID {
 		t.Fatalf("shared candidates = %+v", candidates)
 	}
@@ -130,23 +130,23 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	state.sessions[sharedTestWorkerID] = decoded
 	registry := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), func() time.Time { return now }, state, 30*time.Second)
 	rule := func(poolID string) *StaticRuleProvider {
-		return NewStaticRuleProvider([]RoutingRule{{ID: poolID, DeploymentID: config.DefaultDeploymentID, Enabled: true, TargetPoolID: poolID}})
+		return NewStaticRuleProvider([]RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}})
 	}
 
 	direct := NewRouter(
 		rule(directPoolID),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: directPoolID, Enabled: true}}),
+		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: directPoolID, Enabled: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
 		t.Fatalf("legacy direct route = %+v", direct)
 	}
 
 	proxy := NewRouter(
 		rule(proxyPoolID),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
+		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if proxy.ErrorCode != RouteUnavailable {
 		t.Fatalf("legacy proxy route = %+v, want %s", proxy, ErrorRegistry[RouteUnavailable].Code)
 	}
@@ -160,7 +160,7 @@ func TestSharedInFlightRoutesCancellationToOwningControl(t *testing.T) {
 	peer := NewSharedInFlightRegistry(state, "control-b", time.Minute, publisher)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	owner.Register(ctx, "req-1", "default", cancel)
+	owner.Register(ctx, "req-1", cancel)
 
 	if !peer.Cancel(context.Background(), "req-1") {
 		t.Fatal("peer did not route cancellation")
@@ -253,18 +253,18 @@ func (f *fakeRuntimeState) workerCoolingDown(_ context.Context, id, sessionID st
 	return time.Now().Before(f.cooldowns[id+"\x00"+sessionID]), nil
 }
 
-func (f *fakeRuntimeState) getSticky(_ context.Context, deployment, session string) (string, bool, error) {
+func (f *fakeRuntimeState) getSticky(_ context.Context, session string) (string, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	worker, ok := f.sticky[deployment+"\x00"+session]
+	worker, ok := f.sticky[session]
 
 	return worker, ok, nil
 }
 
-func (f *fakeRuntimeState) setSticky(_ context.Context, deployment, session, worker string, _ time.Duration) error {
+func (f *fakeRuntimeState) setSticky(_ context.Context, session, worker string, _ time.Duration) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.sticky[deployment+"\x00"+session] = worker
+	f.sticky[session] = worker
 
 	return nil
 }
@@ -274,10 +274,10 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	state := newFakeRuntimeState()
 	backendA := NewSharedStickyBackend(state)
 	backendB := NewSharedStickyBackend(state)
-	rules := []RoutingRule{{ID: "sticky-route", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
+	rules := []RoutingRule{{ID: "sticky-route", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
-	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true}})
-	request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, StickySessionID: routingSessionID}
+	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}})
+	request := RouteRequest{IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
 	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(context.Background(), request)
 	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(context.Background(), request)
@@ -286,13 +286,13 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	}
 }
 
-func (f *fakeRuntimeState) claimRequest(_ context.Context, requestID, deploymentID, owner string, _ time.Duration) (bool, error) {
+func (f *fakeRuntimeState) claimRequest(_ context.Context, requestID, owner string, _ time.Duration) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if _, exists := f.owners[requestID]; exists {
 		return false, nil
 	}
-	f.owners[requestID] = owner + "|" + deploymentID
+	f.owners[requestID] = owner
 
 	return true, nil
 }

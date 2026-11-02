@@ -10,6 +10,7 @@ import (
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 type requestBodyUpload struct {
@@ -276,7 +277,7 @@ func (e *requestStreamError) Error() string {
 func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput, deadline time.Time, frame *strawpb.StreamFrame) error {
 	env := &strawpb.Envelope{
 		RequestId:      in.RequestID,
-		DeploymentId:   in.Identity.DeploymentID,
+		DeploymentId:   config.DefaultDeploymentID,
 		DeadlineUnixMs: deadline.UnixMilli(),
 		ProtocolMajor:  ProtocolMajor,
 		ProtocolMinor:  in.ProtocolMinor,

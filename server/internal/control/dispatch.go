@@ -163,7 +163,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	d.opts.InFlight.Register(ctx, in.RequestID, in.Identity.DeploymentID, cancel)
+	d.opts.InFlight.Register(ctx, in.RequestID, cancel)
 	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
 
 	snapshot := d.opts.ConfigCache.load()
@@ -334,7 +334,6 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in Disp
 	)
 
 	return router.Evaluate(ctx, RouteRequest{
-		DeploymentID:       in.Identity.DeploymentID,
 		Tags:               in.Request.Routing.Tags,
 		Country:            in.Request.Routing.Country,
 		Region:             in.Request.Routing.Region,

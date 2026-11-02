@@ -19,7 +19,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := DispatchInput{
-		Identity: Identity{DeploymentID: testDeploymentID},
+		Identity: Identity{},
 		Request: &ValidatedRequest{
 			Method: http.MethodGet,
 			URL:    target,
@@ -55,7 +55,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	if instruction.GetUpstreamProxyId() != route.UpstreamProxyID || instruction.GetCountry() != "AU" || instruction.GetRegion() != testProxyRegion || instruction.GetIpType() != routingIPType {
 		t.Fatalf("instruction = %+v", instruction)
 	}
-	wantSession := deriveProviderSessionID(testDeploymentID, route, "AU", testProxyRegion, routingIPType, testStickySessionID)
+	wantSession := deriveProviderSessionID(route, "AU", testProxyRegion, routingIPType, testStickySessionID)
 	if instruction.GetProviderSessionId() != wantSession || len(wantSession) != 32 {
 		t.Fatalf("provider session = %q, want %q", instruction.GetProviderSessionId(), wantSession)
 	}

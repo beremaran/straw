@@ -356,7 +356,7 @@ func NewAdminAuthenticator(token string) (*Authenticator, error) {
 	}
 
 	return newAuthenticator(token, Identity{
-		APIKeyID:     adminIdentityID,
-		DeploymentID: config.DefaultDeploymentID,
+		APIKeyID:  adminIdentityID,
+		ScopeType: ScopeDeployment,
 	}), nil
 }

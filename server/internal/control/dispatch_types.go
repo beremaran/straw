@@ -51,7 +51,7 @@ func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
 		})
 	}
 
-	for _, policy := range poolPoliciesFromSnapshot("", cloned.ExecutorPools) {
+	for _, policy := range poolPoliciesFromSnapshot(cloned.ExecutorPools) {
 		prepared.poolPolicies[policy.PoolID] = policy
 	}
 
@@ -81,19 +81,12 @@ func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []straw
 	return operations
 }
 
-func (s *cachedSnapshot) RulesForDeployment(string) []RoutingRule {
+func (s *cachedSnapshot) Rules() []RoutingRule {
 	return s.routingRules
 }
 
-func (s *cachedSnapshot) PoolPolicy(deploymentID, poolID string) PoolPolicy {
-	policy := s.poolPolicies[poolID]
-	policy.DeploymentID = deploymentID
-
-	return policy
-}
-
-func (s *cachedSnapshot) immutableRules() []RoutingRule {
-	return s.routingRules
+func (s *cachedSnapshot) PoolPolicy(poolID string) PoolPolicy {
+	return s.poolPolicies[poolID]
 }
 
 func matchFromSnapshot(m config.MatchConditions) MatchConditions {

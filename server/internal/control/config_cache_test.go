@@ -84,7 +84,7 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 	}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 	in := DispatchInput{
-		Identity: Identity{DeploymentID: config.DefaultDeploymentID},
+		Identity: Identity{APIKeyID: deploymentIdentityID, ScopeType: ScopeDeployment},
 		Request:  &ValidatedRequest{URL: &url.URL{Scheme: "https", Host: routingHost}, IngressType: IngressTypeREST},
 	}
 
