@@ -173,7 +173,7 @@ func TestValidateRequestAcceptsReceiptBodyAndStoredResponseMode(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if req.BodyReceiptID != "rcpt_1" || req.ResponseBodyMode != bodyModeReceipt || len(req.BodyData) != 0 {
+	if req.BodyReceiptID != "rcpt_1" || req.ResponseBodyMode != BodyModeReceipt || len(req.BodyData) != 0 {
 		t.Fatalf("request = %#v", req)
 	}
 }
@@ -202,5 +202,19 @@ func TestValidateRequestRejectsMixedReceiptAndInlineData(t *testing.T) {
 	_, err := ValidateRequest([]byte(`{"method":"POST","url":"https://example.com/","body":{"mode":"receipt","receipt_id":"rcpt_1","data_base64":"eA=="}}`), 4, 5000)
 	if err == nil {
 		t.Fatal("mixed receipt and inline body accepted")
+	}
+}
+
+func TestValidateRequestParsesBodyModesAndRejectsUnknownValues(t *testing.T) {
+	t.Parallel()
+
+	for _, raw := range []string{
+		`{"method":"POST","url":"https://example.com/","body":{"mode":"archive"}}`,
+		`{"method":"POST","url":"https://example.com/","response_body_mode":"archive"}`,
+	} {
+		_, err := ValidateRequest([]byte(raw), 4, 5000)
+		if err == nil {
+			t.Fatalf("unknown body mode accepted: %s", raw)
+		}
 	}
 }

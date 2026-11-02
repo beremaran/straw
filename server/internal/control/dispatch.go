@@ -310,11 +310,11 @@ func successFromDispatch(requestID string, result dispatchResult, routingMs, ass
 
 func responseBodyFromDispatch(result dispatchResult) ResponseBody {
 	if result.responseReceiptID != "" {
-		return ResponseBody{Mode: bodyModeReceipt, ReceiptID: result.responseReceiptID, SizeBytes: result.size, SHA256Hex: result.responseReceiptSHA256}
+		return ResponseBody{Mode: BodyModeReceipt, ReceiptID: result.responseReceiptID, SizeBytes: result.size, SHA256Hex: result.responseReceiptSHA256}
 	}
 
 	return ResponseBody{
-		Mode:       bodyModeInlineBase64,
+		Mode:       BodyModeInlineBase64,
 		DataBase64: base64.StdEncoding.EncodeToString(result.body),
 	}
 }

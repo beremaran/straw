@@ -101,7 +101,7 @@ func (h *AdminHandler) putConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.Update(revision, snapshot, identity.APIKeyID, "update")
+	record, err := h.service.Update(revision, snapshot, identity.APIKeyID, ConfigAction{Kind: ConfigActionUpdate})
 	writeMutation(w, record, err)
 }
 
@@ -173,7 +173,14 @@ func (h *AdminHandler) workerAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), r.PathValue("action"), identity.APIKeyID)
+	action, err := ParseWorkerAction(r.PathValue("action"))
+	if err != nil {
+		writeAPIError(w, http.StatusBadRequest, ErrorRegistry[InvalidRequest].Code, err.Error())
+
+		return
+	}
+
+	record, err := h.service.SetWorker(revision, r.PathValue("worker_id"), action, identity.APIKeyID)
 	writeMutation(w, record, err)
 }
 

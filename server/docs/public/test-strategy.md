@@ -14,7 +14,6 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Production Compose configurations | Docker Compose validates each supported configuration | `make production-deploy-check` | CI |
 | Maintained examples | Go and Python examples compile | `make examples-check` | CI |
 | Documentation contracts | Markdown structure, links, and source-surface coverage | `make docs-check` | CI |
-| Supply chain | Go license inventory and intended image-content assertions | `make license-check image-content-check` | manual |
 | Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
