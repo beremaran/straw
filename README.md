@@ -86,11 +86,12 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
 
 A release fails if the tag disagrees with the version in the project's
-manifest. The public Go and Python SDK releases also build and test against
-their released-version pins. `scripts/check-published-deps.sh` runs those
-checks. Release bindings before SDKs when an SDK pin changes. The server builds
-against the checkout workspace, including in Docker, and does not pin released
-versions of the in-repo Go modules.
+manifest. The server release runs `make -C server check` before it builds and
+publishes its artifacts. The public Go and Python SDK releases also build and
+test against their released-version pins. `scripts/check-published-deps.sh`
+runs those checks. Release bindings before SDKs when an SDK pin changes. The
+server builds against the checkout workspace, including in Docker, and does
+not pin released versions of the in-repo Go modules.
 
 To install:
 
