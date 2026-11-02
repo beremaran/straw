@@ -101,8 +101,10 @@ materially changing provider account, zone, endpoint, or default semantics, and 
 Endpoints must use `http` or `https` with an explicit hostname and port. Authentication is `none` or `basic`; Basic
 credentials come from the environment variables named by `username_env` and optional `password_env`. A missing
 `username_template` is `{{.Username}}`. Templates expose only `Username`, `Session`, `Country`, `Region`, and `IPType`,
-with only `lower` and `upper` functions. Per-request country, region, and IP type override profile defaults. A template
-must include `.Session` for provider-managed sticky sessions unless the account has an equivalent static-exit contract.
+with only `lower` and `upper` functions. The worker validates template syntax and functions at startup, then renders the
+template for each request. It does not check whether the template uses `.Session`. Include `.Session` when a provider
+requires a per-session sticky username; otherwise the rendered username can stay the same across sessions when the other
+template fields stay the same. Per-request country, region, and IP type override profile defaults.
 
 The official worker ignores process `HTTP_PROXY`, `HTTPS_PROXY`, and `NO_PROXY`. It uses one HTTP CONNECT connector for
 decoded HTTP, decoded HTTPS, named fingerprints, HTTP/2 targets, and raw tunnels. Every proxied request gets a new
@@ -117,17 +119,18 @@ exit affinity; replace it only with syntax supported by the account.
 
 ## Custom workers
 
-[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) and the tagged Python SDK expose worker machinery
+[`sdks/go/egress`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/sdks/go/egress) exposes worker machinery
 for specialized executors. The canonical Egress implementation in this repository exercises the Go SDK base. Custom
 workers must keep protocol versions, heartbeats, assignment acknowledgements, capacity, deadlines, and stream framing
-correct. Treat this as an advanced integration surface and pin exact SDK and binding tags.
+correct. Treat this as an advanced integration surface and pin exact SDK and binding tags. The supported Python SDK
+contract is REST only. The tagged `v0.2.1` artifact contains incomplete, unsupported worker code; current source removes
+it.
 
 ### Protocol and admission checklist
 
-Start with the exact compatibility set: protocol bindings `v0.4.0`, Go SDK `v0.4.0`, or Python SDK `v0.2.1` as listed
-in [Compatibility and versioning](compatibility.md). The Python worker runtime remains direct-only at protocol minor 1;
-use the minor-2 Go worker contract for upstream-proxy pool claims. Before a custom worker is admitted, verify all of the
-following:
+Start with protocol bindings `v0.4.0` and Go SDK `v0.4.0` as listed in
+[Compatibility and versioning](compatibility.md). Use the minor-2 Go worker contract for upstream-proxy pool claims.
+Before a custom worker is admitted, verify all of the following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
   tokens;
@@ -141,7 +144,7 @@ following:
 - validate the full runtime snapshot before acknowledging its version; keep active requests on their starting snapshot;
 - enforce ordered stream sequence numbers, upload/download credit, deadlines, cancellation, and one terminal outcome;
 - re-verify receipt assignment scope, declared size, and SHA-256 before using a request body; and
-- run `make conformance` plus the tagged producer/consumer compatibility workflow before production admission.
+- run the root `make check` to validate fixture JSON before production admission.
 
 The current subject families are:
 
@@ -155,12 +158,19 @@ The current subject families are:
 | Control → worker | `straw.v1.config.snapshot` | Runtime snapshot publication when enabled |
 | worker → Control | `straw.v1.config.ack` | Runtime snapshot acknowledgement when enabled |
 
+The snapshot subject carries ProtoJSON for `RuntimeConfigSnapshot` and `RuntimeWorkerSetting`. The acknowledgement
+subject carries ProtoJSON for `RuntimeConfigAck`. Control-to-Control config invalidation uses the separate internal
+`straw.v1.config.invalidate` subject.
+
 The SDK exposes `_INBOX.ctl` for Control request/reply traffic and `_INBOX.wrk.<worker_id>` for worker-scoped
 request/reply traffic. Treat these as logical prefixes for an ACL design, and keep generated reply subjects scoped to
 the deployment and worker/session. A minimal NATS policy gives Control publish access to assignments, request `c2e`,
 and snapshots and subscribe access to registration, heartbeat, request `e2c`, and snapshot acknowledgements. A worker
 gets the inverse for its own worker/session plus its reply inbox. This table is an integration guide, not a copy-paste
 NATS account policy; verify the exact client reply subject and credentials in your deployment.
+
+Control instances also need publish and subscribe access to `straw.v1.config.invalidate`. Workers do not use that
+subject.
 
 The lifecycle every worker must implement:
 
@@ -194,10 +204,11 @@ original immutable snapshot. Receipt-capable workers treat assignment URLs as sh
 and SHA-256, and never expose storage credentials. On shutdown, stop heartbeats/admission, drain active assignments
 within their deadlines, publish terminal outcomes where possible, and close NATS cleanly.
 
-Run `make conformance` and the tagged producer/consumer compatibility workflow before admission. Custom workers own
-destination resolution/enforcement, TLS/proxy behavior, credential redaction, resource bounds, and upstream security
-equivalent to the official Egress implementation. Protocol framing and runtime-snapshot acknowledgement remain the
-least stable pre-1.0 surfaces; do not infer compatibility beyond the published matrix.
+Run the root `make check` to validate fixture JSON before admission. Follow the published
+[compatibility matrix](compatibility.md#supported-matrix) for supported versions. Custom workers own destination
+resolution/enforcement, TLS/proxy behavior, credential redaction, resource bounds, and upstream security equivalent to
+the official Egress implementation. Protocol framing and runtime-snapshot acknowledgement remain the least stable
+pre-1.0 surfaces; do not infer compatibility beyond the published matrix.
 
 The official worker advertises all names in the [built-in fingerprint catalogue](compatibility.md#fingerprint-profile-catalogue).
 Custom workers may advertise a subset, but registration rejects unknown or duplicate names. An

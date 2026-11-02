@@ -2,25 +2,23 @@ package control
 
 import (
 	"context"
-	"encoding/json"
+	"crypto/rand"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"math"
 	"net/http"
-	"strconv"
-	"sync/atomic"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
 	maxHandlerBodyBytes  = 4 << 20
 	receiptFinishTimeout = 5 * time.Second
 )
-
-var requestSequence atomic.Uint64
 
 // RequestHandler handles POST /api/v1/requests.
 type RequestHandler struct {
@@ -38,23 +36,23 @@ type RequestReceiptPreparer interface {
 	FinishRequest(ctx context.Context, deploymentID, receiptID, requestID string, consumed bool) error
 }
 
+var errRequestHandlerDependencies = errors.New("request handler dependencies are required")
+
 // NewRequestHandler creates the REST request handler.
-func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authenticator) *RequestHandler {
+func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authenticator, dispatcher RequestDispatcher, cache *ConfigCache, receipts RequestReceiptPreparer) (*RequestHandler, error) {
+	if auth == nil || dispatcher == nil || cache == nil {
+		return nil, errRequestHandlerDependencies
+	}
+
 	return &RequestHandler{
 		maxRequestBodyBytes: maxRequestBodyBytes,
 		maxTimeoutMs:        maxTimeoutMs,
 		authenticator:       auth,
-	}
+		dispatcher:          dispatcher,
+		configCache:         cache,
+		receipts:            receipts,
+	}, nil
 }
-
-// SetDispatcher attaches the request execution pipeline.
-func (h *RequestHandler) SetDispatcher(dispatcher RequestDispatcher) { h.dispatcher = dispatcher }
-
-// SetConfigCache attaches the immutable deployment policy.
-func (h *RequestHandler) SetConfigCache(cache *ConfigCache) { h.configCache = cache }
-
-// SetReceiptPreparer enables receipt request bodies.
-func (h *RequestHandler) SetReceiptPreparer(preparer RequestReceiptPreparer) { h.receipts = preparer }
 
 // ServeHTTP validates, dispatches, and returns one upstream response envelope.
 func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -69,7 +67,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	body, err := readRequestBody(r)
 	if err != nil {
-		WriteValidationError(w, requestID, &ValidationError{Code: errorCodeInvalidRequest, Message: "request body is required and must be JSON"})
+		WriteValidationError(w, requestID, &ValidationError{Code: InvalidRequest, Message: "request body is required and must be JSON"})
 
 		return
 	}
@@ -86,13 +84,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if h.dispatcher == nil {
-		writePipelineError(w, requestID, &PipelineError{Code: ControlInternalError})
-
-		return
-	}
-
-	prepareErr := h.prepareReceipt(r.Context(), identity, requestID, validated)
+	prepareErr := h.prepareReceipt(r.Context(), requestID, validated)
 	if prepareErr != nil {
 		writePipelineError(w, requestID, prepareErr)
 
@@ -105,18 +97,18 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Request:   validated,
 	})
 	if dispatchErr != nil {
-		h.finishReceipt(r.Context(), identity, requestID, validated, false)
+		h.finishReceipt(r.Context(), requestID, validated, false)
 		writePipelineError(w, requestID, dispatchErr)
 
 		return
 	}
 
-	h.finishReceipt(r.Context(), identity, requestID, validated, true)
-	writeSuccessResponse(w, response)
+	h.finishReceipt(r.Context(), requestID, validated, true)
+	writeJSON(w, http.StatusOK, response)
 }
 
-func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, requestID string, request *ValidatedRequest) *PipelineError {
-	if request.ResponseBodyMode == bodyModeReceipt && h.receipts == nil {
+func (h *RequestHandler) prepareReceipt(ctx context.Context, requestID string, request *ValidatedRequest) *PipelineError {
+	if request.ResponseBodyMode == BodyModeReceipt && h.receipts == nil {
 		return &PipelineError{Code: BodyRefUnavailable, Message: "response receipts are not enabled"}
 	}
 
@@ -128,23 +120,23 @@ func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, 
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
-	bodyRef, err := h.receipts.PrepareRequest(ctx, identity.DeploymentID, request.BodyReceiptID, requestID)
-	if err != nil || bodyRef.GetExpectedSizeBytes() > math.MaxInt64 {
+	bodyRef, err := h.receipts.PrepareRequest(ctx, config.DefaultDeploymentID, request.BodyReceiptID, requestID)
+	if err != nil {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
-	bodySize, sizeErr := strconv.ParseInt(strconv.FormatUint(bodyRef.GetExpectedSizeBytes(), 10), 10, 64)
-	if sizeErr != nil {
+	expectedSize := bodyRef.GetExpectedSizeBytes()
+	if expectedSize > math.MaxInt64 {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
 	request.BodyRef = bodyRef
-	request.BodySizeBytes = bodySize
+	request.BodySizeBytes = int64(expectedSize)
 
 	return nil
 }
 
-func (h *RequestHandler) finishReceipt(ctx context.Context, identity Identity, requestID string, request *ValidatedRequest, consumed bool) {
+func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, request *ValidatedRequest, consumed bool) {
 	if request.BodyReceiptID == "" || h.receipts == nil {
 		return
 	}
@@ -152,28 +144,20 @@ func (h *RequestHandler) finishReceipt(ctx context.Context, identity Identity, r
 	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), receiptFinishTimeout)
 	defer cancel()
 
-	_ = h.receipts.FinishRequest(finishCtx, identity.DeploymentID, request.BodyReceiptID, requestID, consumed)
+	_ = h.receipts.FinishRequest(finishCtx, config.DefaultDeploymentID, request.BodyReceiptID, requestID, consumed)
 }
 
 func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
-	if h.authenticator == nil {
-		return Identity{}, ErrAuthFailure
-	}
-
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
 }
 
 func (h *RequestHandler) effectiveMaxTimeout() uint64 {
-	if h.configCache == nil {
+	maxTimeout := h.configCache.maxTimeout()
+	if maxTimeout == 0 || maxTimeout > h.maxTimeoutMs {
 		return h.maxTimeoutMs
 	}
 
-	snapshot := h.configCache.Snapshot()
-	if snapshot.MaxTimeoutMs == 0 || snapshot.MaxTimeoutMs > h.maxTimeoutMs {
-		return h.maxTimeoutMs
-	}
-
-	return snapshot.MaxTimeoutMs
+	return maxTimeout
 }
 
 func readRequestBody(r *http.Request) ([]byte, error) {
@@ -187,16 +171,6 @@ func readRequestBody(r *http.Request) ([]byte, error) {
 	return body, nil
 }
 
-func writeSuccessResponse(w http.ResponseWriter, response SuccessResponse) {
-	w.Header().Set(headerCanonicalContentType, "application/json")
-	w.WriteHeader(http.StatusOK)
-
-	err := json.NewEncoder(w).Encode(response)
-	if err != nil {
-		return
-	}
-}
-
 func writePipelineError(w http.ResponseWriter, requestID string, err *PipelineError) {
 	status, response := pipelineHTTPError(requestID, err)
 	WriteError(w, status, response)
@@ -207,7 +181,11 @@ func pipelineErrorResponse(requestID string, err *PipelineError) ErrorResponse {
 		err = &PipelineError{Code: ControlInternalError}
 	}
 
-	response := ErrorResponseFromCodeWithRetry(err.Code, requestID, err.Details, err.RetryAfterMs)
+	response := ErrorResponseFromCode(err.Code, requestID, err.Details)
+	if err.RetryAfterMs > 0 {
+		response.RetryAfterMs = err.RetryAfterMs
+	}
+
 	if err.Message != "" {
 		response.Message = err.Message
 	}
@@ -253,12 +231,11 @@ type SuccessResponse struct {
 
 // ResponseBody carries the base64-encoded upstream response body.
 type ResponseBody struct {
-	Mode       string `json:"mode"`
-	DataBase64 string `json:"data_base64,omitempty"`
-	Truncated  bool   `json:"truncated"`
-	ReceiptID  string `json:"receipt_id,omitempty"`
-	SizeBytes  uint64 `json:"size_bytes,omitempty"`
-	SHA256Hex  string `json:"sha256_hex,omitempty"`
+	Mode       BodyMode `json:"mode"`
+	DataBase64 string   `json:"data_base64,omitempty"`
+	ReceiptID  string   `json:"receipt_id,omitempty"`
+	SizeBytes  uint64   `json:"size_bytes,omitempty"`
+	SHA256Hex  string   `json:"sha256_hex,omitempty"`
 }
 
 // RequestTiming reports request pipeline phases in milliseconds.
@@ -270,5 +247,12 @@ type RequestTiming struct {
 }
 
 func generateRequestID() string {
-	return fmt.Sprintf("req_%d_%d", time.Now().UnixNano(), requestSequence.Add(1))
+	var value [16]byte
+
+	_, err := rand.Read(value[:])
+	if err != nil {
+		panic(fmt.Errorf("generate request ID: %w", err))
+	}
+
+	return "req_" + hex.EncodeToString(value[:])
 }

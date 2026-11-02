@@ -3,6 +3,16 @@
 Straw is pre-1.0. Patch releases preserve documented behavior. Minor releases may make incompatible protocol or
 configuration changes only when release notes identify the change, migration, and rollback path.
 
+## Supported matrix
+
+| Component | Supported version | Compatibility rule |
+| --- | --- | --- |
+| Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
+| worker protocol and Go binding | `v0.4.0` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
+| Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
+| Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
+| container images | release tag or digest | Never depend on a moving tag for production rollback |
+
 ## Repository and workspace
 
 | Area | Paths | Workspace or toolchain |

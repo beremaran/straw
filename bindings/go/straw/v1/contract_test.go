@@ -48,43 +48,9 @@ func TestAssignRequestCreditFieldsExist(t *testing.T) {
 }
 
 func TestExecutorDelegatedDestinationResolutionKeepsWireNumber(t *testing.T) {
-	if got := strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED.Number(); got != 3 {
+	if got := strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED.Number(); got != 3 {
 		t.Fatalf("expected executor-delegated resolution wire number 3, got %d", got)
 	}
-	if !strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED.Valid() {
-		t.Fatal("expected executor-delegated resolution mode to validate")
-	}
-}
-
-func TestValidateRejectsUnknownEnums(t *testing.T) {
-	t.Run("request start", func(t *testing.T) {
-		msg := &strawpb.RequestStart{
-			Mode:              strawpb.RequestMode(99),
-			RedirectPolicy:    strawpb.RedirectPolicy(99),
-			PolicyVersion:     "v1",
-			Method:            "GET",
-			Url:               "https://example.invalid/",
-			DeadlineUnixMs:    1,
-			DestinationPolicy: &strawpb.DestinationPolicy{},
-		}
-
-		err := msg.Validate()
-		if err == nil {
-			t.Fatal("expected unknown request enums to be rejected")
-		}
-	})
-
-	t.Run("removed worker health values", func(t *testing.T) {
-		if (strawpb.WorkerHealth(2)).Valid() || (strawpb.WorkerHealth(3)).Valid() {
-			t.Fatal("removed worker health values must be rejected")
-		}
-	})
-
-	t.Run("removed SNI mismatch policies", func(t *testing.T) {
-		if (strawpb.SniHostMismatchPolicy(1)).Valid() || (strawpb.SniHostMismatchPolicy(2)).Valid() {
-			t.Fatal("removed SNI mismatch policies must be rejected")
-		}
-	})
 }
 
 func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
@@ -94,14 +60,13 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 	executed := requireStringField(t, &strawpb.OutboundStartFrame{}, "executed_fingerprint_profile", 6)
 
 	legacy := &strawpb.RegisterRequest{
-		WorkerId:      "worker-1",
-		ProtocolMajor: 1,
+		WorkerId: "worker-1",
 	}
 	legacyWire, err := proto.Marshal(legacy)
 	if err != nil {
 		t.Fatalf("marshal legacy registration: %v", err)
 	}
-	if want := []byte{0x0a, 0x08, 'w', 'o', 'r', 'k', 'e', 'r', '-', '1', 0x28, 0x01}; !bytes.Equal(legacyWire, want) {
+	if want := []byte{0x0a, 0x08, 'w', 'o', 'r', 'k', 'e', 'r', '-', '1'}; !bytes.Equal(legacyWire, want) {
 		t.Fatalf("legacy registration bytes changed: got %x, want %x", legacyWire, want)
 	}
 
@@ -119,7 +84,7 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 		t.Fatalf("supported fingerprint profiles = %v, want [chrome_120]", got)
 	}
 
-	outbound := &strawpb.OutboundStartFrame{TargetHost: "example.test", Attempt: 1}
+	outbound := &strawpb.OutboundStartFrame{TargetHost: "example.test"}
 	outbound.ProtoReflect().Set(executed, protoreflect.ValueOfString(chrome120Profile))
 	outboundWire, err := proto.Marshal(outbound)
 	if err != nil {
@@ -170,4 +135,51 @@ func stringList(message proto.Message, field protoreflect.FieldDescriptor) []str
 	}
 
 	return values
+}
+
+func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) {
+	const attemptFieldName protoreflect.Name = "attempt"
+
+	for _, test := range []struct {
+		message protoreflect.ProtoMessage
+		fields  []protoreflect.Name
+		numbers []protoreflect.FieldNumber
+	}{
+		{message: &strawpb.RegisterRequest{}, fields: []protoreflect.Name{"protocol_major", "protocol_minor"}, numbers: []protoreflect.FieldNumber{5, 6}},
+		{message: &strawpb.AssignRequest{}, fields: []protoreflect.Name{"deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", attemptFieldName, "policy_version"}, numbers: []protoreflect.FieldNumber{2, 4, 5, 8, 9, 10}},
+		{message: &strawpb.RequestStart{}, fields: []protoreflect.Name{"mode", "deadline_unix_ms", "redirect_policy", "policy_version"}, numbers: []protoreflect.FieldNumber{1, 8, 13, 15}},
+		{message: &strawpb.StreamFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{2}},
+		{message: &strawpb.OutboundStartFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{4}},
+	} {
+		desc := test.message.ProtoReflect().Descriptor()
+		for _, name := range test.fields {
+			if !desc.ReservedNames().Has(name) {
+				t.Errorf("%s: former field name %q is not reserved", desc.Name(), name)
+			}
+		}
+		for _, number := range test.numbers {
+			if !desc.ReservedRanges().Has(number) {
+				t.Errorf("%s: former field number %d is not reserved", desc.Name(), number)
+			}
+		}
+	}
+}
+
+func TestUnknownEnumRoundTrips(t *testing.T) {
+	wire := []byte{0x08, 0x63}
+	var ack strawpb.AssignAck
+	err := proto.Unmarshal(wire, &ack)
+	if err != nil {
+		t.Fatalf("unmarshal unknown enum: %v", err)
+	}
+	if got := int32(ack.Code); got != 99 {
+		t.Fatalf("decoded enum value = %d, want 99", got)
+	}
+	got, err := proto.Marshal(&ack)
+	if err != nil {
+		t.Fatalf("marshal unknown enum: %v", err)
+	}
+	if !bytes.Equal(got, wire) {
+		t.Fatalf("round-tripped wire = %x, want %x", got, wire)
+	}
 }

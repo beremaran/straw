@@ -189,13 +189,7 @@ When receipt storage is enabled, back up durable receipt records and verified bo
 retention, monitor rejection/expiry counters, and test cleanup plus interrupted-upload recovery. The S3 bucket or
 local volume is optional application data; NATS and JetStream never contain receipt bodies.
 
-The owned local backup/restore drills are `make state-backup-smoke PROFILE=admin` and
-`make state-backup-smoke PROFILE=receipts`. They stop a uniquely named disposable stack, archive its named volume,
-delete/recreate the volume, restore it, restart services, and verify runtime configuration or receipt content. Never
-point these commands at shared or production Compose projects. Production backup tooling must provide equivalent
-application-consistent snapshots, encryption, retention, and restore verification.
-
-Run `make ha-smoke` for the owned HA failure drill. It creates a uniquely named disposable stack, scales Egress to
-two workers, verifies service through one Control loss, confirms both Controls become unready during a JetStream outage
-and recover afterward, then stops one worker gracefully and verifies requests continue. It removes all namespaced
-containers, networks, and volumes on exit.
+Test backup and restore procedures against an isolated staging deployment before relying on them in production.
+Production backup tooling must provide application-consistent snapshots, encryption, retention, and restore
+verification. To validate HA recovery, exercise readiness through Control loss, JetStream outages and recovery, and
+worker loss in staging.
