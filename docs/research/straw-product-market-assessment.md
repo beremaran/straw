@@ -119,7 +119,7 @@ The implemented user-facing surfaces are:
 8. Optional Admin and Config APIs.
 9. Browser-based administration dashboard.
 10. Prometheus metrics, readiness, health, and JSON logs.
-11. Go and Python custom-worker protocol SDKs.
+11. Go custom-worker protocol SDK.
 
 Evidence:
 
@@ -485,7 +485,7 @@ Missing market surfaces:
 | Browser | TLS and HTTP/2 transport profiles | Rendering, actions, screenshots, device, CAPTCHA | Outside recommended core scope |
 | Observability | Strong process and transport metrics | Usage, success, cost, target, and provider analytics | Major product gap |
 | Safety | Strong intended SSRF boundary | Varies by provider | Differentiator after defects are fixed |
-| SDKs | Go/Python REST, Go/Python worker | Often JS/Python/Go plus generated examples | Distribution and parity gaps |
+| SDKs | Go/Python REST, Go worker | Often JS/Python/Go plus generated examples | Distribution and REST parity gaps |
 
 ## Major Product Gaps by Customer Impact
 

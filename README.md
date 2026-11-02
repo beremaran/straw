@@ -11,7 +11,7 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `bindings/go/` | straw-protos-go | Go bindings generated from `proto/` |
 | `bindings/python/` | straw-protos-python | Python bindings generated from `proto/` |
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
-| `sdks/python/` | straw-sdk-python | Python client and egress SDK |
+| `sdks/python/` | straw-sdk-python | Python REST client |
 | `docs/research/` | straw-metadocs | Research notes |
 | `tools/harvester/` | harvester | Browser rendering worker |
 | `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
@@ -26,10 +26,18 @@ branches are named `<old-repo>/<branch>`.
 
 ## How the parts connect
 
-Projects use each other from this checkout, not from published releases:
+Workspace builds use local sources from this checkout. Go uses the modules in
+`go.work`, and Python uses the uv workspace in the root `pyproject.toml` with
+one `uv.lock`. The server's Go builds, including Docker and release builds,
+use `go.work`. Its Python runtime uses the root uv workspace, which maps the
+`straw-sdk` dependency in `server/pyproject.toml` to the local SDK. The
+server's `go.mod` has no released-version pins for in-repo Go modules.
 
-- Go uses the workspace in `go.work`.
-- Python uses the uv workspace in the root `pyproject.toml`, with one `uv.lock`.
+The Go and Python SDK manifests keep released-version pins for their in-repo
+library dependencies. The workspace maps those dependencies to local sources
+for monorepo builds. `scripts/check-published-deps.sh` checks the SDKs outside
+the workspaces against the released pins, so standalone SDK installs remain
+compatible with published libraries.
 
 A change to `proto/` reaches every consumer in the same commit.
 
@@ -54,8 +62,8 @@ directory.
 ## CI
 
 Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and
-every pull request. Its first job checks `.tool-versions` and action pins,
-then `scripts/ci/changed.sh` picks the job groups the change touches:
+every pull request. Its first job runs `scripts/ci/changed.sh` to pick the job
+groups the change touches:
 
 - `straw` covers `proto/`, `bindings/`, `sdks/`, `server/`, and the root
   build files. It runs `make check-libraries` and `make -C server check`.
@@ -83,11 +91,11 @@ the straw package registry at https://git.kwilabs.net/straw/-/packages:
 | `bindings/python/v`, `sdks/python/v`, `tools/playwright_stealth/v` | Python packages |
 
 A release fails if the tag disagrees with the version in the project's
-manifest. It also fails if the project does not build and pass its tests
-against the in-repo versions it pins, as a user would install it.
-`scripts/check-published-deps.sh` runs that check. So release in dependency
-order: `bindings/*`, then `sdks/*`, then `server`. Bump a pin only to a
-version that is already tagged.
+manifest. The server release runs `make -C server check` before it builds and
+publishes its artifacts. The Go and Python SDK releases check their released
+dependency pins with `scripts/check-published-deps.sh`. Release bindings before
+an SDK when its pinned dependency changes. The server release uses workspace
+sources, so it does not depend on released SDK or bindings tags.
 
 To install:
 

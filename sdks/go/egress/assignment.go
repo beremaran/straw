@@ -194,14 +194,16 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	requestID := env.GetRequestId()
 
-	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(env)
+	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
+	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(reqCtx, cancel, env)
+
 	if !ok {
+		cancel()
 		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR})
 
 		return
 	}
 
-	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
 	w.reserve(requestID, cancel)
 	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED})
 
@@ -213,7 +215,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	})
 }
 
-func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
+func (w *Worker) prepareRequestStream(ctx context.Context, cancel context.CancelFunc, env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
 	requestID := env.GetRequestId()
 
 	c2eSubject, err := StreamSubject(requestID, w.id.WorkerID, w.sessionID, DirectionControlToExecutor)
@@ -228,13 +230,20 @@ func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subs
 
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)
 
-	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data, env.GetAttempt()) })
+	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) {
+		select {
+		case frames <- decodeStreamFrame(m.Data, env.GetAttempt()):
+		case <-ctx.Done():
+		}
+	})
 	if err != nil {
 		return "", nil, nil, false
 	}
 
 	err = w.conn.Flush()
 	if err != nil {
+		cancel()
+
 		_ = c2eSub.Unsubscribe()
 
 		return "", nil, nil, false
@@ -277,10 +286,10 @@ func requestContext(deadlineUnixMs int64) (context.Context, context.CancelFunc) 
 func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, frames <-chan *strawpb.StreamFrame, e2cSubject string) {
 	defer cancel()
 
-	validator := newStreamValidator(streamValidatorOptions{
-		initialCredit: req.GetInitialUploadCreditBytes(),
-		idleTimeout:   frameIdleTimeout,
-		allowBodyRef:  w.bodyRefs != nil,
+	validator := NewStreamValidatorWithOptions(StreamValidatorOptions{
+		InitialCredit: req.GetInitialUploadCreditBytes(),
+		IdleTimeout:   frameIdleTimeout,
+		AllowBodyRef:  w.bodyRefs != nil,
 	})
 
 	start, body, failure, ok := w.readRequestBody(ctx, validator, frames, req.GetExpectedUploadBytes(), env.GetDeploymentId(), env.GetRequestId())
@@ -374,7 +383,7 @@ func (w *Worker) publishResponseData(ctx context.Context, subject string, env *s
 	return seq
 }
 
-func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, frames <-chan *strawpb.StreamFrame, validator *streamValidator, e2cSubject string) {
+func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, frames <-chan *strawpb.StreamFrame, validator *StreamValidator, e2cSubject string) {
 	defer cancel()
 
 	conn, target, failure := w.tunnels.OpenTunnel(ctx, start)
@@ -407,7 +416,7 @@ type rawTunnelStream struct {
 	subject   string
 	conn      net.Conn
 	builder   *tunnelFrameBuilder
-	validator *streamValidator
+	validator *StreamValidator
 	credit    *responseCreditGate
 }
 
@@ -430,7 +439,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 			return
 		case <-ticker.C:
-			if s.validator.idleExpired() {
+			if s.validator.IdleExpired() {
 				return
 			}
 		case frame := <-frames:
@@ -452,7 +461,7 @@ func (s rawTunnelStream) handleDone(err error) {
 }
 
 func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamFrame) bool {
-	if s.validator.accept(frame) != frameAccepted {
+	if s.validator.Accept(frame) != FrameAccepted {
 		return false
 	}
 
@@ -574,7 +583,7 @@ func (b *tunnelFrameBuilder) error(frame *strawpb.ErrorFrame) *strawpb.StreamFra
 	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_Error{Error: frame}})
 }
 
-func (w *Worker) readRequestBody(ctx context.Context, validator *streamValidator, frames <-chan *strawpb.StreamFrame, expectedUploadBytes int64, deploymentID, requestID string) (*strawpb.RequestStart, []byte, *strawpb.ErrorFrame, bool) {
+func (w *Worker) readRequestBody(ctx context.Context, validator *StreamValidator, frames <-chan *strawpb.StreamFrame, expectedUploadBytes int64, deploymentID, requestID string) (*strawpb.RequestStart, []byte, *strawpb.ErrorFrame, bool) {
 	state := &requestBodyState{deploymentID: deploymentID, requestID: requestID, refs: w.bodyRefs}
 	if expectedUploadBytes > 0 {
 		state.expected = uint64(expectedUploadBytes)
@@ -587,12 +596,12 @@ func (w *Worker) readRequestBody(ctx context.Context, validator *streamValidator
 		select {
 		case <-ctx.Done():
 			return nil, nil, nil, false
-		case frame, ok := <-frames:
-			if !ok || !state.accept(ctx, validator, frame) {
+		case frame := <-frames:
+			if !state.accept(ctx, validator, frame) {
 				return nil, nil, state.failure, state.failure != nil
 			}
 		case <-ticker.C:
-			if validator.idleExpired() {
+			if validator.IdleExpired() {
 				return nil, nil, nil, false
 			}
 		}
@@ -616,13 +625,13 @@ func (s *requestBodyState) complete() bool {
 	return s.start != nil && s.received >= s.expected
 }
 
-func (s *requestBodyState) accept(ctx context.Context, validator *streamValidator, frame *strawpb.StreamFrame) bool {
-	outcome := validator.accept(frame)
-	if outcome == frameDuplicate {
+func (s *requestBodyState) accept(ctx context.Context, validator *StreamValidator, frame *strawpb.StreamFrame) bool {
+	outcome := validator.Accept(frame)
+	if outcome == FrameDuplicate {
 		return true
 	}
 
-	if outcome != frameAccepted {
+	if outcome != FrameAccepted {
 		return false
 	}
 
@@ -672,17 +681,13 @@ func bodyRefObjectKeyScoped(frame *strawpb.BodyRefFrame, deploymentID, requestID
 	return strings.HasPrefix(key, "deployment/"+deploymentID+"/request/"+requestID+"/request/")
 }
 
-func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *streamValidator, cancel context.CancelFunc, downloadCredit *responseCreditGate) ([]*strawpb.StreamFrame, bool, string) {
+func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *StreamValidator, cancel context.CancelFunc, downloadCredit *responseCreditGate) ([]*strawpb.StreamFrame, bool, string) {
 	for {
 		select {
 		case result := <-resultCh:
 			return result, false, ""
-		case frame, ok := <-frames:
-			if !ok {
-				continue
-			}
-
-			if validator.accept(frame) != frameAccepted {
+		case frame := <-frames:
+			if validator.Accept(frame) != FrameAccepted {
 				continue
 			}
 

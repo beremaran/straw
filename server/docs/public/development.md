@@ -44,14 +44,13 @@ make production-deploy-check
 ```
 
 Choose broader evidence by risk — race, fuzz, conformance, profile, or HA drills — using the table in the
-[verification strategy](test-strategy.md). Tagged Python SDK integration uses the root lock:
+[verification strategy](test-strategy.md). Python SDK checks run from the sibling SDK project:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-Python SDK development happens in `sdks/python` of the monorepo, which shares the root `uv.lock`.
+Python SDK development and tests happen in `sdks/python` of the monorepo, which shares the root `uv.lock`.
 
 ## Change a public contract
 
