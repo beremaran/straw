@@ -49,7 +49,6 @@ const (
 	RuntimeDead        WorkerRuntimeState = "dead"
 	RuntimeDraining    WorkerRuntimeState = "draining"
 	RuntimeCooldown    WorkerRuntimeState = "cooldown"
-	RuntimeUnhealthy   WorkerRuntimeState = "unhealthy"
 	RuntimeDisabled    WorkerRuntimeState = "disabled"
 )
 

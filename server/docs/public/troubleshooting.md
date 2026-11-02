@@ -5,8 +5,8 @@
 Run:
 
 ```sh
-make dev-status
-make dev-logs
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs
 ```
 
 Check for occupied ports, Docker build failures, and NATS health. Use the port overrides in the
@@ -97,18 +97,17 @@ allowing hop-by-hop or `X-Straw-*` headers.
 
 ## TLS proxy failures
 
-For the production HAProxy overlay, check the merged Compose configuration, certificate/key file permissions and
-order, and the Control readiness path:
+For a manually composed production TLS proxy, check the retained production Compose configuration, certificate/key file
+permissions and order, and the Control readiness path:
 
 ```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
+docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
 curl --fail-with-body --cacert /path/to/managed-ca.pem \
   "https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz"
 ```
 
-`make production-deploy-check` validates the TLS Compose configuration. Keep certificate verification enabled when
-reproducing a client failure.
+`make production-deploy-check` validates the retained local and production Compose configurations. Keep certificate
+verification enabled when reproducing a client failure.
 
 ## `route_unavailable` or assignment errors
 

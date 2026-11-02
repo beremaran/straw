@@ -1,6 +1,8 @@
 # Components and provenance
 
-Straw uses immutable Git tags across six independently versioned MIT-licensed repositories.
+Straw's six independently versioned MIT-licensed projects now live in this monorepo. The table records their
+directories, release commits, and historical tags from before consolidation. Current Go and Python dependencies use
+the monorepo module paths in `go.mod`, `pyproject.toml`, and `uv.lock`.
 
 | Component | Repository / immutable tag | Release commit | Purpose and provenance |
 | --- | --- | --- | --- |
@@ -11,7 +13,6 @@ Straw uses immutable Git tags across six independently versioned MIT-licensed re
 | Python binding | [`bindings/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/1fc5e1f6aee4f696a705072d723d2887ba11b0a9/bindings/python) / `straw-protos-python/v0.4.0` | `1fc5e1f6aee4f696a705072d723d2887ba11b0a9` | reproducibly generated from protocol `v0.4.0` |
 | Python SDK | [`sdks/python/`](https://git.kwilabs.net/straw/straw-monorepo/src/commit/f0570ffebde263d048135915ad16e0761757c88e/sdks/python) / `straw-sdk-python/v0.2.1` | `f0570ffebde263d048135915ad16e0761757c88e` | REST client; the tagged release also contains an unsupported worker package that current source removes |
 
-Each tagged repository contains its own MIT `LICENSE`. Public SDK manifests pin released dependency tags. The server
-builds against the Go workspace in the repository, including its Docker images. A release changing protocol source
-publishes source, generated bindings, SDKs, then Straw in that order. The release workflow publishes Straw binaries with
-checksums and an SBOM.
+Each project directory contains its own MIT `LICENSE`. Public SDK manifests pin released dependency tags. The server
+builds against the Go workspace in the repository, including its Docker images. A release changing protocol source publishes source, generated bindings, SDKs, then
+Straw in that order. The release workflow publishes Straw binaries with checksums and an SBOM.
