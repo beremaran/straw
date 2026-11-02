@@ -86,6 +86,7 @@ func TestFingerprintProfileFieldsAreAdditiveAndRoundTrip(t *testing.T) {
 		t.Fatalf("executed fingerprint profile = %q, want chrome_120", got)
 	}
 }
+
 func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) {
 	const attemptFieldName protoreflect.Name = "attempt"
 
