@@ -82,6 +82,32 @@ are tagged.
   minor-0/minor-1 workers, including published minor-1 runtimes that omitted the reply-envelope minor; proxy pools
   require fresh IDs, exact minor-2 claims, and a Control-first rollout before minor-2 workers and canary routes.
 
+### Protocol minor-2 rollout
+
+The `0.3.0` release added protocol minor 2 upstream-proxy support. For this one-time rollout, decoder compatibility
+evidence must cover all four cases against the canonical `v0.4.0` `streaming.json` fixture:
+
+| Decoder | Input | Required assertion |
+| --- | --- | --- |
+| Go binding `straw-protos-go/v0.3.0` | New proxy `RequestStart` with field 16 | Decoding succeeds, fields 1-15 retain their values, and field 16 remains unknown to the old generated type. |
+| Python binding `straw-protos-python/v0.3.0` | New proxy `RequestStart` with field 16 | Decoding succeeds, fields 1-15 retain their values, and field 16 remains unknown to the old generated type. |
+| Go binding `straw-protos-go/v0.4.0` | Old wire form without field 16 | Decoding succeeds and known fields retain their values. |
+| Python binding `straw-protos-python/v0.4.0` | Old wire form without field 16 | Decoding succeeds and known fields retain their values. |
+
+Roll out the runtime in this order:
+
+1. After publishing the protocol, bindings, and SDKs, deploy the new Control while all pools remain direct.
+2. Remove every old Control. Then expire or delete shared worker rows after the final old writer stops.
+3. Deploy minor-2 workers against direct pools and force fresh registration.
+4. Create fresh disabled proxy pool IDs, roll the intended workers with exact profile claims, and enable a canary route.
+5. Upgrade the CLI and application clients after the runtime.
+
+See [Operations](docs/public/operations.md#roll-out-upstream-proxy-pools) for validation details. Roll back by disabling
+proxy routes and pools, then selecting an existing or fresh direct pool. Never change a proxy pool to direct execution
+under the same ID. Back up JetStream runtime configuration and receipt records or objects before stateful upgrades.
+Use immutable binary or image digests. Restore state only when release notes require a data-format rollback. A failed
+post-publish smoke test triggers rollback.
+
 ## 0.2.1 - 2026-07-27
 
 ### Fixed
