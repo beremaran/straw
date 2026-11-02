@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
@@ -30,12 +30,13 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
 	snapshot := config.NewSnapshot(1)
+	prepared := prepareCachedSnapshot(snapshot)
 
-	direct, perr := dispatcher.resolveRouteExecution(in, snapshot, RouteOutcome{PoolID: "direct"}, false)
+	direct, perr := dispatcher.resolveRouteExecution(in, prepared, RouteOutcome{PoolID: "direct"}, false)
 	if perr != nil {
 		t.Fatalf("direct execution: %v", perr)
 	}
-	if direct.upstreamProxy != nil || direct.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL {
+	if direct.upstreamProxy != nil || direct.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL {
 		t.Fatalf("direct execution = %+v", direct)
 	}
 
@@ -43,11 +44,11 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 		PoolID: "proxy-pool", UpstreamProxyID: "provider-profile", TrustedRemoteResolution: true,
 		StickySessionTTLSeconds: 900, ProtocolMinor: 2,
 	}
-	proxied, perr := dispatcher.resolveRouteExecution(in, snapshot, route, false)
+	proxied, perr := dispatcher.resolveRouteExecution(in, prepared, route, false)
 	if perr != nil {
 		t.Fatalf("proxy execution: %v", perr)
 	}
-	if proxied.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if proxied.policy.Policy.GetResolutionMode() != strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		t.Fatalf("resolution mode = %v", proxied.policy.Policy.GetResolutionMode())
 	}
 	instruction := proxied.upstreamProxy
@@ -61,7 +62,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 
 	otherRoute := route
 	otherRoute.PoolID = "other-pool"
-	other, perr := dispatcher.resolveRouteExecution(in, snapshot, otherRoute, true)
+	other, perr := dispatcher.resolveRouteExecution(in, prepared, otherRoute, true)
 	if perr != nil {
 		t.Fatalf("fallback execution: %v", perr)
 	}
@@ -109,7 +110,7 @@ func TestMinor2RouteResponseFrameContract(t *testing.T) {
 	if perr := dispatcher.validateRouteResponseFrame(route, errorFrame, &outbound, &response); perr != nil {
 		t.Fatalf("terminal error before outbound: %v", perr)
 	}
-	endFrame := &strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}
+	endFrame := &strawpb.StreamFrame{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
 	if perr := dispatcher.validateRouteResponseFrame(route, endFrame, &outbound, &response); perr == nil || perr.Code != ProtocolError {
 		t.Fatalf("successful end before outbound = %#v", perr)
 	}
@@ -133,10 +134,10 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	t.Parallel()
 
 	env := &strawpb.Envelope{
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1,
-		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Attempt: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}}},
+		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1, Attempt: defaultRequestAttempt,
+		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
 	}
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,8 +148,18 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 		t.Fatal("mismatched minor response accepted")
 	}
 
+	env.Attempt++
+	raw, err = sdkegress.MarshalEnvelope(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decodeDispatchFrame(raw, 1) != nil {
+		t.Fatal("mismatched attempt response accepted")
+	}
+	env.Attempt = defaultRequestAttempt
+
 	env.ProtocolMinor = 0
-	raw, err = natsx.MarshalEnvelope(env)
+	raw, err = sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,11 +177,14 @@ func TestUpstreamStatusPublicErrorPresence(t *testing.T) {
 	status := uint32(407)
 	perr := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE, &strawpb.ErrorFrame{
 		Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE, UpstreamStatus: &status,
-		Details: map[string]string{"fact": "upstream_proxy_authentication_failed"},
+		Fact: "upstream_proxy_authentication_failed",
 	})
 	response := pipelineErrorResponse("request-1", perr)
 	if response.UpstreamStatus == nil || *response.UpstreamStatus != status {
 		t.Fatalf("upstream status = %v", response.UpstreamStatus)
+	}
+	if response.Details["fact"] != "upstream_proxy_authentication_failed" {
+		t.Fatalf("public error details = %v, want fact retained", response.Details)
 	}
 	raw, err := json.Marshal(response)
 	if err != nil {
@@ -188,6 +202,37 @@ func TestUpstreamStatusPublicErrorPresence(t *testing.T) {
 	absent := pipelineErrorResponse("request-2", &PipelineError{Code: UpstreamProxyFailure})
 	if absent.UpstreamStatus != nil {
 		t.Fatal("absent upstream status became present")
+	}
+}
+
+func TestErrorFrameTimeoutTypeRemainsPublic(t *testing.T) {
+	t.Parallel()
+	timeoutType := strawpb.TimeoutType_TIMEOUT_TYPE_CONNECT_TIMEOUT
+
+	perr := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, &strawpb.ErrorFrame{
+		Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, TimeoutType: &timeoutType,
+	})
+	if perr.TimeoutType != "connect_timeout" {
+		t.Fatalf("timeout type = %q, want connect_timeout", perr.TimeoutType)
+	}
+}
+
+func TestErrorFrameRetryInfoPreservesPresence(t *testing.T) {
+	t.Parallel()
+
+	withoutRetry := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, &strawpb.ErrorFrame{
+		Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET,
+	})
+	if withoutRetry.RetryAfterMs != 0 {
+		t.Fatalf("retry_after_ms without RetryInfo = %d, want 0", withoutRetry.RetryAfterMs)
+	}
+
+	withRetry := errorFramePipelineError(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, &strawpb.ErrorFrame{
+		Code:  strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET,
+		Retry: &strawpb.RetryInfo{RetryAfterMs: 250},
+	})
+	if withRetry.RetryAfterMs != 250 {
+		t.Fatalf("retry_after_ms = %d, want 250", withRetry.RetryAfterMs)
 	}
 }
 

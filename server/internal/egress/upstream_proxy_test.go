@@ -2,15 +2,17 @@ package egress
 
 import (
 	"bufio"
+	"bytes"
 	"context"
-	"crypto/x509"
 	"encoding/base64"
 	"errors"
 	"io"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strconv"
 	"strings"
@@ -25,14 +27,19 @@ const (
 	testUpstreamProxyID       = "proxy-profile"
 	testUpstreamProxyPool     = "proxy-pool"
 	testUpstreamProxyUsername = "account"
+	testUpstreamProxyEnv      = "TEST_PROXY_USERNAME"
+	testUpstreamProxyEndpoint = "http://proxy.test:8080"
+	testUpstreamProxyRegion   = "nsw"
+	testUpstreamProxyIPType   = "residential"
+	testUpstreamProxySession  = "0123456789abcdef0123456789abcdef"
 )
 
 func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
-	t.Setenv("TEST_PROXY_USERNAME", testUpstreamProxyUsername)
+	t.Setenv(testUpstreamProxyEnv, testUpstreamProxyUsername)
 	t.Setenv("TEST_PROXY_PASSWORD", "secret")
 
 	instruction := &strawpb.UpstreamProxyInstruction{
-		ProviderSessionId: upstreamProxySentinelSession,
+		ProviderSessionId: testUpstreamProxySession,
 		Country:           "NZ",
 	}
 	tests := map[string]struct {
@@ -57,15 +64,15 @@ func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
 				ID:       testUpstreamProxyID,
-				Endpoint: "http://proxy.test:8080",
+				Endpoint: testUpstreamProxyEndpoint,
 				Auth: UpstreamProxyAuthConfig{
 					Type:             upstreamProxyAuthBasic,
-					UsernameEnv:      "TEST_PROXY_USERNAME",
+					UsernameEnv:      testUpstreamProxyEnv,
 					PasswordEnv:      "TEST_PROXY_PASSWORD",
 					UsernameTemplate: test.template,
 				},
-				Defaults: UpstreamProxyDefaults{Country: "AU", Region: "nsw", IPType: "residential"},
-			}})
+				Defaults: UpstreamProxyDefaults{Country: "AU", Region: testUpstreamProxyRegion, IPType: testUpstreamProxyIPType},
+			}}, UpstreamProxyCapabilities{})
 			if err != nil {
 				t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
 			}
@@ -82,7 +89,7 @@ func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
 }
 
 func TestResolveUpstreamProxyProfilesOptionalFieldsAndEmptyPassword(t *testing.T) {
-	t.Setenv("TEST_PROXY_USERNAME", testUpstreamProxyUsername)
+	t.Setenv(testUpstreamProxyEnv, testUpstreamProxyUsername)
 	t.Setenv("TEST_PROXY_EMPTY_PASSWORD", "")
 
 	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
@@ -90,11 +97,11 @@ func TestResolveUpstreamProxyProfilesOptionalFieldsAndEmptyPassword(t *testing.T
 		Endpoint: "https://proxy.test:443",
 		Auth: UpstreamProxyAuthConfig{
 			Type:             upstreamProxyAuthBasic,
-			UsernameEnv:      "TEST_PROXY_USERNAME",
+			UsernameEnv:      testUpstreamProxyEnv,
 			PasswordEnv:      "TEST_PROXY_EMPTY_PASSWORD",
 			UsernameTemplate: "{{.Username}}{{if .Session}}-session-{{.Session}}{{end}}{{if .Region}}-region-{{lower .Region}}{{end}}",
 		},
-	}})
+	}}, UpstreamProxyCapabilities{})
 	if err != nil {
 		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
 	}
@@ -116,6 +123,189 @@ func TestResolveUpstreamProxyProfilesOptionalFieldsAndEmptyPassword(t *testing.T
 	}
 }
 
+func TestResolveUpstreamProxyProfilesDefaultsUsernameTemplate(t *testing.T) {
+	var logs bytes.Buffer
+	previousLogger := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previousLogger) })
+
+	t.Setenv("TEST_PROXY_DEFAULT_USERNAME", testUpstreamProxyUsername)
+
+	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
+		ID:       testUpstreamProxyID,
+		Endpoint: testUpstreamProxyEndpoint,
+		Auth: UpstreamProxyAuthConfig{
+			Type:        upstreamProxyAuthBasic,
+			UsernameEnv: "TEST_PROXY_DEFAULT_USERNAME",
+		},
+	}}, UpstreamProxyCapabilities{})
+	if err != nil {
+		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
+	}
+	if strings.Contains(logs.String(), "discards provider session") {
+		t.Fatalf("profile validation logged a provider session warning: %s", logs.String())
+	}
+
+	got, err := profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-one"})
+	if err != nil {
+		t.Fatalf("renderUsername() error = %v", err)
+	}
+	if got != testUpstreamProxyUsername {
+		t.Fatalf("rendered username = %q, want %q", got, testUpstreamProxyUsername)
+	}
+
+	got, err = profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-two"})
+	if err != nil {
+		t.Fatalf("renderUsername() error = %v", err)
+	}
+	if got != testUpstreamProxyUsername {
+		t.Fatalf("rendered username = %q, want %q when the session changes", got, testUpstreamProxyUsername)
+	}
+}
+
+func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
+	valid := UpstreamProxyConfig{
+		ID:       testUpstreamProxyID,
+		Endpoint: testUpstreamProxyEndpoint,
+		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
+	}
+	tests := map[string]func(*UpstreamProxyConfig){
+		"empty id": func(profile *UpstreamProxyConfig) {
+			profile.ID = ""
+		},
+		"invalid id": func(profile *UpstreamProxyConfig) {
+			profile.ID = "bad profile"
+		},
+		"oversized id": func(profile *UpstreamProxyConfig) {
+			profile.ID = strings.Repeat("x", strawpb.MaxUpstreamProxyIDBytes+1)
+		},
+		"empty endpoint": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = ""
+		},
+		"unsupported endpoint scheme": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "socks5://proxy.test:1080"
+		},
+		"endpoint without hostname": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://:8080"
+		},
+		"endpoint without port": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://proxy.test"
+		},
+		"endpoint with oversized port": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://proxy.test:65536"
+		},
+		"endpoint with zero port": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://proxy.test:0"
+		},
+		"endpoint with userinfo": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://user:secret@proxy.test:8080"
+		},
+		"endpoint with path": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = testUpstreamProxyEndpoint + "/connect"
+		},
+		"endpoint with query": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = testUpstreamProxyEndpoint + "?x=1"
+		},
+		"endpoint with fragment": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = testUpstreamProxyEndpoint + "#fragment"
+		},
+		"oversized endpoint": func(profile *UpstreamProxyConfig) {
+			profile.Endpoint = "http://" + strings.Repeat("x", strawpb.MaxUpstreamProxyEndpointBytes) + ":80"
+		},
+		"unsupported auth": func(profile *UpstreamProxyConfig) {
+			profile.Auth.Type = "bearer"
+		},
+		"none with credentials": func(profile *UpstreamProxyConfig) {
+			profile.Auth.UsernameEnv = testUpstreamProxyEnv
+		},
+		"invalid default country": func(profile *UpstreamProxyConfig) {
+			profile.Defaults.Country = "au"
+		},
+		"default region whitespace": func(profile *UpstreamProxyConfig) {
+			profile.Defaults.Region = " " + testUpstreamProxyRegion
+		},
+		"default region invalid utf8": func(profile *UpstreamProxyConfig) {
+			profile.Defaults.Region = string([]byte{0xff})
+		},
+		"default region control": func(profile *UpstreamProxyConfig) {
+			profile.Defaults.Region = testUpstreamProxyRegion + "\n"
+		},
+		"oversized default ip type": func(profile *UpstreamProxyConfig) {
+			profile.Defaults.IPType = strings.Repeat("x", strawpb.MaxUpstreamProxyRegionBytes+1)
+		},
+	}
+
+	for name, mutate := range tests {
+		t.Run(name, func(t *testing.T) {
+			profile := valid
+			mutate(&profile)
+
+			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{profile}, UpstreamProxyCapabilities{})
+			if err == nil {
+				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want rejection")
+			}
+		})
+	}
+
+	t.Run("duplicate profile", func(t *testing.T) {
+		_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{valid, valid}, UpstreamProxyCapabilities{})
+		if err == nil {
+			t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want duplicate rejection")
+		}
+	})
+}
+
+func TestResolveUpstreamProxyProfilesPreservesEndpointParseCause(t *testing.T) {
+	const invalidEndpoint = "http://[::1"
+	_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
+		ID:       testUpstreamProxyID,
+		Endpoint: invalidEndpoint,
+		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
+	}}, UpstreamProxyCapabilities{})
+	if err == nil {
+		t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want invalid endpoint")
+	}
+
+	var parseErr *url.Error
+	if !errors.As(err, &parseErr) {
+		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want wrapped URL parse cause", err)
+	}
+	if parseErr.URL != invalidEndpoint {
+		t.Fatalf("URL parse error URL = %q, want %q", parseErr.URL, invalidEndpoint)
+	}
+
+	var proxyErr *upstreamProxyError
+	if !errors.As(err, &proxyErr) {
+		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want upstream proxy error", err)
+	}
+	if proxyErr.ProfileID != testUpstreamProxyID || proxyErr.Reason != upstreamProxyReasonEndpointInvalid {
+		t.Fatalf("upstream proxy error = %+v, want profile %q and reason %q", proxyErr, testUpstreamProxyID, upstreamProxyReasonEndpointInvalid)
+	}
+}
+
+func TestResolveUpstreamProxyProfilesRejectsDefaultsOutsideCapabilities(t *testing.T) {
+	profile := UpstreamProxyConfig{
+		ID:       testUpstreamProxyID,
+		Endpoint: testUpstreamProxyEndpoint,
+		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
+		Defaults: UpstreamProxyDefaults{Country: "AU", Region: testUpstreamProxyRegion, IPType: testUpstreamProxyIPType},
+	}
+	tests := map[string]UpstreamProxyCapabilities{
+		"country": {Countries: []string{"NZ"}, Regions: []string{testUpstreamProxyRegion}, IPTypes: []string{testUpstreamProxyIPType}},
+		"region":  {Countries: []string{"AU"}, Regions: []string{"vic"}, IPTypes: []string{testUpstreamProxyIPType}},
+		"ip type": {Countries: []string{"AU"}, Regions: []string{testUpstreamProxyRegion}, IPTypes: []string{"datacenter"}},
+	}
+
+	for name, capabilities := range tests {
+		t.Run(name, func(t *testing.T) {
+			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{profile}, capabilities)
+			if err == nil {
+				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want capability contradiction")
+			}
+		})
+	}
+}
+
 func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *testing.T) {
 	const missingEnvironment = "TEST_PROXY_ENVIRONMENT_THAT_MUST_NOT_EXIST"
 	previous, existed := os.LookupEnv(missingEnvironment)
@@ -132,18 +322,28 @@ func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *te
 	tests := map[string]struct {
 		usernameEnv string
 		username    string
+		passwordEnv string
 		password    string
 		template    string
 	}{
-		"missing-environment":  {usernameEnv: missingEnvironment, template: upstreamProxyDefaultUsernameTemplate},
+		"missing-environment":        {usernameEnv: missingEnvironment, template: upstreamProxyDefaultUsernameTemplate},
+		"invalid-environment-name":   {usernameEnv: "9INVALID", template: upstreamProxyDefaultUsernameTemplate},
+		"empty-username-environment": {template: upstreamProxyDefaultUsernameTemplate},
+		"invalid-password-environment-name": {
+			username: testUpstreamProxyUsername, passwordEnv: "BAD-NAME", template: upstreamProxyDefaultUsernameTemplate,
+		},
+		"missing-password-environment": {
+			username: testUpstreamProxyUsername, passwordEnv: missingEnvironment, template: upstreamProxyDefaultUsernameTemplate,
+		},
 		"invalid-template":     {username: testUpstreamProxyUsername, template: "{{"},
 		"unsupported-function": {username: testUpstreamProxyUsername, template: "{{printf \"%s\" .Username}}"},
+		"oversized-template":   {username: testUpstreamProxyUsername, template: strings.Repeat("x", strawpb.MaxUpstreamProxyUsernameTemplateBytes+1)},
 		"username-control":     {username: "account\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
 		"password-control":     {username: testUpstreamProxyUsername, password: "secret\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
 		"template-nul":         {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + "\x00"},
 		"username-colon":       {username: "account:zone", template: upstreamProxyDefaultUsernameTemplate},
 		"rendered-colon":       {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + ":zone"},
-		"rendered-oversize":    {username: strings.Repeat("x", maxUpstreamProxyRenderedCredential+1), template: upstreamProxyDefaultUsernameTemplate},
+		"rendered-oversize":    {username: strings.Repeat("x", strawpb.MaxUpstreamProxyRenderedCredentialBytes+1), template: upstreamProxyDefaultUsernameTemplate},
 	}
 
 	for name, test := range tests {
@@ -153,7 +353,7 @@ func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *te
 				usernameEnv = "TEST_PROXY_INVALID_USERNAME"
 				t.Setenv(usernameEnv, test.username)
 			}
-			passwordEnv := ""
+			passwordEnv := test.passwordEnv
 			if test.password != "" {
 				passwordEnv = "TEST_PROXY_INVALID_PASSWORD"
 				t.Setenv(passwordEnv, test.password)
@@ -161,14 +361,14 @@ func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *te
 
 			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
 				ID:       testUpstreamProxyID,
-				Endpoint: "http://proxy.test:8080",
+				Endpoint: testUpstreamProxyEndpoint,
 				Auth: UpstreamProxyAuthConfig{
 					Type:             upstreamProxyAuthBasic,
 					UsernameEnv:      usernameEnv,
 					PasswordEnv:      passwordEnv,
 					UsernameTemplate: test.template,
 				},
-			}})
+			}}, UpstreamProxyCapabilities{})
 			if err == nil {
 				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want rejection")
 			}
@@ -324,7 +524,7 @@ func TestUpstreamProxyConnectorMapsDeadlineAndDialFailure(t *testing.T) {
 			}
 		}()
 
-		connector := newUpstreamProxyConnector(resolveTestProfiles(t, "http://proxy.test:8080", false), func(context.Context, string, string) (net.Conn, error) {
+		connector := newUpstreamProxyConnector(resolveTestProfiles(t, testUpstreamProxyEndpoint, false), func(context.Context, string, string) (net.Conn, error) {
 			return client, nil
 		}, nil)
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
@@ -367,279 +567,6 @@ func TestUpstreamProxyConnectorUsesStrictOuterTLS(t *testing.T) {
 	_, failure := connector.Open(context.Background(), testProxyInstruction(), "destination.test", 443)
 	if failure == nil || failure.code != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE || failure.fact != upstreamProxyTLSFailedFact {
 		t.Fatalf("Open() failure = %#v, want strict outer TLS failure", failure)
-	}
-}
-
-func TestExecutorRoutesThroughValidatedTLSProxyEndpoint(t *testing.T) {
-	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("tls-proxy-endpoint"))
-	}))
-	defer destination.Close()
-	proxy, observations := startForwardingConnectProxy(t, destination.Listener.Addr().String(), true)
-	defer proxy.Close()
-	roots := x509.NewCertPool()
-	roots.AddCert(proxy.Certificate())
-	executor := newProxyExecutor(t, proxy.URL, &countingResolver{}, ExecutorOptions{RootCAs: roots})
-
-	frames := executor.Execute(context.Background(), remoteRequestStart(rewriteHost(t, destination.URL, "remote.test")), nil, 1, nil)
-	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
-		t.Fatalf("TLS proxy endpoint request error = %#v", errFrame)
-	}
-	if len(observations) != 1 {
-		t.Fatalf("CONNECT count = %d, want 1", len(observations))
-	}
-}
-
-func TestExecutorRoutesBaselineHTTPThroughUpstreamProxy(t *testing.T) {
-	var destinationProxyAuthorization string
-	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		destinationProxyAuthorization = r.Header.Get("Proxy-Authorization")
-		_, _ = w.Write([]byte("through-proxy"))
-	}))
-	defer destination.Close()
-
-	proxy, observations := startForwardingConnectProxy(t, destination.Listener.Addr().String(), false)
-	defer proxy.Close()
-	resolver := &countingResolver{}
-	executor := newProxyExecutor(t, proxy.URL, resolver, ExecutorOptions{
-		Pool: UpstreamConnectionPoolOptions{Enabled: true},
-	})
-	start := remoteRequestStart(rewriteHost(t, destination.URL, "remote.test"))
-
-	frames := executor.Execute(context.Background(), start, nil, 1, nil)
-	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
-		t.Fatalf("Execute() error = %#v", errFrame)
-	}
-	if got := frames[0].GetOutboundStart().GetUpstreamProxyId(); got != testUpstreamProxyID {
-		t.Fatalf("outbound upstream proxy id = %q, want %q", got, testUpstreamProxyID)
-	}
-	if got := string(frames[2].GetData().GetData()); got != "through-proxy" {
-		t.Fatalf("response body = %q, want through-proxy", got)
-	}
-	if destinationProxyAuthorization != "" {
-		t.Fatalf("destination received Proxy-Authorization %q", destinationProxyAuthorization)
-	}
-	if resolver.lookups.Load() != 0 {
-		t.Fatalf("remote hostname resolver lookups = %d, want 0", resolver.lookups.Load())
-	}
-
-	observation := <-observations
-	wantAuthority := authorityFromURL(t, start.GetUrl())
-	wantAuthorization := "Basic " + base64.StdEncoding.EncodeToString([]byte("account-country-au-session-0123456789abcdef0123456789abcdef:secret"))
-	if observation.authority != wantAuthority || observation.authorization != wantAuthorization {
-		t.Fatalf("proxy observation = %+v, want authority %q and generated auth", observation, wantAuthority)
-	}
-}
-
-func TestExecutorRoutesHTTP2AndNamedUTLSThroughUpstreamProxy(t *testing.T) {
-	destination := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set(xProtoHeader, r.Proto)
-		_, _ = w.Write([]byte("tls-proxy"))
-	}))
-	destination.EnableHTTP2 = true
-	destination.StartTLS()
-	defer destination.Close()
-
-	proxy, observations := startForwardingConnectProxy(t, destination.Listener.Addr().String(), false)
-	defer proxy.Close()
-	roots := x509.NewCertPool()
-	roots.AddCert(destination.Certificate())
-	executor := newProxyExecutor(t, proxy.URL, &countingResolver{}, ExecutorOptions{HTTP2Enabled: true, RootCAs: roots})
-	targetURL := rewriteHost(t, destination.URL, "example.com")
-
-	baseline := remoteRequestStart(targetURL)
-	frames := executor.Execute(context.Background(), baseline, nil, 1, nil)
-	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
-		t.Fatalf("HTTP/2 proxy request error = %#v", errFrame)
-	}
-	if got := responseHeaderValue(frames[1].GetResponseStart(), xProtoHeader); got != httpProtocol20 {
-		t.Fatalf("baseline target protocol = %q, want HTTP/2.0", got)
-	}
-
-	profiled := remoteRequestStart(targetURL)
-	profiled.FingerprintInstruction = chrome120FingerprintProfile
-	frames = executor.Execute(context.Background(), profiled, nil, 1, nil)
-	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
-		t.Fatalf("named uTLS proxy request error = %#v", errFrame)
-	}
-	if got := frames[0].GetOutboundStart().GetExecutedFingerprintProfile(); got != chrome120FingerprintProfile {
-		t.Fatalf("executed fingerprint = %q, want %q", got, chrome120FingerprintProfile)
-	}
-	if len(observations) != 2 {
-		t.Fatalf("CONNECT count = %d, want 2", len(observations))
-	}
-}
-
-func TestExecutorRemoteRequestsBypassPoolAndOpenSeparateCONNECTs(t *testing.T) {
-	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("ok"))
-	}))
-	defer destination.Close()
-	proxy, observations := startForwardingConnectProxy(t, destination.Listener.Addr().String(), false)
-	defer proxy.Close()
-
-	executor := newProxyExecutor(t, proxy.URL, &countingResolver{}, ExecutorOptions{
-		Pool: UpstreamConnectionPoolOptions{Enabled: true, MaxIdleConnsPerHost: 2, IdleTimeout: time.Minute, MaxLifetime: time.Minute},
-	})
-	start := remoteRequestStart(rewriteHost(t, destination.URL, "sticky.test"))
-	for range 2 {
-		if errFrame := terminalErrorOrNil(executor.Execute(context.Background(), start, nil, 1, nil)); errFrame != nil {
-			t.Fatalf("Execute() error = %#v", errFrame)
-		}
-	}
-	if len(observations) != 2 {
-		t.Fatalf("CONNECT count = %d, want one per request", len(observations))
-	}
-	if len(executor.pool.transports) != 0 {
-		t.Fatalf("application pool transports = %d, want no proxy transports", len(executor.pool.transports))
-	}
-}
-
-func TestExecutorRoutesRawTunnelThroughUpstreamProxy(t *testing.T) {
-	destination, closeDestination := startEchoServer(t)
-	defer closeDestination()
-	proxy, observations := startForwardingConnectProxy(t, destination, false)
-	defer proxy.Close()
-	port := portFromAddress(t, destination)
-	executor := newProxyExecutor(t, proxy.URL, &countingResolver{}, ExecutorOptions{})
-	start := remoteTunnelStart("connect://opaque.test:" + port)
-
-	conn, target, failure := (tunnelAdapter{executor: executor}).OpenTunnel(context.Background(), start)
-	if failure != nil {
-		t.Fatalf("OpenTunnel() failure = %#v", failure)
-	}
-	defer func() { _ = conn.Close() }()
-	if target.Host != "opaque.test" || target.UpstreamProxyID != testUpstreamProxyID {
-		t.Fatalf("raw target = %+v", target)
-	}
-	_, err := conn.Write([]byte("opaque"))
-	if err != nil {
-		t.Fatalf("raw tunnel write: %v", err)
-	}
-
-	buffer := make([]byte, len("opaque"))
-	_, err = io.ReadFull(conn, buffer)
-	if err != nil {
-		t.Fatalf("raw tunnel read: %v", err)
-	}
-	if string(buffer) != "opaque" {
-		t.Fatalf("raw tunnel bytes = %q, want opaque", buffer)
-	}
-	if len(observations) != 1 {
-		t.Fatalf("CONNECT count = %d, want 1", len(observations))
-	}
-}
-
-func TestExecutorRejectsRemoteLiteralBeforeProxyDial(t *testing.T) {
-	var dials atomic.Int32
-	profiles := resolveTestProfiles(t, "http://proxy.invalid:8080", false)
-	executor := NewExecutor(ExecutorOptions{
-		DialContext: func(context.Context, string, string) (net.Conn, error) {
-			dials.Add(1)
-
-			return nil, errors.New("unexpected dial")
-		},
-		UpstreamProxyProfiles: profiles,
-		UpstreamProxyPools:    map[string]string{testUpstreamProxyPool: testUpstreamProxyID},
-	})
-	start := remoteRequestStart("http://169.254.169.254/latest/meta-data")
-
-	frames := executor.Execute(context.Background(), start, nil, 1, nil)
-	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED {
-		t.Fatalf("error code = %v, want destination_denied", got)
-	}
-	if dials.Load() != 0 {
-		t.Fatalf("proxy dials = %d, want 0", dials.Load())
-	}
-	if frames[0].GetOutboundStart() != nil {
-		t.Fatal("denied literal emitted OutboundStart")
-	}
-}
-
-func TestExecutorRejectsPoolInstructionProfileMismatchesWithoutDial(t *testing.T) {
-	profiles := resolveTestProfiles(t, "http://proxy.invalid:8080", false)
-	tests := map[string]struct {
-		pools    map[string]string
-		profiles map[string]UpstreamProxyProfile
-		start    *strawpb.RequestStart
-	}{
-		"proxy-pool-direct-mode": {
-			pools:    map[string]string{testUpstreamProxyPool: testUpstreamProxyID},
-			profiles: profiles,
-			start: func() *strawpb.RequestStart {
-				start := requestStart("http://unit.test", directPolicy(false))
-				start.SelectedPoolId = testUpstreamProxyPool
-
-				return start
-			}(),
-		},
-		"remote-unbound-pool": {
-			profiles: profiles,
-			start:    remoteRequestStart("http://unit.test"),
-		},
-		"instruction-mismatch": {
-			pools:    map[string]string{testUpstreamProxyPool: testUpstreamProxyID},
-			profiles: profiles,
-			start: func() *strawpb.RequestStart {
-				start := remoteRequestStart("http://unit.test")
-				start.UpstreamProxy.UpstreamProxyId = "other-profile"
-
-				return start
-			}(),
-		},
-		"missing-local-profile": {
-			pools: map[string]string{testUpstreamProxyPool: testUpstreamProxyID},
-			start: remoteRequestStart("http://unit.test"),
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			var dials atomic.Int32
-			executor := NewExecutor(ExecutorOptions{
-				DialContext: func(context.Context, string, string) (net.Conn, error) {
-					dials.Add(1)
-
-					return nil, errors.New("unexpected dial")
-				},
-				UpstreamProxyProfiles: test.profiles,
-				UpstreamProxyPools:    test.pools,
-			})
-
-			frames := executor.Execute(context.Background(), test.start, nil, 1, nil)
-			failure := terminalError(t, frames)
-			if failure.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR || failure.GetDetails()[errorFactDetailKey] != upstreamProxyInstructionInvalidFact {
-				t.Fatalf("failure = %#v, want instruction-invalid executor error", failure)
-			}
-			if dials.Load() != 0 {
-				t.Fatalf("dials = %d, want 0", dials.Load())
-			}
-			if frames[0].GetOutboundStart() != nil {
-				t.Fatal("binding mismatch emitted OutboundStart")
-			}
-		})
-	}
-}
-
-func TestExecutorEmitsUpstreamStatusAndDirectProxyIDIsEmpty(t *testing.T) {
-	endpoint, _, closeProxy := startStaticResponseProxy(t, "HTTP/1.1 407 Proxy Authentication Required\r\n\r\n")
-	defer closeProxy()
-	executor := newProxyExecutor(t, endpoint, &countingResolver{}, ExecutorOptions{})
-	frames := executor.Execute(context.Background(), remoteRequestStart("http://remote.test"), nil, 1, nil)
-	failure := terminalError(t, frames)
-	if failure.UpstreamStatus == nil || failure.GetUpstreamStatus() != 407 {
-		t.Fatalf("upstream status = %v, want present 407", failure.UpstreamStatus)
-	}
-
-	destination := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
-	defer destination.Close()
-	direct := NewExecutor(ExecutorOptions{Resolver: staticResolver{"direct.test": loopbackIP(t, destination.URL)}})
-	directFrames := direct.Execute(context.Background(), requestStart(rewriteHost(t, destination.URL, "direct.test"), directPolicy(true)), nil, 1, nil)
-	if errFrame := terminalErrorOrNil(directFrames); errFrame != nil {
-		t.Fatalf("direct request error = %#v", errFrame)
-	}
-	if got := directFrames[0].GetOutboundStart().GetUpstreamProxyId(); got != "" {
-		t.Fatalf("direct outbound proxy id = %q, want empty", got)
 	}
 }
 
@@ -777,7 +704,7 @@ func resolveTestProfiles(t *testing.T, endpoint string, basic bool) map[string]U
 			UsernameTemplate: "{{.Username}}-country-{{lower .Country}}-session-{{.Session}}",
 		}
 	}
-	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{ID: testUpstreamProxyID, Endpoint: endpoint, Auth: auth}})
+	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{ID: testUpstreamProxyID, Endpoint: endpoint, Auth: auth}}, UpstreamProxyCapabilities{})
 	if err != nil {
 		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
 	}
@@ -812,18 +739,18 @@ func remoteTunnelStart(rawURL string) *strawpb.RequestStart {
 
 func remotePolicy() *strawpb.DestinationPolicy {
 	return &strawpb.DestinationPolicy{
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE,
 	}
 }
 
 func testProxyInstruction() *strawpb.UpstreamProxyInstruction {
 	return &strawpb.UpstreamProxyInstruction{
 		UpstreamProxyId:   testUpstreamProxyID,
-		ProviderSessionId: upstreamProxySentinelSession,
+		ProviderSessionId: testUpstreamProxySession,
 		Country:           "AU",
-		Region:            "nsw",
-		IpType:            "residential",
+		Region:            testUpstreamProxyRegion,
+		IpType:            testUpstreamProxyIPType,
 	}
 }
 

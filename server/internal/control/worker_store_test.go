@@ -25,7 +25,7 @@ func TestWorkerRegistryStoreBehavior(t *testing.T) {
 			timings.CooldownWindow = time.Second
 			timings.CooldownDuration = 30 * time.Millisecond
 			registry := test.new(timings)
-			request := &strawpb.RegisterRequest{WorkerId: "store-worker", ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 8}
+			request := &strawpb.RegisterRequest{WorkerId: "store-worker", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 8}
 			registered, err := registry.Register(context.Background(), request)
 			if err != nil || !registered.OK {
 				t.Fatalf("Register() = %+v, %v", registered, err)
