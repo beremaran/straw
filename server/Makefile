@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke toolchain-check dependency-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke profile-smoke public-surface-check quickstart-smoke race scripts-check security-check state-backup-smoke toolchain-check dependency-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -49,11 +49,9 @@ race: ## Run the supported Go suite with the race detector.
 	go test -race ./...
 
 fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
-	go test ./internal/config -run '^$$' -fuzz FuzzConfigAndSnapshotJSON -fuzztime=3s
+	go test ./internal/config -run '^$$' -fuzz FuzzConfigJSON -fuzztime=3s
 	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
 	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
 	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
 
@@ -65,15 +63,6 @@ diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 
 diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the diagnostic summary.
 	./scripts/verify-diagnostic-bundle.sh
-
-release-artifact-check: ## Dry-run reproducible binaries, checksums, metadata, and SBOM.
-	./scripts/verify-release-artifacts.sh
-
-image-content-check: ## Verify minimal non-root release image metadata and contents.
-	./scripts/verify-images.sh
-
-license-check: ## Inventory Go dependency licenses and reject missing notices.
-	./scripts/generate-license-inventory.py "$${LICENSE_INVENTORY:-/tmp/straw-dependency-licenses.json}"
 
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh

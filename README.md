@@ -12,7 +12,6 @@ history and tags came along, with tags renamed to `<old-repo>/<tag>`.
 | `bindings/python/` | straw-protos-python | Python bindings generated from `proto/` |
 | `sdks/go/` | straw-sdk-go | Go client and egress SDK |
 | `sdks/python/` | straw-sdk-python | Python REST client |
-| `docs/research/` | straw-metadocs | Research notes |
 | `tools/harvester/` | harvester | Browser rendering worker |
 | `tools/playwright_stealth/` | playwright_stealth | Playwright stealth fork |
 
@@ -52,8 +51,9 @@ Regenerate the bindings after you edit `proto/`:
 make generate
 ```
 
-Check that the bindings and fixture copies match `proto/`, then run the checks
-for `proto/`, the bindings, the SDKs, and `server/`:
+Check generated bindings, then run the checks for `proto/`, the bindings, the
+SDKs, and `server/`. Conformance tests read the shared fixtures from
+`proto/conformance/fixtures`:
 
 ```sh
 make check
