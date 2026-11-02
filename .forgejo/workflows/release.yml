@@ -4,8 +4,6 @@ on:
   push:
     tags:
       - server/v*
-      - tools/harvester/v*
-      - tools/playwright_stealth/v*
       - bindings/go/v*
       - bindings/python/v*
       - sdks/go/v*

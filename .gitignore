@@ -19,8 +19,6 @@ htmlcov/
 node_modules/
 *.tsbuildinfo
 coverage/
-/tools/harvester/web-dist/
-/tools/harvester/.vite/
 test-results/
 playwright-report/
 playwright/.cache/
