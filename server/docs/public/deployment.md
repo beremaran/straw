@@ -17,9 +17,9 @@ flowchart LR
   D -->|+ JetStream KV| HA["HA Control<br/>interchangeable Controls"]
 ```
 
-Profiles are additive only where the supplied overlays explicitly compose. Back up JetStream before admin-profile
-changes and receipt records/objects before receipt-profile changes. HA coordination is expiring state and is not a
-backup authority.
+These are manual configuration choices applied to the single local or production Compose stack. Edit the one mounted
+Control configuration and the relevant service settings together. Back up JetStream before admin-profile changes and
+receipt records/objects before receipt-profile changes. HA coordination is expiring state and is not a backup authority.
 
 ## Local development
 
@@ -44,20 +44,18 @@ These variables affect host mappings only.
 Control token, internal backend networking, loopback-bound public ports, health checks, read-only containers, and
 independently scalable workers.
 
-Combine it with `deploy/production/compose.runtime-admin.yml` to opt into durable runtime administration. The overlay
-enables file-backed JetStream, mounts persistent storage, selects `control.runtime-admin.json`, and requires
-`STRAW_ADMIN_TOKEN`. Adapt NATS replication, snapshots, storage, and secret delivery before production use.
+For runtime administration, set `runtime_admin.enabled` in `deploy/production/control.json`, set `STRAW_ADMIN_TOKEN`,
+and enable JetStream with persistent storage in the production NATS service. Adapt NATS replication, snapshots,
+storage, and secret delivery before production use.
 
-Combine the base file with `compose.object-storage.yml` after adapting `control.object-storage.json` to opt into
-receipt transport. This profile requires a shared S3-compatible store and receipt signing key. The local receipt
-overlay uses a private persistent filesystem volume instead. Start it with the Compose command in
-[Object storage and receipts](object-storage-receipts.md).
+For receipt transport, set `object_storage` in `control.json` using the S3 backend, shared S3-compatible storage,
+and a receipt signing key. The local backend requires a private persistent filesystem volume mounted into Control.
+See [Object storage and receipts](object-storage-receipts.md).
 
-### Compose overlay commands
+### Compose commands
 
-Run `config` before `up` so missing environment values and the final merged mounts are visible. Choose the runtime
-administration or receipt overlay when it replaces the base Control configuration; the checked-in examples are not a
-single arbitrary collection of mix-and-match overlays.
+Run `config` before `up` so missing environment values and the final Compose configuration are visible. Each environment
+has one supported Compose file and one Control/Egress JSON pair.
 
 ```sh
 cp deploy/production/.env.example deploy/production/.env
@@ -66,38 +64,6 @@ docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml config
 docker compose --env-file deploy/production/.env \
   -f deploy/production/compose.yml up -d --build
-```
-
-Runtime administration:
-
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.runtime-admin.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.runtime-admin.yml up -d --build
-```
-
-Receipts:
-
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.object-storage.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml \
-  -f deploy/production/compose.object-storage.yml up -d --build
-```
-
-The standalone HA example has its own NATS server with JetStream, two Controls, a load balancer, and Egress service; run it as a
-separate Compose project rather than layering it over `compose.yml`:
-
-```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.ha.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.ha.yml up -d --build
 ```
 
 Before real use:
@@ -112,22 +78,32 @@ Before real use:
 
 ### Adaptable TLS reverse proxy
 
-`compose.tls.yml` adds HAProxy in front of Control. Its listener defaults to `0.0.0.0:8443`; set
-`STRAW_TLS_BIND` and `STRAW_TLS_PORT` to change the host bind and port. Place the managed certificate followed by its
-private key in `deploy/production/secrets/straw.pem` with owner-only permissions, then combine the base and TLS files.
-The secret path is deliberately untracked; never use the ephemeral QA certificate in production.
+To add TLS termination, manually compose an HAProxy service on the production `edge` network. Its listener can default
+to `0.0.0.0:8443`; use `STRAW_TLS_BIND` and `STRAW_TLS_PORT` for host bind and port. Mount a managed certificate followed
+by its private key from `deploy/production/secrets/straw.pem` with owner-only permissions. Never commit the private key
+or use an ephemeral QA certificate in production.
 
 ```sh
 install -m 600 /path/to/managed-certificate-and-key.pem deploy/production/secrets/straw.pem
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml up -d --build
 ```
 
-The example requires TLS 1.2+, forwards `X-Forwarded-Proto: https`, checks Control readiness, and leaves metrics/NATS
-off the public listener. Adapt hostname, managed certificate delivery, client/body/time limits, access logging, and
-network firewall before use.
+Preserve TLS 1.2+, `X-Forwarded-Proto: https`, Control readiness checks, and a public listener that excludes metrics and NATS.
+Adapt hostname, managed certificate delivery, client/body/time limits, access logging, and firewall before use. The previous
+HAProxy service used a pinned image, read-only root, `/tmp` tmpfs, and `no-new-privileges`; apply equivalent hardening manually.
+A minimal HAProxy frontend can terminate TLS and route to Control while checking readiness on its metrics port:
+
+```text
+frontend straw_tls
+  bind :8443 ssl crt /run/secrets/straw.pem ssl-min-ver TLSv1.2
+  http-request set-header X-Forwarded-Proto https
+  default_backend straw_control
+
+backend straw_control
+  option httpchk GET /readyz
+  http-check expect status 200
+  server control control:8080 check port 9090 init-addr libc,none
+```
+
 
 After any profile starts, verify the merged configuration, service health, and request path from the same network as
 your client:
@@ -138,7 +114,7 @@ docker compose --env-file deploy/production/.env \
 curl -fsS http://127.0.0.1:8080/readyz
 ```
 
-For the TLS overlay, use `https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz` with the managed CA or certificate. Do not
+For a manually composed TLS listener, use `https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz` with the managed CA or certificate. Do not
 disable certificate verification merely to make a smoke request pass.
 
 ## Capacity and host requirements
@@ -170,6 +146,5 @@ enabled.
 
 Validate the example with `make production-deploy-check`.
 
-For multiple interchangeable Controls, use the standalone `deploy/production/compose.ha.yml` example and read
-[Highly available Control](highly-available-control.md). It enables JetStream and adds HAProxy while preserving the ordinary
-NATS-only local path.
+For multiple interchangeable Controls, follow [Highly available Control](highly-available-control.md) and manually
+compose the HA topology with JetStream, unique Control instance IDs, and a readiness-aware load balancer.
