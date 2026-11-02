@@ -48,15 +48,15 @@ The immediate problem is not missing browser automation. It is that several secu
 
 | Priority | Finding | Primary evidence |
 |---|---|---|
-| Critical | NATS snapshot messages can bypass durable Admin API authorization | `straw-oss/internal/control/admin.go:268-371` |
-| Critical | Worker registration signatures and identities are not verified | `straw-oss/internal/control/worker_registry.go:158-215` |
-| Critical | Narrow private CIDR overrides can widen access to an entire private-address class | `straw-oss/internal/control/destination_policy.go:182-190` |
-| High | CNAME enforcement fails open and uses a weak resolver path | `straw-oss/internal/egress/execution_error.go:193-212` |
-| High | Control can report ready after losing mandatory NATS connectivity | `straw-oss/cmd/control/health.go:23-44` |
-| High | Go workers can remain ready after assignment serving or heartbeats fail | `straw-sdk-go/egress/runtime.go:239-283` |
-| High | Per-request router construction defeats intended round-robin balancing | `straw-oss/internal/control/dispatch.go:413-436` |
-| High | Large receipt request bodies are fully buffered by workers | `straw-sdk-go/egress/bodyref.go:23-86` |
-| High | Python worker runtime is not viable against the documented production profile | `straw-sdk-python/straw/egress/runtime.py:206-275` |
+| Critical | NATS snapshot messages can bypass durable Admin API authorization | `server/internal/control/admin.go:268-371` |
+| Critical | Worker registration signatures and identities are not verified | `server/internal/control/worker_registry.go:158-215` |
+| Critical | Narrow private CIDR overrides can widen access to an entire private-address class | `server/internal/control/destination_policy.go:182-190` |
+| High | CNAME enforcement fails open and uses a weak resolver path | `server/internal/egress/execution_error.go:193-212` |
+| High | Control can report ready after losing mandatory NATS connectivity | `server/cmd/control/health.go:23-44` |
+| High | Go workers can remain ready after assignment serving or heartbeats fail | `sdks/go/egress/runtime.go:239-283` |
+| High | Per-request router construction defeats intended round-robin balancing | `server/internal/control/dispatch.go:413-436` |
+| High | Large receipt request bodies are fully buffered by workers | `sdks/go/egress/bodyref.go:23-86` |
+| Resolved | Python worker runtime was not viable against the documented production profile; issue #59 removes it from current source | `sdks/python/straw/egress/runtime.py` before issue #59 |
 
 ## Proposed Market Claim
 

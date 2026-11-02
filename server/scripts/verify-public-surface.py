@@ -60,9 +60,9 @@ required_doc_fragments = {
         '"op": "remove"',
     ],
     "docs/public/deployment.md": [
-        "### Compose overlay commands",
+        "### Compose commands",
         "STRAW_TLS_PORT",
-        "compose.ha.yml",
+        "manually compose",
     ],
     "docs/public/api/receipts.md": [
         "Authorization: Bearer <request-token>",
@@ -86,7 +86,7 @@ required_doc_fragments = {
     ],
     "docs/public/egress_worker.md": [
         "straw.v1.control.register",
-        "make protocol-compatibility",
+        "root `make check`",
         "_INBOX.wrk.<worker_id>",
     ],
 }

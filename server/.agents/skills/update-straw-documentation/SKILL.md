@@ -35,7 +35,7 @@ turnkey platform. Never use placeholder behavior that the repository does not sh
 Run examples against the local Compose stack when behavior changes. Check the pages with:
 
 ```sh
-make docs-check
+make check
 ```
 
-Also run `make check` when documentation accompanies code or configuration changes.
+Use focused checks where applicable when documentation accompanies code or configuration changes.

@@ -4,18 +4,18 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 
 | Claim/risk | Evidence | Local command | Remote gate |
 | --- | --- | --- | --- |
-| Validation, state, errors | Go/Python unit and table tests | `make test test-python` | CI |
+| Validation, state, errors | Go/Python unit and table tests | `make test` and `make -C ../sdks/python check` | CI |
 | Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol fixtures and decoder compatibility | Fixture JSON and consumer parity; tagged decoder behavior | root `make check`; `make protocol-compatibility` | compatibility |
+| Protocol fixtures | Versioned manifest and JSON fixtures | `make check` | CI |
+| Public dependency graph | Empty private-module settings and exact tags | `make check` | CI |
 | Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
-| Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
-| HA deployment | two-worker scale check, Control loss, JetStream degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
-| Maintained examples | live curl, CLI, Go, and Python calls against a namespaced stack | `make examples-live` | scheduled/release |
-| Documentation contracts | Source-surface coverage | `make public-surface-check` | CI |
-| Supply chain | Go license inventory and intended image-content assertions | `make license-check image-content-check` | manual |
+| Secret residue | Tracked-tree credential pattern scan | `make check` | CI |
+| Production Compose configurations | Docker Compose validates each supported configuration | `make production-deploy-check` | CI |
+| Maintained examples | Go and Python examples compile | `make examples-check` | CI |
+| Documentation contracts | Markdown structure, links, and source-surface coverage | `make check` | CI |
 | Published artifacts | checksum plus pull-by-digest request smoke | release procedure | release workflow |
 
 Preserve logs, Compose state summaries, and sanitized failure artifacts. Never preserve request URLs, headers, bodies,
-tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by protocol fixtures or prior failures;
+tokens, or signed receipt URLs. Fuzz targets must be bounded and seeded by conformance fixtures or prior failures;
 parsers, URLs/headers, DNS, envelopes, object metadata, receipt records, and frame sequences are priority surfaces.

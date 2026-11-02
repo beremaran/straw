@@ -5,8 +5,8 @@
 Run:
 
 ```sh
-make dev-status
-make dev-logs
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs
 ```
 
 Check for occupied ports, Docker build failures, and NATS health. Use the port overrides in the
@@ -90,26 +90,24 @@ curl -fsS -X PUT \
 raise the reviewed static limit, or use a request/response receipt where the selected profile supports it. A response
 receipt requires object storage; it does not make an inline request body unlimited.
 
-`header_injection_failed` means a runtime injection operation produced a reserved, malformed, CR/LF-containing, or
-oversized header. Check the complete snapshot's base64 values and the reserved-header list in
-[Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by allowing hop-by-hop or
-`X-Straw-*` headers.
+`header_injection_failed` means a runtime injection operation produced a reserved or malformed header, contained
+invalid HTTP field-value control bytes, or exceeded a size limit. Check the complete snapshot's base64 values and the
+reserved-header list in [Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by
+allowing hop-by-hop or `X-Straw-*` headers.
 
 ## TLS proxy failures
 
-For the production HAProxy overlay, check the merged Compose configuration, certificate/key file permissions and
-order, and the Control readiness path:
+For a manually composed production TLS proxy, check the retained production Compose configuration, certificate/key file
+permissions and order, and the Control readiness path:
 
 ```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
-make tls-proxy-check
+docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
 curl --fail-with-body --cacert /path/to/managed-ca.pem \
   "https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz"
 ```
 
-The checked-in TLS check uses an ephemeral QA certificate and is not a production certificate installation step. Keep
-certificate verification enabled when reproducing a client failure.
+`make production-deploy-check` validates the retained local and production Compose configurations. Keep certificate
+verification enabled when reproducing a client failure.
 
 ## `route_unavailable` or assignment errors
 

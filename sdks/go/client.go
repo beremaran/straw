@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 )
 
@@ -87,7 +88,7 @@ func (c *Client) CreateReceipt(ctx context.Context, input CreateReceiptInput) (*
 
 // UploadReceiptPart uploads or replaces one resumable, one-based part.
 func (c *Client) UploadReceiptPart(ctx context.Context, receiptID string, part int, body io.Reader, size int64, checksum string) (*Receipt, error) {
-	path := fmt.Sprintf("%s/%s/parts/%d", receiptsPath, receiptID, part)
+	path := fmt.Sprintf("%s/%s/parts/%d", receiptsPath, url.PathEscape(receiptID), part)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, c.baseURL+path, body)
 	if err != nil {
@@ -123,7 +124,7 @@ func (c *Client) UploadReceiptPart(ctx context.Context, receiptID string, part i
 func (c *Client) CompleteReceipt(ctx context.Context, receiptID string) (*Receipt, error) {
 	var receipt Receipt
 
-	err := c.doJSON(ctx, http.MethodPost, receiptsPath+"/"+receiptID+"/complete", nil, "application/json", &receipt)
+	err := c.doJSON(ctx, http.MethodPost, receiptsPath+"/"+url.PathEscape(receiptID)+"/complete", nil, "application/json", &receipt)
 	if err != nil {
 		return nil, err
 	}
@@ -135,7 +136,7 @@ func (c *Client) CompleteReceipt(ctx context.Context, receiptID string) (*Receip
 func (c *Client) GetReceipt(ctx context.Context, receiptID string) (*Receipt, error) {
 	var receipt Receipt
 
-	err := c.doJSON(ctx, http.MethodGet, receiptsPath+"/"+receiptID, nil, "", &receipt)
+	err := c.doJSON(ctx, http.MethodGet, receiptsPath+"/"+url.PathEscape(receiptID), nil, "", &receipt)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +146,7 @@ func (c *Client) GetReceipt(ctx context.Context, receiptID string) (*Receipt, er
 
 // DownloadReceipt opens an authorized stored response body. The caller closes it.
 func (c *Client) DownloadReceipt(ctx context.Context, receiptID string) (io.ReadCloser, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+receiptsPath+"/"+receiptID+"/content", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+receiptsPath+"/"+url.PathEscape(receiptID)+"/content", nil)
 	if err != nil {
 		return nil, fmt.Errorf("build receipt download request: %w", err)
 	}
