@@ -106,7 +106,7 @@ To install:
 - Go: `GOPRIVATE=git.kwilabs.net go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0`.
   `git.kwilabs.net` has no public DNS record, so the public Go proxy and
   checksum database cannot reach it. `GOPRIVATE` makes Go fetch from the forge
-  directly. Versions before v0.5.0 use the old `github.com/beremaran/straw-*`
+  directly. Versions before v0.5.0 use the former `github.com/beremaran/straw-*`
   module paths.
 - Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
   next to PyPI.

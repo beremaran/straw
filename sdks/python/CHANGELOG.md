@@ -11,7 +11,7 @@
 - Let Control validate routing-hint values instead of duplicating those checks in Python.
 - Escape receipt IDs in status, upload, completion, and download URL paths.
 - Add presence-preserving `ErrorResponse.upstream_status` support for public REST proxy diagnostics.
-- Align the REST client with straw-oss's restored routing JSON contract for typed tags, country, region, IP type, and
+- Align the REST client with Straw Control's restored routing JSON contract for typed tags, country, region, IP type, and
   sticky-session hints.
 - Preserve omitted versus explicit `replayable` values, including safe-method defaults and concurrent client use.
 - Preserve replayable type checks, Control-error coverage, serialization/omission tests, and concurrency tests.
