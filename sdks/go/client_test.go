@@ -44,16 +44,17 @@ func TestRequestReplayableDefaultsAndExplicitFalse(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name     string
-		request  Request
-		expected bool
+		name        string
+		request     Request
+		expected    bool
+		shouldExist bool
 	}{
-		{name: "GET default", request: Request{Method: http.MethodGet}, expected: true},
-		{name: "HEAD default", request: Request{Method: http.MethodHead}, expected: true},
-		{name: "OPTIONS default", request: Request{Method: http.MethodOptions}, expected: true},
-		{name: "POST legacy false", request: Request{Method: http.MethodPost}, expected: false},
-		{name: "GET explicit false", request: Request{Method: http.MethodGet, ReplayableOverride: BoolPtr(false)}, expected: false},
-		{name: "GET explicit true", request: Request{Method: http.MethodGet, ReplayableOverride: BoolPtr(true)}, expected: true},
+		{name: "GET default", request: Request{Method: http.MethodGet}, expected: true, shouldExist: true},
+		{name: "HEAD default", request: Request{Method: http.MethodHead}, expected: true, shouldExist: true},
+		{name: "OPTIONS default", request: Request{Method: http.MethodOptions}, expected: true, shouldExist: true},
+		{name: "POST default", request: Request{Method: http.MethodPost}},
+		{name: "GET explicit false", request: Request{Method: http.MethodGet, Replayable: BoolPtr(false)}, expected: false, shouldExist: true},
+		{name: "POST explicit true", request: Request{Method: http.MethodPost, Replayable: BoolPtr(true)}, expected: true, shouldExist: true},
 	}
 
 	for _, tt := range tests {
@@ -70,7 +71,8 @@ func TestRequestReplayableDefaultsAndExplicitFalse(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got, ok := envelope["replayable"].(bool); !ok || got != tt.expected {
+			got, ok := envelope["replayable"].(bool)
+			if ok != tt.shouldExist || (ok && got != tt.expected) {
 				t.Fatalf("replayable = %#v, want %v", envelope["replayable"], tt.expected)
 			}
 		})
@@ -97,9 +99,9 @@ func TestClientDoSerializesExplicitReplayableFalse(t *testing.T) {
 	defer server.Close()
 
 	_, err := NewClient(server.URL, "").Do(context.Background(), Request{
-		Method:             http.MethodGet,
-		URL:                testTargetURL,
-		ReplayableOverride: BoolPtr(false),
+		Method:     http.MethodGet,
+		URL:        testTargetURL,
+		Replayable: BoolPtr(false),
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +149,7 @@ func TestClientDoCanSerializeRequestConcurrently(t *testing.T) {
 	for err := range errs {
 		t.Fatal(err)
 	}
-	if request.Replayable {
+	if request.Replayable != nil {
 		t.Fatal("Do mutated the caller's request")
 	}
 }

@@ -50,8 +50,8 @@ The exact `v0.4.0` Go tag supports the fields shown above plus `Body`, `Fingerpr
 `*straw.APIError` with `HTTPStatus` and the parsed error envelope.
 
 `Request.Routing` carries optional tags, country, region, IP type, and sticky-session ID constraints. GET, HEAD, and
-OPTIONS requests become replayable by default; set `Replayable: true` only when the application operation is safe to
-retry for other methods.
+OPTIONS requests become replayable by default. Set `Replayable: straw.BoolPtr(false)` to disable that default, or
+`Replayable: straw.BoolPtr(true)` when another method is safe to retry. Nil uses the method default.
 
 Create one client per base URL/token and reuse it; the client is safe for concurrent requests through Go's shared
 HTTP transport. Every call accepts a context, so set a deadline and cancel abandoned work. The SDK does not retry:
@@ -79,7 +79,7 @@ if _, err = client.UploadReceiptPart(ctx, receipt.ReceiptID, 1, bytes.NewReader(
 }
 if _, err = client.CompleteReceipt(ctx, receipt.ReceiptID); err != nil { log.Fatal(err) }
 response, err := client.Do(ctx, straw.Request{
-    Method: "POST", URL: "https://example.com/upload", Replayable: false,
+    Method: "POST", URL: "https://example.com/upload", Replayable: straw.BoolPtr(false),
     Body: &straw.RequestBody{Mode: "receipt", ReceiptID: receipt.ReceiptID},
 })
 if err != nil { log.Fatal(err) }
