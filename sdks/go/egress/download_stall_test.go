@@ -17,19 +17,19 @@ type bodyStreamExecutor struct {
 	chunk int
 }
 
-func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
-	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}})
-	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: 200}}})
+func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+	send(&strawpb.StreamFrame{Attempt: attempt, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}})
+	send(&strawpb.StreamFrame{Attempt: attempt, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: 200}}})
 
 	offset := uint64(0)
 	for remaining := e.size; remaining > 0; {
 		n := min(remaining, e.chunk)
-		send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: make([]byte, n)}}})
+		send(&strawpb.StreamFrame{Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: make([]byte, n)}}})
 		offset += uint64FromInt(n)
 		remaining -= n
 	}
 
-	return []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}
+	return []*strawpb.StreamFrame{{Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}
 }
 
 // TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit reproduces the
@@ -56,7 +56,7 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 	// body fits inside the initial grant and Control's per-frame top-ups are
 	// pure surplus.
 	req := &strawpb.AssignRequest{
-		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
+		Attempt:                    1,
 		InitialUploadCreditBytes:   1 << 20,
 		InitialDownloadCreditBytes: 8 << 20,
 		MaxInflightDownloadBytes:   16 << 20,
@@ -89,6 +89,7 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 				c2eSeq++
 				credit := &strawpb.StreamFrame{
 					StreamSeq: c2eSeq,
+					Attempt:   1,
 					Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: uint64FromInt(len(data.GetData()))}},
 				}
 				// NATS delivers on one subscription goroutine, so a worker that

@@ -4,33 +4,22 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
-	"net/netip"
 	"strings"
 	"unicode/utf8"
 
-	"golang.org/x/net/idna"
+	"golang.org/x/net/http/httpguts"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
 var ErrInvalidSnapshot = errors.New("invalid runtime configuration")
 
 const (
-	denyRuleTypeHost         = "host"
-	denyRuleTypeHostSuffix   = "host_suffix"
-	denyRuleTypeCIDR         = "cidr"
-	denyRuleTypeIP           = "ip"
-	denyRuleTypeCNAMESuffix  = "cname_suffix"
-	denyRuleTypeMetadataIP   = "metadata_ip"
-	denyRuleTypePrivateRange = "private_range"
-	denyRuleActionDeny       = "deny"
-	denyRuleActionAllow      = "allow_override"
 	injectionOpSet           = "set"
 	injectionOpAppend        = "append"
 	injectionOpRemove        = "remove"
 	snapshotIngressConnect   = "connect"
 	snapshotIngressREST      = "rest"
 	snapshotIngressHTTPProxy = "http_proxy"
-	metadataIP169254169254   = "169.254.169.254"
 	maxSnapshotStringBytes   = 1024
 	maxSnapshotListBytes     = 128
 	maxSnapshotTagBytes      = 64
@@ -68,30 +57,6 @@ var snapshotIDAllowed = func() [256]bool {
 	return allowed
 }()
 
-var snapshotHTTPTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte("!#$%&'*+-.^_`|~") {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
-
-var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
-
 // PrepareSnapshot returns the canonical, immutable input used for validation,
 // persistence, publication, and activation. Normalized destination fields are
 // derived from RawPattern; caller-supplied normalized values are never trusted.
@@ -109,13 +74,6 @@ func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	}
 
 	return out, nil
-}
-
-// ValidateSnapshot rejects a runtime configuration before it can become active.
-func ValidateSnapshot(s Snapshot) error {
-	_, err := PrepareSnapshot(s)
-
-	return err
 }
 
 func validateSnapshot(s Snapshot) error {
@@ -342,318 +300,12 @@ func validateMatchHost(host string) error {
 	return nil
 }
 
-func validateDestinationRules(rules []DenyRule) error {
-	ids := make(map[string]struct{}, len(rules))
-	for _, rule := range rules {
-		if rule.ID == "" || !validSnapshotID(rule.ID) {
-			return fmt.Errorf("%w: destination rule id is invalid", ErrInvalidSnapshot)
-		}
-
-		if _, exists := ids[rule.ID]; exists {
-			return fmt.Errorf("%w: duplicate destination rule %q", ErrInvalidSnapshot, rule.ID)
-		}
-
-		ids[rule.ID] = struct{}{}
-		if rule.Action != denyRuleActionDeny && rule.Action != denyRuleActionAllow {
-			return fmt.Errorf("%w: destination rule %q has unsupported action", ErrInvalidSnapshot, rule.ID)
-		}
-
-		if !validSnapshotString(rule.Reason, maxSnapshotStringBytes) {
-			return fmt.Errorf("%w: destination rule %q has an invalid reason", ErrInvalidSnapshot, rule.ID)
-		}
-
-		err := validateNormalizedDestination(rule)
-		if err != nil {
-			return fmt.Errorf("%w: destination rule %q: %w", ErrInvalidSnapshot, rule.ID, err)
-		}
-	}
-
-	return nil
-}
-
-func normalizeDestinationRules(rules []DenyRule) error {
-	for i := range rules {
-		rule := &rules[i]
-
-		err := normalizeDestinationRule(rule)
-		if err != nil {
-			return fmt.Errorf("%w: destination rule %q raw_pattern is invalid: %w", ErrInvalidSnapshot, rule.ID, err)
-		}
-	}
-
-	return nil
-}
-
-func normalizeDestinationRule(rule *DenyRule) error {
-	if rule.RawPattern == "" {
-		if !hasNormalizedDestination(*rule) {
-			return snapshotError("raw_pattern is required")
-		}
-
-		err := canonicalizeLegacyDestination(rule)
-		if err != nil {
-			return fmt.Errorf("invalid legacy normalization: %w", err)
-		}
-
-		return nil
-	}
-
-	raw := strings.TrimSpace(rule.RawPattern)
-	if raw == "" {
-		return snapshotError("raw_pattern is invalid")
-	}
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, raw)
-	case denyRuleTypeHostSuffix, denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, raw)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, raw)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, raw)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
-}
-
-func normalizeRawHost(rule *DenyRule, raw string) error {
-	normalized, err := normalizeHostPattern(raw)
-	if err != nil {
-		return err
-	}
-
-	_, ipErr := netip.ParseAddr(normalized)
-	if ipErr == nil {
-		return snapshotError("host rules must contain a hostname, not an IP")
-	}
-
-	rule.NormalizedHost = normalized
-
-	return nil
-}
-
-func normalizeRawSuffix(rule *DenyRule, raw string) error {
-	raw = strings.TrimPrefix(raw, "*.")
-
-	raw = strings.TrimPrefix(raw, ".")
-	if raw == "" || strings.ContainsAny(raw, "*?/") {
-		return snapshotError("suffix is malformed")
-	}
-
-	normalized, err := normalizeHostPattern(raw)
-	if err != nil {
-		return err
-	}
-
-	_, ipErr := netip.ParseAddr(normalized)
-	if ipErr == nil {
-		return snapshotError("suffix rules must contain a hostname, not an IP")
-	}
-
-	if rule.RuleType == denyRuleTypeHostSuffix {
-		rule.NormalizedHost = normalized
-	} else {
-		rule.NormalizedName = normalized
-	}
-
-	return nil
-}
-
-func normalizeRawCIDR(rule *DenyRule, raw string) error {
-	prefix, err := netip.ParsePrefix(raw)
-	if err != nil {
-		return wrapSnapshotError(err)
-	}
-
-	prefix = prefix.Masked()
-	if rule.RuleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
-		return snapshotError("private_range must be a private CIDR")
-	}
-
-	rule.NormalizedCIDR = prefix.String()
-
-	return nil
-}
-
-func normalizeRawIP(rule *DenyRule, raw string) error {
-	addr, err := netip.ParseAddr(raw)
-	if err != nil {
-		return wrapSnapshotError(err)
-	}
-
-	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
-		return snapshotError("metadata_ip is not a recognized metadata address")
-	}
-
-	rule.NormalizedIP = addr.String()
-
-	return nil
-}
-
-func canonicalizeLegacyDestination(rule *DenyRule) error {
-	host, cidr, ip, name := rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName
-
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return normalizeRawHost(rule, host)
-	case denyRuleTypeHostSuffix:
-		return normalizeRawSuffix(rule, host)
-	case denyRuleTypeCNAMESuffix:
-		return normalizeRawSuffix(rule, name)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return normalizeRawCIDR(rule, cidr)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return normalizeRawIP(rule, ip)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
-}
-
-func validateNormalizedDestination(rule DenyRule) error {
-	if countNormalizedDestination(rule) != 1 {
-		return snapshotError("exactly one normalized destination field is required")
-	}
-
-	switch rule.RuleType {
-	case denyRuleTypeHost:
-		return validateNormalizedHost(rule.NormalizedHost, true)
-	case denyRuleTypeHostSuffix:
-		return validateNormalizedHost(rule.NormalizedHost, false)
-	case denyRuleTypeCNAMESuffix:
-		return validateNormalizedHost(rule.NormalizedName, false)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return validateNormalizedCIDR(rule)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return validateNormalizedIP(rule)
-	default:
-		return snapshotError("unsupported rule_type")
-	}
-}
-
-func countNormalizedDestination(rule DenyRule) int {
-	count := 0
-
-	for _, value := range []string{rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName} {
-		if value != "" {
-			count++
-		}
-	}
-
-	return count
-}
-
-func validateNormalizedHost(value string, rejectIP bool) error {
-	if value == "" {
-		return snapshotError("hostname normalization is empty")
-	}
-
-	normalized, err := normalizeHostPattern(value)
-	if err != nil || normalized != value {
-		return snapshotError("hostname normalization is invalid")
-	}
-
-	if rejectIP {
-		_, parseErr := netip.ParseAddr(value)
-		if parseErr == nil {
-			return snapshotError("host rules must contain a hostname, not an IP")
-		}
-	}
-
-	return nil
-}
-
-func validateNormalizedCIDR(rule DenyRule) error {
-	prefix, err := netip.ParsePrefix(rule.NormalizedCIDR)
-	if err != nil || prefix.String() != rule.NormalizedCIDR {
-		return snapshotError("CIDR normalization is invalid")
-	}
-
-	if rule.RuleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
-		return snapshotError("private_range must be a private CIDR")
-	}
-
-	return nil
-}
-
-func validateNormalizedIP(rule DenyRule) error {
-	addr, err := netip.ParseAddr(rule.NormalizedIP)
-	if err != nil || addr.String() != rule.NormalizedIP {
-		return snapshotError("IP normalization is invalid")
-	}
-
-	if rule.RuleType == denyRuleTypeMetadataIP && !isMetadataIP(addr) {
-		return snapshotError("IP normalization is invalid")
-	}
-
-	return nil
-}
-
-func hasNormalizedDestination(rule DenyRule) bool {
-	return rule.NormalizedHost != "" || rule.NormalizedCIDR != "" || rule.NormalizedIP != "" || rule.NormalizedName != ""
-}
-
-func normalizeHostPattern(raw string) (string, error) {
-	raw = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
-	if raw == "" || strings.ContainsAny(raw, " /\\\t\r\n") {
-		return "", snapshotError("hostname is empty or contains invalid characters")
-	}
-
-	addr, err := netip.ParseAddr(raw)
-	if err == nil {
-		return addr.Unmap().String(), nil
-	}
-
-	ascii, err := snapshotIDNA.ToASCII(raw)
-	if err != nil || ascii == "" || len(ascii) > 253 {
-		return "", snapshotError("hostname is not valid IDNA")
-	}
-
-	ascii = strings.ToLower(strings.TrimSuffix(ascii, "."))
-
-	err = validateHostnameLabels(ascii)
-	if err != nil {
-		return "", err
-	}
-
-	return ascii, nil
-}
-
-func validateHostnameLabels(host string) error {
-	for label := range strings.SplitSeq(host, ".") {
-		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
-			return snapshotError("hostname label is invalid")
-		}
-
-		err := validateHostnameLabel(label)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-func validateHostnameLabel(label string) error {
-	for _, c := range []byte(label) {
-		if (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' {
-			continue
-		}
-
-		return snapshotError("hostname label contains an invalid character")
-	}
-
-	return nil
-}
-
 func validateInjectionPolicies(policies []InjectionPolicy) error {
 	ids := make(map[string]struct{}, len(policies))
 	seenSet := make(map[string]struct{})
 
-	for _, policy := range policies {
+	for i := range policies {
+		policy := &policies[i]
 		if policy.ID == "" || !validSnapshotID(policy.ID) {
 			return fmt.Errorf("%w: injection policy id is invalid", ErrInvalidSnapshot)
 		}
@@ -673,12 +325,17 @@ func validateInjectionPolicies(policies []InjectionPolicy) error {
 	return nil
 }
 
-func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]struct{}) error {
-	for _, op := range policy.Operations {
-		err := validateInjectionOperation(policy.ID, op)
+func validateInjectionOperations(policy *InjectionPolicy, seenSet map[string]struct{}) error {
+	for i := range policy.Operations {
+		op := &policy.Operations[i]
+
+		value, err := validateInjectionOperation(policy.ID, *op)
 		if err != nil {
 			return err
 		}
+
+		op.value = value
+		op.valueReady = true
 
 		if policy.Enabled && op.Op == injectionOpSet {
 			key := strings.ToLower(op.HeaderName)
@@ -693,21 +350,21 @@ func validateInjectionOperations(policy InjectionPolicy, seenSet map[string]stru
 	return nil
 }
 
-func validateInjectionOperation(policyID string, op InjectionOperation) error {
+func validateInjectionOperation(policyID string, op InjectionOperation) ([]byte, error) {
 	if op.Op != injectionOpSet && op.Op != injectionOpAppend && op.Op != injectionOpRemove {
-		return fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
 	}
 
 	if !validHTTPHeaderName(op.HeaderName) || isDeniedInjectionHeader(op.HeaderName) {
-		return fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
 	}
 
 	value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-	if err != nil || strings.ContainsAny(string(value), "\r\n") {
-		return fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
+	if err != nil || !httpguts.ValidHeaderFieldValue(string(value)) {
+		return nil, fmt.Errorf("%w: injection policy %q has an invalid value", ErrInvalidSnapshot, policyID)
 	}
 
-	return nil
+	return value, nil
 }
 
 func validateFingerprintProfiles(profiles []FingerprintProfile) error {
@@ -791,17 +448,7 @@ func validSnapshotID(value string) bool {
 }
 
 func validHTTPHeaderName(value string) bool {
-	if value == "" || len(value) > 256 {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotHTTPTokenAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return len(value) <= 256 && httpguts.ValidHeaderFieldName(value)
 }
 
 func isDeniedInjectionHeader(value string) bool {
@@ -818,14 +465,4 @@ func asciiLetters(value string) bool {
 	}
 
 	return true
-}
-
-func isMetadataIP(addr netip.Addr) bool {
-	for _, raw := range []string{metadataIP169254169254, "169.254.169.253", "169.254.170.2", "100.100.100.200", "100.100.100.201"} {
-		if addr == netip.MustParseAddr(raw) {
-			return true
-		}
-	}
-
-	return false
 }

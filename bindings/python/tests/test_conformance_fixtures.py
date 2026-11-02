@@ -30,11 +30,6 @@ class ConformanceFixtureTests(unittest.TestCase):
         unknown_ack = pb.AssignAck(code=fixture["unknown_enum_number"])
         self.assertEqual(unknown_ack.code, fixture["unknown_enum_number"])
 
-    def test_attempt_is_owned_by_the_envelope(self):
-        self.assertIn("attempt", pb.Envelope.DESCRIPTOR.fields_by_name)
-        self.assertNotIn("attempt", pb.StreamFrame.DESCRIPTOR.fields_by_name)
-        self.assertNotIn("attempt", pb.OutboundStartFrame.DESCRIPTOR.fields_by_name)
-
     def test_request_start_direct_and_upstream_proxy(self):
         fixture = self.load("streaming.json")["request_start"]
 

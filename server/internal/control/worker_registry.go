@@ -12,9 +12,9 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (
@@ -157,19 +157,15 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 
 // Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
-	return registerWithProtocol(ctx, r, req, ProtocolMajor, ControlSupportedMinor)
-}
-
-func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.RegisterRequest, protocolMajor, protocolMinor uint32) (RegisterOutcome, error) {
 	if req == nil || !validWorkerID(req.GetWorkerId()) {
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if protocolMajor != ProtocolMajor || protocolMinor > ControlSupportedMinor {
+	if req.GetProtocolMajor() != ProtocolMajor || req.GetProtocolMinor() > ControlSupportedMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	ingressModes, reason := validateRegistrationCapabilities(req, protocolMinor)
+	ingressModes, reason := validateRegistrationCapabilities(req)
 	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
@@ -180,7 +176,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 	}
 
 	r.mu.Lock()
-	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, protocolMinor)
+	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, req.GetProtocolMinor())
 
 	r.mu.Unlock()
 
@@ -191,8 +187,8 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 	session := &workerSession{
 		sessionID:                    sessionID,
 		executorType:                 "egress",
-		supportedProtocolMinor:       protocolMinor,
-		protocolMinor:                min(ControlSupportedMinor, protocolMinor),
+		supportedProtocolMinor:       req.GetProtocolMinor(),
+		protocolMinor:                min(ControlSupportedMinor, req.GetProtocolMinor()),
 		pools:                        pools,
 		tags:                         append([]string(nil), req.GetTags()...),
 		countries:                    append([]string(nil), req.GetCountries()...),
@@ -220,7 +216,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
 }
 
-func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, string) {
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest) ([]string, string) {
 	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
 		return nil, rejectCapabilityScope
 	}
@@ -230,7 +226,7 @@ func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMino
 		return nil, rejectCapabilityScope
 	}
 
-	if reason := rejectFingerprintProfileCapabilities(req, protocolMinor); reason != "" {
+	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
 		return nil, reason
 	}
 
@@ -257,13 +253,13 @@ func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
 	return modes, true
 }
 
-func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) string {
+func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest) string {
 	profiles := req.GetSupportedFingerprintProfiles()
 	if len(profiles) == 0 {
 		return ""
 	}
 
-	if protocolMinor < 1 || len(profiles) > len(fingerprint.Names()) {
+	if req.GetProtocolMinor() < 1 || len(profiles) > len(fingerprint.Names()) {
 		return rejectCapabilityScope
 	}
 
@@ -505,7 +501,7 @@ func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandid
 			continue
 		}
 
-		subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+		subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 		if err != nil {
 			continue
 		}
@@ -553,7 +549,7 @@ func sharedCandidate(r *WorkerRegistry, settings map[string]config.WorkerSetting
 		return PoolCandidate{}, false
 	}
 
-	subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+	subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 	if err != nil {
 		return PoolCandidate{}, false
 	}
@@ -821,5 +817,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return natsx.ValidateSubjectToken(workerID) == nil
+	return sdkegress.ValidateSubjectToken(workerID) == nil
 }

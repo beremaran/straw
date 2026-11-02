@@ -4,7 +4,7 @@ This package adapts the HTTP/1.1 and HTTP/2 profile catalogue distributed in
 `github.com/bogdanfinn/tls-client@v1.15.1`. The upstream package is licensed
 under the BSD-4-Clause text preserved verbatim in `LICENSE.tls-client`.
 
-The generated snapshot deliberately excludes the upstream runtime and has no dependency
+The checked-in snapshot deliberately excludes the upstream runtime and has no dependency
 on `tls-client` or `fhttp`. The only mechanical adaptations are:
 
 - package name `profiles` to `profilecatalog`;

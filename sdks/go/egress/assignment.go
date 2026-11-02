@@ -194,14 +194,16 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	requestID := env.GetRequestId()
 
-	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(env)
+	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
+	e2cSubject, c2eSub, frames, ok := w.prepareRequestStream(reqCtx, cancel, env)
+
 	if !ok {
+		cancel()
 		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
 
 		return
 	}
 
-	reqCtx, cancel := requestContext(env.GetDeadlineUnixMs())
 	w.reserve(requestID, cancel)
 	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED})
 
@@ -213,7 +215,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	})
 }
 
-func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
+func (w *Worker) prepareRequestStream(ctx context.Context, cancel context.CancelFunc, env *strawpb.Envelope) (string, *nats.Subscription, chan *strawpb.StreamFrame, bool) {
 	requestID := env.GetRequestId()
 
 	c2eSubject, err := StreamSubject(requestID, w.id.WorkerID, w.sessionID, DirectionControlToExecutor)
@@ -228,13 +230,20 @@ func (w *Worker) prepareRequestStream(env *strawpb.Envelope) (string, *nats.Subs
 
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)
 
-	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) { frames <- decodeStreamFrame(m.Data, env.GetAttempt()) })
+	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) {
+		select {
+		case frames <- decodeStreamFrame(m.Data):
+		case <-ctx.Done():
+		}
+	})
 	if err != nil {
 		return "", nil, nil, false
 	}
 
 	err = w.conn.Flush()
 	if err != nil {
+		cancel()
+
 		_ = c2eSub.Unsubscribe()
 
 		return "", nil, nil, false
@@ -277,10 +286,11 @@ func requestContext(deadlineUnixMs int64) (context.Context, context.CancelFunc) 
 func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, frames <-chan *strawpb.StreamFrame, e2cSubject string) {
 	defer cancel()
 
-	validator := newStreamValidator(streamValidatorOptions{
-		initialCredit: req.GetInitialUploadCreditBytes(),
-		idleTimeout:   frameIdleTimeout,
-		allowBodyRef:  w.bodyRefs != nil,
+	validator := NewStreamValidatorWithOptions(StreamValidatorOptions{
+		Attempt:       req.GetAttempt(),
+		InitialCredit: req.GetInitialUploadCreditBytes(),
+		IdleTimeout:   frameIdleTimeout,
+		AllowBodyRef:  w.bodyRefs != nil,
 	})
 
 	start, body, failure, ok := w.readRequestBody(ctx, validator, frames, req.GetExpectedUploadBytes(), env.GetDeploymentId(), env.GetRequestId())
@@ -289,19 +299,19 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	}
 
 	if failure != nil {
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(failure)})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), failure)})
 
 		return
 	}
 
-	if req.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
-		if req.GetMode() == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL && w.tunnels != nil {
+	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
+		if start.GetMode() == strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL && w.tunnels != nil {
 			w.runRawTunnel(ctx, cancel, req, env, start, frames, validator, e2cSubject)
 
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(req.GetAttempt(), &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -328,12 +338,12 @@ func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignR
 		}
 
 		if exec, ok := w.executor.(DeploymentExecutor); ok {
-			resultCh <- exec.ExecuteWithDeployment(ctx, env.GetDeploymentId(), start, body, env.GetAttempt(), send)
+			resultCh <- exec.ExecuteWithDeployment(ctx, env.GetDeploymentId(), start, body, req.GetAttempt(), send)
 
 			return
 		}
 
-		resultCh <- w.executor.Execute(ctx, start, body, env.GetAttempt(), send)
+		resultCh <- w.executor.Execute(ctx, start, body, req.GetAttempt(), send)
 	}()
 
 	return resultCh, downloadCredit
@@ -341,7 +351,7 @@ func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignR
 
 func (w *Worker) publishResponseProgress(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, frame *strawpb.StreamFrame) uint64 {
 	if data := frame.GetData(); data != nil {
-		return w.publishResponseData(ctx, subject, env, credit, seq, data)
+		return w.publishResponseData(ctx, subject, env, credit, seq, frame.GetAttempt(), data)
 	}
 
 	seq++
@@ -351,7 +361,7 @@ func (w *Worker) publishResponseProgress(ctx context.Context, subject string, en
 	return seq
 }
 
-func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, data *strawpb.DataFrame) uint64 {
+func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, attempt uint32, data *strawpb.DataFrame) uint64 {
 	offset := data.GetOffset()
 	remaining := data.GetData()
 
@@ -365,6 +375,7 @@ func (w *Worker) publishResponseData(ctx context.Context, subject string, env *s
 		chunk := remaining[:n]
 		w.publish(subject, env, []*strawpb.StreamFrame{{
 			StreamSeq: seq,
+			Attempt:   attempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: append([]byte(nil), chunk...)}},
 		}})
 		offset += uint64(len(chunk))
@@ -374,11 +385,11 @@ func (w *Worker) publishResponseData(ctx context.Context, subject string, env *s
 	return seq
 }
 
-func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, frames <-chan *strawpb.StreamFrame, validator *streamValidator, e2cSubject string) {
+func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, frames <-chan *strawpb.StreamFrame, validator *StreamValidator, e2cSubject string) {
 	defer cancel()
 
 	conn, target, failure := w.tunnels.OpenTunnel(ctx, start)
-	builder := newTunnelFrameBuilder()
+	builder := newTunnelFrameBuilder(req.GetAttempt())
 
 	if failure != nil {
 		w.publish(e2cSubject, env, []*strawpb.StreamFrame{builder.outboundStart(target), builder.error(failure)})
@@ -407,7 +418,7 @@ type rawTunnelStream struct {
 	subject   string
 	conn      net.Conn
 	builder   *tunnelFrameBuilder
-	validator *streamValidator
+	validator *StreamValidator
 	credit    *responseCreditGate
 }
 
@@ -430,7 +441,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 			return
 		case <-ticker.C:
-			if s.validator.idleExpired() {
+			if s.validator.IdleExpired() {
 				return
 			}
 		case frame := <-frames:
@@ -452,7 +463,7 @@ func (s rawTunnelStream) handleDone(err error) {
 }
 
 func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamFrame) bool {
-	if s.validator.accept(frame) != frameAccepted {
+	if s.validator.Accept(frame) != FrameAccepted {
 		return false
 	}
 
@@ -528,12 +539,13 @@ func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCr
 }
 
 type tunnelFrameBuilder struct {
-	mu  sync.Mutex
-	seq uint64
+	mu      sync.Mutex
+	attempt uint32
+	seq     uint64
 }
 
-func newTunnelFrameBuilder() *tunnelFrameBuilder {
-	return &tunnelFrameBuilder{}
+func newTunnelFrameBuilder(attempt uint32) *tunnelFrameBuilder {
+	return &tunnelFrameBuilder{attempt: attempt}
 }
 
 func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFrame {
@@ -542,12 +554,13 @@ func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFra
 
 	b.seq++
 	frame.StreamSeq = b.seq
+	frame.Attempt = b.attempt
 
 	return frame
 }
 
 func (b *tunnelFrameBuilder) outboundStart(target TunnelTarget) *strawpb.StreamFrame {
-	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, WorkerTimestampMs: time.Now().UnixMilli()}}})
+	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, Attempt: b.attempt, WorkerTimestampMs: time.Now().UnixMilli()}}})
 }
 
 func (b *tunnelFrameBuilder) responseStart() *strawpb.StreamFrame {
@@ -574,7 +587,7 @@ func (b *tunnelFrameBuilder) error(frame *strawpb.ErrorFrame) *strawpb.StreamFra
 	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_Error{Error: frame}})
 }
 
-func (w *Worker) readRequestBody(ctx context.Context, validator *streamValidator, frames <-chan *strawpb.StreamFrame, expectedUploadBytes int64, deploymentID, requestID string) (*strawpb.RequestStart, []byte, *strawpb.ErrorFrame, bool) {
+func (w *Worker) readRequestBody(ctx context.Context, validator *StreamValidator, frames <-chan *strawpb.StreamFrame, expectedUploadBytes int64, deploymentID, requestID string) (*strawpb.RequestStart, []byte, *strawpb.ErrorFrame, bool) {
 	state := &requestBodyState{deploymentID: deploymentID, requestID: requestID, refs: w.bodyRefs}
 	if expectedUploadBytes > 0 {
 		state.expected = uint64(expectedUploadBytes)
@@ -587,12 +600,12 @@ func (w *Worker) readRequestBody(ctx context.Context, validator *streamValidator
 		select {
 		case <-ctx.Done():
 			return nil, nil, nil, false
-		case frame, ok := <-frames:
-			if !ok || !state.accept(ctx, validator, frame) {
+		case frame := <-frames:
+			if !state.accept(ctx, validator, frame) {
 				return nil, nil, state.failure, state.failure != nil
 			}
 		case <-ticker.C:
-			if validator.idleExpired() {
+			if validator.IdleExpired() {
 				return nil, nil, nil, false
 			}
 		}
@@ -616,13 +629,13 @@ func (s *requestBodyState) complete() bool {
 	return s.start != nil && s.received >= s.expected
 }
 
-func (s *requestBodyState) accept(ctx context.Context, validator *streamValidator, frame *strawpb.StreamFrame) bool {
-	outcome := validator.accept(frame)
-	if outcome == frameDuplicate {
+func (s *requestBodyState) accept(ctx context.Context, validator *StreamValidator, frame *strawpb.StreamFrame) bool {
+	outcome := validator.Accept(frame)
+	if outcome == FrameDuplicate {
 		return true
 	}
 
-	if outcome != frameAccepted {
+	if outcome != FrameAccepted {
 		return false
 	}
 
@@ -672,17 +685,13 @@ func bodyRefObjectKeyScoped(frame *strawpb.BodyRefFrame, deploymentID, requestID
 	return strings.HasPrefix(key, "deployment/"+deploymentID+"/request/"+requestID+"/request/")
 }
 
-func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *streamValidator, cancel context.CancelFunc, downloadCredit *responseCreditGate) ([]*strawpb.StreamFrame, bool, string) {
+func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *StreamValidator, cancel context.CancelFunc, downloadCredit *responseCreditGate) ([]*strawpb.StreamFrame, bool, string) {
 	for {
 		select {
 		case result := <-resultCh:
 			return result, false, ""
-		case frame, ok := <-frames:
-			if !ok {
-				continue
-			}
-
-			if validator.accept(frame) != frameAccepted {
+		case frame := <-frames:
+			if validator.Accept(frame) != FrameAccepted {
 				continue
 			}
 
@@ -790,6 +799,7 @@ func applyCancellation(frames []*strawpb.StreamFrame, reason string) []*strawpb.
 
 	frames[len(frames)-1] = &strawpb.StreamFrame{
 		StreamSeq: last.GetStreamSeq(),
+		Attempt:   last.GetAttempt(),
 		Payload:   &strawpb.StreamFrame_Cancelled{Cancelled: &strawpb.CancelledFrame{Reason: reason}},
 	}
 
@@ -821,9 +831,9 @@ func (w *Worker) publish(subject string, env *strawpb.Envelope, frames []*strawp
 	}
 }
 
-func decodeStreamFrame(raw []byte, expectedAttempt uint32) *strawpb.StreamFrame {
+func decodeStreamFrame(raw []byte) *strawpb.StreamFrame {
 	env, err := UnmarshalEnvelope(raw)
-	if err != nil || env.GetAttempt() != expectedAttempt {
+	if err != nil {
 		return nil
 	}
 
@@ -853,8 +863,8 @@ func assignmentAckEnvelope(env *strawpb.Envelope, ack *strawpb.AssignAck) *straw
 	return reply
 }
 
-func errorFrame(errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {
-	return &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Error{Error: errFrame}}
+func errorFrame(attempt uint32, errFrame *strawpb.ErrorFrame) *strawpb.StreamFrame {
+	return &strawpb.StreamFrame{StreamSeq: 1, Attempt: attempt, Payload: &strawpb.StreamFrame_Error{Error: errFrame}}
 }
 
 func intFromUint64(n uint64) int {

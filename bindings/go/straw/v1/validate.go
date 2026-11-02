@@ -44,6 +44,7 @@ var (
 	errRedirectPolicyInvalid        = errors.New("invalid redirect policy")
 	errDestinationResolutionInvalid = errors.New("invalid destination resolution mode")
 	errRequestStartNil              = errors.New("request start is nil")
+	errRequestModeInvalid           = errors.New("invalid request mode")
 	errHeartbeatRequestNil          = errors.New("heartbeat request is nil")
 	errWorkerHealthInvalid          = errors.New("invalid worker health")
 	errAssignAckNil                 = errors.New("assign ack is nil")
@@ -94,6 +95,14 @@ func (m *DestinationPolicy) Validate() error {
 func (m *RequestStart) Validate() error {
 	if m == nil {
 		return errRequestStartNil
+	}
+
+	if !m.Mode.Valid() {
+		return errRequestModeInvalid
+	}
+
+	if !m.RedirectPolicy.Valid() {
+		return errRedirectPolicyInvalid
 	}
 
 	err := m.DestinationPolicy.Validate()

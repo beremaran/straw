@@ -26,10 +26,6 @@ const (
 	receiptIDRandomBytes    = 16
 	sha256HexBytes          = 64
 	minimumSigningKeyBytes  = 32
-	defaultMaxObjectBytes   = int64(1 << 30)
-	defaultMaxPartBytes     = int64(16 << 20)
-	defaultRetention        = 24 * time.Hour
-	defaultAssignmentTTL    = 5 * time.Minute
 	maxStoredReceiptIDBytes = 256
 	hexCharsPerByte         = 2
 )
@@ -94,7 +90,7 @@ type CreateInput struct {
 // Service manages durable receipt records and bodies.
 type Service struct {
 	store                                                                objectstore.Store
-	records                                                              recordRepository
+	records                                                              objectRecordRepository
 	cfg                                                                  Config
 	mu                                                                   sync.Mutex
 	created, parts, verified, rejected, assigned, consumed, expiredCount atomic.Uint64
@@ -122,22 +118,6 @@ func New(store objectstore.Store, cfg Config) (*Service, error) {
 
 	if cfg.DownloadBaseURL == "" {
 		return nil, errDownloadURLRequired
-	}
-
-	if cfg.MaxObjectBytes <= 0 {
-		cfg.MaxObjectBytes = defaultMaxObjectBytes
-	}
-
-	if cfg.MaxPartBytes <= 0 {
-		cfg.MaxPartBytes = defaultMaxPartBytes
-	}
-
-	if cfg.Retention <= 0 {
-		cfg.Retention = defaultRetention
-	}
-
-	if cfg.AssignmentTTL <= 0 {
-		cfg.AssignmentTTL = defaultAssignmentTTL
 	}
 
 	if cfg.Now == nil {

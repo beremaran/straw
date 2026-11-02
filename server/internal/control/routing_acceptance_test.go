@@ -54,7 +54,7 @@ func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(_ context.Context, in 
 
 func (d *ingressRouteAcceptanceDispatcher) decide(in DispatchInput) RouteOutcome {
 	d.ingresses = append(d.ingresses, in.Request.IngressType)
-	outcome := d.routing.route(in, d.snapshot)
+	outcome := d.routing.route(in, prepareCachedSnapshot(d.snapshot))
 	d.decisions = append(d.decisions, outcome)
 
 	return outcome

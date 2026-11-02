@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strings"
 
+	"golang.org/x/net/http/httpguts"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
@@ -19,7 +21,11 @@ func validateStart(start *strawpb.RequestStart) *executionError {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	if start.GetDestinationPolicy().GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
+	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP {
+		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	}
+
+	if start.GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
@@ -41,11 +47,15 @@ func validateTunnelStart(start *strawpb.RequestStart) *executionError {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
+	if start.GetMode() != strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
+		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
+	}
+
 	if !strings.EqualFold(start.GetMethod(), http.MethodConnect) {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	if start.GetDestinationPolicy().GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
+	if start.GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
@@ -127,7 +137,7 @@ func applyInjection(headers http.Header, ops []*strawpb.InjectionOperation) *exe
 }
 
 func safeOutboundHeader(name string, value []byte) bool {
-	if !validHTTPToken(name) {
+	if !httpguts.ValidHeaderFieldName(name) {
 		return false
 	}
 
@@ -135,7 +145,7 @@ func safeOutboundHeader(name string, value []byte) bool {
 		return false
 	}
 
-	return !bytes.ContainsAny(value, "\r\n")
+	return httpguts.ValidHeaderFieldValue(string(value))
 }
 
 func deniedHeader(name string) bool {
@@ -146,43 +156,6 @@ func deniedHeader(name string) bool {
 		return strings.HasPrefix(strings.ToLower(name), "x-straw-")
 	}
 }
-
-func validHTTPToken(s string) bool {
-	if s == "" {
-		return false
-	}
-
-	for _, r := range s {
-		idx := int(r)
-		if idx > 255 || !httpTokenAllowed[idx] {
-			return false
-		}
-	}
-
-	return true
-}
-
-var httpTokenAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for _, r := range "!#$%&'*+-.^_`|~" {
-		allowed[byte(r)] = true
-	}
-
-	for r := byte('0'); r <= '9'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('A'); r <= 'Z'; r++ {
-		allowed[r] = true
-	}
-
-	for r := byte('a'); r <= 'z'; r++ {
-		allowed[r] = true
-	}
-
-	return allowed
-}()
 
 func responseHeaders(headers http.Header) []*strawpb.Header {
 	names := make([]string, 0, len(headers))
