@@ -4,6 +4,16 @@ Straw is pre-1.0. During pre-1.0 development, only currently approved matching t
 are best-effort and may be incompatible. Patch releases preserve documented behavior. Minor releases may change
 protocol or configuration incompatibly when release notes identify the change, migration, and rollback path.
 
+## Supported matrix
+
+| Component | Supported version | Compatibility rule |
+| --- | --- | --- |
+| Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
+| worker protocol and Go binding | `v0.4.0` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
+| Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
+| Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
+| container images | release tag or digest | Never depend on a moving tag for production rollback |
+
 ## Wire protocol
 
 The supported wire contract defines backward and forward compatibility, unknown-field and unknown-enum behavior,
@@ -35,7 +45,7 @@ public tags directly. Local URL rewrites, replace directives, and unpublished co
 
 | SDK | Protocol bindings | Worker protocol | Scope |
 | --- | --- | --- | --- |
-| Python `v0.2.1` | `straw-protos v0.4.0` | `1.1` | Direct decoded-HTTP workers; decodes additive minor-2 fields but does not claim proxy pools |
+| Python `v0.2.1` | `straw-protos v0.4.0` | `1.1` | Legacy worker package is unsupported; use the Go SDK for custom workers |
 
 The Go SDK's `RoutingHints` is additive to `Request`. Its JSON members are exactly `tags`, `country`, `region`,
 `ip_type`, and `sticky_session_id`. Routing hints do not change the worker protocol or generated protobuf bindings.
@@ -77,8 +87,8 @@ chrome_133 chrome_133_PSK chrome_144 chrome_144_PSK chrome_146 chrome_146_PSK
 cloudscraper confirmed_android confirmed_ios
 firefox_102 firefox_104 firefox_105 firefox_106 firefox_108 firefox_110 firefox_117 firefox_120 firefox_123
 firefox_132 firefox_133 firefox_135 firefox_146_PSK firefox_147 firefox_147_PSK firefox_148
-mesh_android mesh_android_1 mesh_android_2 mesh_ios mesh_ios_1 mesh_ios_2
-mms_ios mms_ios_1 mms_ios_2 mms_ios_3
+mesh_android mesh_android_2 mesh_ios mesh_ios_2
+mms_ios mms_ios_2 mms_ios_3
 nike_android_mobile nike_ios_mobile
 okhttp4_android_7 okhttp4_android_8 okhttp4_android_9 okhttp4_android_10 okhttp4_android_11 okhttp4_android_12
 okhttp4_android_13
@@ -101,10 +111,8 @@ The adapted source provenance and upstream BSD-4-Clause text are in
 | Area | Paths | Workspace or toolchain |
 | --- | --- | --- |
 | Go projects | `server/`, `bindings/go/`, `sdks/go/` | One Go workspace in `go.work` |
-| Python projects | `server/`, `bindings/python/`, `sdks/python/` | One uv workspace and lockfile in the repository root |
-| Harvester | `tools/harvester/` | Node.js 22 from `.tool-versions`; dependencies use its npm lockfile |
-| Playwright Stealth | `tools/playwright_stealth/` | Separate Poetry project outside the uv workspace |
-| Repository toolchain | Go, Python, Node.js, uv, Buf, golangci-lint | Versions are listed in `.tool-versions` and `.python-version` |
+| Python projects | `bindings/python/`, `sdks/python/` | One uv workspace and lockfile in the repository root |
+| Repository toolchain | Go, Python, uv, Buf, protoc, golangci-lint | Versions are listed in `.tool-versions` and `.python-version` |
 
-The Go workspace uses local sources for the server, Go bindings, and Go SDK. The Python workspace includes the server,
-Python bindings, and Python SDK. Pin an in-repository dependency only to a released tag.
+The Go workspace uses local sources for the server, Go bindings, and Go SDK. The Python workspace includes the Python
+bindings and Python SDK. Pin an in-repository dependency only to a released tag.

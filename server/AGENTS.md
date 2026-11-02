@@ -15,8 +15,8 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 
 - `cmd/control`, `internal/control`: Control API and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and executor
-- `internal/config`, `internal/natsx`: configuration and NATS helpers
-- `cmd/straw`, `internal/cli`: public CLI; the Go and Python clients and worker SDKs live in `../sdks`
+- `internal/config`, `internal/natsx`: configuration and NATS connection lifecycle
+- `cmd/straw`, `internal/cli`: public CLI; Go client and worker SDKs and the Python REST client live in `../sdks`
 - `deploy/local`: supported local Compose stack
 - `deploy/production`: adaptable production example
 - `docs/public`: public manual
@@ -30,8 +30,8 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 - Preserve user changes in a dirty worktree.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 
-Python runtime integration uses the monorepo's root `uv.lock`; run `uv sync --frozen`. The Python SDK lives in
-`../sdks/python`. See the root `AGENTS.md` for how projects connect.
+Python SDK tests live in `../sdks/python` and use the monorepo's root `uv.lock`. See the root `AGENTS.md` for how
+projects connect.
 
 `.agents/skills` is the canonical source for repository-specific agent skills. Do not copy those skills into
 tool-specific directories; add a generated projection and parity check only when a real consumer requires one.
@@ -44,5 +44,6 @@ Run before completion:
 make check
 ```
 
-Also run `make production-deploy-check` for deployment/configuration changes and `make docs-check` for public docs.
+Also run `make production-deploy-check` for deployment/configuration changes. For public documentation changes, use
+focused checks where applicable and `make check`.
 Live behavior can be verified with `make dev`; never run destructive commands against infrastructure you do not own.

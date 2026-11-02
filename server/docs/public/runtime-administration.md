@@ -7,16 +7,46 @@ this feature.
 
 One deployment is still one trust boundary. There are no accounts, tenants, billing controls, or per-user roles.
 
-## Start the local example
+## Enable the local example
 
-```sh
-make dev-admin
+The local stack has one Control JSON file and one Compose file. To enable runtime administration, edit
+`deploy/local/control.json` to include this Control object, and add the shown environment setting to the `control` service
+in `deploy/local/docker-compose.yml`:
+
+```json
+{
+  "config_version": "v1",
+  "control": {
+    "runtime_admin": {
+      "enabled": true,
+      "token_env": "STRAW_ADMIN_TOKEN",
+      "bucket": "STRAW_RUNTIME_CONFIG",
+      "history_limit": 64
+    }
+  }
+}
 ```
 
-This combines `deploy/local/docker-compose.yml` with `deploy/local/docker-compose.runtime-admin.yml`, enables
-JetStream persistence, and uses `local-admin` as the development-only admin token. Open
-`http://localhost:8080/admin/`, enter `local-admin`, and choose **Connect**. Set `STRAW_ADMIN_TOKEN` before the command
-to use a different token.
+Add `STRAW_ADMIN_TOKEN` to the Control service environment and persist NATS JetStream data. For example, adapt the
+services in the same Compose file:
+
+```text
+control:
+  environment:
+    STRAW_ADMIN_TOKEN: local-admin
+
+nats:
+  command: ["--config", "/etc/nats/nats-server.conf", "--jetstream", "--store_dir", "/data"]
+  volumes:
+    - ./nats-server.conf:/etc/nats/nats-server.conf:ro
+    - straw-runtime-data:/data
+
+volumes:
+  straw-runtime-data: {}
+```
+
+Use a private local token. Then run `make dev`. Open `http://localhost:8080/admin/`, enter the token, and choose
+**Connect**. The old runtime-admin overlay has been removed.
 
 To prove worker behavior changes while requests continue, start a slow request in one terminal, then drain the worker
 in another:
@@ -66,8 +96,8 @@ prevents two operators from silently overwriting one another.
 | Inspect active request IDs | `GET /api/v1/admin/requests` | Request cards |
 | Safely cancel a request | `DELETE /api/v1/admin/requests/{request_id}` | Cancel button |
 
-Set `X-Straw-Actor` to a stable operator or automation identity. It is recorded in history for attribution; bearer
-authentication remains the authorization decision.
+Mutations are recorded under the authenticated `admin` principal. The shared deployment-wide token does not identify
+individual operators.
 
 How an accepted change reaches the fleet:
 
@@ -94,7 +124,6 @@ jq '.snapshot.max_timeout_ms = 90000 | .snapshot' record.json > snapshot.json
 
 curl -sS -X PUT \
   -H 'Authorization: Bearer local-admin' \
-  -H 'X-Straw-Actor: local-example' \
   -H "If-Match: $revision" \
   -H 'Content-Type: application/json' \
   --data-binary @snapshot.json \
@@ -108,14 +137,14 @@ returns `422`; nothing is persisted, activated, or published. Accepted changes r
 atomically applied to new requests, and are repeatedly published to workers. Requests already running keep the
 immutable snapshot with which they started.
 
-Destination rules accept `raw_pattern` as their authoritative input. Control deterministically writes the corresponding
-`normalized_host`, `normalized_cidr`, `normalized_ip`, or `normalized_name` and clears the other derived fields. Host
-and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network; IPs are canonicalized.
+Destination rules require `raw_pattern` as their input. Control returns one `normalized` value whose meaning follows
+`rule_type`. Host and CNAME patterns are lowercased and IDNA-normalized; CIDRs are masked to their canonical network;
+IPs are canonicalized.
 The rule type must match the representation: `host`, `host_suffix` (optionally `*.example.com`), `cidr`, `ip`,
 `cname_suffix`, `private_range`, or a recognized `metadata_ip`. Malformed hosts, suffixes, CIDRs, IPs, private ranges,
 metadata addresses, actions, injection operations, or non-executable fingerprint records are rejected before persistence.
-An empty `raw_pattern` is accepted only for legacy snapshots that already contain exactly one valid normalized field;
-when a raw pattern is supplied, stale normalized values are never retained.
+Snapshots without `raw_pattern` are rejected, including snapshots that contain a `normalized` value. Control ignores any
+supplied `normalized` value and derives it from `raw_pattern`.
 
 ### Roll back
 
@@ -145,15 +174,8 @@ retained snapshot is still executable, while preserving compare-and-swap and the
 ## Back up and recover
 
 The default runtime-admin bucket is `STRAW_RUNTIME_CONFIG`; it stores the current record at the `deployment` key and
-the bounded history in the same file-backed JetStream KV bucket. The checked-in Compose overlays use the
-`straw-runtime-data` volume. Back up the NATS account or JetStream topology that owns this bucket—not just the
+the bounded history in the same file-backed JetStream KV bucket. The Compose service must mount its persistent JetStream data volume. Back up the NATS account or JetStream topology that owns this bucket—not just the
 application container filesystem.
-
-For an owned local verification, use the disposable backup drill:
-
-```sh
-make state-backup-smoke PROFILE=admin
-```
 
 For an operator-managed NATS account, the NATS CLI account backup includes all streams in that account. Use a
 dedicated account or an operator-approved backup scope, keep the output encrypted and access-controlled, and adapt

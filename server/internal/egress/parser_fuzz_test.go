@@ -2,17 +2,24 @@ package egress
 
 import (
 	"testing"
+
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-func FuzzDNSAndDestinationParsers(f *testing.F) {
-	f.Add([]byte{}, "https://example.com", []byte("127.0.0.0/8"))
-	f.Add([]byte{0, 1, 2, 3}, "http://[::1]:8080/path", []byte("::1/128"))
-	f.Fuzz(func(t *testing.T, dns []byte, rawURL string, rawPrefix []byte) {
-		if len(dns)+len(rawURL)+len(rawPrefix) > 1<<20 {
+func FuzzDestinationParsers(f *testing.F) {
+	f.Add("https://example.com", []byte("127.0.0.0/8"))
+	f.Add("http://[::1]:8080/path", []byte("::1/128"))
+	f.Add("http://.", []byte{})
+	f.Fuzz(func(t *testing.T, rawURL string, rawPrefix []byte) {
+		if len(rawURL)+len(rawPrefix) > 1<<20 {
 			t.Skip()
 		}
-		_, _ = parseCNAMEAnswers(dns)
 		_, _ = parseRequestURL(rawURL)
 		_, _ = parsePrefixes([]string{string(rawPrefix)})
+
+		destination, destinationErr := parseTarget(&strawpb.RequestStart{Url: rawURL})
+		if destinationErr == nil && (destination.host == "" || destination.port == 0 || destination.port > 65535) {
+			t.Fatalf("accepted destination is invalid: %q, got %#v", rawURL, destination)
+		}
 	})
 }

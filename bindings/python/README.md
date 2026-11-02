@@ -14,4 +14,9 @@ uv sync --frozen
 make check
 ```
 
-Compatibility guidance for the protocol and supported SDKs is in the [root compatibility policy](../../COMPATIBILITY.md).
+The fixture-based tests read `proto/conformance/fixtures` from the monorepo. Published Python distributions do not
+include those fixtures; fixture-dependent tests report an explicit skip outside the monorepo checkout.
+
+Protocol and generated binding release history is in [the protocol changelog](../../proto/CHANGELOG.md).
+Compatibility guidance for the protocol and supported SDKs is in the
+[root compatibility policy](../../COMPATIBILITY.md).

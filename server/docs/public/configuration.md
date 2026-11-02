@@ -47,7 +47,7 @@ Control validates route match fields, pool tags and capability lists, sticky set
 policies, fingerprint records, and worker settings. A rejected snapshot returns `422` and leaves the durable record,
 active cache, history, and worker publication unchanged.
 
-Destination policy rules use the raw representation below. The normalized fields are server-derived response fields and
+Destination policy rules use the raw representation below. The `normalized` field is a server-derived response field and
 must not be used as client input. `host` takes a hostname; `host_suffix` and `cname_suffix` take a hostname or a
 leading `*.`/`.` suffix; `cidr` takes a CIDR; `ip` takes one IP; `private_range` takes a private CIDR; and
 `metadata_ip` takes one of Straw's recognized metadata addresses. Control canonicalizes these values before returning
@@ -65,10 +65,10 @@ the stored record and clears derived fields from a previous pattern:
 Use `action: "deny"` for a normal block or `action: "allow_override"` only for an explicitly reviewed exception;
 the latter is checked against resolved addresses and built-in safety ranges as described in the architecture guide.
 
-The response contains `normalized_host: "example.com"` and `normalized_cidr: "192.168.1.0/24"`. Supplying malformed
-patterns, unsupported actions, invalid header operations or values, duplicate policy records, or fingerprint metadata
-that the official Egress worker cannot execute is rejected at PUT time. Existing snapshots that predate raw patterns
-remain readable when their normalized destination field is valid.
+The response contains `normalized: "example.com"` for the host rule and `normalized: "192.168.1.0/24"` for the CIDR
+rule. Control rejects malformed patterns, unsupported actions, invalid header operations or values, duplicate policy
+records, and fingerprint metadata that the official Egress worker cannot execute. Snapshots must include
+`raw_pattern`, even when they contain a previously normalized value.
 
 ### Complete runtime snapshot example
 
@@ -110,7 +110,9 @@ useful snapshot for a deployment with one official Egress pool and a default rou
 
 `config_version` is numeric inside a runtime snapshot and is advanced by Control. The static file envelope uses the
 separate string literal `"config_version": "v1"`; do not copy the file envelope into the Admin API. Snapshot timeout
-values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`.
+values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`. Control
+caps timeout values at Go's maximum representable duration.
+The static `request.max_timeout_ms` must fit in Go's `time.Duration` range.
 
 ### Runtime header injection
 
@@ -144,7 +146,8 @@ debug header:
 Header names must be valid HTTP field names and are limited to 256 bytes at snapshot validation. A duplicate enabled
 `set` for the same header is rejected. `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`,
 `Proxy-Authorization`, and every `X-Straw-*` header are reserved and cannot be injected. The aggregate injected name
-and decoded-value bytes must fit `control.transport.max_frame_data_bytes`; CR/LF and non-standard base64 are rejected.
+and decoded-value bytes must fit `control.transport.max_frame_data_bytes`. Control bytes other than horizontal tab and
+non-standard base64 are rejected.
 
 Executor pools and routing rules are part of the runtime snapshot. A pool is deployment-scoped: its `enabled` flag,
 exact `executor_type`, required `tags`, degraded-worker policy, and allowed country/region/IP-type lists are enforced
@@ -353,10 +356,14 @@ Profile constraints are:
 - secret values are read once from the environment at startup. JSON contains environment-variable names, never values;
 - a Basic `username_template` defaults to `{{.Username}}`. Only `lower` and `upper` functions and the fields
   `Username`, `Session`, `Country`, `Region`, and `IPType` are available;
+- the worker validates template syntax and functions at startup, then renders the template for each request. It does not
+  check whether the template uses `.Session`;
 - effective `Country`, `Region`, and `IPType` values use the per-request Control instruction first, then the profile's
   `defaults`. `Username` comes from `username_env`, and `Session` is Control's pseudonymous provider session value;
 - defaults must be normalized and cannot contradict the worker's advertised capabilities. Use conditionals to avoid
-  provider delimiters when optional values are empty.
+  provider delimiters when optional values are empty. Include `.Session` when a provider requires a per-session sticky
+  username; otherwise the rendered username can stay the same across sessions when the other template fields stay the
+  same.
 
 Straw never consults process `HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`, or equivalent variables. It always opens an HTTP
 CONNECT tunnel for decoded HTTP, decoded HTTPS, named TLS fingerprints, HTTP/2 targets, and raw CONNECT ingress. A TLS
@@ -406,7 +413,7 @@ stores environment-variable **names**, never secret values.
 | object storage limits | `download_base_url`, `max_object_bytes`, `max_part_bytes`, `retention_seconds`, `assignment_ttl_seconds`, `cleanup_interval_seconds` | `http://control:8080`, 1 GiB, 16 MiB, 86400, 300, 3600; positive; part ≤ object |
 | object encryption | `server_side_encryption`, `kms_key_id` | empty; `AES256` or `aws:kms`; KMS mode requires key ID |
 | Egress identity | `worker_id`, `heartbeat_interval_ms`, `health_port` | `egress-1`, 5000, 8090; non-empty/positive valid port |
-| Egress capabilities | `allowed_pools`, `tags`, `countries`, `regions`, `ip_types`, `supported_ingress_modes`, `max_concurrency` | `allowed_pools` defaults to `[{"deployment_id":"default","pool_id":"default"}]`; other lists are empty except ingress `rest`, `http_proxy`, `connect`; official workers advertise the built-in fingerprint catalogue; concurrency defaults to 4 at worker composition |
+| Egress capabilities | `allowed_pools`, `tags`, `countries`, `regions`, `ip_types`, `supported_ingress_modes`, `max_concurrency` | `allowed_pools` defaults to `[{"deployment_id":"default","pool_id":"default"}]`; other lists are empty except ingress `rest`, `http_proxy`, `connect`; official workers advertise the built-in fingerprint catalogue; `max_concurrency` defaults to 4 |
 | Egress upstream proxies | `upstream_proxies`, `id`, `endpoint`, `auth`, `defaults` | empty; each profile is worker-local, uniquely identified, referenced by an allowed pool, and uses an explicit HTTP/HTTPS host and port |
 | Egress proxy auth | `type`, `username_env`, `password_env`, `username_template` | `none` or `basic`; Basic username is required from the environment, password is optional, template defaults to `{{.Username}}` |
 | connection pool | `enabled`, `max_idle_conns_per_host`, `idle_timeout_ms`, `max_lifetime_ms` | false; when enabled 8, 30000, 300000 |
@@ -425,7 +432,7 @@ unless it is part of a runtime snapshot activated through the Admin API.
 | routing rule | `routing_rules`, `id`, `priority`, `enabled`, `match`, `target_pool_id`, `sticky_session_ttl_seconds`, `allow_sticky_fallback`; priorities define ordering, referenced pools must exist, and sticky fallback requires a positive TTL |
 | match | `tags`, `country`, `region`, `ip_type`, `ingress_type`, `target_host`; omitted members do not restrict the match |
 | executor pool | `executor_pools`, `id`, `enabled`, `executor_type`, `tags`, `allow_degraded_workers`, `allowed_ip_types`, `allowed_countries`, `allowed_regions`, `upstream_proxy`, `trusted_remote_resolution`; pool IDs are unique; disabled pools receive no new assignments; executor type, exact proxy identity, and tags are hard worker-eligibility constraints; non-empty allowed lists bound the worker's advertised capabilities |
-| destination rule | `destination_policy`, `rule_type`, `action`, `reason`, `raw_pattern`, `normalized_host`, `normalized_cidr`, `normalized_ip`, `normalized_name`; raw patterns are authoritative, normalized fields are server output, and malformed rules are rejected before activation |
+| destination rule | `destination_policy`, `rule_type`, `action`, `reason`, `raw_pattern`, `normalized`; raw patterns are authoritative, `normalized` is derived output, and malformed rules are rejected before activation |
 | injection policy | `injection_policies`, `id`, `enabled`, `operations`, `op`, `header_name`, `value_base64`; policies are applied by ID, operations preserve declared order, reserved headers and duplicate enabled `set` operations are rejected |
 | fingerprint profile | `fingerprint_profiles`, `name`, `scope_type`, `supported_by_worker`, `executor_type`, `profile_ref`, `contract_revision`; activation requires worker support |
 | worker setting | `worker_settings`, `worker_id`, `enabled`, `draining`; lifecycle changes are deployment-scoped |

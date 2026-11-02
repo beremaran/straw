@@ -5,11 +5,14 @@ import unittest
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 
-FIXTURES = Path(__file__).parents[1] / "conformance" / "fixtures" / "v1"
+REPO_ROOT = Path(__file__).parents[3]
+FIXTURES = REPO_ROOT / "proto" / "conformance" / "fixtures" / "v1"
 
 
 class ConformanceFixtureTests(unittest.TestCase):
     def load(self, name):
+        if not FIXTURES.is_dir() and not (REPO_ROOT / "go.work").is_file():
+            self.skipTest("canonical conformance fixtures are available only in the monorepo checkout")
         return json.loads((FIXTURES / name).read_text())
 
     def test_envelope_unknown_field_and_enum(self):
@@ -20,7 +23,7 @@ class ConformanceFixtureTests(unittest.TestCase):
             protocol_major=fixture["protocol_major"],
             protocol_minor=fixture["protocol_minor"],
             attempt=fixture["attempt"],
-            assign_ack=pb.AssignAck(code=pb.ASSIGN_ACK_ACCEPTED),
+            assign_ack=pb.AssignAck(code=pb.ASSIGN_ACK_CODE_ACCEPTED),
         )
         self.assertEqual(env.SerializeToString(deterministic=True), bytes.fromhex(fixture["deterministic_wire_hex"]))
         decoded = pb.Envelope.FromString(bytes.fromhex(fixture["unknown_field_wire_hex"]))
@@ -30,18 +33,25 @@ class ConformanceFixtureTests(unittest.TestCase):
         unknown_ack = pb.AssignAck(code=fixture["unknown_enum_number"])
         self.assertEqual(unknown_ack.code, fixture["unknown_enum_number"])
 
+    def test_attempt_is_owned_by_the_envelope(self):
+        self.assertIn("attempt", pb.Envelope.DESCRIPTOR.fields_by_name)
+        self.assertNotIn("attempt", pb.StreamFrame.DESCRIPTOR.fields_by_name)
+        self.assertNotIn("attempt", pb.OutboundStartFrame.DESCRIPTOR.fields_by_name)
+
     def test_request_start_direct_and_upstream_proxy(self):
         fixture = self.load("streaming.json")["request_start"]
 
         direct = pb.RequestStart.FromString(bytes.fromhex(fixture["direct"]["wire_hex"]))
         self.assertFalse(direct.HasField("upstream_proxy"))
-        self.assertEqual(direct.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_DIRECT_LOCAL)
+        self.assertEqual(direct.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL)
 
         proxied = pb.RequestStart.FromString(bytes.fromhex(fixture["upstream_proxy"]["wire_hex"]))
         self.assertEqual(
             proxied.SerializeToString(deterministic=True), bytes.fromhex(fixture["upstream_proxy"]["wire_hex"])
         )
-        self.assertEqual(proxied.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE)
+        self.assertEqual(
+            proxied.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
+        )
         want = fixture["upstream_proxy"]["upstream_proxy_instruction"]
         inst = proxied.upstream_proxy
         self.assertEqual(inst.upstream_proxy_id, want["upstream_proxy_id"])
@@ -64,7 +74,9 @@ class ConformanceFixtureTests(unittest.TestCase):
         decoded = pb.RequestStart.FromString(old_form)
         self.assertFalse(decoded.HasField("upstream_proxy"))
         self.assertEqual(decoded.url, "https://www.coles.com.au/api/products")
-        self.assertEqual(decoded.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE)
+        self.assertEqual(
+            decoded.destination_policy.resolution_mode, pb.DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
+        )
 
 
 if __name__ == "__main__":
