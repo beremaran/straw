@@ -48,7 +48,7 @@ check_internal_imports ./internal/control "$module/internal/config $module/inter
 check_internal_imports ./internal/egress "$module/internal/egress/profilecatalog $module/internal/fingerprint $module/internal/netpolicy $module/internal/natsx $module/internal/proxytemplate"
 check_internal_imports ./internal/egress/profilecatalog ""
 check_internal_imports ./internal/fingerprint "$module/internal/egress/profilecatalog"
-check_internal_imports ./internal/config "$module/internal/netpolicy $module/internal/proxytemplate"
+check_internal_imports ./internal/config "$module/internal/egress $module/internal/netpolicy $module/internal/proxytemplate"
 check_internal_imports ./internal/natsx ""
 check_internal_imports ./internal/proxytemplate ""
 check_internal_imports ./internal/receipt "$module/internal/objectstore"

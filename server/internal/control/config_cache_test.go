@@ -1,6 +1,7 @@
 package control
 
 import (
+	"context"
 	"net/url"
 	"sync"
 	"testing"
@@ -101,7 +102,7 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 		wg.Go(func() {
 			for range 250 {
 				snapshot := cache.load()
-				outcome := dispatcher.route(in, snapshot)
+				outcome := dispatcher.route(context.Background(), in, snapshot)
 				if !outcome.OK {
 					t.Errorf("route outcome = %+v, want a selected worker", outcome)
 

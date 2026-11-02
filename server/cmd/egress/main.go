@@ -49,6 +49,15 @@ func run() error {
 		return err
 	}
 
+	upstreamProfiles, err := internalegress.ResolveUpstreamProxyProfiles(egressConfig.UpstreamProxies, internalegress.UpstreamProxyCapabilities{
+		Countries: egressConfig.Capabilities.Countries,
+		Regions:   egressConfig.Capabilities.Regions,
+		IPTypes:   egressConfig.Capabilities.IPTypes,
+	})
+	if err != nil {
+		return fmt.Errorf("resolve upstream proxy profiles: %w", err)
+	}
+
 	if healthcheck {
 		return runHealthcheck(egressConfig)
 	}
@@ -83,7 +92,7 @@ func run() error {
 
 	slog.Info("connected to nats", "url", natsConn.ConnectedUrlRedacted())
 
-	return runWorker(ctx, natsConn, egressConfig)
+	return runWorker(ctx, natsConn, egressConfig, upstreamProfiles)
 }
 
 // loadEgressConfig parses flags and loads the egress config, returning
@@ -205,36 +214,7 @@ func newMetricsRegistry(ready *atomic.Bool, sessions *internalegress.SessionTrac
 	return metricsRegistry, metrics
 }
 
-func upstreamProxyConfigs(configs []config.EgressUpstreamProxyConfig) []internalegress.UpstreamProxyConfig {
-	out := make([]internalegress.UpstreamProxyConfig, 0, len(configs))
-
-	for _, profile := range configs {
-		out = append(out, internalegress.UpstreamProxyConfig{
-			ID:       profile.ID,
-			Endpoint: profile.Endpoint,
-			Auth: internalegress.UpstreamProxyAuthConfig{
-				Type:             profile.Auth.Type,
-				UsernameEnv:      profile.Auth.UsernameEnv,
-				PasswordEnv:      profile.Auth.PasswordEnv,
-				UsernameTemplate: profile.Auth.UsernameTemplate,
-			},
-			Defaults: internalegress.UpstreamProxyDefaults{
-				Country: profile.Defaults.Country,
-				Region:  profile.Defaults.Region,
-				IPType:  profile.Defaults.IPType,
-			},
-		})
-	}
-
-	return out
-}
-
-func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.EgressConfig) error {
-	upstreamProfiles, err := internalegress.ResolveUpstreamProxyProfiles(upstreamProxyConfigs(cfg.UpstreamProxies))
-	if err != nil {
-		return fmt.Errorf("resolve upstream proxy profiles: %w", err)
-	}
-
+func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.EgressConfig, upstreamProfiles map[string]internalegress.UpstreamProxyProfile) error {
 	upstreamPools := make(map[string]string)
 
 	for _, pool := range cfg.Capabilities.AllowedPools {
@@ -278,7 +258,7 @@ func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.Egres
 
 	slog.Info("starting run loop", "worker_id", cfg.WorkerID, "heartbeat_interval", heartbeatInterval.String())
 
-	err = runSDKWorker(ctx, natsConn, id, caps, executor, heartbeatInterval, ready, sessions)
+	err := runSDKWorker(ctx, natsConn, id, caps, executor, heartbeatInterval, ready, sessions)
 	if err != nil {
 		return fmt.Errorf("egress run loop: %w", err)
 	}

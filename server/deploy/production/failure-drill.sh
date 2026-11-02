@@ -17,12 +17,12 @@ case "${1:-}" in
     done
     test "$passed" = true
     ;;
-  redis-outage)
-    $compose pause redis
-    trap '$compose unpause redis' EXIT
+  jetstream-outage)
+    $compose pause nats
+    trap '$compose unpause nats' EXIT
     sleep 6
     test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:9091/readyz)" = 503
     test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:9092/readyz)" = 503
     ;;
-  *) echo "usage: $0 control-loss|redis-outage" >&2; exit 2 ;;
+  *) echo "usage: $0 control-loss|jetstream-outage" >&2; exit 2 ;;
 esac

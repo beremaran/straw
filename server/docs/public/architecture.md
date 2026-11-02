@@ -10,27 +10,24 @@ flowchart LR
   Egress -->|HTTP/HTTPS| Dest["Destination"]
   Control -.-> Obs["Health, readiness,<br/>Prometheus metrics"]
   Control -. optional runtime config .-> JS[("JetStream KV")]
-  Control -. optional HA coordination .-> Redis[("Redis")]
+  Control -. optional HA coordination .-> JS[("JetStream KV")]
   Control -. optional receipts .-> OS[("Object storage")]
   Egress -. assignment-scoped download .-> OS
 ```
 
 **Control** exposes the REST request API and HTTP/HTTPS proxy ingress, validates authentication and input, applies the
 deployment policy, selects a healthy worker, and relays request, response, or tunnel frames. The optional runtime
-profile also exposes the Admin/Config API and dashboard. Controls are interchangeable when the Redis runtime-state
+profile also exposes the Admin/Config API and dashboard. Controls are interchangeable when the JetStream runtime-state
 profile is enabled.
 
 **Egress** registers with Control, advertises capacity, executes outbound requests, and streams responses back. Add
 workers when you need more concurrency or network locations.
 
 **NATS** provides discovery, assignment, request/response transport, and runtime snapshot distribution. The default
-profile uses Core NATS only. The optional runtime-administration profile enables file-backed JetStream KV for current
-configuration and audit history.
-
-**Redis** is optional and stores only expiring coordination state for highly available Control: worker sessions and
-heartbeats, capacity, cooldowns, sticky pins, request ownership, cancellation routing, Control instance leases, and
-the active configuration version. Redis never stores request or response bodies and is not the durable configuration
-authority.
+profile uses Core NATS only. Runtime administration stores current configuration and audit history in file-backed
+JetStream KV. The HA profile stores expiring worker sessions and heartbeats, capacity, cooldowns, sticky pins,
+request ownership, and Control instance leases in a separate JetStream KV bucket. Runtime state never stores request
+or response bodies.
 
 **Object storage** is optional. It stores durable receipt records, resumable upload parts, and verified request or
 response bodies. Control streams verification and composition; NATS carries only a short-lived body reference for a
@@ -69,7 +66,7 @@ request and sends a `BodyRef` instead of body frames. For a stored response, Con
 to bounded object parts and returns an authorized receipt after the terminal frame.
 
 In HA mode, NATS queue subscriptions may deliver a worker registration or heartbeat to any Control. The receiving
-instance updates Redis with a session fence and TTL, so every Control routes against the same fleet. A request remains
+instance updates its worker KV record with a session fence and TTL, so every Control routes against the same fleet. A request remains
 owned by the Control holding its client connection; the shared owner record lets another instance forward an
 administrative cancellation to it over NATS.
 

@@ -150,13 +150,13 @@ func TestLoadRejectsOversizedFile(t *testing.T) {
 	}
 }
 
-func TestLoadRedisRuntimeState(t *testing.T) {
+func TestLoadJetStreamRuntimeState(t *testing.T) {
 	t.Parallel()
-	cfg, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"runtime_state":{"backend":"redis","redis_url_env":"REDIS_URL","key_prefix":"test"}}}`))
+	cfg, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"runtime_state":{"backend":"jetstream","bucket":"STRAW_TEST_STATE","prefix":"test"}}}`))
 	if err != nil {
 		t.Fatalf("LoadControl() error = %v", err)
 	}
-	if cfg.RuntimeState.Backend != "redis" || cfg.RuntimeState.RedisURLEnv != "REDIS_URL" || cfg.RuntimeState.WorkerTTLMS != 30000 {
+	if cfg.RuntimeState.Backend != "jetstream" || cfg.RuntimeState.Bucket != "STRAW_TEST_STATE" || cfg.RuntimeState.Prefix != "test" || cfg.RuntimeState.WorkerTTLMS != 30000 {
 		t.Fatalf("runtime state defaults = %+v", cfg.RuntimeState)
 	}
 }

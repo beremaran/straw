@@ -77,7 +77,7 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 	cfg.WorkerID = "worker-sdk"
 	cfg.HeartbeatIntervalMs = 250
 	cfg.Capabilities.AllowedPools = []config.EgressPoolRef{{DeploymentID: config.DefaultDeploymentID, PoolID: "residential-au"}}
-	err := runWorker(context.Background(), nil, cfg)
+	err := runWorker(context.Background(), nil, cfg, map[string]internalegress.UpstreamProxyProfile{})
 	if err != nil || !called {
 		t.Fatalf("runWorker() = %v, called=%v", err, called)
 	}
