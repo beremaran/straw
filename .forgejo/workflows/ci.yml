@@ -14,24 +14,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      straw: ${{ steps.changed.outputs.straw }}
-      python: ${{ steps.changed.outputs.python }}
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-        with:
-          fetch-depth: 0
-      - id: changed
-        run: scripts/ci/changed.sh "${{ github.event.pull_request.base.sha || github.event.before }}" | tee -a "$GITHUB_OUTPUT"
-
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
-    needs: changes
-    if: needs.changes.outputs.straw == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -67,7 +52,6 @@ jobs:
           restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
       - run: make check-libraries
       - name: Python bounds the SDK supports
-        if: needs.changes.outputs.python == 'true'
         run: |
           for python in 3.9 3.14; do
             for project in bindings/python sdks/python; do
@@ -95,8 +79,6 @@ jobs:
           key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
 
   server:
-    needs: changes
-    if: needs.changes.outputs.straw == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -140,7 +122,7 @@ jobs:
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   ok:
-    needs: [changes, libraries, server]
+    needs: [libraries, server]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
