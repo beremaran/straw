@@ -54,7 +54,7 @@ var _ RuntimeState = (*JetStreamRuntimeState)(nil)
 // NewJetStreamRuntimeState opens the expiring runtime-state bucket.
 func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, prefix string) (*JetStreamRuntimeState, error) {
 	if conn == nil {
-		return nil, errRuntimeNATSRequired
+		return nil, errors.New("nats connection is required")
 	}
 
 	js, err := jetstream.New(conn)

@@ -14,11 +14,8 @@ import (
 
 const runtimeConfigKey = "deployment"
 
-var (
-	// ErrConfigConflict indicates a failed optimistic-concurrency comparison.
-	ErrConfigConflict      = errors.New("runtime configuration revision conflict")
-	errRuntimeNATSRequired = errors.New("nats connection is required")
-)
+// ErrConfigConflict indicates a failed optimistic-concurrency comparison.
+var ErrConfigConflict = errors.New("runtime configuration revision conflict")
 
 // ConfigRecord is one durable, auditable activation of deployment configuration.
 type ConfigRecord struct {
@@ -43,7 +40,7 @@ type NATSConfigStore struct{ kv nats.KeyValue }
 // NewNATSConfigStore opens or initializes the configured JetStream KV bucket.
 func NewNATSConfigStore(conn *nats.Conn, bucket string, history uint8, initial config.Snapshot) (*NATSConfigStore, error) {
 	if conn == nil {
-		return nil, errRuntimeNATSRequired
+		return nil, errors.New("nats connection is required")
 	}
 
 	js, err := conn.JetStream()

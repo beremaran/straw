@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/xml"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -211,12 +212,12 @@ func (s S3) request(ctx context.Context, method, key string, query url.Values, b
 
 func (s S3) objectURL(key string, query url.Values) (*url.URL, error) {
 	if s.Endpoint == "" || s.Bucket == "" || s.AccessKey == "" || s.SecretKey == "" {
-		return nil, errS3Config
+		return nil, errors.New("incomplete S3 configuration")
 	}
 
 	base, err := url.Parse(strings.TrimRight(s.Endpoint, "/"))
 	if err != nil || base.Scheme == "" || base.Host == "" {
-		return nil, errS3Endpoint
+		return nil, errors.New("invalid S3 endpoint")
 	}
 
 	base.Path = strings.TrimRight(base.Path, "/") + "/" + pathEscape(s.Bucket)

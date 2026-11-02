@@ -66,10 +66,7 @@ var (
 	// ErrInvalid reports malformed receipt input.
 	ErrInvalid = errors.New("invalid receipt")
 	// ErrUnauthorized reports an invalid assignment download capability.
-	ErrUnauthorized        = errors.New("receipt download unauthorized")
-	errStoreRequired       = errors.New("receipt object store is required")
-	errSigningKeyRequired  = errors.New("receipt signing key must be at least 32 bytes")
-	errDownloadURLRequired = errors.New("receipt download base URL is required")
+	ErrUnauthorized = errors.New("receipt download unauthorized")
 )
 
 // Config defines receipt limits, retention, signing, and time behavior.
@@ -137,15 +134,15 @@ func (s *Service) Stats() Stats {
 // New constructs a receipt service over the supplied durable object store.
 func New(store objectstore.Store, cfg Config) (*Service, error) {
 	if store == nil {
-		return nil, errStoreRequired
+		return nil, errors.New("receipt object store is required")
 	}
 
 	if len(cfg.SigningKey) < minimumSigningKeyBytes {
-		return nil, errSigningKeyRequired
+		return nil, errors.New("receipt signing key must be at least 32 bytes")
 	}
 
 	if cfg.DownloadBaseURL == "" {
-		return nil, errDownloadURLRequired
+		return nil, errors.New("receipt download base URL is required")
 	}
 
 	if cfg.Now == nil {
