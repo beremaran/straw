@@ -103,6 +103,7 @@ linters:
           deny: *server-internal-deny
           allow:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
             # Config may use the egress types shared with worker configuration.
             - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
         control:
@@ -113,6 +114,7 @@ linters:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/config
             - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
             - git.kwilabs.net/straw/straw-monorepo/server/internal/receipt
         egress:
           list-mode: lax
@@ -122,6 +124,7 @@ linters:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
             - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
             - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
         profile-catalog:
           list-mode: lax
@@ -134,6 +137,8 @@ linters:
           list-mode: lax
           files: ["**/server/internal/fingerprint/*.go", "!**/server/internal/fingerprint/*_test.go"]
           deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog
         natsx:
           list-mode: lax
           files: ["**/server/internal/natsx/*.go", "!**/server/internal/natsx/*_test.go"]

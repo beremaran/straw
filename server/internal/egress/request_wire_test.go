@@ -13,11 +13,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-const (
-	testUpstreamProxyRegion = "nsw"
-	testUpstreamProxyIPType = "residential"
-)
-
 func TestRequestStartStreamingFixtures(t *testing.T) {
 	var fixture struct {
 		RequestStart struct {
@@ -99,7 +94,7 @@ func TestRequestStartUpstreamProxyInvariants(t *testing.T) {
 
 	remote := &strawpb.RequestStart{DestinationPolicy: &strawpb.DestinationPolicy{
 		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE,
-	}, UpstreamProxy: &strawpb.UpstreamProxyInstruction{UpstreamProxyId: "profile"}}
+	}, UpstreamProxy: &strawpb.UpstreamProxyInstruction{UpstreamProxyId: testUpstreamProxyID}}
 	err = validateRequestStart(remote)
 	if err != nil {
 		t.Fatalf("remote request with valid instruction: %v", err)
@@ -109,7 +104,7 @@ func TestRequestStartUpstreamProxyInvariants(t *testing.T) {
 	if validateRequestStart(remote) == nil {
 		t.Fatal("remote request without instruction passed validation")
 	}
-	direct.UpstreamProxy = &strawpb.UpstreamProxyInstruction{UpstreamProxyId: "profile"}
+	direct.UpstreamProxy = &strawpb.UpstreamProxyInstruction{UpstreamProxyId: testUpstreamProxyID}
 	if validateRequestStart(direct) == nil {
 		t.Fatal("direct request with instruction passed validation")
 	}
@@ -120,6 +115,28 @@ func TestRequestStartUpstreamProxyInvariants(t *testing.T) {
 		ResolutionMode: strawpb.DestinationResolutionMode(99),
 	}}) == nil {
 		t.Fatal("unknown resolution mode passed validation")
+	}
+}
+
+func TestRequestStartRejectsUnknownDestinationPolicyEnums(t *testing.T) {
+	tests := []struct {
+		name   string
+		policy func(*strawpb.DestinationPolicy)
+	}{
+		{name: "SNI host mismatch", policy: func(p *strawpb.DestinationPolicy) { p.SniHostMismatchPolicy = strawpb.SniHostMismatchPolicy(1) }},
+		{name: "redirect", policy: func(p *strawpb.DestinationPolicy) { p.RedirectPolicy = strawpb.RedirectPolicy(99) }},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			start := &strawpb.RequestStart{DestinationPolicy: &strawpb.DestinationPolicy{
+				ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
+			}}
+			test.policy(start.DestinationPolicy)
+			if validateRequestStart(start) == nil {
+				t.Fatal("unknown destination policy enum passed validation")
+			}
+		})
 	}
 }
 
