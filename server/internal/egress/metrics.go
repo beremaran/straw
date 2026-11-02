@@ -24,7 +24,7 @@ const (
 	directionOut = "out"
 	directionIn  = "in"
 
-	// Egress cannot import internal/control (scripts/verify-dependency-direction.sh),
+	// Egress cannot import internal/control because that would reverse the dependency direction,
 	// so the canonical error_code strings a label may carry are repeated here.
 	// They must stay identical to internal/control/errors.go: a dashboard is
 	// expected to select the same code across both jobs.

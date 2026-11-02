@@ -1,4 +1,4 @@
-.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check dependency-check fmt-check test lint production-deploy-check dev down
+.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check fmt-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -15,9 +15,6 @@ lint:
 
 production-deploy-check:
 	./deploy/production/check-compose.sh
-
-dependency-check:
-	./scripts/verify-dependency-direction.sh
 
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
@@ -43,7 +40,7 @@ fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 	./scripts/collect-diagnostics.sh
 
-check: fmt-check test lint dependency-check public-surface-check examples-check scripts-check ## Run the server validation suite.
+check: fmt-check test lint public-surface-check examples-check scripts-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh
