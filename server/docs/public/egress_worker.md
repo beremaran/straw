@@ -144,7 +144,7 @@ Before a custom worker is admitted, verify all of the following:
 - validate the full runtime snapshot before acknowledging its version; keep active requests on their starting snapshot;
 - enforce ordered stream sequence numbers, upload/download credit, deadlines, cancellation, and one terminal outcome;
 - re-verify receipt assignment scope, declared size, and SHA-256 before using a request body; and
-- run `make conformance` to check the versioned fixture manifest and JSON files before production admission.
+- run the root `make check` to validate fixture JSON before production admission.
 
 The current subject families are:
 
@@ -204,7 +204,7 @@ original immutable snapshot. Receipt-capable workers treat assignment URLs as sh
 and SHA-256, and never expose storage credentials. On shutdown, stop heartbeats/admission, drain active assignments
 within their deadlines, publish terminal outcomes where possible, and close NATS cleanly.
 
-Run `make conformance` to check the versioned fixture manifest and JSON files before admission. Follow the published
+Run the root `make check` to validate fixture JSON before admission. Follow the published
 [compatibility matrix](compatibility.md#supported-matrix) for supported versions. Custom workers own destination
 resolution/enforcement, TLS/proxy behavior, credential redaction, resource bounds, and upstream security equivalent to
 the official Egress implementation. Protocol framing and runtime-snapshot acknowledgement remain the least stable

@@ -22,8 +22,7 @@ make dev
 The command builds and starts NATS, Control, and one Egress worker. It waits for Control to become ready. Local
 development does not require credentials or provisioning.
 
-Expected final line: `local stack: ready`. Every command on this page is exercised by the maintained
-`make quickstart-smoke` check.
+Expected final line: `local stack: ready`.
 
 ## Send a request
 
@@ -58,14 +57,14 @@ See [HTTP and HTTPS proxy ingress](proxy-ingress.md) for authentication and tunn
 ## Check the stack
 
 ```sh
-make dev-status
+docker compose -f deploy/local/docker-compose.yml ps
 curl -fsS http://localhost:9090/healthz
 curl -fsS http://localhost:9090/readyz
 curl -fsS http://localhost:9090/metrics | grep '^straw_'
 ```
 
-Use `make dev-logs`, `make dev-down`, or `make dev-reset` to inspect, stop, or remove the stack. `dev-reset` removes
-containers and volumes; the next `make dev` rebuilds and starts it. If the default host ports are occupied, see
+Use `docker compose -f deploy/local/docker-compose.yml logs -f` to follow logs. Run `make down` to stop the stack.
+Compose keeps named volumes unless you pass `-v`. If the default host ports are occupied, see
 [local port overrides](deployment.md#local-development).
 
 Next, read the [request API](api/requests.md), [proxy ingress](proxy-ingress.md), or try the

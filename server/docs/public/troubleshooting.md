@@ -5,8 +5,8 @@
 Run:
 
 ```sh
-make dev-status
-make dev-logs
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs
 ```
 
 Check for occupied ports, Docker build failures, and NATS health. Use the port overrides in the
@@ -97,18 +97,17 @@ allowing hop-by-hop or `X-Straw-*` headers.
 
 ## TLS proxy failures
 
-For the production HAProxy overlay, check the merged Compose configuration, certificate/key file permissions and
-order, and the Control readiness path:
+For a manually composed production TLS proxy, check the retained production Compose configuration, certificate/key file
+permissions and order, and the Control readiness path:
 
 ```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
+docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
 curl --fail-with-body --cacert /path/to/managed-ca.pem \
   "https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz"
 ```
 
-`make production-deploy-check` validates the TLS Compose configuration. Keep certificate verification enabled when
-reproducing a client failure.
+`make production-deploy-check` validates the retained local and production Compose configurations. Keep certificate
+verification enabled when reproducing a client failure.
 
 ## `route_unavailable` or assignment errors
 
@@ -167,8 +166,7 @@ apply the narrow fix, then collect only sanitized escalation data.
 Run `make diagnostic-bundle PROFILE=default` (or `admin`, `receipts`, or `ha`) and redirect its output to a file if
 needed. The collector emits only an allowlist of tool/revision versions, the selected profile, and numeric local
 health/readiness status. It never reads raw environment, configuration, metrics, logs, request data, or command
-arguments. `make diagnostic-bundle-check` injects synthetic token, URL, header, body, and backend-credential values
-and proves none can enter the output.
+arguments.
 
 Provide the exact Straw/component versions and digests, deployment profile, OS/architecture, timestamps, request IDs,
 health/readiness results, relevant metric values, and a redacted configuration **shape**. Replace every token, URL,
