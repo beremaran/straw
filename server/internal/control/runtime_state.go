@@ -13,8 +13,6 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
-
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 const (
@@ -31,12 +29,7 @@ var (
 // RuntimeState is the shared coordination boundary for multi-Control deployments.
 type RuntimeState interface {
 	Ping(ctx context.Context) error
-	putWorker(ctx context.Context, workerID string, worker sharedWorker, ttl time.Duration) error
-	worker(ctx context.Context, workerID string) (sharedWorker, bool, error)
-	heartbeatWorker(ctx context.Context, workerID, sessionID string, worker sharedWorker, ttl time.Duration) (bool, error)
-	workers(ctx context.Context) (map[string]sharedWorker, error)
-	recordWorkerFailure(ctx context.Context, workerID string, timings WorkerTimings) error
-	workerCoolingDown(ctx context.Context, workerID, sessionID string) (bool, error)
+	workerStore
 	getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
 	setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
 	claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error)
@@ -47,56 +40,14 @@ type RuntimeState interface {
 	touchInstance(ctx context.Context, instanceID, state string, ttl time.Duration) error
 }
 
-type sharedWorker struct {
-	SessionID                    string               `json:"session_id"`
-	ExecutorType                 string               `json:"executor_type"`
-	SupportedProtocolMinor       uint32               `json:"supported_protocol_minor,omitempty"`
-	ProtocolMinor                uint32               `json:"protocol_minor,omitempty"`
-	Pools                        []AllowedPool        `json:"pools"`
-	Tags                         []string             `json:"tags,omitempty"`
-	Countries                    []string             `json:"countries,omitempty"`
-	Regions                      []string             `json:"regions,omitempty"`
-	IPTypes                      []string             `json:"ip_types,omitempty"`
-	IngressModes                 []string             `json:"ingress_modes,omitempty"`
-	SupportedFingerprintProfiles []string             `json:"supported_fingerprint_profiles,omitempty"`
-	MaxConcurrency               uint32               `json:"max_concurrency"`
-	ActiveRequests               uint32               `json:"active_requests"`
-	AvailableCapacity            uint32               `json:"available_capacity"`
-	Health                       strawpb.WorkerHealth `json:"health"`
-	Draining                     bool                 `json:"draining"`
-	RegisteredAt                 time.Time            `json:"registered_at"`
-	LastHeartbeat                time.Time            `json:"last_heartbeat"`
-	HasHeartbeat                 bool                 `json:"has_heartbeat"`
-}
-
-func sharedFromSession(s *workerSession) sharedWorker {
-	return sharedWorker{
-		SessionID: s.sessionID, ExecutorType: s.executorType, SupportedProtocolMinor: s.supportedProtocolMinor,
-		ProtocolMinor: s.protocolMinor, Pools: s.pools, Tags: s.tags,
-		Countries: s.countries, Regions: s.regions, IPTypes: s.ipTypes, IngressModes: s.ingressModes,
-		SupportedFingerprintProfiles: s.supportedFingerprintProfiles, MaxConcurrency: s.maxConcurrency,
-		ActiveRequests: s.activeRequests, AvailableCapacity: s.availableCapacity, Health: s.health,
-		Draining: s.draining, RegisteredAt: s.registeredAt, LastHeartbeat: s.lastHeartbeat, HasHeartbeat: s.hasHeartbeat,
-	}
-}
-
-func (w sharedWorker) session() *workerSession {
-	return &workerSession{
-		sessionID: w.SessionID, executorType: w.ExecutorType, supportedProtocolMinor: w.SupportedProtocolMinor,
-		protocolMinor: w.ProtocolMinor, pools: w.Pools, tags: w.Tags,
-		countries: w.Countries, regions: w.Regions, ipTypes: w.IPTypes, ingressModes: w.IngressModes,
-		supportedFingerprintProfiles: w.SupportedFingerprintProfiles, maxConcurrency: w.MaxConcurrency,
-		activeRequests: w.ActiveRequests, availableCapacity: w.AvailableCapacity, health: w.Health,
-		draining: w.Draining, registeredAt: w.RegisteredAt, lastHeartbeat: w.LastHeartbeat, hasHeartbeat: w.HasHeartbeat,
-	}
-}
-
 // JetStreamRuntimeState stores expiring coordination records in JetStream KV.
 type JetStreamRuntimeState struct {
 	kv     jetstream.KeyValue
 	js     jetstream.JetStream
 	prefix string
 }
+
+var _ RuntimeState = (*JetStreamRuntimeState)(nil)
 
 // NewJetStreamRuntimeState opens the expiring runtime-state bucket.
 func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, prefix string) (*JetStreamRuntimeState, error) {
@@ -228,7 +179,7 @@ func (s *JetStreamRuntimeState) update(ctx context.Context, key string, value []
 	return ack.Sequence, nil
 }
 
-func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker sharedWorker, ttl time.Duration) error {
+func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker workerSession, ttl time.Duration) error {
 	raw, err := json.Marshal(worker)
 	if err != nil {
 		return fmt.Errorf("encode shared worker: %w", err)
@@ -237,29 +188,29 @@ func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker
 	return s.put(ctx, s.key("worker", id), raw, ttl)
 }
 
-func (s *JetStreamRuntimeState) worker(ctx context.Context, id string) (sharedWorker, bool, error) {
+func (s *JetStreamRuntimeState) worker(ctx context.Context, id string) (workerSession, bool, error) {
 	entry, exists, err := s.get(ctx, s.key("worker", id))
 	if err != nil || !exists {
-		return sharedWorker{}, exists, err
+		return workerSession{}, exists, err
 	}
 
-	var worker sharedWorker
+	var worker workerSession
 
 	err = json.Unmarshal(entry.Value(), &worker)
 	if err != nil {
-		return sharedWorker{}, false, fmt.Errorf("decode shared worker: %w", err)
+		return workerSession{}, false, fmt.Errorf("decode shared worker: %w", err)
 	}
 
 	return worker, true, nil
 }
 
-func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, sessionID string, worker sharedWorker, ttl time.Duration) (bool, error) {
+func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, sessionID string, worker workerSession, ttl time.Duration) (bool, error) {
 	entry, exists, err := s.get(ctx, s.key("worker", id))
 	if err != nil || !exists {
 		return false, err
 	}
 
-	var current sharedWorker
+	var current workerSession
 
 	err = json.Unmarshal(entry.Value(), &current)
 	if err != nil {
@@ -287,14 +238,14 @@ func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, session
 	return true, nil
 }
 
-func (s *JetStreamRuntimeState) workers(ctx context.Context) (map[string]sharedWorker, error) {
+func (s *JetStreamRuntimeState) workers(ctx context.Context) (map[string]workerSession, error) {
 	keys, err := s.kv.Keys(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list runtime-state keys: %w", err)
 	}
 
 	prefix := s.key("worker", "")
-	workers := make(map[string]sharedWorker)
+	workers := make(map[string]workerSession)
 
 	for _, key := range keys {
 		if !strings.HasPrefix(key, prefix) {
