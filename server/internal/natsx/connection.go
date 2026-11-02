@@ -1,3 +1,4 @@
+// Package natsx manages the server's live NATS connection.
 package natsx
 
 import (
@@ -7,6 +8,8 @@ import (
 	"time"
 
 	"github.com/nats-io/nats.go"
+
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 // Connection wraps a live NATS connection for Straw services.
@@ -14,15 +17,7 @@ type Connection struct {
 	*nats.Conn
 }
 
-const (
-	defaultReconnectWait = 2 * time.Second
-	defaultPingInterval  = 30 * time.Second
-)
-
-var (
-	errNATSConnectionRequired = errors.New("nats connection is required")
-	errNATSMaxPayloadNegative = errors.New("nats max payload must be non-negative")
-)
+var errNATSMaxPayloadNegative = errors.New("nats max payload must be non-negative")
 
 // ConnectOptions configures a Straw NATS client connection.
 type ConnectOptions struct {
@@ -38,27 +33,6 @@ type ConnectOptions struct {
 
 // Connect dials the configured NATS servers and returns a live connection.
 func Connect(opts ConnectOptions) (*Connection, error) {
-	err := ValidateServers(opts.Servers)
-	if err != nil {
-		return nil, err
-	}
-
-	if opts.ReconnectAttempts <= 0 {
-		opts.ReconnectAttempts = 10
-	}
-
-	if opts.ReconnectWait <= 0 {
-		opts.ReconnectWait = defaultReconnectWait
-	}
-
-	if opts.PingInterval <= 0 {
-		opts.PingInterval = defaultPingInterval
-	}
-
-	if opts.MaxPingFailures <= 0 {
-		opts.MaxPingFailures = 3
-	}
-
 	natsOpts := []nats.Option{
 		nats.DontRandomize(),
 		nats.MaxReconnects(opts.ReconnectAttempts),
@@ -85,11 +59,7 @@ func Connect(opts ConnectOptions) (*Connection, error) {
 
 // ValidateConnectedMaxPayload checks the live server-advertised payload limit
 // against Straw's configured frame and body limits.
-func ValidateConnectedMaxPayload(conn maxPayloadProvider, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
-	if conn == nil {
-		return errNATSConnectionRequired
-	}
-
+func ValidateConnectedMaxPayload(conn *Connection, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
 	maxPayload := conn.MaxPayload()
 	if maxPayload < 0 {
 		return fmt.Errorf("%w: %d", errNATSMaxPayloadNegative, maxPayload)
@@ -97,11 +67,12 @@ func ValidateConnectedMaxPayload(conn maxPayloadProvider, maxFrameDataBytes, max
 
 	maxPayloadBytes := uint64(maxPayload)
 
-	return ValidateMaxPayload(&maxPayloadBytes, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes)
-}
+	err := sdkegress.ValidateMaxPayload(&maxPayloadBytes, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes)
+	if err != nil {
+		return fmt.Errorf("validate configured payload limits: %w", err)
+	}
 
-type maxPayloadProvider interface {
-	MaxPayload() int64
+	return nil
 }
 
 func joinServers(servers []string) string {
