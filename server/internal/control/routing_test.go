@@ -241,7 +241,8 @@ func TestRouterCapacity(t *testing.T) {
 
 func TestRouterStickySelection(t *testing.T) {
 	sticky := NewStickyStore(nil)
-	if err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, routingWorkerB, time.Minute); err != nil {
+	err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+	if err != nil {
 		t.Fatal(err)
 	}
 	rule := RoutingRule{ID: "sticky", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
@@ -262,7 +263,8 @@ func TestRouterStickySelection(t *testing.T) {
 
 func TestRouterStickyFallback(t *testing.T) {
 	sticky := NewStickyStore(nil)
-	if err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, "gone", time.Minute); err != nil {
+	err := sticky.Set(context.Background(), routingDeploymentID, routingSessionID, "gone", time.Minute)
+	if err != nil {
 		t.Fatal(err)
 	}
 	rule := RoutingRule{ID: "fallback", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
@@ -279,7 +281,8 @@ func TestRouterStickyFallback(t *testing.T) {
 	if !outcome.OK || outcome.WorkerID != "available" || !outcome.Sticky {
 		t.Fatalf("sticky fallback outcome = %+v", outcome)
 	}
-	if worker, ok, err := sticky.Get(context.Background(), routingDeploymentID, routingSessionID); err != nil || !ok || worker != "available" {
+	worker, ok, err := sticky.Get(context.Background(), routingDeploymentID, routingSessionID)
+	if err != nil || !ok || worker != "available" {
 		t.Fatalf("sticky pin = %q, %v, %v; want available", worker, ok, err)
 	}
 }
@@ -287,12 +290,14 @@ func TestRouterStickyFallback(t *testing.T) {
 func TestStickyStoreDeletesExpiredEntryOnGet(t *testing.T) {
 	now := time.Unix(0, 0)
 	store := NewStickyStore(func() time.Time { return now })
-	if err := store.Set(context.Background(), routingDeploymentID, routingSessionID, routingWorkerB, time.Minute); err != nil {
+	err := store.Set(context.Background(), routingDeploymentID, routingSessionID, routingWorkerB, time.Minute)
+	if err != nil {
 		t.Fatal(err)
 	}
 
 	now = now.Add(time.Minute + time.Nanosecond)
-	if worker, ok, err := store.Get(context.Background(), routingDeploymentID, routingSessionID); err != nil || ok {
+	worker, ok, err := store.Get(context.Background(), routingDeploymentID, routingSessionID)
+	if err != nil || ok {
 		t.Fatalf("expired sticky worker = %q, %v, %v; want a miss", worker, ok, err)
 	}
 	if got := len(store.entries); got != 0 {
@@ -304,20 +309,23 @@ func TestStickyStoreSweepsExpiredEntries(t *testing.T) {
 	now := time.Unix(0, 0)
 	store := NewStickyStore(func() time.Time { return now })
 	for i := range 10_000 {
-		if err := store.Set(context.Background(), routingDeploymentID, "session-"+strconv.Itoa(i), routingWorkerB, time.Minute); err != nil {
+		err := store.Set(context.Background(), routingDeploymentID, "session-"+strconv.Itoa(i), routingWorkerB, time.Minute)
+		if err != nil {
 			t.Fatal(err)
 		}
 	}
 
 	now = now.Add(2 * time.Minute)
-	if err := store.Set(context.Background(), routingDeploymentID, "active-session", routingWorkerB, time.Minute); err != nil {
+	err := store.Set(context.Background(), routingDeploymentID, "active-session", routingWorkerB, time.Minute)
+	if err != nil {
 		t.Fatal(err)
 	}
 
 	if got := len(store.entries); got != 1 {
 		t.Fatalf("retained sticky entries = %d, want only the active session", got)
 	}
-	if worker, ok, err := store.Get(context.Background(), routingDeploymentID, "active-session"); err != nil || !ok || worker != routingWorkerB {
+	worker, ok, err := store.Get(context.Background(), routingDeploymentID, "active-session")
+	if err != nil || !ok || worker != routingWorkerB {
 		t.Fatalf("active sticky worker = %q, %v, %v; want %q, true", worker, ok, err, routingWorkerB)
 	}
 }
@@ -470,7 +478,8 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 		request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST}
 		if sticky {
 			request.StickySessionID = routingSessionID
-			if err := store.Set(context.Background(), routingDeploymentID, routingSessionID, stale.WorkerID, time.Minute); err != nil {
+			err := store.Set(context.Background(), routingDeploymentID, routingSessionID, stale.WorkerID, time.Minute)
+			if err != nil {
 				t.Fatal(err)
 			}
 		}
