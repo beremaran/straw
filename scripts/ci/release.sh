@@ -50,6 +50,7 @@ publish_python() {
 }
 
 publish_server() {
+  make -C server check
   dist=$(mktemp -d)
   for os in linux darwin; do
     for arch in amd64 arm64; do

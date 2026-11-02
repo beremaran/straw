@@ -58,15 +58,14 @@ make check
 make production-deploy-check
 ```
 
-For tagged Python SDK integration:
+For Python SDK changes:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
-in `../sdks/python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development and
+tests live in `../sdks/python`.
 
 ## Choose verification by risk
 
@@ -99,10 +98,6 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
-
-Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
-product gates, not release-end cleanup.
 
 ## Pull requests
 

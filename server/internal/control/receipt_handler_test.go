@@ -26,12 +26,38 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	NewReceiptHandler(service, NewDeploymentAuthenticator("")).Register(mux)
+	handler, err := NewReceiptHandler(service, NewDeploymentAuthenticator(""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = NewReceiptHandler(service, nil)
+	if err == nil {
+		t.Fatal("receipt handler accepted missing authentication")
+	}
+	handler.Register(mux)
 	body := []byte("receipt body")
 	sum := sha256.Sum256(body)
-	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"request","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
+	createBody := []byte(`{"direction":"request","size_bytes":12,"sha256_hex":"` + hex.EncodeToString(sum[:]) + `"}`)
+	trailingJSON := append(append([]byte(nil), createBody...), []byte(` {}`)...)
+	invalid := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(trailingJSON), -1)
+	if invalid.Code != http.StatusBadRequest {
+		t.Fatalf("trailing JSON status=%d body=%s; want 400", invalid.Code, invalid.Body.String())
+	}
+	var invalidResponse ErrorResponse
+	err = json.Unmarshal(invalid.Body.Bytes(), &invalidResponse)
+	if err != nil {
+		t.Fatalf("decode trailing JSON error: %v", err)
+	}
+	if invalidResponse.Category != errorCategoryControl || invalidResponse.Code != "receipt_error" || invalidResponse.Message != "invalid receipt request" || invalidResponse.Retryable || invalidResponse.RequestID == "" {
+		t.Fatalf("trailing JSON error = %+v", invalidResponse)
+	}
+
+	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(createBody), -1)
 	if create.Code != http.StatusCreated {
 		t.Fatalf("create status=%d body=%s", create.Code, create.Body.String())
+	}
+	if got := create.Header().Get("Content-Type"); got != "application/json" {
+		t.Fatalf("create Content-Type=%q, want application/json", got)
 	}
 	var created struct {
 		ReceiptID string `json:"receipt_id"`

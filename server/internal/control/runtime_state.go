@@ -14,7 +14,7 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
@@ -31,64 +31,15 @@ var (
 // RuntimeState is the shared coordination boundary for multi-Control deployments.
 type RuntimeState interface {
 	Ping(ctx context.Context) error
-	putWorker(ctx context.Context, workerID string, worker sharedWorker, ttl time.Duration) error
-	worker(ctx context.Context, workerID string) (sharedWorker, bool, error)
-	heartbeatWorker(ctx context.Context, workerID, sessionID string, worker sharedWorker, ttl time.Duration) (bool, error)
-	workers(ctx context.Context) (map[string]sharedWorker, error)
-	recordWorkerFailure(ctx context.Context, workerID string, timings WorkerTimings) error
-	workerCoolingDown(ctx context.Context, workerID, sessionID string) (bool, error)
-	getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
-	setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
-	claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error)
+	workerStore
+	getSticky(ctx context.Context, sessionID string) (string, bool, error)
+	setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
+	claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	renewRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	releaseRequest(ctx context.Context, requestID, owner string) error
 	requests(ctx context.Context) ([]InFlightRequest, error)
 	requestOwner(ctx context.Context, requestID string) (string, bool, error)
 	touchInstance(ctx context.Context, instanceID, state string, ttl time.Duration) error
-}
-
-type sharedWorker struct {
-	SessionID                    string               `json:"session_id"`
-	ExecutorType                 string               `json:"executor_type"`
-	SupportedProtocolMinor       uint32               `json:"supported_protocol_minor,omitempty"`
-	ProtocolMinor                uint32               `json:"protocol_minor,omitempty"`
-	Pools                        []AllowedPool        `json:"pools"`
-	Tags                         []string             `json:"tags,omitempty"`
-	Countries                    []string             `json:"countries,omitempty"`
-	Regions                      []string             `json:"regions,omitempty"`
-	IPTypes                      []string             `json:"ip_types,omitempty"`
-	IngressModes                 []string             `json:"ingress_modes,omitempty"`
-	SupportedFingerprintProfiles []string             `json:"supported_fingerprint_profiles,omitempty"`
-	MaxConcurrency               uint32               `json:"max_concurrency"`
-	ActiveRequests               uint32               `json:"active_requests"`
-	AvailableCapacity            uint32               `json:"available_capacity"`
-	Health                       strawpb.WorkerHealth `json:"health"`
-	Draining                     bool                 `json:"draining"`
-	RegisteredAt                 time.Time            `json:"registered_at"`
-	LastHeartbeat                time.Time            `json:"last_heartbeat"`
-	HasHeartbeat                 bool                 `json:"has_heartbeat"`
-}
-
-func sharedFromSession(s *workerSession) sharedWorker {
-	return sharedWorker{
-		SessionID: s.sessionID, ExecutorType: s.executorType, SupportedProtocolMinor: s.supportedProtocolMinor,
-		ProtocolMinor: s.protocolMinor, Pools: s.pools, Tags: s.tags,
-		Countries: s.countries, Regions: s.regions, IPTypes: s.ipTypes, IngressModes: s.ingressModes,
-		SupportedFingerprintProfiles: s.supportedFingerprintProfiles, MaxConcurrency: s.maxConcurrency,
-		ActiveRequests: s.activeRequests, AvailableCapacity: s.availableCapacity, Health: s.health,
-		Draining: s.draining, RegisteredAt: s.registeredAt, LastHeartbeat: s.lastHeartbeat, HasHeartbeat: s.hasHeartbeat,
-	}
-}
-
-func (w sharedWorker) session() *workerSession {
-	return &workerSession{
-		sessionID: w.SessionID, executorType: w.ExecutorType, supportedProtocolMinor: w.SupportedProtocolMinor,
-		protocolMinor: w.ProtocolMinor, pools: w.Pools, tags: w.Tags,
-		countries: w.Countries, regions: w.Regions, ipTypes: w.IPTypes, ingressModes: w.IngressModes,
-		supportedFingerprintProfiles: w.SupportedFingerprintProfiles, maxConcurrency: w.MaxConcurrency,
-		activeRequests: w.ActiveRequests, availableCapacity: w.AvailableCapacity, health: w.Health,
-		draining: w.Draining, registeredAt: w.RegisteredAt, lastHeartbeat: w.LastHeartbeat, hasHeartbeat: w.HasHeartbeat,
-	}
 }
 
 // JetStreamRuntimeState stores expiring coordination records in JetStream KV.
@@ -97,6 +48,8 @@ type JetStreamRuntimeState struct {
 	js     jetstream.JetStream
 	prefix string
 }
+
+var _ RuntimeState = (*JetStreamRuntimeState)(nil)
 
 // NewJetStreamRuntimeState opens the expiring runtime-state bucket.
 func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, prefix string) (*JetStreamRuntimeState, error) {
@@ -228,7 +181,7 @@ func (s *JetStreamRuntimeState) update(ctx context.Context, key string, value []
 	return ack.Sequence, nil
 }
 
-func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker sharedWorker, ttl time.Duration) error {
+func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker workerSession, ttl time.Duration) error {
 	raw, err := json.Marshal(worker)
 	if err != nil {
 		return fmt.Errorf("encode shared worker: %w", err)
@@ -237,29 +190,29 @@ func (s *JetStreamRuntimeState) putWorker(ctx context.Context, id string, worker
 	return s.put(ctx, s.key("worker", id), raw, ttl)
 }
 
-func (s *JetStreamRuntimeState) worker(ctx context.Context, id string) (sharedWorker, bool, error) {
+func (s *JetStreamRuntimeState) worker(ctx context.Context, id string) (workerSession, bool, error) {
 	entry, exists, err := s.get(ctx, s.key("worker", id))
 	if err != nil || !exists {
-		return sharedWorker{}, exists, err
+		return workerSession{}, exists, err
 	}
 
-	var worker sharedWorker
+	var worker workerSession
 
 	err = json.Unmarshal(entry.Value(), &worker)
 	if err != nil {
-		return sharedWorker{}, false, fmt.Errorf("decode shared worker: %w", err)
+		return workerSession{}, false, fmt.Errorf("decode shared worker: %w", err)
 	}
 
 	return worker, true, nil
 }
 
-func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, sessionID string, worker sharedWorker, ttl time.Duration) (bool, error) {
+func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, sessionID string, worker workerSession, ttl time.Duration) (bool, error) {
 	entry, exists, err := s.get(ctx, s.key("worker", id))
 	if err != nil || !exists {
 		return false, err
 	}
 
-	var current sharedWorker
+	var current workerSession
 
 	err = json.Unmarshal(entry.Value(), &current)
 	if err != nil {
@@ -287,14 +240,14 @@ func (s *JetStreamRuntimeState) heartbeatWorker(ctx context.Context, id, session
 	return true, nil
 }
 
-func (s *JetStreamRuntimeState) workers(ctx context.Context) (map[string]sharedWorker, error) {
+func (s *JetStreamRuntimeState) workers(ctx context.Context) (map[string]workerSession, error) {
 	keys, err := s.kv.Keys(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list runtime-state keys: %w", err)
 	}
 
 	prefix := s.key("worker", "")
-	workers := make(map[string]sharedWorker)
+	workers := make(map[string]workerSession)
 
 	for _, key := range keys {
 		if !strings.HasPrefix(key, prefix) {
@@ -430,8 +383,8 @@ func encodeKeyPart(value string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(value))
 }
 
-func (s *JetStreamRuntimeState) getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error) {
-	entry, exists, err := s.get(ctx, s.key("sticky", encodeKeyPart(deploymentID), encodeKeyPart(sessionID)))
+func (s *JetStreamRuntimeState) getSticky(ctx context.Context, sessionID string) (string, bool, error) {
+	entry, exists, err := s.get(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)))
 	if err != nil || !exists {
 		return "", exists, err
 	}
@@ -439,8 +392,8 @@ func (s *JetStreamRuntimeState) getSticky(ctx context.Context, deploymentID, ses
 	return string(entry.Value()), true, nil
 }
 
-func (s *JetStreamRuntimeState) setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.put(ctx, s.key("sticky", encodeKeyPart(deploymentID), encodeKeyPart(sessionID)), []byte(workerID), ttl)
+func (s *JetStreamRuntimeState) setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.put(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)), []byte(workerID), ttl)
 }
 
 type sharedStickyBackend struct{ state RuntimeState }
@@ -450,30 +403,25 @@ func NewSharedStickyBackend(state RuntimeState) StickyBackend {
 	return sharedStickyBackend{state: state}
 }
 
-func (s sharedStickyBackend) Get(ctx context.Context, deploymentID, sessionID string) (string, bool, error) {
-	return s.state.getSticky(ctx, deploymentID, sessionID)
+func (s sharedStickyBackend) Get(ctx context.Context, sessionID string) (string, bool, error) {
+	return s.state.getSticky(ctx, sessionID)
 }
 
-func (s sharedStickyBackend) Set(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.state.setSticky(ctx, deploymentID, sessionID, workerID, ttl)
-}
-
-func (s sharedStickyBackend) Refresh(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.Set(ctx, deploymentID, sessionID, workerID, ttl)
+func (s sharedStickyBackend) Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.state.setSticky(ctx, sessionID, workerID, ttl)
 }
 
 type requestOwnerRecord struct {
-	Owner        string `json:"owner"`
-	DeploymentID string `json:"deployment_id"`
+	Owner string `json:"owner"`
 }
 
-func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error) {
+func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
 	ttl, err := normalizeRuntimeStateTTL(ttl)
 	if err != nil {
 		return false, err
 	}
 
-	raw, err := json.Marshal(requestOwnerRecord{Owner: owner, DeploymentID: deploymentID})
+	raw, err := json.Marshal(requestOwnerRecord{Owner: owner})
 	if err != nil {
 		return false, fmt.Errorf("encode request owner: %w", err)
 	}
@@ -594,7 +542,11 @@ func (s *JetStreamRuntimeState) requests(ctx context.Context) ([]InFlightRequest
 			return nil, fmt.Errorf("decode shared request: %w", err)
 		}
 
-		requests = append(requests, InFlightRequest{RequestID: strings.TrimPrefix(key, prefix), DeploymentID: record.DeploymentID})
+		if record.Owner == "" {
+			continue
+		}
+
+		requests = append(requests, InFlightRequest{RequestID: strings.TrimPrefix(key, prefix)})
 	}
 
 	return requests, nil

@@ -6,16 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/url"
 	"os"
-	"syscall"
+	"path/filepath"
+	"time"
 	"unicode/utf8"
+
+	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 )
 
 // Version is the supported configuration format version.
 const (
 	Version                         = "v1"
 	defaultEgressHealthPort         = 8090
+	defaultEgressConcurrency        = 4
 	defaultNATSServer               = "nats://127.0.0.1:4222"
 	objectStorageBackendLocal       = "local"
 	objectStorageBackendS3          = "s3"
@@ -25,6 +30,9 @@ const (
 	defaultReceiptAssignmentSeconds = int64(300)
 	defaultReceiptCleanupSeconds    = int64(3600)
 )
+
+// MaxRequestTimeoutMS is the largest whole-millisecond timeout representable by time.Duration.
+const MaxRequestTimeoutMS = uint64(math.MaxInt64 / int64(time.Millisecond))
 
 const maxConfigFileBytes = 4 << 20
 
@@ -37,6 +45,7 @@ var (
 	errInvalidConfigVersion   = errors.New("invalid config_version")
 	errInvalidAPIPort         = errors.New("server.api_port must be between 1 and 65535")
 	errInvalidMetricsPort     = errors.New("server.metrics_port must be between 1 and 65535")
+	errInvalidRequestTimeout  = errors.New("request.max_timeout_ms exceeds the time.Duration range")
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
@@ -46,7 +55,6 @@ var (
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")
 	errDuplicateEgressPool    = errors.New("egress capabilities contain a duplicate pool membership")
 	errInvalidUpstreamProxy   = errors.New("invalid egress upstream proxy configuration")
-	errOpenConfig             = errors.New("open config file")
 )
 
 // File is the versioned top-level JSON configuration envelope.
@@ -144,14 +152,14 @@ type NATSConfig struct {
 
 // EgressConfig configures an Egress worker.
 type EgressConfig struct {
-	WorkerID               string                             `json:"worker_id"`
-	HeartbeatIntervalMs    int                                `json:"heartbeat_interval_ms"`
-	HealthPort             int                                `json:"health_port"`
-	NATS                   NATSConfig                         `json:"nats"`
-	Capabilities           EgressCapabilities                 `json:"capabilities,omitzero"`
-	UpstreamProxies        []EgressUpstreamProxyConfig        `json:"upstream_proxies,omitempty"`
-	UpstreamConnectionPool EgressUpstreamConnectionPoolConfig `json:"upstream_connection_pool"`
-	HTTP2                  EgressHTTP2Config                  `json:"http2"`
+	WorkerID               string                               `json:"worker_id"`
+	HeartbeatIntervalMs    int                                  `json:"heartbeat_interval_ms"`
+	HealthPort             int                                  `json:"health_port"`
+	NATS                   NATSConfig                           `json:"nats"`
+	Capabilities           EgressCapabilities                   `json:"capabilities,omitzero"`
+	UpstreamProxies        []internalegress.UpstreamProxyConfig `json:"upstream_proxies,omitempty"`
+	UpstreamConnectionPool EgressUpstreamConnectionPoolConfig   `json:"upstream_connection_pool"`
+	HTTP2                  EgressHTTP2Config                    `json:"http2"`
 }
 
 // EgressCapabilities describes a worker's routing capabilities.
@@ -171,29 +179,6 @@ type EgressPoolRef struct {
 	DeploymentID    string `json:"deployment_id,omitempty"`
 	PoolID          string `json:"pool_id"`
 	UpstreamProxyID string `json:"upstream_proxy_id,omitempty"`
-}
-
-// EgressUpstreamProxyConfig configures one trusted HTTP CONNECT gateway.
-type EgressUpstreamProxyConfig struct {
-	ID       string                        `json:"id"`
-	Endpoint string                        `json:"endpoint"`
-	Auth     EgressUpstreamProxyAuthConfig `json:"auth"`
-	Defaults EgressUpstreamProxyDefaults   `json:"defaults,omitzero"`
-}
-
-// EgressUpstreamProxyAuthConfig names environment-backed proxy credentials.
-type EgressUpstreamProxyAuthConfig struct {
-	Type             string `json:"type"`
-	UsernameEnv      string `json:"username_env,omitempty"`
-	PasswordEnv      string `json:"password_env,omitempty"`
-	UsernameTemplate string `json:"username_template,omitempty"`
-}
-
-// EgressUpstreamProxyDefaults supplies provider routing values when omitted.
-type EgressUpstreamProxyDefaults struct {
-	Country string `json:"country,omitempty"`
-	Region  string `json:"region,omitempty"`
-	IPType  string `json:"ip_type,omitempty"`
 }
 
 // EgressUpstreamConnectionPoolConfig configures optional upstream reuse.
@@ -269,21 +254,13 @@ func DefaultEgress() EgressConfig {
 }
 
 func loadFile(path string) (File, error) {
-	fd, err := syscall.Open(path, syscall.O_RDONLY, 0)
+	fileHandle, err := os.Open(filepath.Clean(path))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
-
-	fileHandle := os.NewFile(uintptr(fd), path)
-	if fileHandle == nil {
-		_ = syscall.Close(fd)
-
-		return File{}, errOpenConfig
-	}
-
 	defer func() { _ = fileHandle.Close() }()
 
-	raw, err := io.ReadAll(fileHandle)
+	raw, err := io.ReadAll(io.LimitReader(fileHandle, maxConfigFileBytes+1))
 	if err != nil {
 		return File{}, fmt.Errorf("read config file: %w", err)
 	}
@@ -300,7 +277,7 @@ func decodeFile(raw []byte) (File, error) {
 		return File{}, errInvalidConfigUTF8
 	}
 
-	decoder := json.NewDecoder(io.LimitReader(bytes.NewReader(raw), maxConfigFileBytes))
+	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()
 
 	var file File
@@ -485,6 +462,10 @@ func (c ControlConfig) validate() error {
 		return fmt.Errorf("%w: %d", errInvalidMetricsPort, c.Server.MetricsPort)
 	}
 
+	if c.Request.MaxTimeoutMs > MaxRequestTimeoutMS {
+		return errInvalidRequestTimeout
+	}
+
 	if c.RuntimeAdmin.Enabled && (c.RuntimeAdmin.HistoryLimit < 1 || c.RuntimeAdmin.HistoryLimit > 64) {
 		return fmt.Errorf("%w: %d", errInvalidRuntimeHistory, c.RuntimeAdmin.HistoryLimit)
 	}
@@ -614,7 +595,6 @@ func (e *EgressConfig) applyDefaults() {
 	}
 
 	e.Capabilities.applyDefaults()
-	e.applyUpstreamProxyDefaults()
 	e.UpstreamConnectionPool.applyDefaults()
 
 	if e.HTTP2.FallbackCacheTTLMS == 0 {
@@ -622,14 +602,6 @@ func (e *EgressConfig) applyDefaults() {
 	}
 
 	e.NATS.applyDefaults()
-}
-
-func (e *EgressConfig) applyUpstreamProxyDefaults() {
-	for i := range e.UpstreamProxies {
-		if e.UpstreamProxies[i].Auth.Type == upstreamProxyAuthBasic && e.UpstreamProxies[i].Auth.UsernameTemplate == "" {
-			e.UpstreamProxies[i].Auth.UsernameTemplate = "{{.Username}}"
-		}
-	}
 }
 
 func (p *EgressUpstreamConnectionPoolConfig) applyDefaults() {
@@ -659,12 +631,12 @@ func (e EgressConfig) validate() error {
 		return errInvalidHeartbeat
 	}
 
-	profiles, err := e.validateUpstreamProxies()
-	if err != nil {
-		return err
+	profileIDs := make(map[string]struct{}, len(e.UpstreamProxies))
+	for _, profile := range e.UpstreamProxies {
+		profileIDs[profile.ID] = struct{}{}
 	}
 
-	usedProfiles, err := e.validateAllowedPools(profiles)
+	usedProfiles, err := e.validateAllowedPools(profileIDs)
 	if err != nil {
 		return err
 	}
@@ -672,9 +644,9 @@ func (e EgressConfig) validate() error {
 	return e.validateUsedUpstreamProxies(usedProfiles)
 }
 
-func (e EgressConfig) validateAllowedPools(profiles map[string]EgressUpstreamProxyConfig) (map[string]struct{}, error) {
+func (e EgressConfig) validateAllowedPools(profileIDs map[string]struct{}) (map[string]struct{}, error) {
 	seenPools := make(map[string]struct{}, len(e.Capabilities.AllowedPools))
-	usedProfiles := make(map[string]struct{}, len(profiles))
+	usedProfiles := make(map[string]struct{}, len(profileIDs))
 
 	for _, pool := range e.Capabilities.AllowedPools {
 		if pool.DeploymentID != DefaultDeploymentID || pool.PoolID == "" {
@@ -690,7 +662,7 @@ func (e EgressConfig) validateAllowedPools(profiles map[string]EgressUpstreamPro
 			continue
 		}
 
-		if _, exists := profiles[pool.UpstreamProxyID]; !exists {
+		if _, exists := profileIDs[pool.UpstreamProxyID]; !exists {
 			return nil, fmt.Errorf("%w: pool %q references unknown profile %q", errInvalidUpstreamProxy, pool.PoolID, pool.UpstreamProxyID)
 		}
 
@@ -711,6 +683,10 @@ func (e EgressConfig) validateUsedUpstreamProxies(usedProfiles map[string]struct
 }
 
 func (c *EgressCapabilities) applyDefaults() {
+	if c.MaxConcurrency == 0 {
+		c.MaxConcurrency = defaultEgressConcurrency
+	}
+
 	if len(c.SupportedIngressModes) == 0 {
 		c.SupportedIngressModes = []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
 	}
