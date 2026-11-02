@@ -59,12 +59,16 @@ func TestDeploymentConfigsLoad(t *testing.T) {
 	} {
 		t.Run(path, func(t *testing.T) {
 			if strings.HasSuffix(path, "control.json") {
-				if _, err := LoadControl(path); err != nil {
+				_, err := LoadControl(path)
+				if err != nil {
 					t.Fatalf("LoadControl(%q) error = %v", path, err)
 				}
+
 				return
 			}
-			if _, err := LoadEgress(path); err != nil {
+
+			_, err := LoadEgress(path)
+			if err != nil {
 				t.Fatalf("LoadEgress(%q) error = %v", path, err)
 			}
 		})

@@ -52,8 +52,9 @@ Regenerate the bindings after you edit `proto/`:
 make generate
 ```
 
-Check that the bindings and fixture copies match `proto/`, then run the checks
-for `proto/`, the bindings, the SDKs, and `server/`:
+Check generated bindings, then run the checks for `proto/`, the bindings, the
+SDKs, and `server/`. Conformance tests read the shared fixtures from
+`proto/conformance/fixtures`:
 
 ```sh
 make check
