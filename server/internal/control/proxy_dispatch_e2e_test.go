@@ -3,6 +3,7 @@ package control
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/testutil"
@@ -23,6 +25,29 @@ const (
 	proxyTestWorkerB = "worker-b"
 	proxyTestPool    = "proxy"
 )
+
+func TestDispatchAssignmentFallbackReturnsBufferedResponse(t *testing.T) {
+	conn, dispatcher, attempts := newProxyDispatchE2E(t, false, IngressTypeHTTPProxy)
+	defer conn.Close()
+
+	request := &ValidatedRequest{
+		Method:      http.MethodGet,
+		URL:         &url.URL{Scheme: "http", Host: "buffered.test", Path: "/"},
+		Routing:     RoutingHints{Country: "AU"},
+		IngressType: IngressTypeHTTPProxy,
+	}
+	response, perr := dispatcher.Dispatch(context.Background(), DispatchInput{
+		RequestID: "buffered-fallback",
+		Identity:  Identity{APIKeyID: deploymentIdentityID, ScopeType: ScopeDeployment},
+		Request:   request,
+	})
+	if perr != nil || response.Status != http.StatusOK || response.Body.DataBase64 != base64.StdEncoding.EncodeToString([]byte("ok")) {
+		t.Fatalf("buffered response=%+v err=%v", response, perr)
+	}
+	if got := []string{<-attempts, <-attempts}; got[0] != proxyTestWorkerA || got[1] != proxyTestWorkerB {
+		t.Fatalf("assignment attempts = %v, want [%s %s]", got, proxyTestWorkerA, proxyTestWorkerB)
+	}
+}
 
 func TestProxyHTTPAssignmentFallbackPreservesHintsAndStickySelection(t *testing.T) {
 	conn, dispatcher, attempts := newProxyDispatchE2E(t, false, IngressTypeHTTPProxy)
@@ -93,7 +118,7 @@ func TestProxyConnectAssignmentFallbackAndOpaqueCommitBoundary(t *testing.T) {
 
 		request := &ValidatedRequest{Method: http.MethodConnect, URL: &url.URL{Scheme: IngressTypeConnect, Host: proxyTestAuthority}, Routing: RoutingHints{Country: "AU"}, IngressType: IngressTypeConnect}
 		var tunnel bytes.Buffer
-		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-fallback", Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request}, &tunnel)
+		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-fallback", Identity: Identity{}, Request: request}, &tunnel)
 		if perr != nil || response.Status != http.StatusOK || tunnel.String() != "HTTP/1.1 200 Connection Established\r\n\r\nok" {
 			t.Fatalf("connect fallback response=%+v err=%v bytes=%q", response, perr, tunnel.String())
 		}
@@ -108,7 +133,7 @@ func TestProxyConnectAssignmentFallbackAndOpaqueCommitBoundary(t *testing.T) {
 
 		request := &ValidatedRequest{Method: http.MethodConnect, URL: &url.URL{Scheme: IngressTypeConnect, Host: proxyTestAuthority}, Routing: RoutingHints{Country: "AU"}, IngressType: IngressTypeConnect}
 		var tunnel bytes.Buffer
-		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-committed", Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request}, io.ReadWriter(&tunnel))
+		response, perr := dispatcher.DispatchTunnel(context.Background(), DispatchInput{RequestID: "connect-committed", Identity: Identity{}, Request: request}, io.ReadWriter(&tunnel))
 		if perr == nil || response.Status != http.StatusOK || !bytes.HasPrefix(tunnel.Bytes(), []byte("HTTP/1.1 200 Connection Established\r\n\r\n")) {
 			t.Fatalf("connect committed response=%+v err=%v bytes=%q", response, perr, tunnel.String())
 		}
@@ -132,7 +157,13 @@ func newProxyDispatchE2E(t *testing.T, committedFailure bool, ingress string) (*
 	t.Helper()
 
 	server := testutil.NewFakeNATSServer(t, 1<<20)
-	conn, err := natsx.Connect(natsx.ConnectOptions{Servers: []string{server.URL()}})
+	conn, err := natsx.Connect(natsx.ConnectOptions{
+		Servers:           []string{server.URL()},
+		ReconnectAttempts: 10,
+		ReconnectWait:     25 * time.Millisecond,
+		PingInterval:      100 * time.Millisecond,
+		MaxPingFailures:   1,
+	})
 	if err != nil {
 		t.Fatalf("connect fake NATS: %v", err)
 	}
@@ -163,8 +194,6 @@ func newProxyDispatchE2E(t *testing.T, committedFailure bool, ingress string) (*
 		NATS:                       conn,
 		MaxInlineResponseBodyBytes: 1024,
 		MaxTimeoutMs:               5000,
-		FrameIdleTimeout:           time.Second,
-		Now:                        time.Now,
 	})
 
 	return conn, dispatcher, subscribeProxyAssignments(t, conn, committedFailure, ingress)
@@ -176,26 +205,26 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 	attempts := make(chan string, 8)
 	for _, worker := range []struct{ id, session string }{{proxyTestWorkerA, "session-a"}, {proxyTestWorkerB, "session-b"}} {
 		_, err := conn.Subscribe("assign."+worker.id, func(msg *nats.Msg) {
-			env, err := natsx.UnmarshalEnvelope(msg.Data)
+			env, err := sdkegress.UnmarshalEnvelope(msg.Data)
 			if err != nil || env.GetAssignRequest() == nil {
 				return
 			}
 			attempts <- worker.id
 
-			code := strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED
+			code := strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED
 			if worker.id == proxyTestWorkerA && !committedFailure {
-				code = strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY
+				code = strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY
 			}
 			ack := &strawpb.Envelope{
 				RequestId: env.GetRequestId(), ProtocolMajor: ProtocolMajor, Attempt: env.GetAttempt(),
 				Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: code}},
 			}
-			raw, err := natsx.MarshalEnvelope(ack)
+			raw, err := sdkegress.MarshalEnvelope(ack)
 			if err != nil {
 				return
 			}
 			respondErr := msg.Respond(raw)
-			if respondErr != nil || code != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+			if respondErr != nil || code != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 				return
 			}
 
@@ -214,7 +243,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 1, &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{}})
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 2, &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}})
 			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 3, &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("ok")}})
-			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 4, &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}})
+			publishProxyFrame(conn, env.GetRequestId(), worker.id, worker.session, 4, &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}})
 		})
 		if err != nil {
 			t.Fatalf("subscribe assignment %s: %v", worker.id, err)
@@ -229,22 +258,22 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 }
 
 func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string, seq uint64, payload any) {
-	subject, err := natsx.StreamSubject(requestID, worker, session, natsx.DirectionExecutorToControl)
+	subject, err := sdkegress.StreamSubject(requestID, worker, session, sdkegress.DirectionExecutorToControl)
 	if err != nil {
 		return
 	}
 	var frame *strawpb.StreamFrame
 	switch payload := payload.(type) {
 	case *strawpb.StreamFrame_OutboundStart:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_ResponseStart:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_Data:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_Error:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	case *strawpb.StreamFrame_End:
-		frame = &strawpb.StreamFrame{StreamSeq: seq, Attempt: 1, Payload: payload}
+		frame = &strawpb.StreamFrame{StreamSeq: seq, Payload: payload}
 	default:
 		return
 	}
@@ -252,7 +281,7 @@ func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string
 		RequestId: requestID, DeploymentId: config.DefaultDeploymentID, ProtocolMajor: ProtocolMajor, Attempt: 1,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err == nil {
 		_ = conn.Publish(subject, raw)
 	}

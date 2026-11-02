@@ -78,7 +78,7 @@ func newUnsupportedProfileExecutor(t *testing.T, instruction string) ([]*strawpb
 		},
 	})
 	start := requestStart(rewriteHost(t, server.URL, "unsupported.profile.test"), directPolicy(true))
-	start.FingerprintInstruction = instruction
+	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: instruction}
 
 	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
 		if frame.GetOutboundStart() != nil {

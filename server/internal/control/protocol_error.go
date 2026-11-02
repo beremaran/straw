@@ -1,30 +1,23 @@
 package control
 
 import (
+	"maps"
 	"math"
-	"strconv"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-func routeError(code string) *PipelineError {
-	switch code {
-	case RouteErrNoMatch:
-		return &PipelineError{Code: RouteNoMatch}
-	case RouteErrStickyUnavailable:
-		return &PipelineError{Code: StickySessionUnavailable}
-	case RouteErrCapacityExhausted:
-		return &PipelineError{Code: ExecutorCapacityExhausted}
-	case RouteErrUnsupportedFingerprint:
-		return &PipelineError{Code: UnsupportedFingerprint}
-	default:
-		return &PipelineError{Code: RouteUnavailable}
+func routeError(code ErrorCode) *PipelineError {
+	if _, ok := ErrorRegistry[code]; !ok {
+		code = RouteUnavailable
 	}
+
+	return &PipelineError{Code: code}
 }
 
 func validationPipelineError(verr *ValidationError) *PipelineError {
-	code := ErrorCodeFromName(verr.Code)
-	if code == 0 {
+	code := verr.Code
+	if _, ok := ErrorRegistry[code]; !ok {
 		code = InvalidRequest
 	}
 
@@ -32,7 +25,7 @@ func validationPipelineError(verr *ValidationError) *PipelineError {
 }
 
 func assignRejectError(code strawpb.AssignAckCode) *PipelineError {
-	if code == strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY {
+	if code == strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY {
 		return &PipelineError{Code: ExecutorCapacityExhausted}
 	}
 
@@ -45,10 +38,17 @@ func canFallbackBeforeRequestStart(code ErrorCode) bool {
 
 func errorFramePipelineError(code strawpb.ErrorCode, frame *strawpb.ErrorFrame) *PipelineError {
 	perr := &PipelineError{
-		Code:         ErrorCode(code),
-		Message:      frame.GetMessage(),
-		RetryAfterMs: retryAfterMs(frame.GetRetryAfterMs()),
-		Details:      frame.GetDetails(),
+		Code:    ErrorCode(code),
+		Message: frame.GetMessage(),
+		Details: frame.GetDetails(),
+	}
+	if retry := frame.GetRetry(); retry != nil {
+		perr.RetryAfterMs = retryAfterMs(retry.GetRetryAfterMs())
+	}
+
+	if frame.GetFact() != "" {
+		perr.Details = cloneErrorDetails(perr.Details)
+		perr.Details["fact"] = frame.GetFact()
 	}
 
 	if frame.TimeoutType != nil {
@@ -63,6 +63,13 @@ func errorFramePipelineError(code strawpb.ErrorCode, frame *strawpb.ErrorFrame) 
 	return perr
 }
 
+func cloneErrorDetails(details map[string]string) map[string]string {
+	cloned := make(map[string]string, len(details)+1)
+	maps.Copy(cloned, details)
+
+	return cloned
+}
+
 func retryAfterMs(v uint64) int64 {
 	if v > math.MaxInt64 {
 		return math.MaxInt64
@@ -72,12 +79,16 @@ func retryAfterMs(v uint64) int64 {
 }
 
 func frameChunkSize(bodyLen int, limit uint64) int {
-	if limit == 0 {
+	if limit == 0 || bodyLen <= 0 {
 		return bodyLen
 	}
 
-	n, err := strconv.Atoi(strconv.FormatUint(limit, 10))
-	if err != nil || n > bodyLen {
+	if limit > math.MaxInt {
+		return bodyLen
+	}
+
+	n := int(limit)
+	if n > bodyLen {
 		return bodyLen
 	}
 

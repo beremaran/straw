@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,12 +12,13 @@ import (
 )
 
 type receiptPreparerStub struct {
-	finished bool
-	consumed bool
+	expectedSizeBytes uint64
+	finished          bool
+	consumed          bool
 }
 
 func (s *receiptPreparerStub) PrepareRequest(context.Context, string, string, string) (*strawpb.BodyRefFrame, error) {
-	return &strawpb.BodyRefFrame{ExpectedSizeBytes: 9, Sha256Hex: strings.Repeat("a", 64)}, nil
+	return &strawpb.BodyRefFrame{ExpectedSizeBytes: s.expectedSizeBytes, Sha256Hex: strings.Repeat("a", 64)}, nil
 }
 
 func (s *receiptPreparerStub) FinishRequest(_ context.Context, _, _, _ string, consumed bool) error {
@@ -36,7 +38,7 @@ func (s *receiptDispatcherStub) Dispatch(_ context.Context, in DispatchInput) (S
 
 func TestRequestHandlerPreparesAndConsumesReceipt(t *testing.T) {
 	t.Parallel()
-	preparer := &receiptPreparerStub{}
+	preparer := &receiptPreparerStub{expectedSizeBytes: 9}
 	dispatcher := &receiptDispatcherStub{}
 	handler := NewRequestHandler(4, 5000, NewDeploymentAuthenticator(""))
 	handler.SetDispatcher(dispatcher)
@@ -46,5 +48,37 @@ func TestRequestHandlerPreparesAndConsumesReceipt(t *testing.T) {
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !dispatcher.sawRef || !preparer.finished || !preparer.consumed {
 		t.Fatalf("status=%d saw_ref=%v finished=%v consumed=%v body=%s", rec.Code, dispatcher.sawRef, preparer.finished, preparer.consumed, rec.Body.String())
+	}
+}
+
+func TestRequestHandlerReceiptSizeRange(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range []struct {
+		name      string
+		size      uint64
+		wantSize  int64
+		wantError bool
+	}{
+		{name: "largest signed size", size: math.MaxInt64, wantSize: math.MaxInt64},
+		{name: "too large for signed size", size: uint64(math.MaxInt64) + 1, wantError: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			request := &ValidatedRequest{BodyReceiptID: "rcpt_1"}
+			handler := NewRequestHandler(4, 5000, NewDeploymentAuthenticator(""))
+			handler.SetReceiptPreparer(&receiptPreparerStub{expectedSizeBytes: tt.size})
+
+			pipelineError := handler.prepareReceipt(context.Background(), "req_1", request)
+			if tt.wantError {
+				if pipelineError == nil || pipelineError.Code != BodyRefUnavailable || request.BodyRef != nil {
+					t.Fatalf("prepareReceipt() = (%+v, body ref %v), want unavailable without a body ref", pipelineError, request.BodyRef)
+				}
+
+				return
+			}
+			if pipelineError != nil || request.BodySizeBytes != tt.wantSize || request.BodyRef == nil {
+				t.Fatalf("prepareReceipt() = (%+v, size %d, body ref %v), want size %d and a body ref", pipelineError, request.BodySizeBytes, request.BodyRef, tt.wantSize)
+			}
+		})
 	}
 }

@@ -8,14 +8,47 @@ are tagged.
 
 ### Changed
 
+- Store each destination rule's derived value in one `normalized` field selected by `rule_type`. Snapshots now require
+  `raw_pattern`; normalized-only legacy snapshots are rejected.
 - Replace Redis coordination with expiring JetStream KV records and remove the RESP client and Redis deployment setup.
 - Require JetStream per-key TTL support in the HA profile. Runtime-state TTLs must be at least one second.
+- Use success-or-error acknowledgement results, empty terminal frames, and optional retry metadata in protocol frames.
+- Use typed protocol fields for worker capabilities, request policy, injection operations, and Egress error facts.
+- Admin and receipt API errors now use the common error envelope. Strict request decoding rejects trailing JSON values.
 - Remove unused worker registration signing fields and the per-start Ed25519 key. NATS credentials remain the worker identity layer.
+- Egress workers report their Go build version in registration capabilities.
+- Remove the duplicate `mms_ios_1`, `mesh_ios_1`, and `mesh_android_1` fingerprint aliases from the advertised
+  catalogue.
+- Syntactically invalid request JSON returns the standard `invalid_request` message instead of `invalid request JSON`. The
+  status and error code are unchanged.
 
 ### Fixed
 
+- Control caps request deadlines at Go's maximum representable duration, so large millisecond values cannot wrap into the past.
+- Runtime constructors use validated configuration defaults for connection pools, HTTP/2 fallback, NATS, receipts, and
+  worker capabilities.
+- Reject HTTP header values with control bytes other than horizontal tab.
+- Egress denies hostname requests when a configured CNAME suffix policy cannot be checked because DNS lookup failed.
+- Publish worker lifecycle snapshots with the generated ProtoJSON contract and move Control config invalidation to its own subject.
+- Stop NATS stream callbacks from blocking after their readers exit.
+- Egress CNAME checks now use the system Go resolver, matching address lookups and avoiding
+  hard-coded public DNS servers.
+- Control request IDs use 128 bits of cryptographically secure randomness. This makes them unpredictable across
+  restarts and Control instances.
+- Control fallback no longer mutates the candidate slice returned by the worker source when it excludes a failed
+  worker.
+- Runtime administration records the authenticated admin principal instead of trusting `X-Straw-Actor`, applies audit
+  defaults at the HTTP boundary, and copies worker settings before updating them.
+- Bound the HTTP/1.1 fallback cache to 1,024 hosts to keep memory use predictable.
+- Control removes expired sticky session pins on lookup and periodically sweeps unused entries, so unique session IDs do not
+  accumulate in memory.
+- Upstream proxy profile errors now carry a typed reason, include the profile ID when available, and preserve underlying
+  causes.
+- Egress no longer warns when an upstream username template omits `.Session`. The worker applies the configured
+  template to each request.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
+- Reject request timeout caps that exceed the range supported by `time.Duration` during config loading.
 
 ## 0.3.1 - 2026-10-31
 
