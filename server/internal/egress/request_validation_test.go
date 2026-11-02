@@ -148,7 +148,7 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 
 	unsupportedDecoded := requestStart("http://example.test/", directPolicy(false))
 	unsupportedDecoded.Method = "CONNECT"
-	unsupportedDecoded.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED
+	unsupportedDecoded.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED
 	failure = validateStart(unsupportedDecoded, strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP)
 	if failure == nil || failure.code != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED || failure.fact != unsupportedModeFact {
 		t.Fatalf("unsupported decoded mode failure = %#v, want destination denied", failure)
@@ -161,7 +161,7 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 
 	invalidTunnelMethod := tunnelStart("http://example.test:443/", directPolicy(false))
 	invalidTunnelMethod.Method = "GET"
-	invalidTunnelMethod.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_EXECUTOR_DELEGATED
+	invalidTunnelMethod.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED
 	failure = validateStart(invalidTunnelMethod, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure == nil || failure.fact != invalidRequestStartFact {
 		t.Fatalf("invalid tunnel method failure = %#v, want invalid request start", failure)

@@ -15,14 +15,14 @@ func directRequestStart() *strawpb.RequestStart {
 		Method: "GET",
 		Url:    "https://www.example.com/",
 		DestinationPolicy: &strawpb.DestinationPolicy{
-			ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+			ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 		},
 	}
 }
 
 func remoteRequestStart(instruction *strawpb.UpstreamProxyInstruction) *strawpb.RequestStart {
 	start := directRequestStart()
-	start.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE
+	start.DestinationPolicy.ResolutionMode = strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
 	start.UpstreamProxy = instruction
 
 	return start

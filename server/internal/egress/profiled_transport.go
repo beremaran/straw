@@ -34,7 +34,7 @@ var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
 // profiledDial selects the dial hook for a profiled request: the upstream proxy
 // when resolution is remote, otherwise the first validated IP.
 func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) (func(context.Context, string, string) (net.Conn, error), *executionError) {
-	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE {
+	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		return e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy()), nil
 	}
 

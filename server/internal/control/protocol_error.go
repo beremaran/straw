@@ -25,7 +25,7 @@ func validationPipelineError(verr *ValidationError) *PipelineError {
 }
 
 func assignRejectError(code strawpb.AssignAckCode) *PipelineError {
-	if code == strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY {
+	if code == strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY {
 		return &PipelineError{Code: ExecutorCapacityExhausted}
 	}
 

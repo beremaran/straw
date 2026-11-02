@@ -178,7 +178,7 @@ func (w *Worker) abandonInFlight() {
 func (w *Worker) handleAssign(msg *nats.Msg) {
 	env, decodeErr := UnmarshalEnvelope(msg.Data)
 	if decodeErr != nil {
-		w.reply(msg, nil, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
+		w.reply(msg, nil, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR})
 
 		return
 	}
@@ -186,7 +186,7 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 	req := env.GetAssignRequest()
 
 	code := EvaluateAssignment(req, w.snapshotCapacity())
-	if code != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if code != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		w.reply(msg, env, &strawpb.AssignAck{Code: code})
 
 		return
@@ -199,13 +199,13 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	if !ok {
 		cancel()
-		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR})
+		w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR})
 
 		return
 	}
 
 	w.reserve(requestID, cancel)
-	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED})
+	w.reply(msg, env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED})
 
 	w.wg.Go(func() {
 		defer func() { _ = c2eSub.Unsubscribe() }()

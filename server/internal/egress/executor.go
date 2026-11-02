@@ -477,7 +477,7 @@ func (e *Executor) streamResponseBody(ctx context.Context, body io.Reader, trail
 }
 
 func (e *Executor) httpClient(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart) (*http.Transport, *http.Client, bool, upstreamPoolKey, bool) {
-	remote := start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE
+	remote := start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE
 	if !remote && e.pool != nil && e.pool.enabled {
 		key, failure := e.poolKey(ctx, deploymentID, target, start)
 		if failure == nil {

@@ -117,16 +117,16 @@ func TestEvaluateAssignmentPrecedence(t *testing.T) {
 	t.Parallel()
 
 	req := &strawpb.AssignRequest{Mode: strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP}
-	if got := EvaluateAssignment(req, Capacity{Draining: true}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_DRAINING {
+	if got := EvaluateAssignment(req, Capacity{Draining: true}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING {
 		t.Fatalf("draining decision = %v, want rejected_draining", got)
 	}
-	if got := EvaluateAssignment(req, Capacity{SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL}}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED {
+	if got := EvaluateAssignment(req, Capacity{SupportedModes: []strawpb.RequestMode{strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL}}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED {
 		t.Fatalf("mode decision = %v, want rejected_unsupported", got)
 	}
-	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 1, ActiveRequests: 1}); got != strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY {
+	if got := EvaluateAssignment(req, Capacity{MaxConcurrency: 1, ActiveRequests: 1}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY {
 		t.Fatalf("capacity decision = %v, want rejected_capacity", got)
 	}
-	if got := EvaluateAssignment(req, Capacity{}); got != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if got := EvaluateAssignment(req, Capacity{}); got != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		t.Fatalf("accept decision = %v, want accepted", got)
 	}
 }

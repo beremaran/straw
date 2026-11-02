@@ -261,7 +261,7 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 	}
 
 	ack := waitForAssignAck(t, controlConn, assignSubject, assignRaw)
-	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED {
+	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
 		t.Fatalf("AssignAck code = %v, want ACCEPTED", ack.GetCode())
 	}
 
@@ -270,7 +270,7 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 		Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
 			Method:            "GET",
 			Url:               "http://example.invalid/conformance",
-			DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},
+			DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL},
 		}},
 	}
 

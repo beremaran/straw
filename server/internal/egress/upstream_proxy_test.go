@@ -739,8 +739,8 @@ func remoteTunnelStart(rawURL string) *strawpb.RequestStart {
 
 func remotePolicy() *strawpb.DestinationPolicy {
 	return &strawpb.DestinationPolicy{
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE,
 	}
 }
 

@@ -32,8 +32,8 @@ func TestExecutorOpenTunnelUsesDestinationPolicyDial(t *testing.T) {
 
 	conn, target, _, failure := exec.openTunnel(context.Background(), tunnelStart("connect://tunnel.test:443", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.10/32"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}))
 	if failure != nil {
 		t.Fatalf("openTunnel() failure = %v", failure)

@@ -118,8 +118,8 @@ func tunnelStart(rawURL string, policy *strawpb.DestinationPolicy) *strawpb.Requ
 func directPolicy(allowLoopback bool) *strawpb.DestinationPolicy {
 	return &strawpb.DestinationPolicy{
 		AllowLoopback:  allowLoopback,
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
-		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL,
+		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
+		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}
 }
 

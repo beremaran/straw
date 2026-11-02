@@ -54,11 +54,11 @@ class TimeoutType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
 class AssignAckCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     ASSIGN_ACK_CODE_UNSPECIFIED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_ACCEPTED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_REJECTED_CAPACITY: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_REJECTED_DRAINING: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_REJECTED_UNSUPPORTED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_REJECTED_ERROR: _ClassVar[AssignAckCode]
+    ASSIGN_ACK_CODE_ACCEPTED: _ClassVar[AssignAckCode]
+    ASSIGN_ACK_CODE_REJECTED_CAPACITY: _ClassVar[AssignAckCode]
+    ASSIGN_ACK_CODE_REJECTED_DRAINING: _ClassVar[AssignAckCode]
+    ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED: _ClassVar[AssignAckCode]
+    ASSIGN_ACK_CODE_REJECTED_ERROR: _ClassVar[AssignAckCode]
 
 class RequestMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -80,7 +80,7 @@ class IngressMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
 
 class PayloadCaptureDecision(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
-    PAYLOAD_CAPTURE_DECISION_NONE: _ClassVar[PayloadCaptureDecision]
+    PAYLOAD_CAPTURE_DECISION_UNSPECIFIED: _ClassVar[PayloadCaptureDecision]
 
 class InjectionOperationType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -96,19 +96,19 @@ class WorkerHealth(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
 
 class SniHostMismatchPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
-    SNI_HOST_MISMATCH_STRICT: _ClassVar[SniHostMismatchPolicy]
+    SNI_HOST_MISMATCH_POLICY_UNSPECIFIED: _ClassVar[SniHostMismatchPolicy]
 
 class RedirectPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
-    REDIRECT_POLICY_NO_FOLLOW: _ClassVar[RedirectPolicy]
+    REDIRECT_POLICY_UNSPECIFIED: _ClassVar[RedirectPolicy]
     REDIRECT_POLICY_FOLLOW_STRICT: _ClassVar[RedirectPolicy]
 
 class DestinationResolutionMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     DESTINATION_RESOLUTION_MODE_UNSPECIFIED: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_DIRECT_LOCAL: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_EXECUTOR_DELEGATED: _ClassVar[DestinationResolutionMode]
+    DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: _ClassVar[DestinationResolutionMode]
+    DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: _ClassVar[DestinationResolutionMode]
+    DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: _ClassVar[DestinationResolutionMode]
 ERROR_CODE_UNSPECIFIED: ErrorCode
 ERROR_CODE_AUTH_FAILURE: ErrorCode
 ERROR_CODE_INVALID_REQUEST: ErrorCode
@@ -148,11 +148,11 @@ TIMEOUT_TYPE_UPLOAD_TIMEOUT: TimeoutType
 TIMEOUT_TYPE_DOWNLOAD_TIMEOUT: TimeoutType
 TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT: TimeoutType
 ASSIGN_ACK_CODE_UNSPECIFIED: AssignAckCode
-ASSIGN_ACK_ACCEPTED: AssignAckCode
-ASSIGN_ACK_REJECTED_CAPACITY: AssignAckCode
-ASSIGN_ACK_REJECTED_DRAINING: AssignAckCode
-ASSIGN_ACK_REJECTED_UNSUPPORTED: AssignAckCode
-ASSIGN_ACK_REJECTED_ERROR: AssignAckCode
+ASSIGN_ACK_CODE_ACCEPTED: AssignAckCode
+ASSIGN_ACK_CODE_REJECTED_CAPACITY: AssignAckCode
+ASSIGN_ACK_CODE_REJECTED_DRAINING: AssignAckCode
+ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED: AssignAckCode
+ASSIGN_ACK_CODE_REJECTED_ERROR: AssignAckCode
 REQUEST_MODE_UNSPECIFIED: RequestMode
 REQUEST_MODE_DECODED_HTTP: RequestMode
 REQUEST_MODE_RAW_TUNNEL: RequestMode
@@ -162,20 +162,20 @@ INGRESS_MODE_UNSPECIFIED: IngressMode
 INGRESS_MODE_REST: IngressMode
 INGRESS_MODE_HTTP_PROXY: IngressMode
 INGRESS_MODE_CONNECT: IngressMode
-PAYLOAD_CAPTURE_DECISION_NONE: PayloadCaptureDecision
+PAYLOAD_CAPTURE_DECISION_UNSPECIFIED: PayloadCaptureDecision
 INJECTION_OPERATION_TYPE_UNSPECIFIED: InjectionOperationType
 INJECTION_OPERATION_TYPE_SET: InjectionOperationType
 INJECTION_OPERATION_TYPE_APPEND: InjectionOperationType
 INJECTION_OPERATION_TYPE_REMOVE: InjectionOperationType
 WORKER_HEALTH_UNSPECIFIED: WorkerHealth
 WORKER_HEALTH_READY: WorkerHealth
-SNI_HOST_MISMATCH_STRICT: SniHostMismatchPolicy
-REDIRECT_POLICY_NO_FOLLOW: RedirectPolicy
+SNI_HOST_MISMATCH_POLICY_UNSPECIFIED: SniHostMismatchPolicy
+REDIRECT_POLICY_UNSPECIFIED: RedirectPolicy
 REDIRECT_POLICY_FOLLOW_STRICT: RedirectPolicy
 DESTINATION_RESOLUTION_MODE_UNSPECIFIED: DestinationResolutionMode
-DESTINATION_RESOLUTION_DIRECT_LOCAL: DestinationResolutionMode
-DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
-DESTINATION_RESOLUTION_EXECUTOR_DELEGATED: DestinationResolutionMode
+DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: DestinationResolutionMode
+DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
+DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: DestinationResolutionMode
 
 class Envelope(_message.Message):
     __slots__ = ("request_id", "deployment_id", "trace_id", "deadline_unix_ms", "protocol_major", "protocol_minor", "attempt", "trace_context", "register_request", "register_ack", "heartbeat_request", "heartbeat_ack", "assign_request", "assign_ack", "stream_frame")

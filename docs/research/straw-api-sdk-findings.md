@@ -254,7 +254,7 @@ Python receipt upload and download are fully buffered:
 Additional incompletely supported protocol concepts:
 
 - `DirectStreamRef` exists, while the standard Go resolver handles only S3: `straw-protos/straw/v1/straw.proto:301-320`, `straw-sdk-go/egress/bodyref.go:48-86`.
-- `DESTINATION_RESOLUTION_EXECUTOR_DELEGATED` exists without a documented stable runtime path: `straw-protos/straw/v1/straw.proto:100-107`.
+- `DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED` exists without a documented stable runtime path: `straw-protos/straw/v1/straw.proto:100-107`.
 
 Recommended correction:
 
