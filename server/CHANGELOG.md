@@ -8,6 +8,7 @@ are tagged.
 
 ### Changed
 
+- Use typed body modes, rollout states, worker actions, and receipt states and directions. REST and receipt JSON values stay the same, and configuration audit actions keep their existing string values while parsing into structured kinds and data.
 - Keep one local and one production Compose stack with one Control/Egress JSON pair per environment. Move optional HA, TLS, runtime-administration, and receipt setup to manual documentation snippets.
 - Keep protocol validation at the Go SDK and server boundaries after removing handwritten validation from generated bindings.
 - Store each destination rule's derived value in one `normalized` field selected by `rule_type`. Snapshots now require

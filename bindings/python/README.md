@@ -13,3 +13,5 @@ Git tag; the package is intended for source-repository installation until a regi
 uv sync --frozen
 make check
 ```
+
+Protocol and generated binding release history is in [the protocol changelog](../../proto/CHANGELOG.md).
