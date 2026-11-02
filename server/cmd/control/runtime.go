@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
@@ -198,7 +199,7 @@ func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig) (*co
 		}
 	}
 
-	err = natsx.ValidateSubjectToken(instanceID)
+	err = sdkegress.ValidateSubjectToken(instanceID)
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid Control instance id: %w", err)
 	}

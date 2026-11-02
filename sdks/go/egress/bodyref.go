@@ -20,6 +20,8 @@ const (
 	bodyRefChecksumMismatchFact = "body_ref_checksum_mismatch"
 )
 
+const bodyRefRequestTimeout = 30 * time.Second
+
 // HTTPBodyRefResolver downloads and verifies S3 BodyRef request bodies.
 type HTTPBodyRefResolver struct {
 	Client *http.Client
@@ -91,7 +93,7 @@ func (r HTTPBodyRefResolver) client() *http.Client {
 		return r.Client
 	}
 
-	return http.DefaultClient
+	return &http.Client{Timeout: bodyRefRequestTimeout}
 }
 
 func (r HTTPBodyRefResolver) now() time.Time {
@@ -103,7 +105,7 @@ func (r HTTPBodyRefResolver) now() time.Time {
 }
 
 func verifyBodyRef(frame *strawpb.BodyRefFrame, body []byte) *strawpb.ErrorFrame {
-	if want := frame.GetExpectedSizeBytes(); (want > 0 || frame.GetSha256Hex() != "") && want != uint64(len(body)) {
+	if want := frame.GetExpectedSizeBytes(); want != uint64(len(body)) {
 		return bodyRefFailure(bodyRefSizeMismatchFact)
 	}
 
@@ -119,7 +121,7 @@ func verifyBodyRef(frame *strawpb.BodyRefFrame, body []byte) *strawpb.ErrorFrame
 
 func bodyRefFailure(fact string) *strawpb.ErrorFrame {
 	return &strawpb.ErrorFrame{
-		Code:    strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE,
-		Details: map[string]string{errorFactDetailKey: fact},
+		Code: strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE,
+		Fact: fact,
 	}
 }

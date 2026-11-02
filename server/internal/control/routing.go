@@ -1,6 +1,7 @@
 package control
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"slices"
@@ -33,7 +34,6 @@ type RoutingRule struct {
 	TargetPoolID            string
 	StickySessionTTLSeconds uint32
 	AllowStickyFallback     bool
-	ConfigVersion           uint64
 }
 
 // PoolPolicy is the per-pool routing policy (docs/public/architecture.md: "health is
@@ -95,6 +95,10 @@ type RouteOutcome struct {
 // captured once at request start (docs/public/architecture.md).
 type RuleProvider interface {
 	RulesForDeployment(deploymentID string) []RoutingRule
+}
+
+type immutableRuleProvider interface {
+	immutableRules() []RoutingRule
 }
 
 // PoolPolicyProvider returns the routing policy for a deployment and pool. Unknown
@@ -318,11 +322,20 @@ func deriveProviderSessionID(deploymentID string, route RouteOutcome, country, r
 // matchingRules returns enabled rules for the deployment whose match conditions
 // are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	all := rt.rules.RulesForDeployment(req.DeploymentID)
+	var all []RoutingRule
+
+	deploymentScoped := true
+
+	if immutable, ok := rt.rules.(immutableRuleProvider); ok {
+		all = immutable.immutableRules()
+		deploymentScoped = false
+	} else {
+		all = rt.rules.RulesForDeployment(req.DeploymentID)
+	}
 
 	out := make([]RoutingRule, 0, len(all))
 	for _, r := range all {
-		if r.DeploymentID != req.DeploymentID || !r.Enabled {
+		if (deploymentScoped && r.DeploymentID != req.DeploymentID) || !r.Enabled {
 			continue
 		}
 
@@ -333,17 +346,11 @@ func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 		out = append(out, r)
 	}
 
-	sortRulesByPriority(out)
+	slices.SortStableFunc(out, func(a, b RoutingRule) int {
+		return cmp.Compare(a.Priority, b.Priority)
+	})
 
 	return out
-}
-
-func sortRulesByPriority(rules []RoutingRule) {
-	for i := 1; i < len(rules); i++ {
-		for j := i; j > 0 && rules[j].Priority < rules[j-1].Priority; j-- {
-			rules[j], rules[j-1] = rules[j-1], rules[j]
-		}
-	}
 }
 
 func matches(m MatchConditions, req RouteRequest) bool {
@@ -501,19 +508,13 @@ func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolC
 		}
 	}
 
-	sortCandidatesByWorkerID(tied)
+	slices.SortStableFunc(tied, func(a, b PoolCandidate) int {
+		return cmp.Compare(a.WorkerID, b.WorkerID)
+	})
 
 	idx := rt.cursor.next(deploymentID+"\x00"+poolID, len(tied))
 
 	return tied[idx], true
-}
-
-func sortCandidatesByWorkerID(c []PoolCandidate) {
-	for i := 1; i < len(c); i++ {
-		for j := i; j > 0 && c[j].WorkerID < c[j-1].WorkerID; j-- {
-			c[j], c[j-1] = c[j-1], c[j]
-		}
-	}
 }
 
 // load is a lower-is-less-loaded metric: fraction of capacity in use.
@@ -526,34 +527,6 @@ func load(c PoolCandidate) float64 {
 }
 
 // ---- rule/policy providers (P0 in-memory) ----
-
-// StaticRuleProvider serves deployment-scoped rules from memory.
-type StaticRuleProvider struct {
-	mu           sync.Mutex
-	byDeployment map[string][]RoutingRule
-}
-
-// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
-func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	p := &StaticRuleProvider{byDeployment: make(map[string][]RoutingRule)}
-	for _, r := range rules {
-		p.byDeployment[r.DeploymentID] = append(p.byDeployment[r.DeploymentID], r)
-	}
-
-	return p
-}
-
-// RulesForDeployment returns a copy of the registered deployment rules.
-func (p *StaticRuleProvider) RulesForDeployment(deploymentID string) []RoutingRule {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	rules := p.byDeployment[deploymentID]
-	out := make([]RoutingRule, len(rules))
-	copy(out, rules)
-
-	return out
-}
 
 // StaticPoolPolicyProvider serves an in-memory pool-policy set.
 type StaticPoolPolicyProvider struct {
@@ -583,6 +556,8 @@ func (p *StaticPoolPolicyProvider) PoolPolicy(deploymentID, poolID string) PoolP
 
 // ---- sticky session store ----
 
+const stickySweepInterval = time.Minute
+
 // StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
 	Get(deploymentID, sessionID string) (string, bool)
@@ -596,9 +571,10 @@ type stickyEntry struct {
 
 // StickyStore keeps optional session-to-worker pins in process.
 type StickyStore struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	entries map[string]stickyEntry
+	mu        sync.Mutex
+	now       func() time.Time
+	entries   map[string]stickyEntry
+	nextSweep time.Time
 }
 
 // NewStickyStore builds a sticky store. now may be nil (defaults to
@@ -620,8 +596,19 @@ func (s *StickyStore) Get(deploymentID, sessionID string) (string, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	e, ok := s.entries[stickyKey(deploymentID, sessionID)]
-	if !ok || s.now().After(e.expiresAt) {
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	key := stickyKey(deploymentID, sessionID)
+
+	e, ok := s.entries[key]
+	if !ok {
+		return "", false
+	}
+
+	if !now.Before(e.expiresAt) {
+		delete(s.entries, key)
+
 		return "", false
 	}
 
@@ -633,5 +620,27 @@ func (s *StickyStore) Set(deploymentID, sessionID, workerID string, ttl time.Dur
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: s.now().Add(ttl)}
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
+}
+
+// sweepExpiredLocked rebuilds the map periodically so expired entries release
+// both their values and the map storage that held them.
+func (s *StickyStore) sweepExpiredLocked(now time.Time) {
+	if now.Before(s.nextSweep) {
+		return
+	}
+
+	entries := make(map[string]stickyEntry, len(s.entries))
+	for key, entry := range s.entries {
+		if now.Before(entry.expiresAt) {
+			entries[key] = entry
+		}
+	}
+
+	s.entries = entries
+
+	s.nextSweep = now.Add(stickySweepInterval)
 }

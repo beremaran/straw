@@ -96,6 +96,19 @@ func TestValidateRequestAcceptsRoutingHints(t *testing.T) {
 	}
 }
 
+func TestValidateRoutingHintsDoesNotModifyCountry(t *testing.T) {
+	t.Parallel()
+
+	hints := &RoutingHints{Country: "au"}
+	err := validateRoutingHints(hints)
+	if err != nil {
+		t.Fatalf("validateRoutingHints() error = %v", err)
+	}
+	if hints.Country != "au" {
+		t.Fatalf("country = %q, want unchanged input %q", hints.Country, "au")
+	}
+}
+
 func TestValidateRequestRejectsInvalidRoutingHints(t *testing.T) {
 	t.Parallel()
 
@@ -162,6 +175,25 @@ func TestValidateRequestAcceptsReceiptBodyAndStoredResponseMode(t *testing.T) {
 	}
 	if req.BodyReceiptID != "rcpt_1" || req.ResponseBodyMode != bodyModeReceipt || len(req.BodyData) != 0 {
 		t.Fatalf("request = %#v", req)
+	}
+}
+
+func TestValidateRequestRejectsInvalidHeaderFields(t *testing.T) {
+	t.Parallel()
+
+	for name, raw := range map[string]string{
+		"invalid name":       `{"method":"GET","url":"https://example.com/","headers":[{"name":"X Bad","value_base64":"eA=="}]}`,
+		"control byte value": `{"method":"GET","url":"https://example.com/","headers":[{"name":"X-Test","value_base64":"AA=="}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := ValidateRequest([]byte(raw), 1<<20, 5000)
+			var verr *ValidationError
+			if !errors.As(err, &verr) || verr.Code != InvalidRequest {
+				t.Fatalf("ValidateRequest() error = %#v, want invalid_request", err)
+			}
+		})
 	}
 }
 
