@@ -23,6 +23,8 @@ method default.
 `BodyMode`, `ReceiptDirection`, and `ReceiptState` are string-backed REST enums. Their JSON values stay unchanged,
 and the client rejects unknown values when it decodes a response.
 
+See the [root compatibility policy](../../COMPATIBILITY.md) for supported SDK and worker combinations.
+
 ```sh
 make check
 ```

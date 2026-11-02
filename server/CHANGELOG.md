@@ -109,7 +109,7 @@ are tagged.
 ## 0.1.0 - 2026-07-26
 
 First tagged release. Install Egress before Control, then the CLI and application SDKs, per
-[Compatibility and versioning](docs/public/compatibility.md). No migration applies: there is no earlier release to
+[Compatibility and versioning](../COMPATIBILITY.md). No migration applies: there is no earlier release to
 upgrade from.
 
 ### Added

@@ -21,7 +21,7 @@ observation are owner actions.
 
 `make check` from the repository root validates fixture JSON and confirms that each consumer has the same fixtures. It
 does not run decoders from earlier binding releases. See the
-[compatibility matrix](compatibility.md#supported-matrix) for supported versions.
+[compatibility matrix](../../../COMPATIBILITY.md#supported-matrix) for supported versions.
 
 ## Minor-2 runtime rollout
 

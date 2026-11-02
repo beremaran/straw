@@ -80,9 +80,8 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 - [Highly available Control](docs/public/highly-available-control.md)
 - [Object storage and receipts](docs/public/object-storage-receipts.md)
 - [Security](docs/public/security.md)
-- [Compatibility and supported versions](docs/public/compatibility.md)
-- [Support](SUPPORT.md)
-- [Governance](GOVERNANCE.md)
+- [Security policy](../SECURITY.md)
+- [Compatibility and supported versions](../COMPATIBILITY.md)
 - [Contributing](CONTRIBUTING.md)
 
 ## Development

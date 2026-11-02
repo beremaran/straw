@@ -129,8 +129,8 @@ it.
 ### Protocol and admission checklist
 
 Start with protocol bindings `v0.4.0` and Go SDK `v0.4.0` as listed in
-[Compatibility and versioning](compatibility.md). Use the minor-2 Go worker contract for upstream-proxy pool claims.
-Before a custom worker is admitted, verify all of the following:
+[Compatibility and versioning](../../../COMPATIBILITY.md). Use the minor-2 Go worker contract for upstream-proxy pool
+claims. Before a custom worker is admitted, verify all of the following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
   tokens;
@@ -205,11 +205,11 @@ and SHA-256, and never expose storage credentials. On shutdown, stop heartbeats/
 within their deadlines, publish terminal outcomes where possible, and close NATS cleanly.
 
 Run the root `make check` to validate fixture JSON before admission. Follow the published
-[compatibility matrix](compatibility.md#supported-matrix) for supported versions. Custom workers own destination
+[compatibility matrix](../../../COMPATIBILITY.md#supported-matrix) for supported versions. Custom workers own destination
 resolution/enforcement, TLS/proxy behavior, credential redaction, resource bounds, and upstream security equivalent to
 the official Egress implementation. Protocol framing and runtime-snapshot acknowledgement remain the least stable
 pre-1.0 surfaces; do not infer compatibility beyond the published matrix.
 
-The official worker advertises all names in the [built-in fingerprint catalogue](compatibility.md#fingerprint-profile-catalogue).
+The official worker advertises all names in the [built-in fingerprint catalogue](../../../COMPATIBILITY.md#fingerprint-profiles).
 Custom workers may advertise a subset, but registration rejects unknown or duplicate names. An
 advertised name promises the pinned TLS/HTTP/2 behavior for that exact profile; HTTP/3 is outside the contract.

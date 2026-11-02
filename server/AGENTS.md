@@ -6,6 +6,7 @@ backing service; do not add tenants, RBAC, quotas, billing, administration APIs,
 ## Start here
 
 - `README.md` and `ROADMAP.md` define the public product boundary.
+- The repository root `COMPATIBILITY.md` defines cross-project compatibility and release guidance.
 - `docs/public/architecture.md` explains the runtime.
 - `docs/public/configuration.md` and `docs/public/api/requests.md` define public behavior.
 - `CONTRIBUTING.md` defines the contributor workflow.

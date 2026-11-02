@@ -41,6 +41,8 @@ A change to `proto/` reaches every consumer in the same commit.
 The protocol and generated Go and Python binding release history is in
 [`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
 
+Compatibility rules for protocol, SDK, and runtime releases live in [COMPATIBILITY.md](COMPATIBILITY.md).
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:

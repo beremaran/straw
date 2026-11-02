@@ -17,3 +17,5 @@ include those fixtures, so that test reports an explicit skip outside the monore
 ```sh
 make check
 ```
+
+Compatibility guidance for the protocol and supported SDKs is in the [root compatibility policy](../../COMPATIBILITY.md).

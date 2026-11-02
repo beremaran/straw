@@ -38,7 +38,7 @@ curl -sS http://localhost:8080/api/v1/requests \
 | `routing.ip_type` | no | Non-empty worker IP-type constraint, up to 128 bytes. |
 | `routing.sticky_session_id` | no | Session identifier used to prefer the same eligible worker while its rule pin remains valid. |
 | `response_body_mode` | no | `inline_base64` (default) or `receipt` when the object-storage profile is enabled. |
-| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../compatibility.md#fingerprint-profile-catalogue). |
+| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../../../../COMPATIBILITY.md#fingerprint-profiles). |
 | `timeout_ms` | no | Total deadline, from 1000 ms through the configured maximum. |
 | `replayable` | no | Wire default is `false` and Control never silently changes it. Tagged Go and Python clients default GET, HEAD, and OPTIONS to `true`. |
 
