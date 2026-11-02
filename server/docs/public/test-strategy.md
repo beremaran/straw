@@ -9,7 +9,7 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
 | Protocol fixtures | Versioned manifest and JSON fixtures | `make check` | CI |
 | Public dependency graph | Empty private-module settings and exact tags | `make check` | CI |
-| Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
+| Package direction | `depguard` import-direction rules | `make lint` | CI |
 | Secret residue | Tracked-tree credential pattern scan | `make check` | CI |
 | Production Compose configurations | Docker Compose validates each supported configuration | `make production-deploy-check` | CI |
 | Maintained examples | Go and Python examples compile | `make examples-check` | CI |
