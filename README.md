@@ -41,6 +41,9 @@ compatible with published libraries.
 
 A change to `proto/` reaches every consumer in the same commit.
 
+The protocol and generated Go and Python binding release history is in
+[`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
+
 ## Common tasks
 
 Regenerate the bindings after you edit `proto/`:
@@ -49,8 +52,9 @@ Regenerate the bindings after you edit `proto/`:
 make generate
 ```
 
-Check that the bindings and fixture copies match `proto/`, then run the checks
-for `proto/`, the bindings, the SDKs, and `server/`:
+Check generated bindings, then run the checks for `proto/`, the bindings, the
+SDKs, and `server/`. Conformance tests read the shared fixtures from
+`proto/conformance/fixtures`:
 
 ```sh
 make check
@@ -95,14 +99,15 @@ manifest. The server release runs `make -C server check` before it builds and
 publishes its artifacts. The Go and Python SDK releases check their released
 dependency pins with `scripts/check-published-deps.sh`. Release bindings before
 an SDK when its pinned dependency changes. The server release uses workspace
-sources, so it does not depend on released SDK or bindings tags.
+sources, so it does not depend on released SDK or bindings tags. Record protocol
+and binding release notes in [`proto/CHANGELOG.md`](proto/CHANGELOG.md).
 
 To install:
 
 - Go: `GOPRIVATE=git.kwilabs.net go get git.kwilabs.net/straw/straw-monorepo/sdks/go@v0.5.0`.
   `git.kwilabs.net` has no public DNS record, so the public Go proxy and
   checksum database cannot reach it. `GOPRIVATE` makes Go fetch from the forge
-  directly. Versions before v0.5.0 use the old `github.com/beremaran/straw-*`
+  directly. Versions before v0.5.0 use the former `github.com/beremaran/straw-*`
   module paths.
 - Python: add the index `https://git.kwilabs.net/api/packages/straw/pypi/simple`
   next to PyPI.

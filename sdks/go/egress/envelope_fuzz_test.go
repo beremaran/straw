@@ -1,6 +1,10 @@
 package egress
 
-import "testing"
+import (
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+)
 
 func FuzzUnmarshalEnvelope(f *testing.F) {
 	f.Add([]byte{})
@@ -13,6 +17,13 @@ func FuzzUnmarshalEnvelope(f *testing.F) {
 		if err != nil {
 			return
 		}
-		_, _ = MarshalEnvelope(envelope)
+		encoded, err := MarshalEnvelope(envelope)
+		if err != nil {
+			t.Fatalf("marshal accepted envelope: %v", err)
+		}
+		roundTripped, err := UnmarshalEnvelope(encoded)
+		if err != nil || !proto.Equal(roundTripped, envelope) {
+			t.Fatalf("envelope changed after protobuf round trip: got %#v, err %v", roundTripped, err)
+		}
 	})
 }

@@ -37,14 +37,18 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 	handler.Register(mux)
 	body := []byte("receipt body")
 	sum := sha256.Sum256(body)
+	invalidDirection := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"stream","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
+	if invalidDirection.Code != http.StatusBadRequest {
+		t.Fatalf("invalid direction status=%d body=%s", invalidDirection.Code, invalidDirection.Body.String())
+	}
 	createBody := []byte(`{"direction":"request","size_bytes":12,"sha256_hex":"` + hex.EncodeToString(sum[:]) + `"}`)
 	trailingJSON := append(append([]byte(nil), createBody...), []byte(` {}`)...)
-	invalid := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(trailingJSON), -1)
-	if invalid.Code != http.StatusBadRequest {
-		t.Fatalf("trailing JSON status=%d body=%s; want 400", invalid.Code, invalid.Body.String())
+	invalidTrailing := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(trailingJSON), -1)
+	if invalidTrailing.Code != http.StatusBadRequest {
+		t.Fatalf("trailing JSON status=%d body=%s; want 400", invalidTrailing.Code, invalidTrailing.Body.String())
 	}
 	var invalidResponse ErrorResponse
-	err = json.Unmarshal(invalid.Body.Bytes(), &invalidResponse)
+	err = json.Unmarshal(invalidTrailing.Body.Bytes(), &invalidResponse)
 	if err != nil {
 		t.Fatalf("decode trailing JSON error: %v", err)
 	}

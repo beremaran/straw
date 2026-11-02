@@ -178,7 +178,31 @@ func TestAdminPutUsesAuthenticatedActorInsteadOfRequestHeader(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if updated.Actor != "admin" || updated.Action != "update" {
-		t.Fatalf("audit record = actor %q, action %q; want authenticated admin update", updated.Actor, updated.Action)
+	if updated.Actor != "admin" || updated.Action.Kind != ConfigActionUpdate {
+		t.Fatalf("audit record = actor %q, action %+v; want authenticated admin update", updated.Actor, updated.Action)
+	}
+}
+
+func TestAdminWorkerActionRejectsUnknownActionAtBoundary(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	auth, err := NewAdminAuthenticator("admin-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	NewAdminHandler(fixture.admin, auth).Register(mux)
+
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/admin/workers/"+sharedTestWorkerID+"/restart", nil)
+	req.Header.Set("Authorization", "Bearer admin-secret")
+	req.Header.Set("If-Match", "1")
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("worker action status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	current, err := fixture.store.Current()
+	if err != nil || current.Revision != 1 {
+		t.Fatalf("unknown worker action changed config: revision=%d err=%v", current.Revision, err)
 	}
 }

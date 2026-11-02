@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke toolchain-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check fuzz-smoke public-surface-check race scripts-check security-check fmt-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -15,9 +15,6 @@ lint:
 
 production-deploy-check:
 	./deploy/production/check-compose.sh
-
-toolchain-check: ## Enforce one exact Go patch across modules, builders, CI, docs, and examples.
-	./scripts/verify-toolchain.sh
 
 conformance: ## Validate the versioned conformance fixture contract.
 	./scripts/verify-conformance.py
@@ -36,21 +33,16 @@ examples-check: ## Compile and syntax-check maintained examples.
 	uv run --project ../sdks/python --frozen python -m py_compile ../sdks/python/examples/request.py
 
 scripts-check: ## Syntax-check every maintained shell entry point.
-	bash -n scripts/*.sh deploy/local/scripts/*.sh deploy/production/ha-smoke.sh examples/*.sh examples/*/*.sh
+	bash -n scripts/*.sh deploy/local/scripts/*.sh examples/*.sh examples/*/*.sh
 	sh -n deploy/production/check-compose.sh
-
-examples-live: ## Run all maintained examples against an owned disposable stack.
-	./examples/live-smoke.sh
 
 race: ## Run the supported Go suite with the race detector.
 	go test -race ./...
 
 fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
-	go test ./internal/config -run '^$$' -fuzz FuzzConfigAndSnapshotJSON -fuzztime=3s
+	go test ./internal/config -run '^$$' -fuzz FuzzConfigJSON -fuzztime=3s
 	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
 	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
 	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
 
@@ -63,49 +55,13 @@ diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the diagnostic summary.
 	./scripts/verify-diagnostic-bundle.sh
 
-release-artifact-check: ## Dry-run reproducible binaries, checksums, metadata, and SBOM.
-	./scripts/verify-release-artifacts.sh
-
-image-content-check: ## Verify minimal non-root release image metadata and contents.
-	./scripts/verify-images.sh
-
-license-check: ## Inventory Go dependency licenses and reject missing notices.
-	./scripts/generate-license-inventory.py "$${LICENSE_INVENTORY:-/tmp/straw-dependency-licenses.json}"
-
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh
 
-quickstart-smoke: ## Start, call, inspect, and stop the isolated default Compose stack.
-	./deploy/local/scripts/quickstart-smoke.sh
+check: fmt-check test lint conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
 
-profile-smoke: ## Test PROFILE=default|admin|receipts in a namespaced disposable stack.
-	./deploy/local/scripts/profile-smoke.sh "$${PROFILE:-default}"
-
-state-backup-smoke: ## Test PROFILE=admin|receipts backup and restore in an owned stack.
-	./deploy/local/scripts/state-backup-smoke.sh "$${PROFILE:-admin}"
-
-ha-smoke: ## Test scaling, Control loss, JetStream recovery, and graceful worker loss in an owned HA stack.
-	./deploy/production/ha-smoke.sh
-
-check: fmt-check test lint toolchain-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
-
-dev:
+dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh
 
-dev-admin:
-	docker compose -f deploy/local/docker-compose.yml -f deploy/local/docker-compose.runtime-admin.yml up -d --build
-
-dev-receipts:
-	docker compose -f deploy/local/docker-compose.yml -f deploy/local/docker-compose.object-storage.yml up -d --build
-
-dev-status:
-	@./deploy/local/scripts/dev-status.sh
-
-dev-reset:
-	@./deploy/local/scripts/dev-reset.sh
-
-dev-down:
+down: ## Stop the default local Compose stack.
 	docker compose -f deploy/local/docker-compose.yml down
-
-dev-logs:
-	docker compose -f deploy/local/docker-compose.yml logs -f

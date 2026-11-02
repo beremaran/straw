@@ -29,8 +29,10 @@ Use `make help` for every maintained command. The default stack uses ports 4222,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
-- Protocol source, generated bindings, and the Go/Python SDKs live in their own tagged repositories listed in
-  [Public components and provenance](components.md); never copy or hand-edit generated bindings here.
+- Protocol source, generated bindings, and the Go/Python SDKs live in `../../../proto`, `../../../bindings`, and
+  `../../../sdks`.
+  See [Public components and provenance](components.md) for release history; never copy or hand-edit generated
+  bindings here.
 
 `make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
 
@@ -62,7 +64,7 @@ The [compatibility policy](compatibility.md) defines what each release type may 
 
 ## CI and releases
 
-Fast public CI is unprivileged. Trusted cross-repository compatibility and release publishing run separately, so
+Fast public CI is unprivileged. Trusted compatibility and release publishing run separately, so
 pull-request code never receives maintainer credentials.
 
 The exact release graph, artifact verification, upgrade order, and rollback procedure live in the
