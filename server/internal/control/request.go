@@ -52,10 +52,8 @@ const (
 )
 
 const (
-	headerNameProxyAuthorization = "proxy-authorization"
-	headerNameContentLength      = "content-length"
-	headerNameTransferEncoding   = "transfer-encoding"
 	headerNameConnection         = "connection"
+	headerCanonicalHost          = "Host"
 	headerCanonicalContentType   = "Content-Type"
 	headerCanonicalContentLength = "Content-Length"
 	requestBodyExceedsLimit      = "request body exceeds limit"
@@ -532,7 +530,7 @@ func validateHeaderPair(h HeaderPair) (int, error) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "header name is not a valid HTTP token"}
 	}
 
-	if strings.EqualFold(h.Name, "host") {
+	if strings.EqualFold(h.Name, headerCanonicalHost) {
 		return 0, &ValidationError{Code: errorCodeInvalidRequest, Message: "client-supplied Host header is rejected"}
 	}
 

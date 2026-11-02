@@ -60,6 +60,23 @@ func TestPrepareSnapshotRejectsInvalidInjectionHeaderFields(t *testing.T) {
 	}
 }
 
+func TestPrepareSnapshotRejectsDeniedInjectionHeaders(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"hOsT", "Content-Length", "Transfer-Encoding", "Connection", "PROXY-authorization", "X-Straw-Internal"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			snapshot := validRuntimeSnapshot()
+			snapshot.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: injectionOpSet, HeaderName: name, ValueBase64: "eA=="}}}}
+			_, err := PrepareSnapshot(snapshot)
+			if !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
 func TestPrepareSnapshotUpstreamProxy(t *testing.T) {
 	t.Parallel()
 

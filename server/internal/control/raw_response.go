@@ -6,9 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"golang.org/x/net/http/httpguts"
-
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 func (d *DefaultRequestDispatcher) streamRawResponse(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, w http.ResponseWriter) (dispatchResult, *PipelineError, bool) {
@@ -76,9 +75,17 @@ func writeRawResponseStart(w http.ResponseWriter, status uint32, headers []*stra
 		return
 	}
 
-	connectionHeaders := responseConnectionHeaders(headers)
+	var connectionValues []string
+
+	for _, header := range headers {
+		if strings.EqualFold(header.GetName(), headerNameConnection) {
+			connectionValues = append(connectionValues, string(header.GetValue()))
+		}
+	}
+
+	connectionHeaders := netpolicy.ConnectionHeaderNames(connectionValues)
 	for _, h := range headers {
-		if !rawResponseHeaderAllowed(h.GetName(), connectionHeaders) {
+		if !netpolicy.HeaderAllowed(h.GetName(), netpolicy.HeaderRawResponse, connectionHeaders) {
 			continue
 		}
 
@@ -99,7 +106,7 @@ func writeRawTrailers(w http.ResponseWriter, trailers []*strawpb.Header) {
 	}
 
 	for _, h := range trailers {
-		if !rawResponseHeaderAllowed(h.GetName(), nil) {
+		if !netpolicy.HeaderAllowed(h.GetName(), netpolicy.HeaderRawResponse, nil) {
 			continue
 		}
 
@@ -107,41 +114,6 @@ func writeRawTrailers(w http.ResponseWriter, trailers []*strawpb.Header) {
 	}
 
 	flushRawResponse(w)
-}
-
-func responseConnectionHeaders(headers []*strawpb.Header) map[string]struct{} {
-	out := map[string]struct{}{}
-
-	for _, header := range headers {
-		if !strings.EqualFold(header.GetName(), headerNameConnection) {
-			continue
-		}
-
-		for name := range strings.SplitSeq(string(header.GetValue()), ",") {
-			out[strings.ToLower(strings.TrimSpace(name))] = struct{}{}
-		}
-	}
-
-	return out
-}
-
-func rawResponseHeaderAllowed(name string, connectionHeaders map[string]struct{}) bool {
-	if !httpguts.ValidHeaderFieldName(name) || strings.HasPrefix(strings.ToLower(name), "x-straw-") {
-		return false
-	}
-
-	lower := strings.ToLower(name)
-	if _, ok := connectionHeaders[lower]; ok {
-		return false
-	}
-
-	switch lower {
-	case headerNameTransferEncoding, headerNameContentLength, headerNameConnection, headerNameProxyAuthorization,
-		"keep-alive", "proxy-authenticate", "proxy-connection", "te", "trailer", "upgrade":
-		return false
-	default:
-		return true
-	}
 }
 
 func flushRawResponse(w http.ResponseWriter) {
