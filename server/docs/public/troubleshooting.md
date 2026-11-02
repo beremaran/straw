@@ -5,8 +5,8 @@
 Run:
 
 ```sh
-make dev-status
-make dev-logs
+docker compose -f deploy/local/docker-compose.yml ps
+docker compose -f deploy/local/docker-compose.yml logs
 ```
 
 Check for occupied ports, Docker build failures, and NATS health. Use the port overrides in the
@@ -90,26 +90,24 @@ curl -fsS -X PUT \
 raise the reviewed static limit, or use a request/response receipt where the selected profile supports it. A response
 receipt requires object storage; it does not make an inline request body unlimited.
 
-`header_injection_failed` means a runtime injection operation produced a reserved, malformed, CR/LF-containing, or
-oversized header. Check the complete snapshot's base64 values and the reserved-header list in
-[Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by allowing hop-by-hop or
-`X-Straw-*` headers.
+`header_injection_failed` means a runtime injection operation produced a reserved or malformed header, contained
+invalid HTTP field-value control bytes, or exceeded a size limit. Check the complete snapshot's base64 values and the
+reserved-header list in [Configuration](configuration.md#runtime-header-injection); do not bypass the rejection by
+allowing hop-by-hop or `X-Straw-*` headers.
 
 ## TLS proxy failures
 
-For the production HAProxy overlay, check the merged Compose configuration, certificate/key file permissions and
-order, and the Control readiness path:
+For a manually composed production TLS proxy, check the retained production Compose configuration, certificate/key file
+permissions and order, and the Control readiness path:
 
 ```sh
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.yml -f deploy/production/compose.tls.yml config
-make tls-proxy-check
+docker compose --env-file deploy/production/.env -f deploy/production/compose.yml config
 curl --fail-with-body --cacert /path/to/managed-ca.pem \
   "https://127.0.0.1:${STRAW_TLS_PORT:-8443}/readyz"
 ```
 
-The checked-in TLS check uses an ephemeral QA certificate and is not a production certificate installation step. Keep
-certificate verification enabled when reproducing a client failure.
+`make production-deploy-check` validates the retained local and production Compose configurations. Keep certificate
+verification enabled when reproducing a client failure.
 
 ## `route_unavailable` or assignment errors
 
@@ -149,12 +147,12 @@ apply the narrow fix, then collect only sanitized escalation data.
 
 | Symptom | Fast check | Likely causes and confirmation | Fix |
 | --- | --- | --- | --- |
-| health is up but readiness is down | `curl -fsS localhost:9090/readyz`; inspect component JSON logs | NATS/Redis unavailable, startup snapshot missing, draining shutdown; confirm backend health and `straw_runtime_state_available` | restore the dependency or configuration; never bypass readiness in the load balancer |
+| health is up but readiness is down | `curl -fsS localhost:9090/readyz`; inspect component JSON logs | NATS or JetStream KV unavailable, startup snapshot missing, draining shutdown; confirm NATS and bucket health | restore the dependency or configuration; never bypass readiness in the load balancer |
 | worker absent/saturated | inspect `straw_worker_sessions`, `straw_workers_available`, heartbeat age and `/api/v1/admin/workers` | NATS credentials, protocol/tag mismatch, capacity exhausted, disabled/draining worker | correct compatible tag/credentials or add capacity; undrain only after work is safe |
 | high latency/timeouts | compare request, routing, assignment, and NATS histograms | no capacity, slow DNS/TLS/upstream, deadline too small, NATS delay | isolate the stage, scale or repair it, then adjust a documented limit deliberately |
 | DNS/TLS/redirect failure | reproduce with the same destination mode and policy from Egress network | direct denied IP/CNAME, remote provider DNS/ACL, missing CA, SNI/certificate, redirect, proxy mismatch | fix DNS/cert/policy or provider ACL; do not pretend local DNS preflight enforces a provider-owned result |
 | HTTP/2/fingerprint failure | inspect error code and executed profile evidence | unsupported worker profile, peer HTTP/2 incompatibility, fallback cache | use a supported compatible profile or ordinary TLS; preserve fallback evidence |
-| Redis HA degradation | check Redis and `straw_runtime_state_*` | TLS/auth/network failure, expired ownership, slow operation | restore Redis before admitting traffic; allow fencing/TTLs to converge |
+| JetStream HA degradation | check NATS JetStream health and the runtime-state bucket | NATS connectivity, bucket configuration, expired ownership, or slow operation | restore JetStream before admitting HA traffic; allow session TTLs to converge |
 | JetStream rollout stalls | inspect `/api/v1/admin/rollouts` and NATS JetStream health | worker offline/incompatible, bucket unavailable, invalid snapshot acknowledgement | restore bucket/worker and roll back through the Admin API if required |
 | receipt/S3 failure | inspect receipt state and receipt counters | credentials/permissions, clock skew, retention, missing part, checksum/size mismatch | repair storage/time/config; retry resumable parts or create a new rejected receipt |
 | disk pressure | inspect JetStream and receipt volume usage | retention/history too large, cleanup stopped, log growth | preserve required backup, restore cleanup, then resize or shorten reviewed retention |

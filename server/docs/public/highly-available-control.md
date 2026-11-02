@@ -1,62 +1,103 @@
 # Highly available Control
 
-The optional HA profile lets a readiness-aware load balancer send any request to any Control instance. It adds Redis
-for expiring coordination state and enables JetStream for durable runtime configuration. The default `make dev` stack
-is unchanged and still requires only NATS.
+The optional HA profile lets a readiness-aware load balancer send requests to any Control instance. Controls share
+worker sessions, sticky pins, request ownership, cooldowns, and instance leases in a JetStream KV bucket. The default
+`make dev` stack remains unchanged and uses Core NATS only.
 
 ```mermaid
 flowchart TB
   LB["Readiness-aware load balancer<br/>(HAProxy in the example)"]
   LB --> C1["Control 1"]
   LB --> C2["Control 2"]
-  C1 <--> R[("Redis<br/>expiring coordination state")]
-  C2 <--> R
-  C1 <--> N[("NATS + JetStream KV<br/>transport and durable config")]
+  C1 <--> N[("NATS + JetStream KV<br/>transport and shared state")]
   C2 <--> N
   N <--> W1["Egress worker"]
   N <--> W2["Egress worker"]
 ```
 
-Any Control can route against the shared worker fleet because worker sessions, capacity, and request ownership live
-in Redis with TTLs and fencing.
+The standalone example enables JetStream on its NATS server and creates a file-backed KV bucket for coordination.
+Use a clustered JetStream deployment with appropriate availability for production. Protect NATS with authentication,
+TLS, and network controls.
 
-## Start the adaptable example
+Redis state is not imported. Restart all Controls together when moving an existing HA deployment to JetStream; workers
+register again, and active request ownership records do not transfer.
 
-Copy the production environment template, replace every secret, and start the standalone profile:
+## Compose an HA topology manually
 
-```sh
-cp deploy/production/.env.example deploy/production/.env
-$EDITOR deploy/production/.env
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.ha.yml up -d --build
+The supported production Compose file remains a single-Control example. For HA, manually adapt that file into one
+Compose project with authenticated JetStream NATS, two or more Control services, a readiness-aware load balancer, and
+Egress workers. Preserve the monorepo build context (`../../..`), internal backend network, read-only containers,
+`/tmp` tmpfs, `no-new-privileges`, health checks, and loopback binding for Control metrics. Give every Control a unique
+`STRAW_CONTROL_INSTANCE_ID`. HA requires TLS or an equivalent private encrypted network for NATS.
+
+Add this `runtime_state` object to the one Control JSON configuration used by all instances, and enable runtime
+administration as described in [Runtime administration](runtime-administration.md):
+
+```json
+{
+  "config_version": "v1",
+  "control": {
+    "runtime_state": {
+      "backend": "jetstream",
+      "bucket": "STRAW_RUNTIME_STATE",
+      "prefix": "straw",
+      "instance_id_env": "STRAW_CONTROL_INSTANCE_ID",
+      "worker_ttl_ms": 30000,
+      "request_ttl_ms": 130000,
+      "instance_ttl_ms": 15000,
+      "operation_timeout_ms": 1000
+    }
+  }
+}
 ```
 
-HAProxy listens on loopback port `8080` and checks each Control's `/readyz` endpoint on its metrics port. Control
-metrics are available on loopback ports `9091` and `9092`. The example is a topology pattern, not a turnkey production
-system: replace its single NATS and Redis containers with availability models appropriate to your environment, use
-`rediss://` across untrusted networks, terminate public TLS, and move secrets into a secret manager.
+Enable JetStream and persistent storage on NATS. The NATS server configuration requires a payload limit above Straw's configured frame limit, as well as monitoring and a writable JetStream directory. For example:
 
-## Coordination and ownership
+```text
+port: 4222
+http: 8222
+max_payload: 2MB
+jetstream {
+  store_dir: "/data"
+}
+```
 
-Redis keys use the configured prefix and explicit TTLs:
+Configure the load balancer to route requests to healthy Controls and expose only its intended listener. A readiness-aware HAProxy backend can use the Control metrics port for health checks:
+
+```text
+backend controls
+  balance roundrobin
+  option httpchk GET /readyz
+  server control-1 control-1:8080 check port 9090
+  server control-2 control-2:8080 check port 9090
+```
+
+The former standalone Compose and NATS HA files have been removed; compose this topology for the target environment.
+
+## Shared state and expiry
+
+JetStream KV keys use the configured prefix and individual expiration times:
 
 | State | Ownership and fencing | Expiry |
 | --- | --- | --- |
-| Worker session, heartbeat, health and capacity | a new registration replaces the session fence; stale heartbeats cannot overwrite it | `worker_ttl_ms`, refreshed by heartbeats |
-| Worker failure cooldown | scoped to worker and fenced session | failure window and cooldown durations |
-| Sticky route | deployment and sticky-session ID | routing rule TTL, refreshed on use |
-| In-flight request | unique Control instance ID | `request_ttl_ms`, renewed while the request context lives |
-| Control instance | unique Control instance ID and `active`/`draining` state | `instance_ttl_ms`, refreshed every one third of the TTL |
-| Configuration version | monotonic version hint | no TTL; JetStream KV remains authoritative |
+| Worker session, heartbeat, health, and capacity | Registration replaces the session ID; updates use the KV revision | `worker_ttl_ms`, refreshed by heartbeats |
+| Worker failure cooldown | Scoped to worker and session ID | Failure window and cooldown durations |
+| Sticky route | Deployment and sticky-session ID | Routing rule TTL, refreshed on use |
+| In-flight request | Unique Control instance ID | `request_ttl_ms`, refreshed while the request is active |
+| Control instance | Unique Control instance ID and `active` or `draining` state | `instance_ttl_ms`, refreshed every third of the TTL |
 
-Assignment messages and request streams remain idempotent and fenced by request, worker, and worker-session IDs.
-Capacity reported by the worker is shared for selection; the worker's assignment acknowledgement remains the final
-admission authority when Controls race for the last slot. Administrative cancellation looks up the request owner and
-publishes to that instance's NATS cancellation subject. Request payloads never enter Redis.
+Per-key expiry requires NATS Server 2.11 or newer. The bucket must enable delete markers for expired keys. Straw
+creates its runtime-state bucket with that setting and fails startup if an existing bucket lacks per-key TTL support.
+Configured key TTLs must be at least one second.
+
+Assignment messages and request streams remain fenced by request, worker, and session IDs. The worker's assignment
+acknowledgement remains the final admission authority when Controls race for the last capacity slot. Administrative
+cancellation looks up the request owner and publishes to that instance's NATS cancellation subject. Request payloads
+never enter the runtime-state bucket.
 
 Runtime configuration requires `runtime_admin.enabled`. Every Control loads the JetStream KV record before serving,
-subscribes to fast snapshot invalidation, and also polls the durable record. A missed notification therefore converges
-without making Redis a configuration database.
+subscribes to fast snapshot invalidation, and polls the durable record. A missed notification therefore converges
+without mixing coordination records with durable configuration.
 
 ## Failure behavior
 
@@ -64,34 +105,12 @@ without making Redis a configuration database.
   fleet. Client connections held by the failed process are lost; replay only requests that are safe to replay.
 - **Control drains:** SIGTERM fails readiness first, marks the instance `draining`, and waits through the configured
   request deadline plus five seconds for its active requests.
-- **Redis is unavailable:** `/healthz` stays `200`, `/readyz` becomes `503`, worker routing fails closed, new sticky
-  pins and remote administrative cancellation are unavailable, and durable configuration is untouched. Existing
-  request streams can continue until an ownership renewal fails, at which point Control cancels them safely.
-- **Redis returns:** the instance lease probe reconnects automatically, readiness returns to `200`, worker heartbeats
-  repopulate expired sessions, and routing resumes. No restart is required.
+- **JetStream KV is unavailable:** `/healthz` stays `200`, `/readyz` becomes `503`, and shared-state routing fails
+  closed. Existing streams continue until an ownership renewal fails, at which point Control cancels them.
+- **JetStream KV returns:** readiness recovers after the bucket status probe succeeds. Worker heartbeats refresh their
+  expiring sessions, and routing resumes without a Control restart.
 - **NATS is unavailable:** request transport and worker coordination cannot proceed. Use NATS availability and
   monitoring appropriate to the deployment.
 
-## Run the failure drills
-
-The drill script affects only the Compose resources in the HA example. Export the same request token stored in `.env`
-before the Control-loss drill:
-
-```sh
-export STRAW_AUTH_TOKEN='the-value-from-deploy/production/.env'
-deploy/production/failure-drill.sh control-loss
-deploy/production/failure-drill.sh redis-outage
-```
-
-`control-loss` stops one Control, sends a request through HAProxy, and restarts the instance on exit. `redis-outage`
-pauses Redis, waits for the instance lease probes, verifies both readiness endpoints return `503`, and always unpauses
-Redis on exit. After either drill, confirm readiness and inspect:
-
-```sh
-curl -fsS http://127.0.0.1:9091/readyz
-curl -fsS http://127.0.0.1:9091/metrics | grep straw_runtime_state
-```
-
-Alert when `straw_runtime_state_available` is `0`, when `straw_runtime_state_errors_total` increases, or when fewer
-than two Control readiness targets remain. Also monitor worker heartbeat age and NATS health; Control redundancy does
-not replace resilient NATS and Redis deployments.
+Monitor NATS JetStream health, worker heartbeat age, and the number of ready Control targets. Control redundancy
+depends on resilient NATS and JetStream deployments.

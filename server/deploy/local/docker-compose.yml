@@ -16,8 +16,8 @@ services:
 
   control:
     build:
-      context: ../..
-      dockerfile: deploy/docker/Dockerfile.control
+      context: ../../..
+      dockerfile: server/deploy/docker/Dockerfile.control
     ports:
       - "${STRAW_CONTROL_API_PORT:-8080}:8080"
       - "${STRAW_CONTROL_METRICS_PORT:-9090}:9090"
@@ -35,8 +35,8 @@ services:
 
   egress:
     build:
-      context: ../..
-      dockerfile: deploy/docker/Dockerfile.egress
+      context: ../../..
+      dockerfile: server/deploy/docker/Dockerfile.egress
     volumes:
       - ./egress.json:/etc/straw/egress.json:ro
     depends_on:

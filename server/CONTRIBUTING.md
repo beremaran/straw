@@ -16,7 +16,7 @@ By participating, you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.m
 
 Required for all changes:
 
-- Go 1.26.5 (the exact version declared by `go.mod`)
+- Go (use the version declared by `go.mod`)
 - Docker with Compose v2
 - `make`
 - `golangci-lint`
@@ -57,15 +57,14 @@ make check
 make production-deploy-check
 ```
 
-For Python SDK integration against the workspace versions:
+For Python SDK changes:
 
 ```sh
-uv sync --frozen
-uv run --frozen python -m unittest discover integration/python
+make -C ../sdks/python check
 ```
 
-The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development happens
-in `../sdks/python`.
+The monorepo's root `uv.lock` resolves the Python SDK and bindings from this checkout. Python SDK development and
+tests live in `../sdks/python`.
 
 ## Choose verification by risk
 
@@ -78,9 +77,8 @@ when the affected claim requires them:
 | Concurrency, cancellation, streams, shared state | focused Go test | `make race` |
 | Parsers or state machines | unit/fuzz seed | `make fuzz-smoke` |
 | Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
-| Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
-| HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
-| Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
+| Maintained examples | compile and syntax checks | `make examples-check` |
+| Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
 | Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
@@ -99,10 +97,6 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
-
-Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
-product gates, not release-end cleanup.
 
 ## Pull requests
 

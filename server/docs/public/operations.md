@@ -5,7 +5,7 @@
 Control exposes these endpoints on its metrics port (default `9090`):
 
 - `/healthz`: process liveness;
-- `/readyz`: service readiness, including Redis reachability in HA mode;
+- `/readyz`: service readiness, including JetStream KV reachability in HA mode;
 - `/metrics`: Prometheus text format.
 
 Egress exposes `/healthz`, `/readyz` and `/metrics` on its health port (default `8090`). A worker has one listener;
@@ -28,9 +28,6 @@ Prometheus metrics use bounded labels. Counters are cumulative process-lifetime 
 | `straw_worker_sessions` | gauge | none | sessions | all | registered live worker sessions |
 | `straw_workers_available` | gauge | none | workers | all | workers currently eligible for assignment |
 | `straw_worker_heartbeat_age_seconds` | gauge | none | seconds | all | age of the stalest registered heartbeat; rising age indicates worker/NATS trouble |
-| `straw_runtime_state_available` | gauge | none | boolean (`0`/`1`) | HA | `1` only while Redis coordination is reachable |
-| `straw_runtime_state_operations_total` | counter | none | operations | HA | shared Redis coordination operations attempted |
-| `straw_runtime_state_errors_total` | counter | none | errors | HA | failed shared Redis coordination operations |
 | `straw_receipts_created_total` | counter | none | receipts | receipts | durable receipts created |
 | `straw_receipt_parts_uploaded_total` | counter | none | parts | receipts | parts uploaded or replaced |
 | `straw_receipts_verified_total` | counter | none | receipts | receipts | receipts passing size and checksum verification |
@@ -90,7 +87,6 @@ The checked-in starter rules are deliberately small. Their PromQL and windows ar
 | --- | --- | --- | --- |
 | `StrawNoAvailableWorkers` | `straw_workers_available == 0` | 2m | Check worker readiness, pool eligibility, and NATS before adding capacity. |
 | `StrawNATSErrors` | `rate(straw_nats_errors_total[5m]) > 0` | 5m | Inspect NATS health, credentials, reconnects, and payload limits. |
-| `StrawHAStateUnavailable` | `straw_runtime_state_available == 0` | 1m | Restore Redis coordination before admitting HA traffic. |
 | `StrawReceiptRejections` | `increase(straw_receipts_rejected_total[15m]) > 0` | none | Inspect declared size/checksum, part uploads, storage, and clock/credential errors. |
 | `StrawEgressSaturated` | `straw_egress_active_requests / straw_egress_concurrency_limit > 0.9 and straw_egress_concurrency_limit > 0` | 5m | Add workers or raise `egress.capabilities.max_concurrency` once upstream latency is ruled out. |
 | `StrawEgressUpstreamErrors` | ratio of `straw_egress_upstream_errors_total` to `straw_egress_assignments_total` over 5m `> 0.25` | 10m | Split by `code` to separate DNS, TLS, reset, and policy denials from upstream outages. |
@@ -125,15 +121,15 @@ documented error codes for automation.
 
 ## Suggested service indicators and alerts
 
-Track successful request ratio, p95/p99 latency, assignment availability, worker saturation, NATS errors, Redis
-availability for HA, and receipt rejection/expiry. Choose objectives from your traffic and upstreams; 99.9% success
+Track successful request ratio, p95/p99 latency, assignment availability, worker saturation, NATS and JetStream
+health, and receipt rejection/expiry. Choose objectives from your traffic and upstreams; 99.9% success
 for eligible requests is an example, not a promise. Starter alerts live in
 `deploy/monitoring/prometheus-alerts.yml` and are intentionally not a universal production policy.
 
 ## Scaling and shutdown
 
 Scale Egress workers for outbound concurrency. A single Control is the simplest deployment. For Control HA, place at
-least two Redis-backed Controls behind a readiness-aware load balancer. On SIGTERM, Control fails readiness and gives
+least two JetStream-backed Controls behind a readiness-aware load balancer. On SIGTERM, Control fails readiness and gives
 active HTTP requests up to the configured maximum request timeout plus five seconds to finish before draining NATS.
 
 ## Operate executor pools
@@ -191,15 +187,9 @@ current snapshot. See [Runtime administration](runtime-administration.md#back-up
 
 When receipt storage is enabled, back up durable receipt records and verified bodies according to their explicit
 retention, monitor rejection/expiry counters, and test cleanup plus interrupted-upload recovery. The S3 bucket or
-local volume is optional application data; NATS and Redis never contain receipt bodies.
+local volume is optional application data; NATS and JetStream never contain receipt bodies.
 
-The owned local backup/restore drills are `make state-backup-smoke PROFILE=admin` and
-`make state-backup-smoke PROFILE=receipts`. They stop a uniquely named disposable stack, archive its named volume,
-delete/recreate the volume, restore it, restart services, and verify runtime configuration or receipt content. Never
-point these commands at shared or production Compose projects. Production backup tooling must provide equivalent
-application-consistent snapshots, encryption, retention, and restore verification.
-
-Run `make ha-smoke` for the owned HA failure drill. It creates a uniquely named disposable stack, scales Egress to
-two workers, verifies service through one Control loss, confirms both Controls become unready during a Redis outage
-and recover afterward, then stops one worker gracefully and verifies requests continue. It removes all namespaced
-containers, networks, and volumes on exit.
+Test backup and restore procedures against an isolated staging deployment before relying on them in production.
+Production backup tooling must provide application-consistent snapshots, encryption, retention, and restore
+verification. To validate HA recovery, exercise readiness through Control loss, JetStream outages and recovery, and
+worker loss in staging.

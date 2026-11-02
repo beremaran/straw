@@ -9,8 +9,8 @@ controls you would apply to an internal egress gateway.
 - If runtime administration is enabled, set a different long random `STRAW_ADMIN_TOKEN`; restrict `/admin/` and
   `/api/v1/admin/*` more tightly than the request endpoint.
 - Authenticate NATS and keep it off the public internet.
-- In the HA profile, authenticate Redis, prefer `rediss://` outside a private host network, restrict it to Controls,
-  and use a high-availability Redis service appropriate to your recovery objectives.
+- In the HA profile, authenticate and encrypt NATS connections, restrict JetStream access to intended components,
+  and use a JetStream deployment with availability appropriate to your recovery objectives.
 - Restrict Control, metrics, NATS monitoring, and worker health listeners with network policy or firewalls.
 - Run separate deployments for workloads that must not share policy or credentials.
 - Pin container images and review configuration changes.
@@ -68,16 +68,19 @@ session IDs must not be logged at all.
 
 ## Profile hardening and verification checklist
 
-| Profile | Required review before production | Owned verification |
+The repository runs unit tests and validates the production Compose configurations. It does not run live profile,
+backup, or HA failure drills. Exercise those procedures in an isolated staging deployment.
+
+| Profile | Required review before production | Repository evidence |
 | --- | --- | --- |
-| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | `make profile-smoke PROFILE=default`, destination-policy tests, and a synthetic-secret log review |
-| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | `make profile-smoke PROFILE=admin` and `make state-backup-smoke PROFILE=admin` |
-| HA Control | all default/admin controls in use; authenticated Redis ACL scoped to the Straw key prefix; `rediss://` or an equivalent private encrypted network; Redis/NATS reachable only by intended components; fencing and degraded readiness monitored | `make ha-smoke`, including Redis outage/recovery and Control loss |
-| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | `make profile-smoke PROFILE=receipts` and `make state-backup-smoke PROFILE=receipts`, including checksum rejection |
+| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | destination-policy tests, `make security-check`, and a synthetic-secret log review |
+| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | Control tests and `make docs-check` |
+| HA Control | all default/admin controls in use; NATS credentials restricted to intended subjects and KV buckets; TLS or an equivalent private encrypted network; NATS reachable only by intended components; fencing and degraded readiness monitored | Control tests and `make production-deploy-check` |
+| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | receipt tests and `make production-deploy-check` |
 | Custom workers | distinct NATS credentials and least-privilege subjects; compatible protocol/SDK tags; outbound network policy; no long-lived object-store credential; bounded/redacted worker logs | `make conformance` plus the worker implementation's admission test |
 
 Record the image digest, configuration revision, verification timestamp, and reviewer. Do not promote a profile when
-its owned verification is skipped or when logs contain synthetic canary tokens, URLs, headers, or bodies.
+the required review is incomplete or when logs contain synthetic canary tokens, URLs, headers, or bodies.
 
 ## Request behavior
 
@@ -87,8 +90,8 @@ suffix checks; trusted remote mode has the explicit limitations above. See [Dest
 safety](architecture.md#destination-policy-and-egress-safety) for the built-in denied ranges, override precedence, and
 redirect behavior. TLS is verified by the worker's HTTP stack.
 
-Bearer tokens, NATS passwords, and the Redis URL are environment values in the production examples. URL-encode Redis
-credentials when necessary. Do not commit `.env` files or place secret values in JSON configuration.
+Bearer tokens and NATS passwords are environment values in the production examples. Do not commit `.env` files or
+place secret values in JSON configuration.
 
 Receipt object URLs are short-lived bearer capabilities scoped to one deployment/request assignment. Egress never
 receives long-lived object-storage credentials and re-checks the declared size and SHA-256. Treat Control access,

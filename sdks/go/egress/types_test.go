@@ -22,10 +22,11 @@ const (
 func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	t.Parallel()
 
+	poolRef := &strawpb.RegisterRequest_PoolRef{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}
 	req, err := BuildRegisterRequest(
 		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
 		Capabilities{
-			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}},
+			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{poolRef, nil},
 			Tags:                  []string{"local"},
 			Countries:             []string{"AU"},
 			Regions:               []string{"wa"},
@@ -39,11 +40,18 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildRegisterRequest: %v", err)
 	}
+
 	if !slices.Equal(req.GetCountries(), []string{"AU"}) || req.GetMaxConcurrency() != 4 || !req.GetInitialDraining() {
 		t.Fatalf("capabilities not copied into RegisterRequest: %+v", req)
 	}
 	if got := req.GetAllowedPools()[0].GetUpstreamProxyId(); got != testUpstreamProxyID {
 		t.Fatalf("upstream proxy id = %q, want proxy-1", got)
+	}
+	if req.GetAllowedPools()[0] != poolRef {
+		t.Fatal("allowed pool reference was copied")
+	}
+	if req.GetAllowedPools()[1] == nil || req.GetAllowedPools()[1].GetPoolId() != "" {
+		t.Fatalf("nil allowed pool reference = %v, want an empty reference", req.GetAllowedPools()[1])
 	}
 	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS || !slices.Equal(req.GetSupportedIngressModes(), []strawpb.IngressMode{strawpb.IngressMode_INGRESS_MODE_REST}) {
 		t.Fatalf("typed capabilities = executor %v, ingress %v", req.GetExecutorType(), req.GetSupportedIngressModes())
@@ -84,7 +92,16 @@ func TestBuildRegisterRequestRejectsUnknownCapabilityLabels(t *testing.T) {
 func TestBuildHeartbeat(t *testing.T) {
 	t.Parallel()
 
-	hb := BuildHeartbeat(Identity{WorkerID: testWorker1}, "sess_1", strawpb.WorkerHealth_WORKER_HEALTH_READY, 2, 6, 8, true)
+	args := HeartbeatArgs{
+		Identity:          Identity{WorkerID: testWorker1},
+		SessionID:         "sess_1",
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		ActiveRequests:    2,
+		AvailableCapacity: 6,
+		MaxConcurrency:    8,
+		Draining:          true,
+	}
+	hb := BuildHeartbeat(args)
 	if hb.GetWorkerId() != testWorker1 || hb.GetSessionId() != "sess_1" || hb.GetHealth() != strawpb.WorkerHealth_WORKER_HEALTH_READY {
 		t.Fatalf("heartbeat = %+v, unexpected identity/session/health", hb)
 	}
@@ -144,15 +161,56 @@ func TestSubjectsValidateSafeTokens(t *testing.T) {
 	}
 }
 
+func TestValidateMaxPayload(t *testing.T) {
+	t.Parallel()
+
+	maxPayload := uint64(1_120_000)
+	err := ValidateMaxPayload(&maxPayload, 1_048_576, 1_000_000, 1_000_000)
+	if err != nil {
+		t.Fatalf("ValidateMaxPayload() error = %v", err)
+	}
+	tooSmall := uint64(1_100_000)
+	err = ValidateMaxPayload(&tooSmall, 1_048_576, 1_000_000, 1_000_000)
+	if err == nil {
+		t.Fatal("ValidateMaxPayload() = nil, want error")
+	}
+}
+
+func TestValidateServersRejectsWhitespaceOnly(t *testing.T) {
+	t.Parallel()
+
+	for _, server := range []string{"", " \t\n"} {
+		err := ValidateServers([]string{server})
+		if err == nil {
+			t.Fatalf("ValidateServers(%q) = nil, want error", server)
+		}
+	}
+}
+
+func TestValidateServersAcceptsConfiguredListAndRejectsEmptyList(t *testing.T) {
+	t.Parallel()
+
+	err := ValidateServers([]string{"nats://nats:4222"})
+	if err != nil {
+		t.Fatalf("ValidateServers() error = %v", err)
+	}
+
+	err = ValidateServers(nil)
+	if err == nil {
+		t.Fatal("ValidateServers(nil) = nil, want error")
+	}
+}
+
 func TestEnvelopeRoundTrip(t *testing.T) {
 	t.Parallel()
 
 	env := &strawpb.Envelope{
-		RequestId:     "req_1",
-		DeploymentId:  testTenantA,
-		TraceId:       "trace_1",
-		ProtocolMajor: ProtocolMajor,
-		Attempt:       1,
+		RequestId:      "req_1",
+		DeploymentId:   testTenantA,
+		TraceId:        "trace_1",
+		ProtocolMajor:  ProtocolMajor,
+		Attempt:        1,
+		DeadlineUnixMs: 12345,
 		Payload: &strawpb.Envelope_StreamFrame{
 			StreamFrame: &strawpb.StreamFrame{
 				StreamSeq: 1,
