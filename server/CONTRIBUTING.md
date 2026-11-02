@@ -21,8 +21,7 @@ Required for all changes:
 - `make`
 - `golangci-lint`
 
-Python changes also require uv. Documentation-site changes require Node.js 20 or later. The root `.tool-versions`
-pins the versions CI uses.
+Python changes also require uv. The root `.tool-versions` pins the versions CI uses.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git

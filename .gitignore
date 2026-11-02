@@ -19,8 +19,6 @@ htmlcov/
 node_modules/
 *.tsbuildinfo
 coverage/
-.docusaurus/
-.cache-loader/
 test-results/
 playwright-report/
 playwright/.cache/
