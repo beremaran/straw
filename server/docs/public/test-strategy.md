@@ -7,7 +7,7 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 | Validation, state, errors | Go/Python unit and table tests | `make test` and `make -C ../sdks/python check` | CI |
 | Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol compatibility | Versioned manifest and cross-repository consumers | `make conformance` | compatibility |
+| Protocol fixtures | Versioned manifest and JSON fixtures | `make conformance` | CI |
 | Public dependency graph | Empty private-module settings and exact tags | `make clean-room-check` | CI |
 | Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
 | Secret residue | Tracked-tree credential pattern scan | `make security-check` | CI |
