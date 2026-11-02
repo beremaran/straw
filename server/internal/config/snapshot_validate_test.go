@@ -12,6 +12,7 @@ import (
 const (
 	testSnapshotInjectionHeaderName = "X-Test"
 	testPreparedInjectionValue      = "value"
+	testDestinationHostRuleID       = "host-rule"
 )
 
 const validUpstreamProxySnapshotCase = "valid"
@@ -142,12 +143,12 @@ func TestSnapshotCloneIsolatesExecutorPoolUpstreamProxy(t *testing.T) {
 	}
 }
 
-func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *testing.T) {
+func TestPrepareSnapshotNormalizesDestinationRulesAndReplacesDerivedValues(t *testing.T) {
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
 	s.DenyRules = []DenyRule{
-		{ID: "host-rule", RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", NormalizedCIDR: "stale"},
+		{ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", Normalized: "stale"},
 		{ID: "suffix-rule", RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: "*.Example.COM"},
 		{ID: "cidr-rule", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.168.1.42/24"},
 		{ID: "ip-rule", RuleType: denyRuleTypeIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.0.2.1"},
@@ -161,35 +162,91 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndClearsDerivedFields(t *test
 		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
 	want := []DenyRule{
-		{ID: "host-rule", NormalizedHost: "xn--bcher-kva.example"},
-		{ID: "suffix-rule", NormalizedHost: "example.com"},
-		{ID: "cidr-rule", NormalizedCIDR: "192.168.1.0/24"},
-		{ID: "ip-rule", NormalizedIP: "192.0.2.1"},
-		{ID: "cname-rule", NormalizedName: "cdn.example"},
-		{ID: "private-rule", NormalizedCIDR: "10.0.0.0/8"},
-		{ID: "metadata-rule", NormalizedIP: "169.254.169.254"},
+		{ID: testDestinationHostRuleID, Normalized: "xn--bcher-kva.example"},
+		{ID: "suffix-rule", Normalized: "example.com"},
+		{ID: "cidr-rule", Normalized: "192.168.1.0/24"},
+		{ID: "ip-rule", Normalized: "192.0.2.1"},
+		{ID: "cname-rule", Normalized: "cdn.example"},
+		{ID: "private-rule", Normalized: "10.0.0.0/8"},
+		{ID: "metadata-rule", Normalized: "169.254.169.254"},
 	}
 	for i, rule := range prepared.DenyRules {
-		if rule.ID != want[i].ID || rule.NormalizedHost != want[i].NormalizedHost || rule.NormalizedCIDR != want[i].NormalizedCIDR || rule.NormalizedIP != want[i].NormalizedIP || rule.NormalizedName != want[i].NormalizedName {
-			t.Fatalf("rule %q = %+v, want derived fields from %+v", rule.ID, rule, want[i])
+		if rule.ID != want[i].ID || rule.Normalized != want[i].Normalized {
+			t.Fatalf("rule %q = %+v, want derived value from %+v", rule.ID, rule, want[i])
 		}
 	}
 }
 
-func TestPrepareSnapshotRequiresRawPatternForDestinationRules(t *testing.T) {
+func TestPrepareSnapshotRejectsNormalizedOnlyDestinationInput(t *testing.T) {
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
 	s.DenyRules = []DenyRule{{
-		ID:             "normalized-only-host-rule",
-		RuleType:       denyRuleTypeHost,
-		Action:         denyRuleActionDeny,
-		NormalizedHost: "example.com",
+		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example",
 	}}
 
 	_, err := PrepareSnapshot(s)
 	if !errors.Is(err, ErrInvalidSnapshot) {
-		t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+		t.Fatalf("PrepareSnapshot() error = %v, want normalized-only input rejected", err)
+	}
+
+	legacyJSON := []byte(`{"config_version":1,"default_timeout_ms":60000,"max_timeout_ms":300000,"destination_policy":[{"id":"host-rule","rule_type":"host","action":"deny","enabled":true,"normalized_host":"blocked.example"}]}`)
+	var decoded Snapshot
+	err = json.Unmarshal(legacyJSON, &decoded)
+	if err != nil {
+		t.Fatalf("json.Unmarshal(legacy normalized-only snapshot) error = %v", err)
+	}
+	_, err = PrepareSnapshot(decoded)
+	if !errors.Is(err, ErrInvalidSnapshot) {
+		t.Fatalf("PrepareSnapshot(legacy normalized-only snapshot) error = %v, want rejected", err)
+	}
+}
+
+func TestPreparedDestinationRuleUsesSingleNormalizedJSONField(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.DenyRules = []DenyRule{{
+		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "Blocked.Example.",
+	}}
+
+	prepared, err := PrepareSnapshot(s)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+
+	raw, err := json.Marshal(prepared)
+	if err != nil {
+		t.Fatalf("json.Marshal() error = %v", err)
+	}
+
+	var wire struct {
+		DenyRules []map[string]json.RawMessage `json:"destination_policy"`
+	}
+	err = json.Unmarshal(raw, &wire)
+	if err != nil {
+		t.Fatalf("json.Unmarshal() error = %v", err)
+	}
+	if len(wire.DenyRules) != 1 {
+		t.Fatalf("destination_policy count = %d, want 1", len(wire.DenyRules))
+	}
+	if got := string(wire.DenyRules[0]["normalized"]); got != `"blocked.example"` {
+		t.Fatalf("normalized JSON value = %s, want %q", got, "blocked.example")
+	}
+	for _, oldField := range []string{"normalized_host", "normalized_cidr", "normalized_ip", "normalized_name"} {
+		if _, exists := wire.DenyRules[0][oldField]; exists {
+			t.Errorf("destination_policy still contains legacy field %q", oldField)
+		}
+	}
+
+	var peerSnapshot Snapshot
+	err = json.Unmarshal(raw, &peerSnapshot)
+	if err != nil {
+		t.Fatalf("peer snapshot unmarshal error = %v", err)
+	}
+	_, err = PrepareSnapshot(peerSnapshot)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot(peer snapshot) error = %v", err)
 	}
 }
 

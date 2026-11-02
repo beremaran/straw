@@ -143,7 +143,7 @@ func TestDestinationPolicyEnforcedAcrossIngressDispatchers(t *testing.T) {
 	snapshot := config.NewSnapshot(8)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: routingSharedPoolID, ExecutorType: errorCategoryEgress, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{ID: routingSharedRouteID, Priority: 1, Enabled: true, TargetPoolID: routingSharedPoolID}}
-	snapshot.DenyRules = []config.DenyRule{{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "blocked.example"}}
+	snapshot.DenyRules = []config.DenyRule{{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example"}}
 	candidate := routingCandidate("shared-worker")
 	candidate.IngressModes = []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{

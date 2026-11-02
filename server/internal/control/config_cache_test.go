@@ -23,13 +23,13 @@ func TestConfigCacheSnapshotAndPreparedPolicyAreIsolated(t *testing.T) {
 		ID: "route-a", Enabled: true, TargetPoolID: configCachePoolA, Match: config.MatchConditions{Tags: []string{configCacheOriginal}},
 	}}
 	snapshot.DenyRules = []config.DenyRule{{
-		ID: "deny-cidr", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, NormalizedCIDR: configCacheCIDR,
+		ID: "deny-cidr", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, Normalized: configCacheCIDR,
 	}}
 	cache := NewConfigCache(snapshot)
 
 	snapshot.ExecutorPools[0].Tags[0] = "caller"
 	snapshot.RoutingRules[0].Match.Tags[0] = "caller"
-	snapshot.DenyRules[0].NormalizedCIDR = "203.0.113.0/24"
+	snapshot.DenyRules[0].Normalized = "203.0.113.0/24"
 	if got := cache.Snapshot().ExecutorPools[0].Tags[0]; got != configCacheOriginal {
 		t.Fatalf("cached pool tag = %q, want original", got)
 	}

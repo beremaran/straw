@@ -69,10 +69,10 @@ func normalizeDestinationRules(rules []DenyRule) error {
 func normalizeDestinationRule(rule *DenyRule) error {
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
-		return snapshotError("raw_pattern is invalid")
+		return snapshotError("raw_pattern is required")
 	}
 
-	rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName = "", "", "", ""
+	rule.Normalized = ""
 	switch rule.RuleType {
 	case denyRuleTypeHost:
 		return normalizeRawHost(rule, raw)
@@ -98,7 +98,7 @@ func normalizeRawHost(rule *DenyRule, raw string) error {
 		return snapshotError("host rules must contain a hostname, not an IP")
 	}
 
-	rule.NormalizedHost = normalized
+	rule.Normalized = normalized
 
 	return nil
 }
@@ -121,11 +121,7 @@ func normalizeRawSuffix(rule *DenyRule, raw string) error {
 		return snapshotError("suffix rules must contain a hostname, not an IP")
 	}
 
-	if rule.RuleType == denyRuleTypeHostSuffix {
-		rule.NormalizedHost = normalized
-	} else {
-		rule.NormalizedName = normalized
-	}
+	rule.Normalized = normalized
 
 	return nil
 }
@@ -141,7 +137,7 @@ func normalizeRawCIDR(rule *DenyRule, raw string) error {
 		return snapshotError("private_range must be a private CIDR")
 	}
 
-	rule.NormalizedCIDR = prefix.String()
+	rule.Normalized = prefix.String()
 
 	return nil
 }
@@ -157,42 +153,30 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
-	rule.NormalizedIP = addr.String()
+	rule.Normalized = addr.String()
 
 	return nil
 }
 
 func validateNormalizedDestination(rule DenyRule) error {
-	if countNormalizedDestination(rule) != 1 {
-		return snapshotError("exactly one normalized destination field is required")
+	if rule.Normalized == "" {
+		return snapshotError("normalized destination is empty")
 	}
 
 	switch rule.RuleType {
 	case denyRuleTypeHost:
-		return validateNormalizedHost(rule.NormalizedHost, true)
+		return validateNormalizedHost(rule.Normalized, true)
 	case denyRuleTypeHostSuffix:
-		return validateNormalizedHost(rule.NormalizedHost, false)
+		return validateNormalizedHost(rule.Normalized, false)
 	case denyRuleTypeCNAMESuffix:
-		return validateNormalizedHost(rule.NormalizedName, false)
+		return validateNormalizedHost(rule.Normalized, false)
 	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
-		return validateNormalizedCIDR(rule)
+		return validateNormalizedCIDR(rule.Normalized, rule.RuleType)
 	case denyRuleTypeIP, denyRuleTypeMetadataIP:
-		return validateNormalizedIP(rule)
+		return validateNormalizedIP(rule.Normalized, rule.RuleType)
 	default:
 		return snapshotError("unsupported rule_type")
 	}
-}
-
-func countNormalizedDestination(rule DenyRule) int {
-	count := 0
-
-	for _, value := range []string{rule.NormalizedHost, rule.NormalizedCIDR, rule.NormalizedIP, rule.NormalizedName} {
-		if value != "" {
-			count++
-		}
-	}
-
-	return count
 }
 
 func validateNormalizedHost(value string, rejectIP bool) error {
@@ -215,26 +199,26 @@ func validateNormalizedHost(value string, rejectIP bool) error {
 	return nil
 }
 
-func validateNormalizedCIDR(rule DenyRule) error {
-	prefix, err := netip.ParsePrefix(rule.NormalizedCIDR)
-	if err != nil || prefix.String() != rule.NormalizedCIDR {
+func validateNormalizedCIDR(value, ruleType string) error {
+	prefix, err := netip.ParsePrefix(value)
+	if err != nil || prefix.String() != value {
 		return snapshotError("CIDR normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
+	if ruleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
 		return snapshotError("private_range must be a private CIDR")
 	}
 
 	return nil
 }
 
-func validateNormalizedIP(rule DenyRule) error {
-	addr, err := netip.ParseAddr(rule.NormalizedIP)
-	if err != nil || addr.String() != rule.NormalizedIP {
+func validateNormalizedIP(value, ruleType string) error {
+	addr, err := netip.ParseAddr(value)
+	if err != nil || addr.String() != value {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
+	if ruleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 

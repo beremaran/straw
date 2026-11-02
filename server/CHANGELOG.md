@@ -8,6 +8,8 @@ are tagged.
 
 ### Changed
 
+- Store each destination rule's derived value in one `normalized` field selected by `rule_type`. Snapshots now require
+  `raw_pattern`; normalized-only legacy snapshots are rejected.
 - Replace Redis coordination with expiring JetStream KV records and remove the RESP client and Redis deployment setup.
 - Require JetStream per-key TTL support in the HA profile. Runtime-state TTLs must be at least one second.
 - Use success-or-error acknowledgement results, empty terminal frames, and optional retry metadata in protocol frames.
