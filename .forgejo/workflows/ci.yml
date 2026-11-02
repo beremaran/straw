@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -18,7 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       straw: ${{ steps.changed.outputs.straw }}
-      playwright: ${{ steps.changed.outputs.playwright }}
+      python: ${{ steps.changed.outputs.python }}
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -26,6 +27,8 @@ jobs:
       - id: changed
         run: scripts/ci/changed.sh "${{ github.event.pull_request.base.sha || github.event.before }}" | tee -a "$GITHUB_OUTPUT"
 
+  # Restore runs on every job. Save runs only on pushes to main: on this
+  # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
     needs: changes
     if: needs.changes.outputs.straw == 'true'
@@ -36,16 +39,60 @@ jobs:
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .tool-versions
-          cache-dependency-path: '**/go.sum'
+          cache: false
+      - run: |
+          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+      - id: go-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - run: scripts/ci/install-tools.sh
+      - id: uv-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
       - run: make check-libraries
       - name: Python bounds the SDK supports
+        if: needs.changes.outputs.python == 'true'
         run: |
           for python in 3.9 3.14; do
             for project in bindings/python sdks/python; do
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
           done
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
 
   server:
     needs: changes
@@ -57,47 +104,44 @@ jobs:
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .tool-versions
-          cache-dependency-path: '**/go.sum'
+          cache: false
+      - run: |
+          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+      - id: go-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        with:
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - run: scripts/ci/install-tools.sh
       - run: make -C server check
+      - run: make -C server fuzz-smoke
+      - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
       - run: make -C server docs-check-external
-
-  playwright-stealth:
-    needs: changes
-    if: needs.changes.outputs.playwright == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13", "3.14"]
-    defaults:
-      run:
-        working-directory: tools/playwright_stealth
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: https://github.com/actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - if: github.event_name == 'push'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: |
-          python -m pip install --upgrade pip poetry
-          poetry install --with dev
-          poetry run playwright install-deps
-          poetry run playwright install
-      - run: poetry run pytest
-
-  playwright-stealth-lint:
-    needs: changes
-    if: needs.changes.outputs.playwright == 'true'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: https://github.com/actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
-          python-version-file: .python-version
-      - run: pip install 'black>=25.9.0' && black --check tools/playwright_stealth
+          path: ~/.local/bin
+          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   ok:
-    needs: [changes, libraries, server, playwright-stealth, playwright-stealth-lint]
+    needs: [changes, libraries, server]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

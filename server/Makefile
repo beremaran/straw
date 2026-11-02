@@ -1,13 +1,10 @@
-.PHONY: help check clean-room-check conformance protocol-compatibility diagnostic-bundle diagnostic-bundle-check doc-ownership-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke image-content-check license-check profile-smoke public-surface-check quickstart-smoke race release-artifact-check scripts-check security-check state-backup-smoke tls-proxy-check toolchain-check dependency-check fmt-check test test-python lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
+.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check examples-live fuzz-smoke ha-smoke profile-smoke public-surface-check quickstart-smoke race scripts-check security-check state-backup-smoke toolchain-check dependency-check fmt-check test lint production-deploy-check dev dev-admin dev-receipts dev-status dev-reset dev-down dev-logs
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 test:
 	go test ./...
-
-test-python:
-	uv run --frozen python -m unittest discover integration/python
 
 fmt-check:
 	@files="$$(gofmt -l $$(find . -name '*.go' -not -path './.git/*'))"; \
@@ -19,9 +16,6 @@ lint:
 production-deploy-check:
 	./deploy/production/check-compose.sh
 
-tls-proxy-check: ## Validate the adaptable HAProxy TLS example with an ephemeral certificate.
-	./deploy/production/check-tls-proxy.sh
-
 dependency-check:
 	./scripts/verify-dependency-direction.sh
 
@@ -31,14 +25,8 @@ toolchain-check: ## Enforce one exact Go patch across modules, builders, CI, doc
 conformance: ## Validate the versioned conformance fixture contract.
 	./scripts/verify-conformance.py
 
-protocol-compatibility: ## Execute previous-tag and current-tag decoder compatibility checks.
-	./scripts/verify-protocol-compatibility.sh
-
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
-
-doc-ownership-check: ## Enforce documentation owners and tested-command evidence.
-	./scripts/verify-doc-ownership.py
 
 docs-check: ## Check Markdown structure, terminology, and internal links.
 	./scripts/verify-docs.py
@@ -48,11 +36,11 @@ docs-check-external: ## Check documentation including live external links.
 
 examples-check: ## Compile and syntax-check maintained examples.
 	go test ./examples/go
-	uv run --frozen python -m py_compile examples/python/request.py
+	uv run --project ../sdks/python --frozen python -m py_compile ../sdks/python/examples/request.py
 
 scripts-check: ## Syntax-check every maintained shell entry point.
-	bash -n scripts/*.sh deploy/local/scripts/*.sh deploy/production/check-tls-proxy.sh deploy/production/ha-smoke.sh examples/*.sh examples/*/*.sh
-	sh -n deploy/production/check-compose.sh deploy/production/failure-drill.sh
+	bash -n scripts/*.sh deploy/local/scripts/*.sh deploy/production/ha-smoke.sh examples/*.sh examples/*/*.sh
+	sh -n deploy/production/check-compose.sh
 
 examples-live: ## Run all maintained examples against an owned disposable stack.
 	./examples/live-smoke.sh
@@ -61,11 +49,9 @@ race: ## Run the supported Go suite with the race detector.
 	go test -race ./...
 
 fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
-	go test ./internal/config -run '^$$' -fuzz FuzzConfigAndSnapshotJSON -fuzztime=3s
+	go test ./internal/config -run '^$$' -fuzz FuzzConfigJSON -fuzztime=3s
 	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
-	go test ./internal/egress -run '^$$' -fuzz FuzzDNSAndDestinationParsers -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
-	go test ./internal/natsx -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
+	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
 	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
 
@@ -77,15 +63,6 @@ diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 
 diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the diagnostic summary.
 	./scripts/verify-diagnostic-bundle.sh
-
-release-artifact-check: ## Dry-run reproducible binaries, checksums, metadata, and SBOM.
-	./scripts/verify-release-artifacts.sh
-
-image-content-check: ## Verify minimal non-root release image metadata and contents.
-	./scripts/verify-images.sh
-
-license-check: ## Inventory Go dependency licenses and reject missing notices.
-	./scripts/generate-license-inventory.py "$${LICENSE_INVENTORY:-/tmp/straw-dependency-licenses.json}"
 
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh
@@ -99,10 +76,10 @@ profile-smoke: ## Test PROFILE=default|admin|receipts in a namespaced disposable
 state-backup-smoke: ## Test PROFILE=admin|receipts backup and restore in an owned stack.
 	./deploy/local/scripts/state-backup-smoke.sh "$${PROFILE:-admin}"
 
-ha-smoke: ## Test scaling, Control loss, Redis recovery, and graceful worker loss in an owned HA stack.
+ha-smoke: ## Test scaling, Control loss, JetStream recovery, and graceful worker loss in an owned HA stack.
 	./deploy/production/ha-smoke.sh
 
-check: fmt-check test test-python lint dependency-check toolchain-check conformance public-surface-check doc-ownership-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
+check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check
 
 dev:
 	@./deploy/local/scripts/dev-up.sh

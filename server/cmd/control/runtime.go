@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
@@ -20,15 +21,12 @@ import (
 
 const defaultRoutePriority = 100
 
-var (
-	errSharedRuntimeStateURLRequired = errors.New("shared runtime state Redis URL is required")
-	errS3CredentialsRequired         = errors.New("S3 credentials are required")
-)
+var errS3CredentialsRequired = errors.New("S3 credentials are required")
 
 // runDeploymentControl wires the self-hosted deployment runtime. Runtime state
-// is local by default and shared through Redis only in the opt-in HA profile.
+// is local by default and shared through JetStream in the opt-in HA profile.
 func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection) error {
-	state, instanceID, err := setupSharedRuntimeState(ctx, cfg)
+	state, instanceID, err := setupSharedRuntimeState(ctx, cfg, natsConn)
 	if err != nil {
 		return err
 	}
@@ -51,7 +49,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		return err
 	}
 
-	metricsRegistry, metrics := newMetricsRegistry(registry, state, receipts)
+	metricsRegistry, metrics := newMetricsRegistry(registry, receipts)
 
 	inflight := control.NewInFlightRegistry()
 
@@ -60,34 +58,59 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 	if state != nil {
 		inflight = control.NewSharedInFlightRegistry(state, instanceID, time.Duration(cfg.RuntimeState.RequestTTLMS)*time.Millisecond, natsConn)
 
-		err = inflight.SetupRemoteCancellation(natsConn)
+		err = inflight.SetupRemoteCancellation(natsConn.Conn)
 		if err != nil {
 			return fmt.Errorf("setup HA request cancellation: %w", err)
 		}
 
-		sticky = control.NewRedisStickyBackend(ctx, state)
+		sticky = control.NewSharedStickyBackend(state)
 	}
 
-	requestHandler, proxyHandler := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
+	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
+	if err != nil {
+		return fmt.Errorf("setup control handlers: %w", err)
+	}
 
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/v1/requests", requestHandler)
 
-	if receipts != nil {
-		control.NewReceiptHandler(receipts, control.NewDeploymentAuthenticator(os.Getenv("STRAW_AUTH_TOKEN"))).Register(mux)
+	err = registerReceiptHandlers(mux, receipts, os.Getenv("STRAW_AUTH_TOKEN"))
+	if err != nil {
+		return err
 	}
 
-	if cfg.RuntimeAdmin.Enabled {
-		err = setupRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
-		if err != nil {
-			return err
-		}
+	err = setupConfiguredRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
+	if err != nil {
+		return err
 	}
 
 	return serveDeployment(ctx, cfg, proxyHandler.Wrap(mux), metricsRegistry, runtimeReadiness(state))
 }
 
-func newMetricsRegistry(registry *control.WorkerRegistry, state *control.RedisRuntimeState, receipts *receipt.Service) (*prometheus.Registry, *control.Metrics) {
+func registerReceiptHandlers(mux *http.ServeMux, receipts *receipt.Service, token string) error {
+	if receipts == nil {
+		return nil
+	}
+
+	receiptHandler, err := control.NewReceiptHandler(receipts, control.NewDeploymentAuthenticator(token))
+	if err != nil {
+		return fmt.Errorf("setup receipt handler: %w", err)
+	}
+
+	receiptHandler.Register(mux)
+
+	return nil
+}
+
+func setupConfiguredRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, inflight *control.InFlightRegistry, mux *http.ServeMux) error {
+	if !cfg.RuntimeAdmin.Enabled {
+		return nil
+	}
+
+	return setupRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
+}
+
+func newMetricsRegistry(registry *control.WorkerRegistry, receipts *receipt.Service) (*prometheus.Registry, *control.Metrics) {
 	metricsRegistry := prometheus.NewRegistry()
 	metrics := control.NewMetrics(metricsRegistry)
 	control.RegisterWorkerCollector(metricsRegistry, registry)
@@ -96,41 +119,47 @@ func newMetricsRegistry(registry *control.WorkerRegistry, state *control.RedisRu
 		control.RegisterReceiptCollector(metricsRegistry, receipts)
 	}
 
-	if state != nil {
-		control.RegisterRuntimeStateCollector(metricsRegistry, state)
-	}
-
 	return metricsRegistry, metrics
 }
 
-func runtimeReadiness(state *control.RedisRuntimeState) func() bool {
+func runtimeReadiness(state control.RuntimeState) func(context.Context) bool {
 	if state == nil {
 		return nil
 	}
 
-	return state.Available
+	return func(parent context.Context) bool {
+		ctx, cancel := context.WithTimeout(parent, time.Second)
+		defer cancel()
+
+		return state.Ping(ctx) == nil
+	}
 }
 
-func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler) {
+func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler, error) {
 	authenticator := control.NewDeploymentAuthenticator(os.Getenv("STRAW_AUTH_TOKEN"))
-	dispatcher := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{
+
+	dispatcher, err := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{
 		ConfigCache: configCache, Workers: registry, Sticky: sticky, NATS: natsConn,
 		MaxInlineResponseBodyBytes: cfg.Request.MaxInlineResponseBodyBytes,
 		MaxFrameDataBytes:          cfg.Transport.MaxFrameDataBytes, MaxTimeoutMs: cfg.Request.MaxTimeoutMs,
 		InFlight: inflight, Metrics: metrics,
 		Receipts: receipts,
 	})
-	requestHandler := control.NewRequestHandler(cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxTimeoutMs, authenticator)
-	requestHandler.SetConfigCache(configCache)
-	requestHandler.SetDispatcher(dispatcher)
-
-	if receipts != nil {
-		requestHandler.SetReceiptPreparer(receipts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create request dispatcher: %w", err)
 	}
 
-	proxyHandler := control.NewProxyHandler(cfg.Request.MaxInlineRequestBodyBytes, authenticator, dispatcher, dispatcher)
+	requestHandler, err := control.NewRequestHandler(cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxTimeoutMs, authenticator, dispatcher, configCache, receipts)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create REST request handler: %w", err)
+	}
 
-	return requestHandler, proxyHandler
+	proxyHandler, err := control.NewProxyHandler(cfg.Request.MaxInlineRequestBodyBytes, authenticator, dispatcher, dispatcher)
+	if err != nil {
+		return nil, nil, fmt.Errorf("create proxy handler: %w", err)
+	}
+
+	return requestHandler, proxyHandler, nil
 }
 
 func setupReceiptTransport(ctx context.Context, cfg config.ControlConfig) (*receipt.Service, error) {
@@ -163,29 +192,17 @@ func setupReceiptTransport(ctx context.Context, cfg config.ControlConfig) (*rece
 	return service, nil
 }
 
-func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig) (*control.RedisRuntimeState, string, error) {
-	if cfg.RuntimeState.Backend != "redis" {
+func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection) (control.RuntimeState, string, error) {
+	if cfg.RuntimeState.Backend != "jetstream" {
 		return nil, "", nil
-	}
-
-	redisURL := os.Getenv(cfg.RuntimeState.RedisURLEnv)
-	if redisURL == "" {
-		return nil, "", fmt.Errorf("setup shared runtime state: %w", errSharedRuntimeStateURLRequired)
 	}
 
 	operationTimeout := time.Duration(cfg.RuntimeState.OperationTimeoutMS) * time.Millisecond
 
-	client, err := control.NewRESPClient(redisURL, operationTimeout)
-	if err != nil {
-		return nil, "", fmt.Errorf("setup shared runtime state: %w", err)
-	}
-
-	state := control.NewRedisRuntimeState(client, cfg.RuntimeState.KeyPrefix)
 	probeCtx, cancel := context.WithTimeout(ctx, operationTimeout)
-	err = state.Ping(probeCtx)
+	defer cancel()
 
-	cancel()
-
+	state, err := control.NewJetStreamRuntimeState(probeCtx, natsConn.Conn, cfg.RuntimeState.Bucket, cfg.RuntimeState.Prefix)
 	if err != nil {
 		return nil, "", fmt.Errorf("setup shared runtime state: %w", err)
 	}
@@ -198,7 +215,7 @@ func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig) (*co
 		}
 	}
 
-	err = natsx.ValidateSubjectToken(instanceID)
+	err = sdkegress.ValidateSubjectToken(instanceID)
 	if err != nil {
 		return nil, "", fmt.Errorf("invalid Control instance id: %w", err)
 	}
