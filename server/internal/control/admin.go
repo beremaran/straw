@@ -141,7 +141,6 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, actionErr
 	}
 
-
 	record, err := s.store.Save(expectedRevision, ConfigRecord{Snapshot: prepared, Actor: actor, Action: action})
 	if err != nil {
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
