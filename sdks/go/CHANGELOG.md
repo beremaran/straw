@@ -11,6 +11,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Type the REST body mode and receipt fields with string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` values. JSON stays unchanged. Callers using plain string variables must convert them to the named types, and unknown response values fail to decode.
 - Change `Request.Replayable` from `bool` to `*bool` to represent unset and explicit false values directly.
 - Group Go worker heartbeat fields in `HeartbeatArgs` and reuse registration pool references without copying.
 - Consume oneof registration and heartbeat results, and emit empty terminal frames under the new protocol contract.

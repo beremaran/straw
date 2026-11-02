@@ -10,25 +10,53 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
-// Receipt directions and lifecycle states are stable public values.
+// Direction identifies whether a receipt stores a request or response body.
+type Direction string
+
+// State identifies one valid receipt lifecycle state.
+type State string
+
+// Receipt direction values accepted by the service.
 const (
-	DirectionRequest        = "request"
-	DirectionResponse       = "response"
-	StateUploading          = "uploading"
-	StateVerifying          = "verifying"
-	StateVerified           = "verified"
-	StateAssigned           = "assigned"
-	StateConsumed           = "consumed"
-	StateRejected           = "rejected"
-	StateCancelled          = "cancelled"
-	StateExpired            = "expired"
-	receiptIDPrefix         = "rcpt_"
-	receiptIDRandomBytes    = 16
-	sha256HexBytes          = 64
-	minimumSigningKeyBytes  = 32
-	maxStoredReceiptIDBytes = 256
-	hexCharsPerByte         = 2
+	DirectionRequest        Direction = "request"
+	DirectionResponse       Direction = "response"
+	StateUploading          State     = "uploading"
+	StateVerifying          State     = "verifying"
+	StateVerified           State     = "verified"
+	StateAssigned           State     = "assigned"
+	StateConsumed           State     = "consumed"
+	StateRejected           State     = "rejected"
+	StateCancelled          State     = "cancelled"
+	StateExpired            State     = "expired"
+	receiptIDPrefix                   = "rcpt_"
+	receiptIDRandomBytes              = 16
+	sha256HexBytes                    = 64
+	minimumSigningKeyBytes            = 32
+	maxStoredReceiptIDBytes           = 256
+	hexCharsPerByte                   = 2
 )
+
+// ParseDirection validates a direction received at the receipt API boundary.
+func ParseDirection(value string) (Direction, error) {
+	direction := Direction(value)
+	switch direction {
+	case DirectionRequest, DirectionResponse:
+		return direction, nil
+	default:
+		return "", ErrInvalid
+	}
+}
+
+// ParseState validates a state read from receipt persistence or an API response.
+func ParseState(value string) (State, error) {
+	state := State(value)
+	switch state {
+	case StateUploading, StateVerifying, StateVerified, StateAssigned, StateConsumed, StateRejected, StateCancelled, StateExpired:
+		return state, nil
+	default:
+		return "", ErrInvalid
+	}
+}
 
 var (
 	// ErrNotFound reports an unknown receipt.
@@ -66,8 +94,8 @@ type Part struct {
 type Record struct {
 	ID                  string    `json:"receipt_id"`
 	DeploymentID        string    `json:"-"`
-	Direction           string    `json:"direction"`
-	State               string    `json:"state"`
+	Direction           Direction `json:"direction"`
+	State               State     `json:"state"`
 	SizeBytes           int64     `json:"size_bytes"`
 	SHA256Hex           string    `json:"sha256_hex"`
 	Parts               []Part    `json:"parts,omitempty"`
@@ -82,7 +110,7 @@ type Record struct {
 
 // CreateInput declares the immutable final object properties.
 type CreateInput struct {
-	Direction                 string
+	Direction                 Direction
 	SizeBytes                 int64
 	SHA256Hex, IdempotencyKey string
 }
