@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
@@ -19,7 +19,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 		t.Fatal(err)
 	}
 	in := DispatchInput{
-		Identity: Identity{DeploymentID: testDeploymentID},
+		Identity: Identity{},
 		Request: &ValidatedRequest{
 			Method: http.MethodGet,
 			URL:    target,
@@ -28,10 +28,11 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 			},
 		},
 	}
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: testRoutingCandidates{}})
 	snapshot := config.NewSnapshot(1)
+	prepared := prepareCachedSnapshot(snapshot)
 
-	direct, perr := dispatcher.resolveRouteExecution(in, snapshot, RouteOutcome{PoolID: "direct"}, false)
+	direct, perr := dispatcher.resolveRouteExecution(in, prepared, RouteOutcome{PoolID: "direct"}, false)
 	if perr != nil {
 		t.Fatalf("direct execution: %v", perr)
 	}
@@ -43,7 +44,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 		PoolID: "proxy-pool", UpstreamProxyID: "provider-profile", TrustedRemoteResolution: true,
 		StickySessionTTLSeconds: 900, ProtocolMinor: 2,
 	}
-	proxied, perr := dispatcher.resolveRouteExecution(in, snapshot, route, false)
+	proxied, perr := dispatcher.resolveRouteExecution(in, prepared, route, false)
 	if perr != nil {
 		t.Fatalf("proxy execution: %v", perr)
 	}
@@ -54,14 +55,14 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	if instruction.GetUpstreamProxyId() != route.UpstreamProxyID || instruction.GetCountry() != "AU" || instruction.GetRegion() != testProxyRegion || instruction.GetIpType() != routingIPType {
 		t.Fatalf("instruction = %+v", instruction)
 	}
-	wantSession := deriveProviderSessionID(testDeploymentID, route, "AU", testProxyRegion, routingIPType, testStickySessionID)
+	wantSession := deriveProviderSessionID(route, "AU", testProxyRegion, routingIPType, testStickySessionID)
 	if instruction.GetProviderSessionId() != wantSession || len(wantSession) != 32 {
 		t.Fatalf("provider session = %q, want %q", instruction.GetProviderSessionId(), wantSession)
 	}
 
 	otherRoute := route
 	otherRoute.PoolID = "other-pool"
-	other, perr := dispatcher.resolveRouteExecution(in, snapshot, otherRoute, true)
+	other, perr := dispatcher.resolveRouteExecution(in, prepared, otherRoute, true)
 	if perr != nil {
 		t.Fatalf("fallback execution: %v", perr)
 	}
@@ -76,7 +77,7 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 func TestMinor2RouteResponseFrameContract(t *testing.T) {
 	t.Parallel()
 
-	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{})
+	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: testRoutingCandidates{}})
 	route := RouteOutcome{WorkerID: "worker-1", UpstreamProxyID: "proxy-1", ProtocolMinor: 2}
 	outbound, response := false, false
 
@@ -136,7 +137,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1, Attempt: defaultRequestAttempt,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
 	}
-	raw, err := natsx.MarshalEnvelope(env)
+	raw, err := sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +149,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	}
 
 	env.Attempt++
-	raw, err = natsx.MarshalEnvelope(env)
+	raw, err = sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -158,7 +159,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	env.Attempt = defaultRequestAttempt
 
 	env.ProtocolMinor = 0
-	raw, err = natsx.MarshalEnvelope(env)
+	raw, err = sdkegress.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}

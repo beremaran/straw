@@ -7,8 +7,9 @@ A maintainer pushes the release tag, and the release workflow does the rest. Pac
 observation are owner actions.
 
 1. Confirm that `make check` passes on `main`. Confirm the release checklist and compatibility matrix.
-2. Release Go and Python bindings, then Go and Python SDKs, when their versions change. Tag
-   `<project-path>/v<version>` on `main`. Then bump the pins in the consumers to the tagged versions.
+2. Release Go and Python bindings before publishing SDK versions that pin them. Tag each changed project as
+   `<project-path>/v<version>` on `main`. The server builds from the repository workspace and does not pin released
+   versions of the in-repo Go modules.
 3. Move `Unreleased` notes to the chosen semantic version and document migrations and profile-specific upgrade order.
    Then tag `server/vX.Y.Z` on `main`.
 4. The release workflow runs the checks and builds Linux and macOS amd64/arm64 binaries. It publishes them with
@@ -16,28 +17,10 @@ observation are owner actions.
 5. Verify the checksums, pull the images by digest, and run the default request smoke test and the enabled profile
    smoke tests.
 
-## Protocol minor-2 decoder evidence
+## Protocol compatibility
 
-`make conformance` and the repository JSON fixture checks prove fixture formatting, declaration, and current parsing;
-they do not execute a previous tagged decoder and are insufficient evidence for additive field compatibility. The
-release record must prove all four cells below against the canonical `v0.4.0` `streaming.json` fixture:
-
-| Decoder | Input | Required assertion |
-| --- | --- | --- |
-| Go binding `v0.3.0` | new proxy `RequestStart` containing field 16 | decode succeeds, all fields 1-15 retain their values, and field 16 remains unknown to the old generated type |
-| Python binding `v0.3.0` | new proxy `RequestStart` containing field 16 | decode succeeds, all fields 1-15 retain their values, and field 16 remains unknown to the old generated type |
-| Go binding `v0.4.0` | old wire form without field 16 | decode succeeds and known fields retain their values |
-| Python binding `v0.4.0` | old wire form without field 16 | decode succeeds and known fields retain their values |
-
-Run the maintained cross-tag gate. It creates disposable Go modules and a Python environment pinned to the actual
-`v0.3.0` bindings, feeds them the unmodified proxy fixture, and also runs `v0.4.0` decoders against the old direct wire:
-
-```sh
-make protocol-compatibility
-```
-
-The tagged compatibility workflow runs this target in addition to `make conformance`. Retain its command log as release
-evidence; do not mark compatibility complete from JSON checks alone.
+`make conformance` validates the versioned manifest and JSON fixtures. It does not run decoders from earlier binding
+releases. See the [compatibility matrix](compatibility.md#supported-matrix) for supported versions.
 
 ## Minor-2 runtime rollout
 
