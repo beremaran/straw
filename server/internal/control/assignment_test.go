@@ -15,7 +15,7 @@ type testCandidateSource struct {
 	candidates []PoolCandidate
 }
 
-func (s testCandidateSource) CandidatesForPool(_, _ string) []PoolCandidate {
+func (s testCandidateSource) CandidatesForPool(string) []PoolCandidate {
 	return s.candidates
 }
 
@@ -29,7 +29,7 @@ func TestExcludeWorkersCandidatesForPoolDoesNotModifySourceCandidates(t *testing
 	got := (excludeWorkers{
 		base:     testCandidateSource{candidates: sourceCandidates},
 		workerID: excludedCandidateWorker,
-	}).CandidatesForPool("deployment", "pool")
+	}).CandidatesForPool("pool")
 
 	want := []PoolCandidate{{WorkerID: excludedCandidateWorkerA}, {WorkerID: excludedCandidateWorkerC}}
 	if !reflect.DeepEqual(got, want) {

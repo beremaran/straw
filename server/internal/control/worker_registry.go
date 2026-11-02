@@ -287,7 +287,7 @@ func deploymentPools(refs []*strawpb.RegisterRequest_PoolRef, configured map[str
 	seen := make(map[string]struct{}, len(refs))
 
 	for _, ref := range refs {
-		_, poolID, ok := deploymentPoolIDs(ref)
+		poolID, ok := deploymentPoolID(ref)
 		if !ok {
 			return nil, rejectInvalidPool
 		}
@@ -309,14 +309,13 @@ func deploymentPools(refs []*strawpb.RegisterRequest_PoolRef, configured map[str
 	return pools, ""
 }
 
-func deploymentPoolIDs(ref *strawpb.RegisterRequest_PoolRef) (string, string, bool) {
+func deploymentPoolID(ref *strawpb.RegisterRequest_PoolRef) (string, bool) {
 	if ref == nil {
-		return "", "", false
+		return "", false
 	}
 
-	deploymentID := ref.GetDeploymentId()
-	if deploymentID == "" {
-		deploymentID = config.DefaultDeploymentID
+	if deploymentID := ref.GetDeploymentId(); deploymentID != "" && deploymentID != config.DefaultDeploymentID {
+		return "", false
 	}
 
 	poolID := ref.GetPoolId()
@@ -324,7 +323,7 @@ func deploymentPoolIDs(ref *strawpb.RegisterRequest_PoolRef) (string, string, bo
 		poolID = config.DefaultPoolID
 	}
 
-	return deploymentID, poolID, deploymentID == config.DefaultDeploymentID
+	return poolID, true
 }
 
 func allowedDeploymentPool(ref *strawpb.RegisterRequest_PoolRef, poolID string, configured map[string]config.ExecutorPool, protocolMinor uint32) (AllowedPool, string) {
@@ -423,7 +422,7 @@ type PoolCandidate struct {
 }
 
 // CandidatesForPool returns live workers advertising the requested pool.
-func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandidate {
+func (r *WorkerRegistry) CandidatesForPool(poolID string) []PoolCandidate {
 	workers, err := r.store.workers(r.ctx)
 	if err != nil {
 		return nil

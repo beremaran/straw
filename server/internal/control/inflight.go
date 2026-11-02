@@ -23,8 +23,7 @@ type InFlightRegistry struct {
 }
 
 type inFlightEntry struct {
-	deploymentID string
-	cancel       func()
+	cancel func()
 }
 
 // NewInFlightRegistry creates an empty in-process request registry.
@@ -62,22 +61,21 @@ func remoteCancelSubject(instanceID string) string {
 
 // InFlightRequest is the safe administrative view of an active request.
 type InFlightRequest struct {
-	RequestID    string `json:"request_id"`
-	DeploymentID string `json:"deployment_id"`
+	RequestID string `json:"request_id"`
 }
 
 // Register records one running request.
-func (r *InFlightRegistry) Register(ctx context.Context, requestID, deploymentID string, cancel func()) {
+func (r *InFlightRegistry) Register(ctx context.Context, requestID string, cancel func()) {
 	if r == nil {
 		return
 	}
 
 	r.mu.Lock()
-	r.entries[requestID] = inFlightEntry{deploymentID: deploymentID, cancel: cancel}
+	r.entries[requestID] = inFlightEntry{cancel: cancel}
 	r.mu.Unlock()
 
 	if r.shared != nil {
-		ok, err := r.shared.claimRequest(ctx, requestID, deploymentID, r.instanceID, r.ttl)
+		ok, err := r.shared.claimRequest(ctx, requestID, r.instanceID, r.ttl)
 		if err != nil || !ok {
 			cancelLocal(r, requestID)
 
@@ -129,8 +127,8 @@ func (r *InFlightRegistry) Requests(ctx context.Context) []InFlightRequest {
 	defer r.mu.Unlock()
 
 	out := make([]InFlightRequest, 0, len(r.entries))
-	for id, entry := range r.entries {
-		out = append(out, InFlightRequest{RequestID: id, DeploymentID: entry.deploymentID})
+	for id := range r.entries {
+		out = append(out, InFlightRequest{RequestID: id})
 	}
 
 	return out

@@ -13,6 +13,8 @@ import (
 
 	"github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
@@ -30,9 +32,9 @@ var (
 type RuntimeState interface {
 	Ping(ctx context.Context) error
 	workerStore
-	getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
-	setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
-	claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error)
+	getSticky(ctx context.Context, sessionID string) (string, bool, error)
+	setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
+	claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	renewRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error)
 	releaseRequest(ctx context.Context, requestID, owner string) error
 	requests(ctx context.Context) ([]InFlightRequest, error)
@@ -381,8 +383,8 @@ func encodeKeyPart(value string) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(value))
 }
 
-func (s *JetStreamRuntimeState) getSticky(ctx context.Context, deploymentID, sessionID string) (string, bool, error) {
-	entry, exists, err := s.get(ctx, s.key("sticky", encodeKeyPart(deploymentID), encodeKeyPart(sessionID)))
+func (s *JetStreamRuntimeState) getSticky(ctx context.Context, sessionID string) (string, bool, error) {
+	entry, exists, err := s.get(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)))
 	if err != nil || !exists {
 		return "", exists, err
 	}
@@ -390,8 +392,8 @@ func (s *JetStreamRuntimeState) getSticky(ctx context.Context, deploymentID, ses
 	return string(entry.Value()), true, nil
 }
 
-func (s *JetStreamRuntimeState) setSticky(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.put(ctx, s.key("sticky", encodeKeyPart(deploymentID), encodeKeyPart(sessionID)), []byte(workerID), ttl)
+func (s *JetStreamRuntimeState) setSticky(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.put(ctx, s.key("sticky", encodeKeyPart(config.DefaultDeploymentID), encodeKeyPart(sessionID)), []byte(workerID), ttl)
 }
 
 type sharedStickyBackend struct{ state RuntimeState }
@@ -401,26 +403,25 @@ func NewSharedStickyBackend(state RuntimeState) StickyBackend {
 	return sharedStickyBackend{state: state}
 }
 
-func (s sharedStickyBackend) Get(ctx context.Context, deploymentID, sessionID string) (string, bool, error) {
-	return s.state.getSticky(ctx, deploymentID, sessionID)
+func (s sharedStickyBackend) Get(ctx context.Context, sessionID string) (string, bool, error) {
+	return s.state.getSticky(ctx, sessionID)
 }
 
-func (s sharedStickyBackend) Set(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
-	return s.state.setSticky(ctx, deploymentID, sessionID, workerID, ttl)
+func (s sharedStickyBackend) Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
+	return s.state.setSticky(ctx, sessionID, workerID, ttl)
 }
 
 type requestOwnerRecord struct {
-	Owner        string `json:"owner"`
-	DeploymentID string `json:"deployment_id"`
+	Owner string `json:"owner"`
 }
 
-func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, deploymentID, owner string, ttl time.Duration) (bool, error) {
+func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
 	ttl, err := normalizeRuntimeStateTTL(ttl)
 	if err != nil {
 		return false, err
 	}
 
-	raw, err := json.Marshal(requestOwnerRecord{Owner: owner, DeploymentID: deploymentID})
+	raw, err := json.Marshal(requestOwnerRecord{Owner: owner})
 	if err != nil {
 		return false, fmt.Errorf("encode request owner: %w", err)
 	}
@@ -541,7 +542,11 @@ func (s *JetStreamRuntimeState) requests(ctx context.Context) ([]InFlightRequest
 			return nil, fmt.Errorf("decode shared request: %w", err)
 		}
 
-		requests = append(requests, InFlightRequest{RequestID: strings.TrimPrefix(key, prefix), DeploymentID: record.DeploymentID})
+		if record.Owner == "" {
+			continue
+		}
+
+		requests = append(requests, InFlightRequest{RequestID: strings.TrimPrefix(key, prefix)})
 	}
 
 	return requests, nil

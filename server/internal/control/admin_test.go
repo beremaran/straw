@@ -217,7 +217,7 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := workers.CandidatesForPool(config.DefaultDeploymentID, config.DefaultPoolID); len(got) != 0 {
+	if got := workers.CandidatesForPool(config.DefaultPoolID); len(got) != 0 {
 		t.Fatalf("draining candidates = %+v", got)
 	}
 	info := workers.Workers()
@@ -299,7 +299,7 @@ func TestAdminCancellationInvokesRegisteredCancel(t *testing.T) {
 	fixture := newTestAdmin(t)
 	inflight := fixture.inflight
 	cancelled := false
-	inflight.Register(context.Background(), "req-1", config.DefaultDeploymentID, func() { cancelled = true })
+	inflight.Register(context.Background(), "req-1", func() { cancelled = true })
 	if !inflight.Cancel(context.Background(), "req-1") || !cancelled {
 		t.Fatal("CancelRequest did not invoke request cancellation")
 	}

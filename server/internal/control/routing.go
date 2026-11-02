@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 // MatchConditions is a routing rule's match shape
@@ -24,11 +26,10 @@ type MatchConditions struct {
 	TargetHost  string // exact host, or "*.example.com" suffix wildcard
 }
 
-// RoutingRule is one deployment-scoped rule from the immutable snapshot
+// RoutingRule is one rule from the immutable snapshot
 // evaluated at request start.
 type RoutingRule struct {
 	ID                      string
-	DeploymentID            string
 	Priority                int
 	Enabled                 bool
 	Match                   MatchConditions
@@ -44,7 +45,6 @@ type RoutingRule struct {
 // candidate's claimed capability values to be in the list; empty means
 // unrestricted.
 type PoolPolicy struct {
-	DeploymentID            string
 	PoolID                  string
 	Enabled                 bool
 	ExecutorType            string
@@ -61,7 +61,6 @@ type PoolPolicy struct {
 // request-derived attributes (ingress_type is always "rest" for P0 REST
 // transport; target_host comes from the request URL).
 type RouteRequest struct {
-	DeploymentID    string
 	Tags            []string
 	Country         string
 	Region          string
@@ -92,26 +91,22 @@ type RouteOutcome struct {
 	ProtocolMinor           uint32
 }
 
-// RuleProvider returns the immutable routing-rule snapshot for a deployment,
+// RuleProvider returns the immutable routing-rule snapshot,
 // captured once at request start (docs/public/architecture.md).
 type RuleProvider interface {
-	RulesForDeployment(deploymentID string) []RoutingRule
+	Rules() []RoutingRule
 }
 
-type immutableRuleProvider interface {
-	immutableRules() []RoutingRule
-}
-
-// PoolPolicyProvider returns the routing policy for a deployment and pool. Unknown
+// PoolPolicyProvider returns the routing policy for a pool. Unknown
 // pools default to AllowDegradedWorkers=false.
 type PoolPolicyProvider interface {
-	PoolPolicy(deploymentID, poolID string) PoolPolicy
+	PoolPolicy(poolID string) PoolPolicy
 }
 
-// CandidateSource returns eligible worker candidates for a deployment and pool
+// CandidateSource returns eligible worker candidates for a pool
 // (implemented by *WorkerRegistry).
 type CandidateSource interface {
-	CandidatesForPool(deploymentID, poolID string) []PoolCandidate
+	CandidatesForPool(poolID string) []PoolCandidate
 }
 
 // roundRobinCursor rotates tied candidates across calls. Share one cursor
@@ -207,7 +202,7 @@ func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 }
 
 func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
-	policy := rt.policies.PoolPolicy(req.DeploymentID, rule.TargetPoolID)
+	policy := rt.policies.PoolPolicy(rule.TargetPoolID)
 	ordinary, atCapacity := rt.eligibleCandidates(req, rule, policy)
 	candidates := filterFingerprintCandidates(ordinary, req.FingerprintProfile)
 
@@ -231,7 +226,7 @@ func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule Routi
 		return evaluation
 	}
 
-	picked, ok := rt.selectExecutor(req.DeploymentID, rule.TargetPoolID, candidates)
+	picked, ok := rt.selectExecutor(rule.TargetPoolID, candidates)
 	if !ok {
 		return evaluation
 	}
@@ -266,7 +261,7 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 // does not fall through once a rule has attempted a pin and exhausted
 // fallback; that returns a final outcome.
 func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
-	pinned, ok, err := rt.sticky.Get(ctx, req.DeploymentID, req.StickySessionID)
+	pinned, ok, err := rt.sticky.Get(ctx, req.StickySessionID)
 	if err != nil {
 		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
@@ -274,7 +269,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 	if ok {
 		for _, c := range candidates {
 			if c.WorkerID == pinned {
-				err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, pinned, stickyTTL(rule))
+				err = rt.sticky.Set(ctx, req.StickySessionID, pinned, stickyTTL(rule))
 				if err != nil {
 					return RouteOutcome{ErrorCode: RouteUnavailable}, true
 				}
@@ -289,12 +284,12 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 		// Fallback permitted: fall through to a fresh selection below.
 	}
 
-	picked, ok := rt.selectExecutor(req.DeploymentID, rule.TargetPoolID, candidates)
+	picked, ok := rt.selectExecutor(rule.TargetPoolID, candidates)
 	if !ok {
 		return RouteOutcome{}, false
 	}
 
-	err = rt.sticky.Set(ctx, req.DeploymentID, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
+	err = rt.sticky.Set(ctx, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
 	if err != nil {
 		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
@@ -316,13 +311,13 @@ func stickyTTL(rule RoutingRule) time.Duration {
 	return time.Duration(rule.StickySessionTTLSeconds) * time.Second
 }
 
-func deriveProviderSessionID(deploymentID string, route RouteOutcome, country, region, ipType, stickyID string) string {
+func deriveProviderSessionID(route RouteOutcome, country, region, ipType, stickyID string) string {
 	if stickyID == "" || route.StickySessionTTLSeconds == 0 || route.UpstreamProxyID == "" {
 		return ""
 	}
 
 	input := strings.Join([]string{
-		"straw-provider-session-v1", deploymentID, route.PoolID, route.UpstreamProxyID,
+		"straw-provider-session-v1", config.DefaultDeploymentID, route.PoolID, route.UpstreamProxyID,
 		country, region, ipType, stickyID,
 	}, "\x00")
 	sum := sha256.Sum256([]byte(input))
@@ -333,20 +328,11 @@ func deriveProviderSessionID(deploymentID string, route RouteOutcome, country, r
 // matchingRules returns enabled rules for the deployment whose match conditions
 // are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	var all []RoutingRule
-
-	deploymentScoped := true
-
-	if immutable, ok := rt.rules.(immutableRuleProvider); ok {
-		all = immutable.immutableRules()
-		deploymentScoped = false
-	} else {
-		all = rt.rules.RulesForDeployment(req.DeploymentID)
-	}
+	all := rt.rules.Rules()
 
 	out := make([]RoutingRule, 0, len(all))
 	for _, r := range all {
-		if (deploymentScoped && r.DeploymentID != req.DeploymentID) || !r.Enabled {
+		if !r.Enabled {
 			continue
 		}
 
@@ -418,7 +404,7 @@ func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy 
 		return nil, false
 	}
 
-	all := rt.candidates.CandidatesForPool(req.DeploymentID, rule.TargetPoolID)
+	all := rt.candidates.CandidatesForPool(rule.TargetPoolID)
 
 	out := make([]PoolCandidate, 0, len(all))
 	capacityEligible := 0
@@ -499,8 +485,8 @@ func poolClaimsAllowed(c PoolCandidate, policy PoolPolicy) bool {
 }
 
 // selectExecutor picks the least-loaded eligible candidate, with a
-// round-robin tie breaker per deployment and pool.
-func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolCandidate) (PoolCandidate, bool) {
+// round-robin tie breaker per pool.
+func (rt *Router) selectExecutor(poolID string, candidates []PoolCandidate) (PoolCandidate, bool) {
 	if len(candidates) == 0 {
 		return PoolCandidate{}, false
 	}
@@ -523,7 +509,7 @@ func (rt *Router) selectExecutor(deploymentID, poolID string, candidates []PoolC
 		return cmp.Compare(a.WorkerID, b.WorkerID)
 	})
 
-	idx := rt.cursor.next(deploymentID+"\x00"+poolID, len(tied))
+	idx := rt.cursor.next(poolID, len(tied))
 
 	return tied[idx], true
 }
@@ -542,7 +528,7 @@ func load(c PoolCandidate) float64 {
 // StaticPoolPolicyProvider serves an in-memory pool-policy set.
 type StaticPoolPolicyProvider struct {
 	mu       sync.Mutex
-	policies map[string]PoolPolicy // key: deploymentID + "\x00" + poolID
+	policies map[string]PoolPolicy // key: pool ID
 }
 
 // NewStaticPoolPolicyProvider builds a StaticPoolPolicyProvider from a flat
@@ -550,19 +536,19 @@ type StaticPoolPolicyProvider struct {
 func NewStaticPoolPolicyProvider(policies []PoolPolicy) *StaticPoolPolicyProvider {
 	p := &StaticPoolPolicyProvider{policies: make(map[string]PoolPolicy)}
 	for _, pol := range policies {
-		p.policies[pol.DeploymentID+"\x00"+pol.PoolID] = pol
+		p.policies[pol.PoolID] = pol
 	}
 
 	return p
 }
 
-// PoolPolicy returns the registered policy for deploymentID+poolID, or the zero
+// PoolPolicy returns the registered policy for poolID, or the zero
 // value (AllowDegradedWorkers=false) if none was registered.
-func (p *StaticPoolPolicyProvider) PoolPolicy(deploymentID, poolID string) PoolPolicy {
+func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	return p.policies[deploymentID+"\x00"+poolID]
+	return p.policies[poolID]
 }
 
 // ---- sticky session store ----
@@ -571,8 +557,8 @@ const stickySweepInterval = time.Minute
 
 // StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
-	Get(ctx context.Context, deploymentID, sessionID string) (string, bool, error)
-	Set(ctx context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error
+	Get(ctx context.Context, sessionID string) (string, bool, error)
+	Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
 }
 
 type stickyEntry struct {
@@ -598,19 +584,19 @@ func NewStickyStore(now func() time.Time) *StickyStore {
 	return &StickyStore{now: now, entries: make(map[string]stickyEntry)}
 }
 
-func stickyKey(deploymentID, sessionID string) string {
-	return "straw:sticky:" + deploymentID + ":" + sessionID
+func stickyKey(sessionID string) string {
+	return "straw:sticky:" + config.DefaultDeploymentID + ":" + sessionID
 }
 
 // Get returns the pinned worker_id if present and unexpired.
-func (s *StickyStore) Get(_ context.Context, deploymentID, sessionID string) (string, bool, error) {
+func (s *StickyStore) Get(_ context.Context, sessionID string) (string, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	now := s.now()
 	s.sweepExpiredLocked(now)
 
-	key := stickyKey(deploymentID, sessionID)
+	key := stickyKey(sessionID)
 
 	e, ok := s.entries[key]
 	if !ok {
@@ -627,14 +613,14 @@ func (s *StickyStore) Get(_ context.Context, deploymentID, sessionID string) (st
 }
 
 // Set pins sessionID to workerID with the given TTL.
-func (s *StickyStore) Set(_ context.Context, deploymentID, sessionID, workerID string, ttl time.Duration) error {
+func (s *StickyStore) Set(_ context.Context, sessionID, workerID string, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	now := s.now()
 	s.sweepExpiredLocked(now)
 
-	s.entries[stickyKey(deploymentID, sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
+	s.entries[stickyKey(sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
 
 	return nil
 }

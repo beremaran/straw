@@ -68,7 +68,7 @@ func TestRequestHandlerReceiptSizeRange(t *testing.T) {
 			handler := NewRequestHandler(4, 5000, NewDeploymentAuthenticator(""))
 			handler.SetReceiptPreparer(&receiptPreparerStub{expectedSizeBytes: tt.size})
 
-			pipelineError := handler.prepareReceipt(context.Background(), Identity{}, "req_1", request)
+			pipelineError := handler.prepareReceipt(context.Background(), "req_1", request)
 			if tt.wantError {
 				if pipelineError == nil || pipelineError.Code != BodyRefUnavailable || request.BodyRef != nil {
 					t.Fatalf("prepareReceipt() = (%+v, body ref %v), want unavailable without a body ref", pipelineError, request.BodyRef)

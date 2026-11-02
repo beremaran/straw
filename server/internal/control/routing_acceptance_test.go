@@ -164,7 +164,7 @@ func TestDestinationPolicyEnforcedAcrossIngressDispatchers(t *testing.T) {
 		{name: "CONNECT", ingress: IngressTypeConnect, rawURL: "connect://blocked.example:443"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			input := DispatchInput{RequestID: testCase.name, Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request(testCase.ingress, testCase.rawURL)}
+			input := DispatchInput{RequestID: testCase.name, Identity: Identity{}, Request: request(testCase.ingress, testCase.rawURL)}
 			var perr *PipelineError
 			switch testCase.ingress {
 			case IngressTypeREST:

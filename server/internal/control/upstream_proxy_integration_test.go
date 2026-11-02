@@ -112,7 +112,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	response, perr := dispatcher.Dispatch(context.Background(), DispatchInput{
-		RequestID: "integration-proxy-request", Identity: Identity{DeploymentID: config.DefaultDeploymentID},
+		RequestID: "integration-proxy-request", Identity: Identity{},
 		Request: &ValidatedRequest{Method: http.MethodGet, URL: targetURL, IngressType: IngressTypeREST},
 	})
 	if perr != nil {

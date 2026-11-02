@@ -77,7 +77,7 @@ func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snaps
 	if route.UpstreamProxyID != "" {
 		execution.upstreamProxy = &strawpb.UpstreamProxyInstruction{
 			UpstreamProxyId:   route.UpstreamProxyID,
-			ProviderSessionId: deriveProviderSessionID(in.Identity.DeploymentID, route, in.Request.Routing.Country, in.Request.Routing.Region, in.Request.Routing.IPType, in.Request.Routing.StickySessionID),
+			ProviderSessionId: deriveProviderSessionID(route, in.Request.Routing.Country, in.Request.Routing.Region, in.Request.Routing.IPType, in.Request.Routing.StickySessionID),
 			Country:           in.Request.Routing.Country,
 			Region:            in.Request.Routing.Region,
 			IpType:            in.Request.Routing.IPType,
@@ -137,8 +137,8 @@ type excludeWorkers struct {
 	workerID string
 }
 
-func (e excludeWorkers) CandidatesForPool(deploymentID, poolID string) []PoolCandidate {
-	candidates := e.base.CandidatesForPool(deploymentID, poolID)
+func (e excludeWorkers) CandidatesForPool(poolID string) []PoolCandidate {
+	candidates := e.base.CandidatesForPool(poolID)
 
 	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
@@ -150,13 +150,12 @@ func (e excludeWorkers) CandidatesForPool(deploymentID, poolID string) []PoolCan
 	return out
 }
 
-// poolPoliciesFromSnapshot converts the deployment snapshot's executor pools
+// poolPoliciesFromSnapshot converts the config snapshot's executor pools
 // into the flat list StaticPoolPolicyProvider expects.
-func poolPoliciesFromSnapshot(deploymentID string, pools []config.ExecutorPool) []PoolPolicy {
+func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
 	out := make([]PoolPolicy, 0, len(pools))
 	for _, p := range pools {
 		policy := PoolPolicy{
-			DeploymentID:         deploymentID,
 			PoolID:               p.ID,
 			Enabled:              p.Enabled,
 			ExecutorType:         p.ExecutorType,
@@ -266,7 +265,7 @@ func (d *DefaultRequestDispatcher) setupAttemptStream(ctx context.Context, in Di
 func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInput, assign *strawpb.AssignRequest, protocolMinor uint32, deadline time.Time) (*strawpb.AssignAck, *PipelineError) {
 	env := &strawpb.Envelope{
 		RequestId:      in.RequestID,
-		DeploymentId:   in.Identity.DeploymentID,
+		DeploymentId:   config.DefaultDeploymentID,
 		DeadlineUnixMs: deadline.UnixMilli(),
 		ProtocolMajor:  ProtocolMajor,
 		ProtocolMinor:  protocolMinor,

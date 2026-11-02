@@ -131,7 +131,7 @@ func TestJetStreamRuntimeState(t *testing.T) {
 	if registerErr != nil || !registryOK {
 		t.Fatalf("shared registry Heartbeat() = %v, %v", registryOK, registerErr)
 	}
-	if candidates := registry.CandidatesForPool("default", "default"); len(candidates) != 1 || candidates[0].AvailableCap != 3 {
+	if candidates := registry.CandidatesForPool("default"); len(candidates) != 1 || candidates[0].AvailableCap != 3 {
 		t.Fatalf("shared registry candidates = %+v", candidates)
 	}
 	if stats := registry.Stats(); stats.Sessions < 1 || stats.Available < 1 || stats.AvailableCapacity < 3 {
@@ -140,7 +140,7 @@ func TestJetStreamRuntimeState(t *testing.T) {
 	registry.RecordFailure("registry-worker")
 	registry.RecordFailure("registry-worker")
 	registry.RecordFailure("registry-worker")
-	if candidates := registry.CandidatesForPool("default", "default"); len(candidates) != 0 {
+	if candidates := registry.CandidatesForPool("default"); len(candidates) != 0 {
 		t.Fatalf("shared registry cooldown candidates = %+v", candidates)
 	}
 
@@ -164,17 +164,17 @@ func TestJetStreamRuntimeState(t *testing.T) {
 		time.Sleep(50 * time.Millisecond)
 	}
 
-	err = state.setSticky(ctx, "deploy/a", "session a", workerID, time.Second)
+	err = state.setSticky(ctx, "session a", workerID, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
-	value, found, getErr := state.getSticky(ctx, "deploy/a", "session a")
+	value, found, getErr := state.getSticky(ctx, "session a")
 	if getErr != nil || !found || value != workerID {
 		t.Fatalf("sticky read = %q, %v, %v", value, found, getErr)
 	}
 	expiresBy := time.Now().Add(3 * time.Second)
 	for {
-		_, found, getErr := state.getSticky(ctx, "deploy/a", "session a")
+		_, found, getErr := state.getSticky(ctx, "session a")
 		if getErr != nil {
 			t.Fatal(getErr)
 		}
@@ -188,7 +188,7 @@ func TestJetStreamRuntimeState(t *testing.T) {
 	}
 
 	const requestID = "request-a"
-	claimed, claimErr := state.claimRequest(ctx, requestID, "deploy/a", "control-a", workerTTL)
+	claimed, claimErr := state.claimRequest(ctx, requestID, "control-a", workerTTL)
 	if claimErr != nil || !claimed {
 		t.Fatalf("claim request = %v, %v", claimed, claimErr)
 	}

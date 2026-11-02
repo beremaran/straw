@@ -80,7 +80,7 @@ when the affected claim requires them:
 | Protocol fixture or binding compatibility | relevant producer/consumer test | `make conformance` |
 | Default/admin/receipt deployment | owned disposable profile | `make profile-smoke PROFILE=<profile>` |
 | HA or recovery | owned disposable failure/restore drill | `make ha-smoke` or `make state-backup-smoke PROFILE=<profile>` |
-| Production configuration/TLS | focused render change | `make production-deploy-check` and `make tls-proxy-check` |
+| Production configuration/TLS | `make production-deploy-check` | `make docs-check` |
 | Public documentation or example | focused live command where applicable | `make docs-check` and `make check` |
 
 Never run destructive profile or recovery commands against shared infrastructure. These maintained targets create
@@ -99,10 +99,6 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 5. Update exact external tags and the root `uv.lock` only through the owning repository's release order described in
    `docs/public/releases.md`. Run `uv sync --frozen`; do not replace public tags with local URL rewrites.
 6. Exercise the representative request, profile, or maintained example against the shipped implementation.
-
-Markdown pages require one H1, valid local links, a page entry in `docs/public/owners.json`, and tested-command
-evidence. Use the documentation issue template for gaps. `make docs-check` and `make doc-ownership-check` are
-product gates, not release-end cleanup.
 
 ## Pull requests
 

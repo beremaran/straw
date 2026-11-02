@@ -12,6 +12,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
@@ -89,7 +90,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prepareErr := h.prepareReceipt(r.Context(), identity, requestID, validated)
+	prepareErr := h.prepareReceipt(r.Context(), requestID, validated)
 	if prepareErr != nil {
 		writePipelineError(w, requestID, prepareErr)
 
@@ -102,17 +103,17 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		Request:   validated,
 	})
 	if dispatchErr != nil {
-		h.finishReceipt(r.Context(), identity, requestID, validated, false)
+		h.finishReceipt(r.Context(), requestID, validated, false)
 		writePipelineError(w, requestID, dispatchErr)
 
 		return
 	}
 
-	h.finishReceipt(r.Context(), identity, requestID, validated, true)
+	h.finishReceipt(r.Context(), requestID, validated, true)
 	writeJSON(w, http.StatusOK, response)
 }
 
-func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, requestID string, request *ValidatedRequest) *PipelineError {
+func (h *RequestHandler) prepareReceipt(ctx context.Context, requestID string, request *ValidatedRequest) *PipelineError {
 	if request.ResponseBodyMode == bodyModeReceipt && h.receipts == nil {
 		return &PipelineError{Code: BodyRefUnavailable, Message: "response receipts are not enabled"}
 	}
@@ -125,7 +126,7 @@ func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, 
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
 
-	bodyRef, err := h.receipts.PrepareRequest(ctx, identity.DeploymentID, request.BodyReceiptID, requestID)
+	bodyRef, err := h.receipts.PrepareRequest(ctx, config.DefaultDeploymentID, request.BodyReceiptID, requestID)
 	if err != nil {
 		return &PipelineError{Code: BodyRefUnavailable}
 	}
@@ -141,7 +142,7 @@ func (h *RequestHandler) prepareReceipt(ctx context.Context, identity Identity, 
 	return nil
 }
 
-func (h *RequestHandler) finishReceipt(ctx context.Context, identity Identity, requestID string, request *ValidatedRequest, consumed bool) {
+func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, request *ValidatedRequest, consumed bool) {
 	if request.BodyReceiptID == "" || h.receipts == nil {
 		return
 	}
@@ -149,7 +150,7 @@ func (h *RequestHandler) finishReceipt(ctx context.Context, identity Identity, r
 	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), receiptFinishTimeout)
 	defer cancel()
 
-	_ = h.receipts.FinishRequest(finishCtx, identity.DeploymentID, request.BodyReceiptID, requestID, consumed)
+	_ = h.receipts.FinishRequest(finishCtx, config.DefaultDeploymentID, request.BodyReceiptID, requestID, consumed)
 }
 
 func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {

@@ -37,7 +37,7 @@ func TestWorkerRegistryStoreBehavior(t *testing.T) {
 			if err != nil || !ok {
 				t.Fatalf("Heartbeat() = %v, %v", ok, err)
 			}
-			if got := registry.CandidatesForPool("default", "default"); len(got) != 1 || got[0].AvailableCap != 5 {
+			if got := registry.CandidatesForPool("default"); len(got) != 1 || got[0].AvailableCap != 5 {
 				t.Fatalf("CandidatesForPool() = %+v", got)
 			}
 			stats := registry.Stats()
@@ -51,7 +51,7 @@ func TestWorkerRegistryStoreBehavior(t *testing.T) {
 
 			registry.RecordFailure(request.WorkerId)
 			registry.RecordFailure(request.WorkerId)
-			if got := registry.CandidatesForPool("default", "default"); len(got) != 0 {
+			if got := registry.CandidatesForPool("default"); len(got) != 0 {
 				t.Fatalf("cooling worker candidates = %+v", got)
 			}
 			if stats := registry.Stats(); stats.Available != 0 {
@@ -61,7 +61,7 @@ func TestWorkerRegistryStoreBehavior(t *testing.T) {
 				t.Fatalf("cooling worker info = %+v", infos)
 			}
 			time.Sleep(timings.CooldownDuration + 10*time.Millisecond)
-			if got := registry.CandidatesForPool("default", "default"); len(got) != 1 {
+			if got := registry.CandidatesForPool("default"); len(got) != 1 {
 				t.Fatalf("candidates after cooldown = %+v", got)
 			}
 

@@ -11,6 +11,7 @@
 
 ## Unreleased (proposed v0.4.0)
 
+- Change `Request.Replayable` from `bool` to `*bool` to represent unset and explicit false values directly.
 - Group Go worker heartbeat fields in `HeartbeatArgs` and reuse registration pool references without copying.
 - Consume oneof registration and heartbeat results, and emit empty terminal frames under the new protocol contract.
 - Build registration with typed executor and ingress values, and consume typed fingerprint and error facts.
@@ -46,7 +47,7 @@
 - Stop ignoring the `egress/` package directory. `.gitignore` carried straw-oss's
   `/egress` build-output rule, which matched this module's package directory, so
   new files in it never showed up as untracked.
-- Preserve the existing `Request.Replayable bool` API while adding an explicit-false `ReplayableOverride` path.
+- Default safe methods to replayable without mutating requests, while preserving explicit false through `*bool`.
 - Apply GET, HEAD, and OPTIONS replayability defaults during JSON serialization without mutating caller-owned requests.
 - Add serialization, defaulting, explicit-false, concurrency, and API-error coverage for the restored REST contract.
 - Document straw-oss integration and keep the worker protocol and generated protobuf bindings unchanged.

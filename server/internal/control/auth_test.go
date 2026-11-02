@@ -3,8 +3,6 @@ package control
 import (
 	"errors"
 	"testing"
-
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 func TestDeploymentAuthenticatorAllowsAnonymousLocalRequests(t *testing.T) {
@@ -14,7 +12,7 @@ func TestDeploymentAuthenticatorAllowsAnonymousLocalRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Authenticate() error = %v", err)
 	}
-	if identity.APIKeyID != deploymentIdentityID || identity.DeploymentID != config.DefaultDeploymentID {
+	if identity.APIKeyID != deploymentIdentityID || identity.ScopeType != ScopeDeployment {
 		t.Fatalf("identity = %+v, want deployment identity", identity)
 	}
 }
@@ -59,7 +57,7 @@ func TestAdminAuthenticatorRequiresConfiguredTokenAndPreservesIdentity(t *testin
 	if err != nil {
 		t.Fatalf("Authenticate() error = %v", err)
 	}
-	if identity.APIKeyID != adminIdentityID || identity.DeploymentID != config.DefaultDeploymentID {
+	if identity.APIKeyID != adminIdentityID || identity.ScopeType != ScopeDeployment {
 		t.Fatalf("identity = %+v, want admin deployment identity", identity)
 	}
 }
