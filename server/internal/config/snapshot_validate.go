@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
@@ -36,28 +37,6 @@ func snapshotError(message string) error {
 func wrapSnapshotError(err error) error {
 	return fmt.Errorf("%w: %w", errSnapshotFieldInvalid, err)
 }
-
-var snapshotIDAllowed = func() [256]bool {
-	var allowed [256]bool
-
-	for c := byte('a'); c <= 'z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('A'); c <= 'Z'; c++ {
-		allowed[c] = true
-	}
-
-	for c := byte('0'); c <= '9'; c++ {
-		allowed[c] = true
-	}
-
-	for _, c := range []byte{'-', '_', '.', ':'} {
-		allowed[c] = true
-	}
-
-	return allowed
-}()
 
 // PrepareSnapshot returns the canonical, immutable input used for validation,
 // persistence, publication, and activation. Normalized destination fields are
@@ -436,17 +415,7 @@ func validSnapshotString(value string, maxBytes int) bool {
 }
 
 func validSnapshotID(value string) bool {
-	if value == "" || len(value) > MaxUpstreamProxyIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !snapshotIDAllowed[c] {
-			return false
-		}
-	}
-
-	return true
+	return strawpb.ValidUpstreamProxyID(value)
 }
 
 func validHTTPHeaderName(value string) bool {

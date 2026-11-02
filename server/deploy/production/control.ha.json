@@ -9,8 +9,9 @@
     },
     "runtime_admin": {"enabled": true},
     "runtime_state": {
-      "backend": "redis",
-      "redis_url_env": "STRAW_REDIS_URL",
+      "backend": "jetstream",
+      "bucket": "STRAW_RUNTIME_STATE",
+      "prefix": "straw",
       "instance_id_env": "STRAW_CONTROL_INSTANCE_ID",
       "worker_ttl_ms": 30000,
       "request_ttl_ms": 130000,

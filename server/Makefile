@@ -96,7 +96,7 @@ profile-smoke: ## Test PROFILE=default|admin|receipts in a namespaced disposable
 state-backup-smoke: ## Test PROFILE=admin|receipts backup and restore in an owned stack.
 	./deploy/local/scripts/state-backup-smoke.sh "$${PROFILE:-admin}"
 
-ha-smoke: ## Test scaling, Control loss, Redis recovery, and graceful worker loss in an owned HA stack.
+ha-smoke: ## Test scaling, Control loss, JetStream recovery, and graceful worker loss in an owned HA stack.
 	./deploy/production/ha-smoke.sh
 
 check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check doc-ownership-check docs-check examples-check scripts-check security-check diagnostic-bundle-check

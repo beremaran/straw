@@ -133,7 +133,7 @@ func runHealthcheck(cfg config.ControlConfig) error {
 	return nil
 }
 
-func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Handler, reg *prometheus.Registry, extraReady func() bool) error {
+func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Handler, reg *prometheus.Registry, extraReady func(context.Context) bool) error {
 	ready := &atomic.Bool{}
 	ready.Store(true)
 

@@ -365,20 +365,19 @@ func (r *WorkerRegistry) Heartbeat(ctx context.Context, hb *strawpb.HeartbeatReq
 	}
 
 	if r.shared != nil {
-		workers, err := r.shared.workers(ctx)
+		shared, exists, err := r.shared.worker(ctx, hb.GetWorkerId())
 		if err != nil {
 			return false, fmt.Errorf("read shared worker session: %w", err)
 		}
 
-		shared, ok := workers[hb.GetWorkerId()]
-		if !ok || shared.SessionID != hb.GetSessionId() {
+		if !exists || shared.SessionID != hb.GetSessionId() {
 			return false, nil
 		}
 
 		session := shared.session()
 		applyHeartbeat(session, hb, r.now())
 
-		ok, err = r.shared.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), sharedFromSession(session), r.sharedTTL)
+		ok, err := r.shared.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), sharedFromSession(session), r.sharedTTL)
 		if err != nil {
 			return false, fmt.Errorf("update shared worker heartbeat: %w", err)
 		}
@@ -420,14 +419,7 @@ func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now ti
 // RecordFailure contributes to a worker's short cooldown circuit breaker.
 func (r *WorkerRegistry) RecordFailure(workerID string) {
 	if r.shared != nil {
-		workers, err := r.shared.workers(r.ctx)
-		if err != nil {
-			return
-		}
-
-		if worker, ok := workers[workerID]; ok {
-			_ = r.shared.recordWorkerFailure(r.ctx, workerID, worker.SessionID, r.timings)
-		}
+		_ = r.shared.recordWorkerFailure(r.ctx, workerID, r.timings)
 
 		return
 	}

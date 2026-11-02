@@ -172,7 +172,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	}
 
 	routeStart := time.Now()
-	route := d.route(in, snapshot)
+	route := d.route(ctx, in, snapshot)
 	routeEnd := time.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
@@ -319,11 +319,11 @@ func rawSuccessFromDispatch(requestID string, result dispatchResult, routingMs, 
 	}
 }
 
-func (d *DefaultRequestDispatcher) route(in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
-	return d.routeWithWorkers(in, snapshot, d.opts.Workers)
+func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
+	return d.routeWithWorkers(ctx, in, snapshot, d.opts.Workers)
 }
 
-func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
+func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
 		snapshot,
 		snapshot,
@@ -333,7 +333,7 @@ func (d *DefaultRequestDispatcher) routeWithWorkers(in DispatchInput, snapshot *
 		time.Now,
 	)
 
-	return router.Evaluate(RouteRequest{
+	return router.Evaluate(ctx, RouteRequest{
 		DeploymentID:       in.Identity.DeploymentID,
 		Tags:               in.Request.Routing.Tags,
 		Country:            in.Request.Routing.Country,
