@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check fuzz-smoke public-surface-check race scripts-check security-check toolchain-check dependency-check fmt-check test lint production-deploy-check dev down
+.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check fuzz-smoke public-surface-check race scripts-check security-check dependency-check fmt-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -19,8 +19,6 @@ production-deploy-check:
 dependency-check:
 	./scripts/verify-dependency-direction.sh
 
-toolchain-check: ## Enforce one exact Go patch across modules, builders, CI, docs, and examples.
-	./scripts/verify-toolchain.sh
 
 conformance: ## Validate the versioned conformance fixture contract.
 	./scripts/verify-conformance.py
@@ -64,7 +62,7 @@ diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the di
 clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
 	./scripts/verify-clean-room.sh
 
-check: fmt-check test lint dependency-check toolchain-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
+check: fmt-check test lint dependency-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh

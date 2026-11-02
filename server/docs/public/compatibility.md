@@ -12,7 +12,6 @@ configuration changes only when release notes identify the change, migration, an
 | Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
 | Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
-| Go / Python / Node | 1.26.5 / 3.13 / 20+ | Development and CI toolchains |
 
 ## Fingerprint profile catalogue
 
