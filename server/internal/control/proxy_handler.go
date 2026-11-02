@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ProxyHandler accepts ordinary absolute-form HTTP proxy requests and
@@ -148,7 +150,7 @@ func (h *ProxyHandler) authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, ErrAuthFailure
 	}
 
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Proxy-Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Proxy-Authorization"))
 }
 
 func (h *ProxyHandler) validateHTTPProxyRequest(r *http.Request) (*ValidatedRequest, *ValidationError) {
@@ -178,7 +180,7 @@ func (h *ProxyHandler) validateHTTPProxyRequest(r *http.Request) (*ValidatedRequ
 		Headers:         headers,
 		BodyData:        body,
 		BodySizeBytes:   int64(len(body)),
-		Routing:         routing,
+		Routing:         normalizedRoutingHints(routing),
 		IngressType:     IngressTypeHTTPProxy,
 		TimeoutMs:       0,
 		Replayable:      false,
@@ -199,17 +201,17 @@ func (h *ProxyHandler) validateConnectRequest(r *http.Request) (*ValidatedReques
 
 	host, portText, err := net.SplitHostPort(authority)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target must be host:port"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target must be host:port"}
 	}
 
 	host, err = normalizeHostname(host)
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target host is not valid"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target host is not valid"}
 	}
 
 	port, err := strconv.ParseUint(portText, 10, 16)
 	if err != nil || port == 0 {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "CONNECT target port must be between 1 and 65535"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "CONNECT target port must be between 1 and 65535"}
 	}
 
 	target := &url.URL{Scheme: IngressTypeConnect, Host: net.JoinHostPort(host, strconv.FormatUint(port, 10))}
@@ -218,7 +220,7 @@ func (h *ProxyHandler) validateConnectRequest(r *http.Request) (*ValidatedReques
 		Method:          http.MethodConnect,
 		URL:             target,
 		BodySizeBytes:   -1,
-		Routing:         routing,
+		Routing:         normalizedRoutingHints(routing),
 		IngressType:     IngressTypeConnect,
 		TimeoutMs:       0,
 		Replayable:      false,
@@ -328,13 +330,7 @@ func proxyHeaderValues(header http.Header, name string) []string {
 }
 
 func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
-	connectionHeaders := map[string]struct{}{}
-
-	for _, value := range proxyHeaderValues(header, "connection") {
-		for name := range strings.SplitSeq(value, ",") {
-			connectionHeaders[strings.ToLower(strings.TrimSpace(name))] = struct{}{}
-		}
-	}
+	connectionHeaders := netpolicy.ConnectionHeaderNames(proxyHeaderValues(header, headerNameConnection))
 
 	keys := make([]string, 0, len(header))
 	for name := range header {
@@ -346,7 +342,7 @@ func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
 	out := make([]HeaderPair, 0, len(header))
 
 	for _, name := range keys {
-		if proxyHopByHopHeader(name, connectionHeaders) || isStrawControlHeader(name) {
+		if !netpolicy.HeaderAllowed(name, netpolicy.HeaderProxyRequest, connectionHeaders) {
 			continue
 		}
 
@@ -358,44 +354,24 @@ func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
 	return validateHeaders(out)
 }
 
-func isStrawControlHeader(name string) bool {
-	return strings.HasPrefix(strings.ToLower(name), "x-straw-")
-}
-
-func proxyHopByHopHeader(name string, connectionHeaders map[string]struct{}) bool {
-	lower := strings.ToLower(name)
-	if _, ok := connectionHeaders[lower]; ok {
-		return true
-	}
-
-	switch lower {
-	case "connection", "content-length", "keep-alive", "proxy-authenticate", "proxy-authorization", "proxy-connection", "te", "trailer", "transfer-encoding", "upgrade":
-		return true
-	default:
-		return false
-	}
-}
-
 func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *ValidationError) {
 	if body == nil {
 		return nil, nil
 	}
 	defer func() { _ = body.Close() }()
 
-	limit, limitErr := strconv.ParseInt(strconv.FormatUint(maxBytes, 10), 10, 64)
-	if limitErr != nil {
-		limit = math.MaxInt64
-	} else if limit < math.MaxInt64 {
-		limit++
+	limit := int64(math.MaxInt64)
+	if maxBytes < math.MaxInt64 {
+		limit = int64(maxBytes) + 1
 	}
 
 	data, err := io.ReadAll(io.LimitReader(body, limit))
 	if err != nil {
-		return nil, &ValidationError{Code: errorCodeInvalidRequest, Message: "request body could not be read"}
+		return nil, &ValidationError{Code: InvalidRequest, Message: "request body could not be read"}
 	}
 
 	if uint64(len(data)) > maxBytes {
-		return nil, &ValidationError{Code: errorCodeBodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
+		return nil, &ValidationError{Code: BodyTooLarge, Message: requestBodyExceedsLimit, Details: map[string]string{
 			errorDetailDirectionKey:  errorDetailDirectionRequest,
 			errorDetailLimitBytesKey: strconv.FormatUint(maxBytes, 10),
 		}}
@@ -410,7 +386,7 @@ func asValidationError(err error) *ValidationError {
 		return validationErr
 	}
 
-	return &ValidationError{Code: errorCodeInvalidRequest, Message: "invalid proxy request"}
+	return &ValidationError{Code: InvalidRequest, Message: "invalid proxy request"}
 }
 
 func writeProxyAuthFailure(w http.ResponseWriter, requestID string) {

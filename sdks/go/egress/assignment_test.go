@@ -37,7 +37,45 @@ func newAssignmentFakeConn() *assignmentFakeConn {
 	return &assignmentFakeConn{publishCh: make(chan *strawpb.StreamFrame, 16), subHandlers: make(map[string]nats.MsgHandler)}
 }
 
-func (c *assignmentFakeConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+func TestPrepareRequestStreamCallbackStopsAfterReaderStops(t *testing.T) {
+	conn := newAssignmentFakeConn()
+	worker := &Worker{conn: conn, id: Identity{WorkerID: sdkTestWorker}, sessionID: sdkTestSession}
+	env := &strawpb.Envelope{RequestId: "request-1"}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	_, _, frames, ok := worker.prepareRequestStream(ctx, cancel, env)
+	if !ok {
+		t.Fatal("prepareRequestStream failed")
+	}
+	for range streamFrameChannelBuffer {
+		frames <- &strawpb.StreamFrame{}
+	}
+
+	conn.mu.Lock()
+	callback := conn.subHandlers[conn.subscribed[0]]
+	conn.mu.Unlock()
+	done := make(chan struct{})
+	go func() {
+		callback(&nats.Msg{})
+		close(done)
+	}()
+	cancel()
+
+	select {
+	case <-done:
+	case <-time.After(100 * time.Millisecond):
+		t.Error("NATS callback stayed blocked after the request reader stopped")
+		<-frames
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			t.Fatal("NATS callback did not finish after the reader drained a frame")
+		}
+	}
+}
+
+func (c *assignmentFakeConn) RequestWithContext(context.Context, string, []byte) (*nats.Msg, error) {
 	return nil, errors.New("request not implemented")
 }
 
@@ -204,20 +242,20 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 func TestSDKStreamValidatorRejectsSequenceGapAndAcceptsDuplicate(t *testing.T) {
 	t.Parallel()
 
-	validator := newStreamValidator(streamValidatorOptions{initialCredit: 4})
+	validator := NewStreamValidatorWithOptions(StreamValidatorOptions{InitialCredit: 4})
 	first := &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
 
-	if got := validator.accept(first); got != frameAccepted {
+	if got := validator.Accept(first); got != FrameAccepted {
 		t.Fatalf("first frame outcome = %v", got)
 	}
 
 	duplicate := &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("a")}}}
-	if got := validator.accept(duplicate); got != frameDuplicate {
+	if got := validator.Accept(duplicate); got != FrameDuplicate {
 		t.Fatalf("duplicate frame outcome = %v", got)
 	}
 
 	gap := &strawpb.StreamFrame{StreamSeq: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}
-	if got := validator.accept(gap); got != frameSequenceGap {
+	if got := validator.Accept(gap); got != FrameSequenceGap {
 		t.Fatalf("gap frame outcome = %v", got)
 	}
 }
@@ -500,12 +538,13 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 
 func assignmentEnvelope(req *strawpb.AssignRequest) *strawpb.Envelope {
 	return &strawpb.Envelope{
-		RequestId:     "sdk_req",
-		DeploymentId:  "ten_sdk",
-		ProtocolMajor: ProtocolMajor,
-		ProtocolMinor: ProtocolMinor,
-		Attempt:       1,
-		Payload:       &strawpb.Envelope_AssignRequest{AssignRequest: req},
+		RequestId:      "sdk_req",
+		DeploymentId:   "ten_sdk",
+		DeadlineUnixMs: time.Now().Add(time.Second).UnixMilli(),
+		ProtocolMajor:  ProtocolMajor,
+		ProtocolMinor:  ProtocolMinor,
+		Attempt:        1,
+		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: req},
 	}
 }
 

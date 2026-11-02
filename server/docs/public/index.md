@@ -19,8 +19,8 @@ flowchart LR
 ```
 
 Straw is designed for one trusted deployment boundary. It does not include tenants, accounts, billing, quotas, or an
-analytics database. NATS is the only required backing service. Optional JetStream, Redis, and object-storage profiles
-add durable runtime policy, shared Control coordination, and large-body receipts.
+analytics database. NATS is the only required backing service. Optional JetStream and object-storage profiles add
+durable runtime policy, shared Control coordination, and large-body receipts.
 
 ## Start here
 

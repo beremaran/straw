@@ -12,7 +12,6 @@ import (
 	"net/http"
 	"net/netip"
 	"strconv"
-	"sync"
 	"time"
 
 	utls "github.com/bogdanfinn/utls"
@@ -22,8 +21,8 @@ import (
 )
 
 const (
-	schemeHTTPS             = "https"
-	defaultFallbackCacheTTL = 5 * time.Minute
+	schemeHTTPS = "https"
+
 	injectionFactFailed     = "header_injection_failed"
 	invalidRequestStartFact = "invalid_request_start"
 	invalidDestinationFact  = "invalid_destination_policy"
@@ -31,6 +30,7 @@ const (
 	dnsDeniedIPFact         = "dns_denied_ip"
 	hostDeniedSuffixFact    = "host_denied_suffix"
 	cnameDeniedSuffixFact   = "cname_denied_suffix"
+	cnameLookupFailedFact   = "cname_lookup_failed"
 	dnsNoRecordsFact        = "dns_no_records"
 	tcpRefusedFact          = "tcp_refused"
 	tlsHandshakeFailedFact  = "tls_handshake_failed"
@@ -45,8 +45,6 @@ const (
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
 	responseFrameDataBytes  = 32 << 10
-	defaultPoolIdleTimeout  = 30 * time.Second
-	defaultPoolMaxLifetime  = 5 * time.Minute
 	profileHTTP11           = "http/1.1"
 	httpProtocol11          = "HTTP/1.1"
 	httpProtocol20          = "HTTP/2.0"
@@ -56,8 +54,8 @@ const (
 type Resolver interface {
 	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
 
-	// LookupCNAME returns all CNAME hops for host (each lowercase, trailing dot
-	// stripped), or a slice containing only host if there are no CNAMEs.
+	// LookupCNAME returns canonical names for host (lowercase, trailing dot
+	// stripped). The default resolver returns the final canonical name.
 	LookupCNAME(ctx context.Context, host string) ([]string, error)
 }
 
@@ -84,7 +82,7 @@ type Executor struct {
 	pool                  *upstreamConnectionPool
 	http2Enabled          bool
 	fallbackCacheTTL      time.Duration
-	http11Cache           sync.Map
+	http11Cache           http11FallbackCache
 	rootCAs               *x509.CertPool
 	insecureSkipVerify    bool
 	bodyRefHTTPClient     *http.Client
@@ -109,7 +107,7 @@ type UpstreamConnectionPoolOptions struct {
 func NewExecutor(opts ExecutorOptions) *Executor {
 	resolver := opts.Resolver
 	if resolver == nil {
-		resolver = defaultResolver{}
+		resolver = defaultResolver{resolver: net.DefaultResolver}
 	}
 
 	dialContext := opts.DialContext
@@ -271,7 +269,7 @@ func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, 
 		return target, upstreamProxyID, "", failure
 	}
 
-	failure = validateStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP)
 	if failure != nil {
 		return target, upstreamProxyID, "", failure
 	}
@@ -346,7 +344,7 @@ func (e *Executor) doRequestWithRetry(ctx context.Context, deploymentID string, 
 func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart, body []byte, attemptIdx int, isReplayable bool) (*http.Response, bool, *executionError) {
 	tr, client, pooled, key, hasKey := e.httpClient(ctx, deploymentID, target, start)
 
-	req, buildFailure := buildHTTPRequest(ctx, start, body)
+	req, buildFailure := buildOutboundRequest(ctx, start, body)
 	if buildFailure != nil {
 		if !pooled {
 			tr.CloseIdleConnections()
@@ -355,7 +353,7 @@ func (e *Executor) attemptRequest(ctx context.Context, deploymentID string, targ
 		return nil, false, buildFailure
 	}
 
-	resp, err := client.Do(req)
+	resp, err := client.Do(req.request)
 	if err != nil {
 		retry, execErr := e.handleDoError(ctx, err, target.host, attemptIdx, isReplayable, pooled, tr, hasKey, key)
 
@@ -408,7 +406,7 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 		return nil, target, upstreamProxyID, failure
 	}
 
-	failure = validateTunnelStart(start)
+	failure = validateStart(start, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure != nil {
 		return nil, target, "", failure
 	}
@@ -525,24 +523,11 @@ func (e *Executor) httpClient(ctx context.Context, deploymentID string, target t
 }
 
 func (e *Executor) isHTTP11Only(host string) bool {
-	if val, ok := e.http11Cache.Load(host); ok {
-		if expire, ok := val.(time.Time); ok {
-			if time.Now().Before(expire) {
-				return true
-			}
-		}
-	}
-
-	return false
+	return e.http11Cache.has(host, e.now())
 }
 
 func (e *Executor) cacheHTTP11Only(host string) {
-	ttl := defaultFallbackCacheTTL
-	if e.fallbackCacheTTL > 0 {
-		ttl = e.fallbackCacheTTL
-	}
-
-	e.http11Cache.Store(host, time.Now().Add(ttl))
+	e.http11Cache.store(host, e.now().Add(e.fallbackCacheTTL))
 }
 
 func (e *Executor) configureHTTP2(tr *http.Transport, useHTTP2 bool, host string, onFallback func(), dialContext func(context.Context, string, string) (net.Conn, error)) {
