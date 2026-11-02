@@ -10,6 +10,7 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -335,7 +336,7 @@ func validateInjectionOperation(policyID string, op InjectionOperation) ([]byte,
 		return nil, fmt.Errorf("%w: injection policy %q has an unsupported operation", ErrInvalidSnapshot, policyID)
 	}
 
-	if !validHTTPHeaderName(op.HeaderName) || isDeniedInjectionHeader(op.HeaderName) {
+	if !validHTTPHeaderName(op.HeaderName) || !netpolicy.HeaderAllowed(op.HeaderName, netpolicy.HeaderInjection, nil) {
 		return nil, fmt.Errorf("%w: injection policy %q has an invalid or denied header", ErrInvalidSnapshot, policyID)
 	}
 
@@ -419,12 +420,6 @@ func validSnapshotID(value string) bool {
 
 func validHTTPHeaderName(value string) bool {
 	return len(value) <= 256 && httpguts.ValidHeaderFieldName(value)
-}
-
-func isDeniedInjectionHeader(value string) bool {
-	lower := strings.ToLower(value)
-
-	return lower == denyRuleTypeHost || lower == "content-length" || lower == "transfer-encoding" || lower == "connection" || lower == "proxy-authorization" || strings.HasPrefix(lower, "x-straw-")
 }
 
 func asciiLetters(value string) bool {

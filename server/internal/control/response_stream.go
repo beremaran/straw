@@ -80,7 +80,7 @@ func newResponseStreamState(d *DefaultRequestDispatcher, route RouteOutcome, dea
 
 	return responseStreamState{
 		dispatcher: d,
-		validator:  sdkegress.NewStreamValidator(defaultRequestAttempt, d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
+		validator:  sdkegress.NewStreamValidator(d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -306,7 +306,6 @@ func (d *DefaultRequestDispatcher) sendCancel(c2eSubject string, in DispatchInpu
 
 	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
 	})
 }
@@ -318,7 +317,6 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 
 	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: bytes}},
 	})
 	_ = d.opts.NATS.Flush()

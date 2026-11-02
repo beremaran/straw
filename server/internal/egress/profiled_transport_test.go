@@ -302,9 +302,10 @@ func TestProfileDeadlineDuringPinnedDial(t *testing.T) {
 	})
 	start := requestStart("http://deadline.profile.test/", directPolicy(true))
 	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
-	start.DeadlineUnixMs = time.Now().Add(20 * time.Millisecond).UnixMilli()
 
-	frames := exec.Execute(context.Background(), start, nil, 1, nil)
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(20*time.Millisecond))
+	defer cancel()
+	frames := exec.Execute(ctx, start, nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED {
 		t.Fatalf("error code = %v, want timeout_exceeded", got)
 	}

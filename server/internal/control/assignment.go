@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -107,7 +106,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return attemptOutcome{perr: perr, route: route}
 	}
 
-	outcome := d.executeAttempt(ctx, in, route, execution, snapshot.config.ConfigVersion, deadline, streamer)
+	outcome := d.executeAttempt(ctx, in, route, execution, deadline, streamer)
 	if outcome.perr == nil || outcome.committed || !canFallbackBeforeRequestStart(outcome.perr.Code) {
 		return outcome
 	}
@@ -127,7 +126,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 		return outcome
 	}
 
-	fallbackOutcome := d.executeAttempt(ctx, in, fallback, fallbackExecution, snapshot.config.ConfigVersion, deadline, streamer)
+	fallbackOutcome := d.executeAttempt(ctx, in, fallback, fallbackExecution, deadline, streamer)
 	fallbackOutcome.assignmentMs += outcome.assignmentMs
 
 	return fallbackOutcome
@@ -179,7 +178,7 @@ func poolPoliciesFromSnapshot(deploymentID string, pools []config.ExecutorPool) 
 }
 
 // executeAttempt runs one assignment-and-stream attempt and records its duration.
-func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time, streamer responseStreamer) attemptOutcome {
+func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time, streamer responseStreamer) attemptOutcome {
 	assignmentStarted := time.Now()
 	outcome := attemptOutcome{route: route}
 
@@ -198,7 +197,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 
 	defer cleanup()
 
-	assign := d.assignRequest(in, route, configVersion, deadline)
+	assign := d.assignRequest(in, route)
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
@@ -218,7 +217,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 	assignmentMs := millisSince(assignmentStarted, time.Now())
 	outcome.assignmentMs = assignmentMs
 
-	nextSeq, err := d.sendRequestStart(ctx, stream.c2eSubject, in, route, execution, configVersion, deadline)
+	nextSeq, err := d.sendRequestStart(ctx, stream.c2eSubject, in, route, execution, deadline)
 	if err != nil {
 		outcome.perr = requestStreamPipelineError(err)
 
@@ -320,22 +319,18 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 // inline body DataFrames on the c2e
 // subject and returns the next c2e stream_seq (i.e. the seq a subsequent
 // CancelFrame should use).
-func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, configVersion uint64, deadline time.Time) (uint64, error) {
+func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time) (uint64, error) {
 	start := &strawpb.RequestStart{
-		Mode:                   requestMode(in.Request),
 		Method:                 in.Request.Method,
 		Url:                    in.Request.URL.String(),
 		Headers:                headersToProto(in.Request.Headers),
 		SelectedRouteId:        route.RuleID,
 		SelectedPoolId:         route.PoolID,
-		DeadlineUnixMs:         deadline.UnixMilli(),
 		Replayable:             in.Request.Replayable,
 		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_NONE,
 		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
-		RedirectPolicy:         strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy:      execution.policy.Policy,
-		PolicyVersion:          strconv.FormatUint(configVersion, 10),
 		UpstreamProxy:          execution.upstreamProxy,
 	}
 
@@ -343,7 +338,6 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 
 	err := d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
-		Attempt:   defaultRequestAttempt,
 		Payload:   &strawpb.StreamFrame_RequestStart{RequestStart: start},
 	})
 	if err != nil {
@@ -353,7 +347,7 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 	if in.Request.BodyRef != nil {
 		seq++
 
-		err = d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{StreamSeq: seq, Attempt: defaultRequestAttempt, Payload: &strawpb.StreamFrame_BodyRef{BodyRef: in.Request.BodyRef}})
+		err = d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{StreamSeq: seq, Payload: &strawpb.StreamFrame_BodyRef{BodyRef: in.Request.BodyRef}})
 		if err != nil {
 			return 0, err
 		}

@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
@@ -95,11 +94,9 @@ func (r *sequenceResolver) LookupCNAME(_ context.Context, host string) ([]string
 
 func requestStart(rawURL string, policy *strawpb.DestinationPolicy) *strawpb.RequestStart {
 	return &strawpb.RequestStart{
-		Mode:           strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
-		Method:         http.MethodPost,
-		Url:            rawURL,
-		DeadlineUnixMs: time.Now().Add(5 * time.Second).UnixMilli(),
-		Headers:        []*strawpb.Header{{Name: "X-Append", Value: []byte("one")}, {Name: "X-Remove", Value: []byte("gone")}},
+		Method:  http.MethodPost,
+		Url:     rawURL,
+		Headers: []*strawpb.Header{{Name: "X-Append", Value: []byte("one")}, {Name: "X-Remove", Value: []byte("gone")}},
 		InjectionOperations: []*strawpb.InjectionOperation{
 			{Op: opSet, HeaderName: "X-Set", Value: []byte("two")},
 			{Op: opSet, HeaderName: "Cookie", Value: []byte("session=abc")},
@@ -112,11 +109,8 @@ func requestStart(rawURL string, policy *strawpb.DestinationPolicy) *strawpb.Req
 
 func tunnelStart(rawURL string, policy *strawpb.DestinationPolicy) *strawpb.RequestStart {
 	return &strawpb.RequestStart{
-		Mode:              strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL,
 		Method:            http.MethodConnect,
 		Url:               rawURL,
-		DeadlineUnixMs:    time.Now().Add(5 * time.Second).UnixMilli(),
-		RedirectPolicy:    strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 		DestinationPolicy: policy,
 	}
 }

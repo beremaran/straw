@@ -54,7 +54,7 @@ func TestExecutorEmitsSuccessfulHTTPFramesAndAppliesInjection(t *testing.T) {
 	if len(frames) != 4 {
 		t.Fatalf("len(frames) = %d, want 4", len(frames))
 	}
-	if got := frames[0].GetOutboundStart(); got == nil || got.GetTargetHost() != unitTestHost || got.GetAttempt() != 3 {
+	if got := frames[0].GetOutboundStart(); got == nil || got.GetTargetHost() != unitTestHost {
 		t.Fatalf("outbound start = %#v", got)
 	}
 	if got := frames[1].GetResponseStart(); got == nil || got.GetStatus() != http.StatusTeapot {
@@ -294,10 +294,11 @@ func TestExecutorEnforcesTotalDeadline(t *testing.T) {
 
 	target := rewriteHost(t, server.URL, "slow.test")
 	start := requestStart(target, directPolicy(true))
-	start.DeadlineUnixMs = time.Now().Add(20 * time.Millisecond).UnixMilli()
 	exec := NewExecutor(ExecutorOptions{Resolver: staticResolver{"slow.test": loopbackIP(t, server.URL)}})
 
-	errFrame := terminalError(t, exec.Execute(context.Background(), start, nil, 1, nil))
+	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(20*time.Millisecond))
+	defer cancel()
+	errFrame := terminalError(t, exec.Execute(ctx, start, nil, 1, nil))
 	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED {
 		t.Fatalf("code = %v, want timeout_exceeded", errFrame.GetCode())
 	}

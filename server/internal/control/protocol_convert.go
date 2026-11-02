@@ -2,7 +2,6 @@ package control
 
 import (
 	"encoding/base64"
-	"strconv"
 	"strings"
 	"time"
 
@@ -10,17 +9,11 @@ import (
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
-func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome, configVersion uint64, deadline time.Time) *strawpb.AssignRequest {
+func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome) *strawpb.AssignRequest {
 	return &strawpb.AssignRequest{
 		Mode:                       requestMode(in.Request),
-		DeadlineUnixMs:             deadline.UnixMilli(),
 		ExpectedUploadBytes:        expectedUploadBytes(in.Request),
-		SelectedRouteId:            route.RuleID,
-		SelectedPoolId:             route.PoolID,
 		SelectedExecutorId:         route.WorkerID,
-		Replayable:                 in.Request.Replayable,
-		Attempt:                    defaultRequestAttempt,
-		PolicyVersion:              strconv.FormatUint(configVersion, 10),
 		InitialUploadCreditBytes:   defaultInitialStreamCredit,
 		InitialDownloadCreditBytes: defaultInitialStreamCredit,
 		MaxInflightUploadBytes:     defaultMaxInflightStreamBytes,
@@ -117,7 +110,7 @@ func headersFromProto(headers []*strawpb.Header) []HeaderPair {
 
 func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame {
 	env, err := sdkegress.UnmarshalEnvelope(raw)
-	if err != nil || env.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
+	if err != nil || env.GetProtocolMajor() != ProtocolMajor || env.GetAttempt() != defaultRequestAttempt || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
 		return nil
 	}
 

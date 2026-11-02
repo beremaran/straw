@@ -1,4 +1,4 @@
-// Package netpolicy defines shared destination network policy predicates.
+// Package netpolicy defines shared destination policy predicates for network addresses and request headers.
 package netpolicy
 
 import "net/netip"

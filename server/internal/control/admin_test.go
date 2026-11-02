@@ -207,7 +207,7 @@ func TestWorkerLifecycleStopsNewRoutingWithoutCancellingActiveRequests(t *testin
 	t.Parallel()
 	fixture := newTestAdmin(t)
 	admin, workers := fixture.admin, fixture.workers
-	out, err := workers.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, MaxConcurrency: 2})
+	out, err := workers.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2})
 	if err != nil || !out.OK {
 		t.Fatalf("register = %+v, %v", out, err)
 	}
@@ -230,7 +230,7 @@ func TestSetupRolloutAcksReadsGeneratedRuntimeConfigAck(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
 	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 1,
 	})
 	if err != nil || !registered.OK {
 		t.Fatalf("register = %+v, %v", registered, err)
@@ -347,7 +347,7 @@ func TestNewAdminServiceRejectsInvalidStoredSnapshot(t *testing.T) {
 func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *testing.T) {
 	fixture := newTestAdmin(t)
 	registered, err := fixture.workers.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, ProtocolMajor: ProtocolMajor, MaxConcurrency: 1,
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 1,
 	})
 	if err != nil || !registered.OK {
 		t.Fatalf("register = %+v, %v", registered, err)

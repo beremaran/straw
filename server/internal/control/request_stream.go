@@ -90,7 +90,6 @@ func (s *c2eStreamSender) data(offset uint64, data []byte) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: data}},
 		}
 	})
@@ -104,7 +103,6 @@ func (s *c2eStreamSender) credit(bytes uint64) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: bytes}},
 		}
 	})
@@ -114,7 +112,6 @@ func (s *c2eStreamSender) cancel(reason string) {
 	s.publish(func(seq uint64) *strawpb.StreamFrame {
 		return &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
 		}
 	})
@@ -234,7 +231,6 @@ func (d *DefaultRequestDispatcher) sendRequestDataFrames(subject string, in Disp
 
 		err := d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
 			StreamSeq: seq,
-			Attempt:   defaultRequestAttempt,
 			Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: chunk}},
 		})
 		if err != nil {
