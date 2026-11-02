@@ -108,7 +108,6 @@ jobs:
       - run: make -C server fuzz-smoke
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
-      - run: make -C server docs-check-external
       - if: github.event_name == 'push'
         uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:

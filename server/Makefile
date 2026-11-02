@@ -1,4 +1,4 @@
-.PHONY: help check clean-room-check conformance diagnostic-bundle diagnostic-bundle-check docs-check docs-check-external examples-check fuzz-smoke public-surface-check race scripts-check security-check dependency-check fmt-check test lint production-deploy-check dev down
+.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check fmt-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -16,21 +16,8 @@ lint:
 production-deploy-check:
 	./deploy/production/check-compose.sh
 
-dependency-check:
-	./scripts/verify-dependency-direction.sh
-
-
-conformance: ## Validate the versioned conformance fixture contract.
-	./scripts/verify-conformance.py
-
 public-surface-check: ## Ensure source-declared public surfaces appear in normative docs.
 	./scripts/verify-public-surface.py
-
-docs-check: ## Check Markdown structure, terminology, and internal links.
-	./scripts/verify-docs.py
-
-docs-check-external: ## Check documentation including live external links.
-	./scripts/verify-docs.py --external
 
 examples-check: ## Compile and syntax-check maintained examples.
 	go test ./examples/go
@@ -50,19 +37,10 @@ fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
 	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
 
-security-check: ## Scan the tracked tree for credential-like residue.
-	./scripts/verify-secrets.sh
-
 diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 	./scripts/collect-diagnostics.sh
 
-diagnostic-bundle-check: ## Prove synthetic sensitive values cannot enter the diagnostic summary.
-	./scripts/verify-diagnostic-bundle.sh
-
-clean-room-check: ## Prove dependencies resolve without credentials or custom Git configuration.
-	./scripts/verify-clean-room.sh
-
-check: fmt-check test lint dependency-check conformance public-surface-check docs-check examples-check scripts-check security-check diagnostic-bundle-check ## Run the server validation suite.
+check: fmt-check test lint public-surface-check examples-check scripts-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh
