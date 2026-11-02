@@ -12,3 +12,5 @@ make check
 
 `v0.x` tags are reproducible source snapshots; compatibility rules and the supported matrix are documented in
 [COMPATIBILITY.md](COMPATIBILITY.md).
+
+Protocol and generated Go and Python binding release history is in [`CHANGELOG.md`](CHANGELOG.md).

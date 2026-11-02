@@ -11,6 +11,6 @@ product promises or legal advice.
 ## Review status
 
 - Last reviewed: 2026-07-29
-- Local code reviewed: `straw-oss` and `straw-sdk-ios`
+- Local code reviewed: `server/` and the separate `straw-sdk-ios` checkout
 - External terms can change. Check the linked carrier, platform, and provider terms before making a
   product or launch decision.

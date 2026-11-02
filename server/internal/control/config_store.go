@@ -24,7 +24,7 @@ var (
 type ConfigRecord struct {
 	Snapshot  config.Snapshot `json:"snapshot"`
 	Actor     string          `json:"actor"`
-	Action    string          `json:"action"`
+	Action    ConfigAction    `json:"action"`
 	CreatedAt time.Time       `json:"created_at"`
 	Revision  uint64          `json:"revision,omitempty"`
 }
@@ -66,7 +66,7 @@ func NewNATSConfigStore(conn *nats.Conn, bucket string, history uint8, initial c
 	if errors.Is(err, nats.ErrKeyNotFound) {
 		initial.ConfigVersion = max(initial.ConfigVersion, 1)
 
-		raw, marshalErr := json.Marshal(ConfigRecord{Snapshot: initial, Actor: "system", Action: "initialize", CreatedAt: time.Now().UTC()})
+		raw, marshalErr := json.Marshal(ConfigRecord{Snapshot: initial, Actor: "system", Action: ConfigAction{Kind: ConfigActionInitialize}, CreatedAt: time.Now().UTC()})
 		if marshalErr != nil {
 			return nil, fmt.Errorf("encode initial runtime configuration: %w", marshalErr)
 		}
