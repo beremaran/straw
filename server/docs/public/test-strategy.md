@@ -4,10 +4,10 @@ Coverage is diagnostic; release confidence comes from matching each risk to the 
 
 | Claim/risk | Evidence | Local command | Remote gate |
 | --- | --- | --- | --- |
-| Validation, state, errors | Go/Python unit and table tests | `make test test-python` | CI |
+| Validation, state, errors | Go/Python unit and table tests | `make test` and `make -C ../sdks/python check` | CI |
 | Concurrency/cancellation | Race-enabled package suite | `make race` | scheduled/release |
 | Bounded parser/state robustness | config/snapshot, request, DNS/URL/prefix, envelope/frame, S3 XML, and receipt-record fuzz targets | `make fuzz-smoke` | scheduled fuzz workflow |
-| Protocol fixtures and decoder compatibility | Fixture JSON and consumer parity; tagged decoder behavior | root `make check`; `make protocol-compatibility` | compatibility |
+| Protocol fixtures | Fixture JSON and consumer parity | root `make check` | CI |
 | Package direction | `go list` direct-import allowlist and pin assertions | `make dependency-check` | CI |
 | Default/admin/receipt deployment | namespaced isolated Compose startup, request, profile operation, and teardown | `make profile-smoke PROFILE=default\|admin\|receipts` | scheduled/release |
 | HA deployment | two-worker scale check, Control loss, JetStream degradation/recovery, and graceful worker loss in a namespaced stack | `make ha-smoke` | scheduled/release |
