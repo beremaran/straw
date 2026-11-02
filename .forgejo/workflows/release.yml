@@ -5,7 +5,6 @@ on:
     tags:
       - server/v*
       - tools/harvester/v*
-      - tools/playwright_stealth/v*
       - bindings/go/v*
       - bindings/python/v*
       - sdks/go/v*
@@ -30,7 +29,6 @@ jobs:
           go-version-file: .tool-versions
           cache-dependency-path: '**/go.sum'
       - run: scripts/ci/install-tools.sh
-      - run: apt-get update -qq && apt-get install -y -qq zip >/dev/null
       - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
         env:
           PACKAGES_USER: ${{ vars.PACKAGES_USER }}

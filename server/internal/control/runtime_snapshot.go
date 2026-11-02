@@ -3,9 +3,9 @@ package control
 import (
 	"fmt"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 // prepareRuntimeSnapshot is the single runtime-admin snapshot boundary. The
@@ -51,7 +51,7 @@ func validateExecutablePools(pools []config.ExecutorPool) error {
 
 func validateExecutableWorkerSettings(settings []config.WorkerSetting) error {
 	for _, setting := range settings {
-		if natsx.ValidateSubjectToken(setting.WorkerID) != nil {
+		if sdkegress.ValidateSubjectToken(setting.WorkerID) != nil {
 			return fmt.Errorf("%w: worker setting %q has an invalid worker_id", config.ErrInvalidSnapshot, setting.WorkerID)
 		}
 	}

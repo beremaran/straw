@@ -22,21 +22,57 @@ TLS, and network controls.
 Redis state is not imported. Restart all Controls together when moving an existing HA deployment to JetStream; workers
 register again, and active request ownership records do not transfer.
 
-## Start the adaptable example
+## Compose an HA topology manually
 
-Copy the production environment template, replace every secret, and start the standalone profile:
+The supported production Compose file remains a single-Control example. For HA, manually adapt that file into one
+Compose project with authenticated JetStream NATS, two or more Control services, a readiness-aware load balancer, and
+Egress workers. Preserve the monorepo build context (`../../..`), internal backend network, read-only containers,
+`/tmp` tmpfs, `no-new-privileges`, health checks, and loopback binding for Control metrics. Give every Control a unique
+`STRAW_CONTROL_INSTANCE_ID`. HA requires TLS or an equivalent private encrypted network for NATS.
 
-```sh
-cp deploy/production/.env.example deploy/production/.env
-$EDITOR deploy/production/.env
-docker compose --env-file deploy/production/.env \
-  -f deploy/production/compose.ha.yml up -d --build
+Add this `runtime_state` object to the one Control JSON configuration used by all instances, and enable runtime
+administration as described in [Runtime administration](runtime-administration.md):
+
+```json
+{
+  "config_version": "v1",
+  "control": {
+    "runtime_state": {
+      "backend": "jetstream",
+      "bucket": "STRAW_RUNTIME_STATE",
+      "prefix": "straw",
+      "instance_id_env": "STRAW_CONTROL_INSTANCE_ID",
+      "worker_ttl_ms": 30000,
+      "request_ttl_ms": 130000,
+      "instance_ttl_ms": 15000,
+      "operation_timeout_ms": 1000
+    }
+  }
+}
 ```
 
-HAProxy listens on loopback port `8080` and checks each Control's `/readyz` endpoint on its metrics port. Control
-metrics are available on loopback ports `9091` and `9092`. The example is a topology pattern, not a turnkey
-production system. Replace its single NATS server with an availability model appropriate to your environment,
-terminate public TLS, and move secrets into a secret manager.
+Enable JetStream and persistent storage on NATS. The NATS server configuration requires a payload limit above Straw's configured frame limit, as well as monitoring and a writable JetStream directory. For example:
+
+```text
+port: 4222
+http: 8222
+max_payload: 2MB
+jetstream {
+  store_dir: "/data"
+}
+```
+
+Configure the load balancer to route requests to healthy Controls and expose only its intended listener. A readiness-aware HAProxy backend can use the Control metrics port for health checks:
+
+```text
+backend controls
+  balance roundrobin
+  option httpchk GET /readyz
+  server control-1 control-1:8080 check port 9090
+  server control-2 control-2:8080 check port 9090
+```
+
+The former standalone Compose and NATS HA files have been removed; compose this topology for the target environment.
 
 ## Shared state and expiry
 
@@ -75,25 +111,6 @@ without mixing coordination records with durable configuration.
   expiring sessions, and routing resumes without a Control restart.
 - **NATS is unavailable:** request transport and worker coordination cannot proceed. Use NATS availability and
   monitoring appropriate to the deployment.
-
-## Run the failure drills
-
-The drill script affects only the Compose resources in the HA example. Export the request token stored in `.env`
-before the Control-loss drill:
-
-```sh
-export STRAW_AUTH_TOKEN='the-value-from-deploy/production/.env'
-deploy/production/failure-drill.sh control-loss
-deploy/production/failure-drill.sh jetstream-outage
-```
-
-`control-loss` stops one Control, sends a request through HAProxy, and restarts the instance on exit.
-`jetstream-outage` pauses NATS, waits for both readiness endpoints to return `503`, and always unpauses NATS on exit.
-After either drill, confirm readiness:
-
-```sh
-curl -fsS http://127.0.0.1:9091/readyz
-```
 
 Monitor NATS JetStream health, worker heartbeat age, and the number of ready Control targets. Control redundancy
 depends on resilient NATS and JetStream deployments.

@@ -68,16 +68,19 @@ session IDs must not be logged at all.
 
 ## Profile hardening and verification checklist
 
-| Profile | Required review before production | Owned verification |
+The repository runs unit tests and validates the production Compose configurations. It does not run live profile,
+backup, or HA failure drills. Exercise those procedures in an isolated staging deployment.
+
+| Profile | Required review before production | Repository evidence |
 | --- | --- | --- |
-| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | `make profile-smoke PROFILE=default`, destination-policy tests, and a synthetic-secret log review |
-| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | `make profile-smoke PROFILE=admin` and `make state-backup-smoke PROFILE=admin` |
-| HA Control | all default/admin controls in use; NATS credentials restricted to intended subjects and KV buckets; TLS or an equivalent private encrypted network; NATS reachable only by intended components; fencing and degraded readiness monitored | `make ha-smoke`, including JetStream outage/recovery and Control loss |
-| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | `make profile-smoke PROFILE=receipts` and `make state-backup-smoke PROFILE=receipts`, including checksum rejection |
-| Custom workers | distinct NATS credentials and least-privilege subjects; compatible protocol/SDK tags; outbound network policy; no long-lived object-store credential; bounded/redacted worker logs | `make protocol-compatibility` plus the worker implementation's admission test |
+| Default | random request token; TLS at the ingress; NATS account limited to the documented subjects; Control/metrics/NATS listeners firewalled; structured logs exported without request data | destination-policy tests, `make check`, and a synthetic-secret log review |
+| Runtime administration | all default controls; distinct admin token; `/admin/` and `/api/v1/admin/*` on a tighter network; JetStream account limited to the configured bucket; reviewed history/backup retention | Control tests and `make check` |
+| HA Control | all default/admin controls in use; NATS credentials restricted to intended subjects and KV buckets; TLS or an equivalent private encrypted network; NATS reachable only by intended components; fencing and degraded readiness monitored | Control tests and `make production-deploy-check` |
+| Receipts | all default controls; distinct 32-byte-or-longer signing key; least-privilege S3 bucket/prefix or UID-restricted local volume; TLS to S3; server-side encryption permissions; explicit object/part retention and cleanup alerts | receipt tests and `make production-deploy-check` |
+| Custom workers | distinct NATS credentials and least-privilege subjects; compatible protocol/SDK tags; outbound network policy; no long-lived object-store credential; bounded/redacted worker logs | `make check` plus the worker implementation's admission test |
 
 Record the image digest, configuration revision, verification timestamp, and reviewer. Do not promote a profile when
-its owned verification is skipped or when logs contain synthetic canary tokens, URLs, headers, or bodies.
+the required review is incomplete or when logs contain synthetic canary tokens, URLs, headers, or bodies.
 
 ## Request behavior
 
