@@ -119,7 +119,7 @@ func TestJetStreamRuntimeState(t *testing.T) {
 
 	registry := NewSharedWorkerRegistry(ctx, DefaultWorkerTimings(), nil, state, workerTTL)
 	registered, registerErr := registry.Register(ctx, &strawpb.RegisterRequest{
-		WorkerId: "registry-worker", ExecutorType: errorCategoryEgress, ProtocolMajor: ProtocolMajor, MaxConcurrency: 4,
+		WorkerId: "registry-worker", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 4,
 	})
 	if registerErr != nil || !registered.OK {
 		t.Fatalf("shared registry Register() = %+v, %v", registered, registerErr)

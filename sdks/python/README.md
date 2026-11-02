@@ -1,16 +1,19 @@
 # Straw Python SDK
 
-The `straw-sdk` distribution provides the Control REST client and common custom-worker machinery under the `straw`
-import package.
+The `straw-sdk` distribution provides a client for the Control REST API under the `straw` import package.
+
+The Python Egress worker supports decoded HTTP assignments for direct pools. It advertises protocol minor 1 and does
+not support upstream-proxy pools, which require protocol minor 2. Use the Go Egress SDK for upstream-proxy pools.
 
 ```python
 from straw import Client, Request
 ```
 
-It installs `straw-protos` from an exact Git tag and does not contain generated bindings. The package is intended for
-installation from its public source repository until a registry distribution is published.
+The REST client has no runtime dependency on `straw-protos` and does not contain generated protocol bindings. The
+Python bindings remain available as a separate distribution. Install this package from its public source repository
+until a registry distribution is published.
 
-Per-request worker constraints and affinity are available through `Request.routing` and `RoutingHints`.
+Per-request routing constraints and affinity are available through `Request.routing` and `RoutingHints`.
 
 ```python
 from straw import Client, Request, RoutingHints

@@ -18,27 +18,9 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
-// recordRepository isolates lifecycle policy from record and idempotency-key
-// persistence. Payload composition continues through objectstore.Store.
-type recordRepository interface {
-	Save(ctx context.Context, record Record) error
-	Load(ctx context.Context, deploymentID, id string) (Record, error)
-	SaveIdempotency(ctx context.Context, record Record) error
-	LoadIdempotency(ctx context.Context, deploymentID, key string) (Record, error)
-}
-
 type objectRecordRepository struct{ store objectstore.Store }
 
 const maxReceiptRecordBytes = 1 << 20
-
-func (s *Service) save(ctx context.Context, r Record) error {
-	err := s.records.Save(ctx, r)
-	if err == nil {
-		return nil
-	}
-
-	return fmt.Errorf("save receipt repository record: %w", err)
-}
 
 func (r objectRecordRepository) Save(ctx context.Context, record Record) error {
 	raw, err := json.Marshal(record)
@@ -52,15 +34,6 @@ func (r objectRecordRepository) Save(ctx context.Context, record Record) error {
 	}
 
 	return nil
-}
-
-func (s *Service) load(ctx context.Context, deploymentID, id string) (Record, error) {
-	record, err := s.records.Load(ctx, deploymentID, id)
-	if err != nil {
-		return Record{}, fmt.Errorf("load receipt repository record: %w", err)
-	}
-
-	return record, nil
 }
 
 func (r objectRecordRepository) Load(ctx context.Context, deploymentID, id string) (Record, error) {
@@ -109,15 +82,6 @@ func decodeRecord(reader io.Reader) (Record, error) {
 	return record, nil
 }
 
-func (s *Service) saveIdempotency(ctx context.Context, r Record) error {
-	err := s.records.SaveIdempotency(ctx, r)
-	if err == nil {
-		return nil
-	}
-
-	return fmt.Errorf("save receipt repository index: %w", err)
-}
-
 func (r objectRecordRepository) SaveIdempotency(ctx context.Context, record Record) error {
 	raw := []byte(record.ID)
 
@@ -127,15 +91,6 @@ func (r objectRecordRepository) SaveIdempotency(ctx context.Context, record Reco
 	}
 
 	return nil
-}
-
-func (s *Service) loadIdempotency(ctx context.Context, deploymentID, key string) (Record, error) {
-	record, err := s.records.LoadIdempotency(ctx, deploymentID, key)
-	if err != nil {
-		return Record{}, fmt.Errorf("load receipt repository index: %w", err)
-	}
-
-	return record, nil
 }
 
 func (r objectRecordRepository) LoadIdempotency(ctx context.Context, deploymentID, key string) (Record, error) {
@@ -155,7 +110,7 @@ func (r objectRecordRepository) LoadIdempotency(ctx context.Context, deploymentI
 }
 
 func (s *Service) findIdempotentReceipt(ctx context.Context, deploymentID, key string) (Record, bool, error) {
-	record, err := s.loadIdempotency(ctx, deploymentID, key)
+	record, err := s.records.LoadIdempotency(ctx, deploymentID, key)
 	if errors.Is(err, objectstore.ErrNotFound) || errors.Is(err, ErrNotFound) {
 		return Record{}, false, nil
 	}

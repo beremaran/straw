@@ -19,6 +19,7 @@ from straw import (  # noqa: E402
     ReceiptState,
     Request,
     RequestBody,
+    Response,
     ResponseBody,
     RoutingHints,
 )
@@ -27,11 +28,14 @@ from straw import (  # noqa: E402
 class _Server:
     def __init__(self, handler):
         class _Handler(BaseHTTPRequestHandler):
-            def do_POST(self):  # noqa: N802
+            def _handle(self):
                 handler(self)
 
             def log_message(self, *_args):
                 pass
+
+        for method in ("GET", "POST", "PUT"):
+            setattr(_Handler, f"do_{method}", _Handler._handle)
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
@@ -89,14 +93,10 @@ class ClientTests(unittest.TestCase):
     def test_request_replayable_explicit_false_is_preserved(self):
         request = Request(method="GET", url="https://example.com", replayable=False)
         self.assertIs(request.to_json()["replayable"], False)
-        request.apply_replayable_default()
-        self.assertIs(request.replayable, False)
 
-    def test_routing_type_errors_are_client_side_only(self):
-        with self.assertRaises(TypeError):
-            RoutingHints(tags="premium")
-        with self.assertRaises(TypeError):
-            RoutingHints(region=123)
+    def test_routing_values_are_serialized_for_control_validation(self):
+        self.assertEqual(RoutingHints(tags="premium", region=123).to_json(), {"tags": "premium", "region": 123})
+        self.assertEqual(RoutingHints(tags=None).to_json(), {"tags": None})
         with self.assertRaises(TypeError):
             Request(method="GET", url="https://example.com", replayable=0)
 
@@ -112,7 +112,7 @@ class ClientTests(unittest.TestCase):
         self.assertIs(request.body.mode, BodyMode.RECEIPT)
         self.assertIs(request.response_body_mode, BodyMode.RECEIPT)
         body = ResponseBody.from_json(
-            {"mode": "receipt", "receipt_id": "rcpt_2", "size_bytes": 42, "sha256_hex": "sum"}
+            {"mode": "receipt", "receipt_id": "rcpt_2", "size_bytes": 42, "sha256_hex": "sum", "truncated": False}
         )
         self.assertIs(body.mode, BodyMode.RECEIPT)
         self.assertEqual(body.receipt_id, "rcpt_2")
@@ -126,6 +126,7 @@ class ClientTests(unittest.TestCase):
                 "state": "verified",
                 "size_bytes": 4,
                 "sha256_hex": "sum",
+                "status_url": "/api/v1/receipts/rcpt_1",
             }
         )
         self.assertIs(receipt.direction, ReceiptDirection.REQUEST)
@@ -155,6 +156,41 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             request.to_json()
 
+    def test_receipt_methods_escape_receipt_id(self):
+        receipt_id = "rcpt/a?b#c%2F"
+        escaped_id = "rcpt%2Fa%3Fb%23c%252F"
+        paths = []
+
+        def handler(request):
+            paths.append(request.path)
+            if len(paths) == 4:
+                payload = b"body"
+            else:
+                payload = b'{"receipt_id":"rcpt_1","direction":"request","state":"uploading","size_bytes":4,"sha256_hex":"sum","status_url":"/api/v1/receipts/rcpt_1"}'
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+
+        client.upload_receipt_part(receipt_id, 1, b"body")
+        client.complete_receipt(receipt_id)
+        client.get_receipt(receipt_id)
+        self.assertEqual(client.download_receipt(receipt_id), b"body")
+
+        self.assertEqual(
+            paths,
+            [
+                f"/api/v1/receipts/{escaped_id}/parts/1",
+                f"/api/v1/receipts/{escaped_id}/complete",
+                f"/api/v1/receipts/{escaped_id}",
+                f"/api/v1/receipts/{escaped_id}/content",
+            ],
+        )
+
     def test_request_and_response(self):
         captured = {}
 
@@ -167,7 +203,7 @@ class ClientTests(unittest.TestCase):
                     "request_id": "req_1",
                     "status": 200,
                     "body": {"mode": "inline_base64", "truncated": False},
-                    "timing": {},
+                    "timing": {"routing_ms": 1, "assignment_ms": 2, "egress_ms": 3, "total_ms": 6},
                 }
             ).encode()
             request.send_response(200)
@@ -194,7 +230,10 @@ class ClientTests(unittest.TestCase):
             body = json.loads(request.rfile.read(length))
             with lock:
                 captured.append(body)
-            payload = b'{"request_id":"req_1","status":200,"body":{},"timing":{}}'
+            payload = (
+                b'{"request_id":"req_1","status":200,"body":{"mode":"inline_base64","truncated":false},'
+                b'"timing":{"routing_ms":1,"assignment_ms":2,"egress_ms":3,"total_ms":6}}'
+            )
             request.send_response(200)
             request.send_header("Content-Type", "application/json")
             request.send_header("Content-Length", str(len(payload)))
@@ -225,6 +264,7 @@ class ClientTests(unittest.TestCase):
                     "code": "invalid_request",
                     "message": "routing.country must be a two-letter ISO country code",
                     "retryable": False,
+                    "request_id": "req_1",
                 }
             ).encode()
             request.send_response(400)
@@ -244,7 +284,15 @@ class ClientTests(unittest.TestCase):
         def handler(request):
             length = int(request.headers.get("Content-Length", 0))
             request.rfile.read(length)
-            payload = json.dumps({"code": "auth_failure", "message": "Authentication failed"}).encode()
+            payload = json.dumps(
+                {
+                    "category": "client",
+                    "code": "auth_failure",
+                    "message": "Authentication failed",
+                    "retryable": False,
+                    "request_id": "req_1",
+                }
+            ).encode()
             request.send_response(401)
             request.send_header("Content-Type", "application/json")
             request.send_header("Content-Length", str(len(payload)))
@@ -257,6 +305,23 @@ class ClientTests(unittest.TestCase):
             Client(server.url, "wrong").do(Request(method="GET", url="https://example.com"))
         self.assertEqual(error.exception.response.code, "auth_failure")
 
+    def test_non_json_http_errors_keep_the_api_error_contract(self):
+        def handler(request):
+            request.rfile.read(int(request.headers.get("Content-Length", 0)))
+            payload = b"upstream unavailable"
+            request.send_response(502)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+        self.assertEqual(error.exception.http_status, 502)
+        self.assertEqual(error.exception.response.code, "http_error")
+        self.assertEqual(error.exception.response.message, "upstream unavailable")
+
     def test_api_error_preserves_upstream_status_presence(self):
         def handler(request):
             length = int(request.headers.get("Content-Length", 0))
@@ -267,6 +332,7 @@ class ClientTests(unittest.TestCase):
                     "code": "upstream_proxy_failure",
                     "message": "Upstream proxy rejected CONNECT",
                     "retryable": True,
+                    "request_id": "req_1",
                     "upstream_status": 407,
                     "details": {"fact": "upstream_proxy_authentication_failed"},
                 }
@@ -283,8 +349,118 @@ class ClientTests(unittest.TestCase):
             Client(server.url).do(Request(method="GET", url="https://example.com"))
         self.assertEqual(error.exception.response.upstream_status, 407)
 
-        absent = ErrorResponse.from_json({"code": "upstream_proxy_failure"})
+        absent = ErrorResponse.from_json(
+            {
+                "category": "egress",
+                "code": "upstream_proxy_failure",
+                "message": "proxy failed",
+                "retryable": True,
+                "request_id": "req_1",
+            }
+        )
         self.assertIsNone(absent.upstream_status)
+
+    def test_malformed_success_responses_are_rejected(self):
+        def handler(request):
+            request.rfile.read(int(request.headers.get("Content-Length", 0)))
+            payload = b'{"request_id":"req_1","body":{"mode":"inline_base64","truncated":false}}'
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaisesRegex(ValueError, "response.status is required"):
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+
+    def test_response_parsers_reject_wrong_field_types(self):
+        with self.assertRaisesRegex(ValueError, "response.body.truncated must be bool"):
+            ResponseBody.from_json({"mode": "inline_base64", "truncated": 0})
+        with self.assertRaisesRegex(ValueError, "response.timing.routing_ms must be int"):
+            Response.from_json(
+                {
+                    "request_id": "req_1",
+                    "status": 200,
+                    "body": {"mode": "inline_base64", "truncated": False},
+                    "timing": {"routing_ms": True, "assignment_ms": 0, "egress_ms": 0, "total_ms": 0},
+                }
+            )
+        with self.assertRaisesRegex(ValueError, "receipt.size_bytes must be int"):
+            Receipt.from_json(
+                {
+                    "receipt_id": "rcpt_1",
+                    "direction": "request",
+                    "state": "uploading",
+                    "size_bytes": True,
+                    "sha256_hex": "sum",
+                    "status_url": "/api/v1/receipts/rcpt_1",
+                }
+            )
+        with self.assertRaisesRegex(ValueError, "error.retryable is required"):
+            ErrorResponse.from_json({"category": "client", "code": "invalid_request", "message": "bad request"})
+        with self.assertRaisesRegex(ValueError, "error.details must map strings to strings"):
+            ErrorResponse.from_json(
+                {
+                    "category": "client",
+                    "code": "invalid_request",
+                    "message": "bad request",
+                    "retryable": False,
+                    "request_id": "req_1",
+                    "details": {"reason": 1},
+                }
+            )
+
+    def test_receipt_operations_keep_their_http_contract(self):
+        requests = []
+        receipt = {
+            "receipt_id": "rcpt_1",
+            "direction": "request",
+            "state": "verified",
+            "size_bytes": 4,
+            "sha256_hex": "sum",
+            "status_url": "/api/v1/receipts/rcpt_1",
+        }
+
+        def handler(request):
+            body = request.rfile.read(int(request.headers.get("Content-Length", 0)))
+            requests.append((request.command, request.path, body, request.headers.get("X-Straw-Part-SHA256")))
+            payload = b"body" if request.path.endswith("/content") else json.dumps(receipt).encode()
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url, "secret")
+
+        created = client.create_receipt("request", 4, "sum", "upload-1")
+        client.upload_receipt_part(created.receipt_id, 1, b"body", "sum")
+        client.complete_receipt(created.receipt_id)
+        client.get_receipt(created.receipt_id)
+        self.assertEqual(client.download_receipt(created.receipt_id), b"body")
+
+        self.assertEqual(
+            [request[:2] for request in requests],
+            [
+                ("POST", "/api/v1/receipts"),
+                ("PUT", "/api/v1/receipts/rcpt_1/parts/1"),
+                ("POST", "/api/v1/receipts/rcpt_1/complete"),
+                ("GET", "/api/v1/receipts/rcpt_1"),
+                ("GET", "/api/v1/receipts/rcpt_1/content"),
+            ],
+        )
+        self.assertEqual(
+            json.loads(requests[0][2]),
+            {
+                "direction": "request",
+                "size_bytes": 4,
+                "sha256_hex": "sum",
+                "idempotency_key": "upload-1",
+            },
+        )
+        self.assertEqual(requests[1][2:], (b"body", "sum"))
 
 
 if __name__ == "__main__":

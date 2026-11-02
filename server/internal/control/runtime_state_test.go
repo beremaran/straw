@@ -21,7 +21,7 @@ func TestSharedRegistriesRouteSameWorkerFleet(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: "egress", ProtocolMajor: ProtocolMajor, MaxConcurrency: 2})
+	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2})
 	if err != nil || !out.OK {
 		t.Fatalf("Register() = %+v, %v", out, err)
 	}
@@ -42,8 +42,8 @@ func TestSharedRegistryFencesReplacedWorkerSession(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ProtocolMajor: ProtocolMajor})
-	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ProtocolMajor: ProtocolMajor})
+	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
+	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
 	if first.SessionID == second.SessionID {
 		t.Fatal("replacement reused fencing session")
 	}
@@ -71,9 +71,9 @@ func TestSharedHeartbeatRetainsProtocolAndProxyClaim(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress,
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 2, MaxConcurrency: 2,
-		AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS,
+		MaxConcurrency: 2,
+		AllowedPools:   []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
 	})
 	if err != nil || !outcome.OK {
 		t.Fatalf("Register() = %+v, %v", outcome, err)
@@ -129,26 +129,26 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	state := newFakeRuntimeState()
 	state.sessions[sharedTestWorkerID] = decoded
 	registry := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), func() time.Time { return now }, state, 30*time.Second)
-	rule := func(poolID string) []RoutingRule {
-		return []RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}}
+	rule := func(poolID string) *StaticRuleProvider {
+		return NewStaticRuleProvider([]RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}})
 	}
 
 	direct := NewRouter(
 		rule(directPoolID),
-		[]PoolPolicy{{PoolID: directPoolID, Enabled: true}},
+		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: directPoolID, Enabled: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
 		t.Fatalf("legacy direct route = %+v", direct)
 	}
 
 	proxy := NewRouter(
 		rule(proxyPoolID),
-		[]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}},
+		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{IngressType: IngressTypeREST})
-	if proxy.ErrorCode != RouteErrUnavailable {
-		t.Fatalf("legacy proxy route = %+v, want %s", proxy, RouteErrUnavailable)
+	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
+	if proxy.ErrorCode != RouteUnavailable {
+		t.Fatalf("legacy proxy route = %+v, want %s", proxy, ErrorRegistry[RouteUnavailable].Code)
 	}
 }
 
@@ -276,11 +276,11 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	backendB := NewSharedStickyBackend(state)
 	rules := []RoutingRule{{ID: "sticky-route", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
-	policies := []PoolPolicy{{PoolID: routingPoolID, Enabled: true}}
+	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}})
 	request := RouteRequest{IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
-	first := NewRouter(rules, policies, candidates, backendA, nil, nil).EvaluateContext(context.Background(), request)
-	second := NewRouter(rules, policies, candidates, backendB, nil, nil).EvaluateContext(context.Background(), request)
+	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(context.Background(), request)
+	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(context.Background(), request)
 	if !first.OK || !second.OK || !first.Sticky || !second.Sticky || first.WorkerID != second.WorkerID {
 		t.Fatalf("shared sticky outcomes = %+v and %+v", first, second)
 	}

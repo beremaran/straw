@@ -37,13 +37,31 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 	handler.Register(mux)
 	body := []byte("receipt body")
 	sum := sha256.Sum256(body)
-	invalid := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"stream","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
-	if invalid.Code != http.StatusBadRequest {
-		t.Fatalf("invalid direction status=%d body=%s", invalid.Code, invalid.Body.String())
+	invalidDirection := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"stream","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
+	if invalidDirection.Code != http.StatusBadRequest {
+		t.Fatalf("invalid direction status=%d body=%s", invalidDirection.Code, invalidDirection.Body.String())
 	}
-	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader([]byte(`{"direction":"request","size_bytes":12,"sha256_hex":"`+hex.EncodeToString(sum[:])+`"}`)), -1)
+	createBody := []byte(`{"direction":"request","size_bytes":12,"sha256_hex":"` + hex.EncodeToString(sum[:]) + `"}`)
+	trailingJSON := append(append([]byte(nil), createBody...), []byte(` {}`)...)
+	invalidTrailing := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(trailingJSON), -1)
+	if invalidTrailing.Code != http.StatusBadRequest {
+		t.Fatalf("trailing JSON status=%d body=%s; want 400", invalidTrailing.Code, invalidTrailing.Body.String())
+	}
+	var invalidResponse ErrorResponse
+	err = json.Unmarshal(invalidTrailing.Body.Bytes(), &invalidResponse)
+	if err != nil {
+		t.Fatalf("decode trailing JSON error: %v", err)
+	}
+	if invalidResponse.Category != errorCategoryControl || invalidResponse.Code != "receipt_error" || invalidResponse.Message != "invalid receipt request" || invalidResponse.Retryable || invalidResponse.RequestID == "" {
+		t.Fatalf("trailing JSON error = %+v", invalidResponse)
+	}
+
+	create := performReceiptRequest(t, mux, http.MethodPost, "/api/v1/receipts", bytes.NewReader(createBody), -1)
 	if create.Code != http.StatusCreated {
 		t.Fatalf("create status=%d body=%s", create.Code, create.Body.String())
+	}
+	if got := create.Header().Get("Content-Type"); got != "application/json" {
+		t.Fatalf("create Content-Type=%q, want application/json", got)
 	}
 	var created struct {
 		ReceiptID string `json:"receipt_id"`

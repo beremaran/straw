@@ -21,13 +21,12 @@ func TestEnvelopeAndUnknownValueFixture(t *testing.T) {
 		Attempt              uint32 `json:"attempt"`
 		DeterministicWireHex string `json:"deterministic_wire_hex"`
 		UnknownFieldWireHex  string `json:"unknown_field_wire_hex"`
-		UnknownEnumNumber    int32  `json:"unknown_enum_number"`
 	}
 	readFixture(t, "envelope.json", &fixture)
 	envelope := &strawpb.Envelope{
 		RequestId: fixture.RequestID, DeploymentId: fixture.DeploymentID,
 		ProtocolMajor: fixture.ProtocolMajor, ProtocolMinor: fixture.ProtocolMinor, Attempt: fixture.Attempt,
-		Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED}},
+		Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED}},
 	}
 	wire, err := proto.MarshalOptions{Deterministic: true}.Marshal(envelope)
 	if err != nil {
@@ -48,10 +47,6 @@ func TestEnvelopeAndUnknownValueFixture(t *testing.T) {
 	}
 	if !bytes.Equal(roundTrip, unknownWire) {
 		t.Fatalf("unknown field was not preserved: %x", roundTrip)
-	}
-	unknownAck := &strawpb.AssignAck{Code: strawpb.AssignAckCode(fixture.UnknownEnumNumber)}
-	if unknownAck.Validate() == nil {
-		t.Fatal("unknown enum value unexpectedly validated")
 	}
 }
 
