@@ -16,7 +16,7 @@ By participating, you agree to follow the [Code of Conduct](../CODE_OF_CONDUCT.m
 
 Required for all changes:
 
-- Go 1.26.5 (the exact version declared by `go.mod`)
+- Go (use the version declared by `go.mod`)
 - Docker with Compose v2
 - `make`
 - `golangci-lint`
