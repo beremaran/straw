@@ -35,7 +35,9 @@ var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
 // Straw before the profile dial hook is installed; the hook only accepts
 // the original host/port and always dials the selected validated IP.
 func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *strawpb.RequestStart, body []byte) (profiledResponse, func(), *executionError) {
-	profile, ok := executableFingerprintProfiles[start.GetFingerprintInstruction()]
+	profileName := start.GetFingerprintInstruction().GetProfileName()
+
+	profile, ok := executableFingerprintProfiles[profileName]
 	if !ok {
 		return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
@@ -66,7 +68,7 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 	resp, conn, err := doProfiledRoundTrip(ctx, dial, target, profile, profiledTLSConfig{
 		rootCAs:            e.rootCAs,
 		insecureSkipVerify: e.insecureSkipVerify,
-		sessionCache:       e.profileSessionCaches[start.GetFingerprintInstruction()],
+		sessionCache:       e.profileSessionCaches[profileName],
 	}, req)
 	if err != nil {
 		return profiledResponse{}, func() {}, mapHTTPError(ctx, err)

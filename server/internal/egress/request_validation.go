@@ -22,7 +22,7 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
-	if start.GetMode() != mode {
+	if mode != strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP && mode != strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
@@ -33,7 +33,7 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 		}
 	}
 
-	if start.GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
+	if start.GetDestinationPolicy().GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
 	}
 
@@ -75,7 +75,7 @@ func validateDestinationResolutionMode(start *strawpb.RequestStart) *executionEr
 }
 
 func validateTunnelStartFields(start *strawpb.RequestStart) *executionError {
-	if start.GetFingerprintInstruction() != "" {
+	if start.GetFingerprintInstruction().GetProfileName() != "" {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
 
@@ -147,6 +147,8 @@ func applyInjection(headers http.Header, order *[]string, ops []*strawpb.Injecti
 		case opRemove:
 			headers.Del(name)
 			removeOutboundHeaderOrder(order, key)
+		case strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_UNSPECIFIED:
+			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
 		default:
 			return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, injectionFactFailed)
 		}

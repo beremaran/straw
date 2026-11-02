@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 // ProxyHandler accepts ordinary absolute-form HTTP proxy requests and
@@ -148,7 +150,7 @@ func (h *ProxyHandler) authenticate(r *http.Request) (Identity, error) {
 		return Identity{}, ErrAuthFailure
 	}
 
-	return h.authenticator.Authenticate(r.Context(), r.Header.Get("Proxy-Authorization"))
+	return h.authenticator.Authenticate(r.Header.Get("Proxy-Authorization"))
 }
 
 func (h *ProxyHandler) validateHTTPProxyRequest(r *http.Request) (*ValidatedRequest, *ValidationError) {
@@ -328,7 +330,7 @@ func proxyHeaderValues(header http.Header, name string) []string {
 }
 
 func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
-	connectionHeaders := connectionHeaderNames(proxyHeaderValues(header, headerNameConnection))
+	connectionHeaders := netpolicy.ConnectionHeaderNames(proxyHeaderValues(header, headerNameConnection))
 
 	keys := make([]string, 0, len(header))
 	for name := range header {
@@ -340,7 +342,7 @@ func proxyRequestHeaders(header http.Header) ([]HeaderPair, error) {
 	out := make([]HeaderPair, 0, len(header))
 
 	for _, name := range keys {
-		if !headerAllowed(name, headerPolicyProxyRequest, connectionHeaders) {
+		if !netpolicy.HeaderAllowed(name, netpolicy.HeaderProxyRequest, connectionHeaders) {
 			continue
 		}
 
@@ -358,11 +360,9 @@ func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *Validat
 	}
 	defer func() { _ = body.Close() }()
 
-	limit, limitErr := strconv.ParseInt(strconv.FormatUint(maxBytes, 10), 10, 64)
-	if limitErr != nil {
-		limit = math.MaxInt64
-	} else if limit < math.MaxInt64 {
-		limit++
+	limit := int64(math.MaxInt64)
+	if maxBytes < math.MaxInt64 {
+		limit = int64(maxBytes) + 1
 	}
 
 	data, err := io.ReadAll(io.LimitReader(body, limit))

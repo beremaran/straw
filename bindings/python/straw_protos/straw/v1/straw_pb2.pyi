@@ -40,16 +40,6 @@ class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     ERROR_CODE_EXECUTOR_INTERNAL_ERROR: _ClassVar[ErrorCode]
     ERROR_CODE_CANCELLED: _ClassVar[ErrorCode]
 
-class ErrorCategory(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    ERROR_CATEGORY_UNSPECIFIED: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_CLIENT: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_ROUTING: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_TRANSPORT: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_EGRESS: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_STREAMING: _ClassVar[ErrorCategory]
-    ERROR_CATEGORY_CONTROL: _ClassVar[ErrorCategory]
-
 class TimeoutType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     TIMEOUT_TYPE_UNSPECIFIED: _ClassVar[TimeoutType]
@@ -76,18 +66,37 @@ class RequestMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     REQUEST_MODE_DECODED_HTTP: _ClassVar[RequestMode]
     REQUEST_MODE_RAW_TUNNEL: _ClassVar[RequestMode]
 
+class ExecutorType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    EXECUTOR_TYPE_UNSPECIFIED: _ClassVar[ExecutorType]
+    EXECUTOR_TYPE_EGRESS: _ClassVar[ExecutorType]
+
+class IngressMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    INGRESS_MODE_UNSPECIFIED: _ClassVar[IngressMode]
+    INGRESS_MODE_REST: _ClassVar[IngressMode]
+    INGRESS_MODE_HTTP_PROXY: _ClassVar[IngressMode]
+    INGRESS_MODE_CONNECT: _ClassVar[IngressMode]
+
+class PayloadCaptureDecision(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    PAYLOAD_CAPTURE_DECISION_NONE: _ClassVar[PayloadCaptureDecision]
+
+class InjectionOperationType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    INJECTION_OPERATION_TYPE_UNSPECIFIED: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_SET: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_APPEND: _ClassVar[InjectionOperationType]
+    INJECTION_OPERATION_TYPE_REMOVE: _ClassVar[InjectionOperationType]
+
 class WorkerHealth(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     WORKER_HEALTH_UNSPECIFIED: _ClassVar[WorkerHealth]
     WORKER_HEALTH_READY: _ClassVar[WorkerHealth]
-    WORKER_HEALTH_DEGRADED: _ClassVar[WorkerHealth]
-    WORKER_HEALTH_UNHEALTHY: _ClassVar[WorkerHealth]
 
 class SniHostMismatchPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     SNI_HOST_MISMATCH_STRICT: _ClassVar[SniHostMismatchPolicy]
-    SNI_HOST_MISMATCH_WARN: _ClassVar[SniHostMismatchPolicy]
-    SNI_HOST_MISMATCH_ALLOW: _ClassVar[SniHostMismatchPolicy]
 
 class RedirectPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
@@ -130,13 +139,6 @@ ERROR_CODE_BODY_TOO_LARGE: ErrorCode
 ERROR_CODE_CONTROL_INTERNAL_ERROR: ErrorCode
 ERROR_CODE_EXECUTOR_INTERNAL_ERROR: ErrorCode
 ERROR_CODE_CANCELLED: ErrorCode
-ERROR_CATEGORY_UNSPECIFIED: ErrorCategory
-ERROR_CATEGORY_CLIENT: ErrorCategory
-ERROR_CATEGORY_ROUTING: ErrorCategory
-ERROR_CATEGORY_TRANSPORT: ErrorCategory
-ERROR_CATEGORY_EGRESS: ErrorCategory
-ERROR_CATEGORY_STREAMING: ErrorCategory
-ERROR_CATEGORY_CONTROL: ErrorCategory
 TIMEOUT_TYPE_UNSPECIFIED: TimeoutType
 TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT: TimeoutType
 TIMEOUT_TYPE_CONNECT_TIMEOUT: TimeoutType
@@ -154,13 +156,20 @@ ASSIGN_ACK_REJECTED_ERROR: AssignAckCode
 REQUEST_MODE_UNSPECIFIED: RequestMode
 REQUEST_MODE_DECODED_HTTP: RequestMode
 REQUEST_MODE_RAW_TUNNEL: RequestMode
+EXECUTOR_TYPE_UNSPECIFIED: ExecutorType
+EXECUTOR_TYPE_EGRESS: ExecutorType
+INGRESS_MODE_UNSPECIFIED: IngressMode
+INGRESS_MODE_REST: IngressMode
+INGRESS_MODE_HTTP_PROXY: IngressMode
+INGRESS_MODE_CONNECT: IngressMode
+PAYLOAD_CAPTURE_DECISION_NONE: PayloadCaptureDecision
+INJECTION_OPERATION_TYPE_UNSPECIFIED: InjectionOperationType
+INJECTION_OPERATION_TYPE_SET: InjectionOperationType
+INJECTION_OPERATION_TYPE_APPEND: InjectionOperationType
+INJECTION_OPERATION_TYPE_REMOVE: InjectionOperationType
 WORKER_HEALTH_UNSPECIFIED: WorkerHealth
 WORKER_HEALTH_READY: WorkerHealth
-WORKER_HEALTH_DEGRADED: WorkerHealth
-WORKER_HEALTH_UNHEALTHY: WorkerHealth
 SNI_HOST_MISMATCH_STRICT: SniHostMismatchPolicy
-SNI_HOST_MISMATCH_WARN: SniHostMismatchPolicy
-SNI_HOST_MISMATCH_ALLOW: SniHostMismatchPolicy
 REDIRECT_POLICY_NO_FOLLOW: RedirectPolicy
 REDIRECT_POLICY_FOLLOW_STRICT: RedirectPolicy
 DESTINATION_RESOLUTION_MODE_UNSPECIFIED: DestinationResolutionMode
@@ -169,7 +178,7 @@ DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
 DESTINATION_RESOLUTION_EXECUTOR_DELEGATED: DestinationResolutionMode
 
 class Envelope(_message.Message):
-    __slots__ = ("request_id", "deployment_id", "trace_id", "deadline_unix_ms", "protocol_major", "protocol_minor", "attempt", "trace_context", "register_request", "register_ack", "heartbeat_request", "heartbeat_ack", "assign_request", "assign_ack", "stream_frame", "log_event")
+    __slots__ = ("request_id", "deployment_id", "trace_id", "deadline_unix_ms", "protocol_major", "protocol_minor", "attempt", "trace_context", "register_request", "register_ack", "heartbeat_request", "heartbeat_ack", "assign_request", "assign_ack", "stream_frame")
     REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
     DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
     TRACE_ID_FIELD_NUMBER: _ClassVar[int]
@@ -185,7 +194,6 @@ class Envelope(_message.Message):
     ASSIGN_REQUEST_FIELD_NUMBER: _ClassVar[int]
     ASSIGN_ACK_FIELD_NUMBER: _ClassVar[int]
     STREAM_FRAME_FIELD_NUMBER: _ClassVar[int]
-    LOG_EVENT_FIELD_NUMBER: _ClassVar[int]
     request_id: str
     deployment_id: str
     trace_id: str
@@ -201,42 +209,10 @@ class Envelope(_message.Message):
     assign_request: AssignRequest
     assign_ack: AssignAck
     stream_frame: StreamFrame
-    log_event: LogEvent
-    def __init__(self, request_id: _Optional[str] = ..., deployment_id: _Optional[str] = ..., trace_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., attempt: _Optional[int] = ..., trace_context: _Optional[bytes] = ..., register_request: _Optional[_Union[RegisterRequest, _Mapping]] = ..., register_ack: _Optional[_Union[RegisterAck, _Mapping]] = ..., heartbeat_request: _Optional[_Union[HeartbeatRequest, _Mapping]] = ..., heartbeat_ack: _Optional[_Union[HeartbeatAck, _Mapping]] = ..., assign_request: _Optional[_Union[AssignRequest, _Mapping]] = ..., assign_ack: _Optional[_Union[AssignAck, _Mapping]] = ..., stream_frame: _Optional[_Union[StreamFrame, _Mapping]] = ..., log_event: _Optional[_Union[LogEvent, _Mapping]] = ...) -> None: ...
-
-class LogEvent(_message.Message):
-    __slots__ = ("timestamp_unix_ms", "service", "level", "message", "request_id", "deployment_id", "trace_id", "worker_id", "error_code", "extra")
-    class ExtraEntry(_message.Message):
-        __slots__ = ("key", "value")
-        KEY_FIELD_NUMBER: _ClassVar[int]
-        VALUE_FIELD_NUMBER: _ClassVar[int]
-        key: str
-        value: str
-        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
-    TIMESTAMP_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
-    SERVICE_FIELD_NUMBER: _ClassVar[int]
-    LEVEL_FIELD_NUMBER: _ClassVar[int]
-    MESSAGE_FIELD_NUMBER: _ClassVar[int]
-    REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
-    DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
-    TRACE_ID_FIELD_NUMBER: _ClassVar[int]
-    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
-    ERROR_CODE_FIELD_NUMBER: _ClassVar[int]
-    EXTRA_FIELD_NUMBER: _ClassVar[int]
-    timestamp_unix_ms: int
-    service: str
-    level: str
-    message: str
-    request_id: str
-    deployment_id: str
-    trace_id: str
-    worker_id: str
-    error_code: str
-    extra: _containers.ScalarMap[str, str]
-    def __init__(self, timestamp_unix_ms: _Optional[int] = ..., service: _Optional[str] = ..., level: _Optional[str] = ..., message: _Optional[str] = ..., request_id: _Optional[str] = ..., deployment_id: _Optional[str] = ..., trace_id: _Optional[str] = ..., worker_id: _Optional[str] = ..., error_code: _Optional[str] = ..., extra: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    def __init__(self, request_id: _Optional[str] = ..., deployment_id: _Optional[str] = ..., trace_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., attempt: _Optional[int] = ..., trace_context: _Optional[bytes] = ..., register_request: _Optional[_Union[RegisterRequest, _Mapping]] = ..., register_ack: _Optional[_Union[RegisterAck, _Mapping]] = ..., heartbeat_request: _Optional[_Union[HeartbeatRequest, _Mapping]] = ..., heartbeat_ack: _Optional[_Union[HeartbeatAck, _Mapping]] = ..., assign_request: _Optional[_Union[AssignRequest, _Mapping]] = ..., assign_ack: _Optional[_Union[AssignAck, _Mapping]] = ..., stream_frame: _Optional[_Union[StreamFrame, _Mapping]] = ...) -> None: ...
 
 class RegisterRequest(_message.Message):
-    __slots__ = ("worker_id", "executor_type", "credential_id", "signed_token", "protocol_major", "protocol_minor", "software_version", "allowed_pools", "tags", "countries", "regions", "ip_types", "supported_ingress_modes", "stable_egress_identity", "max_concurrency", "initial_draining", "nonce", "issued_at_unix_ms", "supported_fingerprint_profiles")
+    __slots__ = ("worker_id", "executor_type", "software_version", "allowed_pools", "tags", "countries", "regions", "ip_types", "supported_ingress_modes", "max_concurrency", "initial_draining", "supported_fingerprint_profiles")
     class PoolRef(_message.Message):
         __slots__ = ("deployment_id", "pool_id", "upstream_proxy_id")
         DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
@@ -248,10 +224,6 @@ class RegisterRequest(_message.Message):
         def __init__(self, deployment_id: _Optional[str] = ..., pool_id: _Optional[str] = ..., upstream_proxy_id: _Optional[str] = ...) -> None: ...
     WORKER_ID_FIELD_NUMBER: _ClassVar[int]
     EXECUTOR_TYPE_FIELD_NUMBER: _ClassVar[int]
-    CREDENTIAL_ID_FIELD_NUMBER: _ClassVar[int]
-    SIGNED_TOKEN_FIELD_NUMBER: _ClassVar[int]
-    PROTOCOL_MAJOR_FIELD_NUMBER: _ClassVar[int]
-    PROTOCOL_MINOR_FIELD_NUMBER: _ClassVar[int]
     SOFTWARE_VERSION_FIELD_NUMBER: _ClassVar[int]
     ALLOWED_POOLS_FIELD_NUMBER: _ClassVar[int]
     TAGS_FIELD_NUMBER: _ClassVar[int]
@@ -259,45 +231,39 @@ class RegisterRequest(_message.Message):
     REGIONS_FIELD_NUMBER: _ClassVar[int]
     IP_TYPES_FIELD_NUMBER: _ClassVar[int]
     SUPPORTED_INGRESS_MODES_FIELD_NUMBER: _ClassVar[int]
-    STABLE_EGRESS_IDENTITY_FIELD_NUMBER: _ClassVar[int]
     MAX_CONCURRENCY_FIELD_NUMBER: _ClassVar[int]
     INITIAL_DRAINING_FIELD_NUMBER: _ClassVar[int]
-    NONCE_FIELD_NUMBER: _ClassVar[int]
-    ISSUED_AT_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
     SUPPORTED_FINGERPRINT_PROFILES_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
-    executor_type: str
-    credential_id: str
-    signed_token: bytes
-    protocol_major: int
-    protocol_minor: int
+    executor_type: ExecutorType
     software_version: str
     allowed_pools: _containers.RepeatedCompositeFieldContainer[RegisterRequest.PoolRef]
     tags: _containers.RepeatedScalarFieldContainer[str]
     countries: _containers.RepeatedScalarFieldContainer[str]
     regions: _containers.RepeatedScalarFieldContainer[str]
     ip_types: _containers.RepeatedScalarFieldContainer[str]
-    supported_ingress_modes: _containers.RepeatedScalarFieldContainer[str]
-    stable_egress_identity: str
+    supported_ingress_modes: _containers.RepeatedScalarFieldContainer[IngressMode]
     max_concurrency: int
     initial_draining: bool
-    nonce: bytes
-    issued_at_unix_ms: int
     supported_fingerprint_profiles: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[str] = ..., credential_id: _Optional[str] = ..., signed_token: _Optional[bytes] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[str]] = ..., stable_egress_identity: _Optional[str] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., nonce: _Optional[bytes] = ..., issued_at_unix_ms: _Optional[int] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[_Union[ExecutorType, str]] = ..., software_version: _Optional[str] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[_Union[IngressMode, str]]] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class RegisterAck(_message.Message):
-    __slots__ = ("ok", "session_id", "error")
-    OK_FIELD_NUMBER: _ClassVar[int]
+    __slots__ = ("success", "error_message")
+    SUCCESS_FIELD_NUMBER: _ClassVar[int]
+    ERROR_MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    success: RegisterAckSuccess
+    error_message: str
+    def __init__(self, success: _Optional[_Union[RegisterAckSuccess, _Mapping]] = ..., error_message: _Optional[str] = ...) -> None: ...
+
+class RegisterAckSuccess(_message.Message):
+    __slots__ = ("session_id",)
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
-    ERROR_FIELD_NUMBER: _ClassVar[int]
-    ok: bool
     session_id: str
-    error: str
-    def __init__(self, ok: _Optional[bool] = ..., session_id: _Optional[str] = ..., error: _Optional[str] = ...) -> None: ...
+    def __init__(self, session_id: _Optional[str] = ...) -> None: ...
 
 class HeartbeatRequest(_message.Message):
-    __slots__ = ("worker_id", "session_id", "health", "reason", "active_requests", "max_concurrency", "available_capacity", "queue_depth", "draining", "worker_timestamp_ms")
+    __slots__ = ("worker_id", "session_id", "health", "reason", "active_requests", "max_concurrency", "available_capacity", "draining", "worker_timestamp_ms")
     WORKER_ID_FIELD_NUMBER: _ClassVar[int]
     SESSION_ID_FIELD_NUMBER: _ClassVar[int]
     HEALTH_FIELD_NUMBER: _ClassVar[int]
@@ -305,7 +271,6 @@ class HeartbeatRequest(_message.Message):
     ACTIVE_REQUESTS_FIELD_NUMBER: _ClassVar[int]
     MAX_CONCURRENCY_FIELD_NUMBER: _ClassVar[int]
     AVAILABLE_CAPACITY_FIELD_NUMBER: _ClassVar[int]
-    QUEUE_DEPTH_FIELD_NUMBER: _ClassVar[int]
     DRAINING_FIELD_NUMBER: _ClassVar[int]
     WORKER_TIMESTAMP_MS_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
@@ -315,63 +280,77 @@ class HeartbeatRequest(_message.Message):
     active_requests: int
     max_concurrency: int
     available_capacity: int
-    queue_depth: int
     draining: bool
     worker_timestamp_ms: int
-    def __init__(self, worker_id: _Optional[str] = ..., session_id: _Optional[str] = ..., health: _Optional[_Union[WorkerHealth, str]] = ..., reason: _Optional[str] = ..., active_requests: _Optional[int] = ..., max_concurrency: _Optional[int] = ..., available_capacity: _Optional[int] = ..., queue_depth: _Optional[int] = ..., draining: _Optional[bool] = ..., worker_timestamp_ms: _Optional[int] = ...) -> None: ...
+    def __init__(self, worker_id: _Optional[str] = ..., session_id: _Optional[str] = ..., health: _Optional[_Union[WorkerHealth, str]] = ..., reason: _Optional[str] = ..., active_requests: _Optional[int] = ..., max_concurrency: _Optional[int] = ..., available_capacity: _Optional[int] = ..., draining: _Optional[bool] = ..., worker_timestamp_ms: _Optional[int] = ...) -> None: ...
 
 class HeartbeatAck(_message.Message):
-    __slots__ = ("ok", "error")
-    OK_FIELD_NUMBER: _ClassVar[int]
-    ERROR_FIELD_NUMBER: _ClassVar[int]
-    ok: bool
-    error: str
-    def __init__(self, ok: _Optional[bool] = ..., error: _Optional[str] = ...) -> None: ...
+    __slots__ = ("success", "error_message")
+    SUCCESS_FIELD_NUMBER: _ClassVar[int]
+    ERROR_MESSAGE_FIELD_NUMBER: _ClassVar[int]
+    success: HeartbeatAckSuccess
+    error_message: str
+    def __init__(self, success: _Optional[_Union[HeartbeatAckSuccess, _Mapping]] = ..., error_message: _Optional[str] = ...) -> None: ...
+
+class HeartbeatAckSuccess(_message.Message):
+    __slots__ = ()
+    def __init__(self) -> None: ...
+
+class RuntimeConfigSnapshot(_message.Message):
+    __slots__ = ("config_version", "worker_settings")
+    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    WORKER_SETTINGS_FIELD_NUMBER: _ClassVar[int]
+    config_version: int
+    worker_settings: _containers.RepeatedCompositeFieldContainer[RuntimeWorkerSetting]
+    def __init__(self, config_version: _Optional[int] = ..., worker_settings: _Optional[_Iterable[_Union[RuntimeWorkerSetting, _Mapping]]] = ...) -> None: ...
+
+class RuntimeWorkerSetting(_message.Message):
+    __slots__ = ("worker_id", "enabled", "draining")
+    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
+    ENABLED_FIELD_NUMBER: _ClassVar[int]
+    DRAINING_FIELD_NUMBER: _ClassVar[int]
+    worker_id: str
+    enabled: bool
+    draining: bool
+    def __init__(self, worker_id: _Optional[str] = ..., enabled: _Optional[bool] = ..., draining: _Optional[bool] = ...) -> None: ...
+
+class RuntimeConfigAck(_message.Message):
+    __slots__ = ("worker_id", "config_version", "status")
+    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
+    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
+    STATUS_FIELD_NUMBER: _ClassVar[int]
+    worker_id: str
+    config_version: int
+    status: str
+    def __init__(self, worker_id: _Optional[str] = ..., config_version: _Optional[int] = ..., status: _Optional[str] = ...) -> None: ...
 
 class AssignRequest(_message.Message):
-    __slots__ = ("mode", "deadline_unix_ms", "expected_upload_bytes", "selected_route_id", "selected_pool_id", "selected_executor_id", "stable_egress_identity", "replayable", "attempt", "policy_version", "initial_upload_credit_bytes", "initial_download_credit_bytes", "max_inflight_upload_bytes", "max_inflight_download_bytes")
+    __slots__ = ("mode", "expected_upload_bytes", "selected_executor_id", "initial_upload_credit_bytes", "initial_download_credit_bytes", "max_inflight_upload_bytes", "max_inflight_download_bytes")
     MODE_FIELD_NUMBER: _ClassVar[int]
-    DEADLINE_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
     EXPECTED_UPLOAD_BYTES_FIELD_NUMBER: _ClassVar[int]
-    SELECTED_ROUTE_ID_FIELD_NUMBER: _ClassVar[int]
-    SELECTED_POOL_ID_FIELD_NUMBER: _ClassVar[int]
     SELECTED_EXECUTOR_ID_FIELD_NUMBER: _ClassVar[int]
-    STABLE_EGRESS_IDENTITY_FIELD_NUMBER: _ClassVar[int]
-    REPLAYABLE_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
-    POLICY_VERSION_FIELD_NUMBER: _ClassVar[int]
     INITIAL_UPLOAD_CREDIT_BYTES_FIELD_NUMBER: _ClassVar[int]
     INITIAL_DOWNLOAD_CREDIT_BYTES_FIELD_NUMBER: _ClassVar[int]
     MAX_INFLIGHT_UPLOAD_BYTES_FIELD_NUMBER: _ClassVar[int]
     MAX_INFLIGHT_DOWNLOAD_BYTES_FIELD_NUMBER: _ClassVar[int]
     mode: RequestMode
-    deadline_unix_ms: int
     expected_upload_bytes: int
-    selected_route_id: str
-    selected_pool_id: str
     selected_executor_id: str
-    stable_egress_identity: str
-    replayable: bool
-    attempt: int
-    policy_version: str
     initial_upload_credit_bytes: int
     initial_download_credit_bytes: int
     max_inflight_upload_bytes: int
     max_inflight_download_bytes: int
-    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., deadline_unix_ms: _Optional[int] = ..., expected_upload_bytes: _Optional[int] = ..., selected_route_id: _Optional[str] = ..., selected_pool_id: _Optional[str] = ..., selected_executor_id: _Optional[str] = ..., stable_egress_identity: _Optional[str] = ..., replayable: _Optional[bool] = ..., attempt: _Optional[int] = ..., policy_version: _Optional[str] = ..., initial_upload_credit_bytes: _Optional[int] = ..., initial_download_credit_bytes: _Optional[int] = ..., max_inflight_upload_bytes: _Optional[int] = ..., max_inflight_download_bytes: _Optional[int] = ...) -> None: ...
+    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., expected_upload_bytes: _Optional[int] = ..., selected_executor_id: _Optional[str] = ..., initial_upload_credit_bytes: _Optional[int] = ..., initial_download_credit_bytes: _Optional[int] = ..., max_inflight_upload_bytes: _Optional[int] = ..., max_inflight_download_bytes: _Optional[int] = ...) -> None: ...
 
 class AssignAck(_message.Message):
-    __slots__ = ("code", "error")
+    __slots__ = ("code",)
     CODE_FIELD_NUMBER: _ClassVar[int]
-    ERROR_FIELD_NUMBER: _ClassVar[int]
     code: AssignAckCode
-    error: str
-    def __init__(self, code: _Optional[_Union[AssignAckCode, str]] = ..., error: _Optional[str] = ...) -> None: ...
+    def __init__(self, code: _Optional[_Union[AssignAckCode, str]] = ...) -> None: ...
 
 class StreamFrame(_message.Message):
-    __slots__ = ("stream_seq", "attempt", "request_start", "outbound_start", "response_start", "data", "credit", "body_ref", "cancel", "error", "trailers", "end", "cancelled")
+    __slots__ = ("stream_seq", "request_start", "outbound_start", "response_start", "data", "credit", "body_ref", "cancel", "error", "trailers", "end", "cancelled")
     STREAM_SEQ_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
     REQUEST_START_FIELD_NUMBER: _ClassVar[int]
     OUTBOUND_START_FIELD_NUMBER: _ClassVar[int]
     RESPONSE_START_FIELD_NUMBER: _ClassVar[int]
@@ -384,7 +363,6 @@ class StreamFrame(_message.Message):
     END_FIELD_NUMBER: _ClassVar[int]
     CANCELLED_FIELD_NUMBER: _ClassVar[int]
     stream_seq: int
-    attempt: int
     request_start: RequestStart
     outbound_start: OutboundStartFrame
     response_start: ResponseStart
@@ -396,7 +374,7 @@ class StreamFrame(_message.Message):
     trailers: TrailersFrame
     end: EndFrame
     cancelled: CancelledFrame
-    def __init__(self, stream_seq: _Optional[int] = ..., attempt: _Optional[int] = ..., request_start: _Optional[_Union[RequestStart, _Mapping]] = ..., outbound_start: _Optional[_Union[OutboundStartFrame, _Mapping]] = ..., response_start: _Optional[_Union[ResponseStart, _Mapping]] = ..., data: _Optional[_Union[DataFrame, _Mapping]] = ..., credit: _Optional[_Union[CreditFrame, _Mapping]] = ..., body_ref: _Optional[_Union[BodyRefFrame, _Mapping]] = ..., cancel: _Optional[_Union[CancelFrame, _Mapping]] = ..., error: _Optional[_Union[ErrorFrame, _Mapping]] = ..., trailers: _Optional[_Union[TrailersFrame, _Mapping]] = ..., end: _Optional[_Union[EndFrame, _Mapping]] = ..., cancelled: _Optional[_Union[CancelledFrame, _Mapping]] = ...) -> None: ...
+    def __init__(self, stream_seq: _Optional[int] = ..., request_start: _Optional[_Union[RequestStart, _Mapping]] = ..., outbound_start: _Optional[_Union[OutboundStartFrame, _Mapping]] = ..., response_start: _Optional[_Union[ResponseStart, _Mapping]] = ..., data: _Optional[_Union[DataFrame, _Mapping]] = ..., credit: _Optional[_Union[CreditFrame, _Mapping]] = ..., body_ref: _Optional[_Union[BodyRefFrame, _Mapping]] = ..., cancel: _Optional[_Union[CancelFrame, _Mapping]] = ..., error: _Optional[_Union[ErrorFrame, _Mapping]] = ..., trailers: _Optional[_Union[TrailersFrame, _Mapping]] = ..., end: _Optional[_Union[EndFrame, _Mapping]] = ..., cancelled: _Optional[_Union[CancelledFrame, _Mapping]] = ...) -> None: ...
 
 class Header(_message.Message):
     __slots__ = ("name", "value")
@@ -423,7 +401,7 @@ class CreditFrame(_message.Message):
     def __init__(self, upload_credit_bytes: _Optional[int] = ..., download_credit_bytes: _Optional[int] = ...) -> None: ...
 
 class ErrorFrame(_message.Message):
-    __slots__ = ("code", "category", "message", "retryable", "retry_after_ms", "upstream_status", "timeout_type", "details")
+    __slots__ = ("code", "message", "upstream_status", "timeout_type", "details", "fact", "retry")
     class DetailsEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -432,28 +410,30 @@ class ErrorFrame(_message.Message):
         value: str
         def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
     CODE_FIELD_NUMBER: _ClassVar[int]
-    CATEGORY_FIELD_NUMBER: _ClassVar[int]
     MESSAGE_FIELD_NUMBER: _ClassVar[int]
-    RETRYABLE_FIELD_NUMBER: _ClassVar[int]
-    RETRY_AFTER_MS_FIELD_NUMBER: _ClassVar[int]
     UPSTREAM_STATUS_FIELD_NUMBER: _ClassVar[int]
     TIMEOUT_TYPE_FIELD_NUMBER: _ClassVar[int]
     DETAILS_FIELD_NUMBER: _ClassVar[int]
+    FACT_FIELD_NUMBER: _ClassVar[int]
+    RETRY_FIELD_NUMBER: _ClassVar[int]
     code: ErrorCode
-    category: ErrorCategory
     message: str
-    retryable: bool
-    retry_after_ms: int
     upstream_status: int
     timeout_type: TimeoutType
     details: _containers.ScalarMap[str, str]
-    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., category: _Optional[_Union[ErrorCategory, str]] = ..., message: _Optional[str] = ..., retryable: _Optional[bool] = ..., retry_after_ms: _Optional[int] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ...) -> None: ...
+    fact: str
+    retry: RetryInfo
+    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., message: _Optional[str] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ..., fact: _Optional[str] = ..., retry: _Optional[_Union[RetryInfo, _Mapping]] = ...) -> None: ...
+
+class RetryInfo(_message.Message):
+    __slots__ = ("retry_after_ms",)
+    RETRY_AFTER_MS_FIELD_NUMBER: _ClassVar[int]
+    retry_after_ms: int
+    def __init__(self, retry_after_ms: _Optional[int] = ...) -> None: ...
 
 class EndFrame(_message.Message):
-    __slots__ = ("success",)
-    SUCCESS_FIELD_NUMBER: _ClassVar[int]
-    success: bool
-    def __init__(self, success: _Optional[bool] = ...) -> None: ...
+    __slots__ = ()
+    def __init__(self) -> None: ...
 
 class CancelFrame(_message.Message):
     __slots__ = ("reason",)
@@ -478,10 +458,10 @@ class InjectionOperation(_message.Message):
     OP_FIELD_NUMBER: _ClassVar[int]
     HEADER_NAME_FIELD_NUMBER: _ClassVar[int]
     VALUE_FIELD_NUMBER: _ClassVar[int]
-    op: str
+    op: InjectionOperationType
     header_name: str
     value: bytes
-    def __init__(self, op: _Optional[str] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, op: _Optional[_Union[InjectionOperationType, str]] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class DestinationPolicy(_message.Message):
     __slots__ = ("allow_private_ranges", "allow_loopback", "allow_link_local", "allow_multicast", "allow_metadata_ips", "denied_cidrs", "allowed_cidrs", "denied_host_suffixes", "denied_cname_suffixes", "sni_host_mismatch_policy", "redirect_policy", "policy_version", "resolution_mode")
@@ -514,16 +494,14 @@ class DestinationPolicy(_message.Message):
     def __init__(self, allow_private_ranges: _Optional[bool] = ..., allow_loopback: _Optional[bool] = ..., allow_link_local: _Optional[bool] = ..., allow_multicast: _Optional[bool] = ..., allow_metadata_ips: _Optional[bool] = ..., denied_cidrs: _Optional[_Iterable[str]] = ..., allowed_cidrs: _Optional[_Iterable[str]] = ..., denied_host_suffixes: _Optional[_Iterable[str]] = ..., denied_cname_suffixes: _Optional[_Iterable[str]] = ..., sni_host_mismatch_policy: _Optional[_Union[SniHostMismatchPolicy, str]] = ..., redirect_policy: _Optional[_Union[RedirectPolicy, str]] = ..., policy_version: _Optional[str] = ..., resolution_mode: _Optional[_Union[DestinationResolutionMode, str]] = ...) -> None: ...
 
 class BodyRefFrame(_message.Message):
-    __slots__ = ("s3", "direct_stream", "expected_size_bytes", "sha256_hex")
+    __slots__ = ("s3", "expected_size_bytes", "sha256_hex")
     S3_FIELD_NUMBER: _ClassVar[int]
-    DIRECT_STREAM_FIELD_NUMBER: _ClassVar[int]
     EXPECTED_SIZE_BYTES_FIELD_NUMBER: _ClassVar[int]
     SHA256_HEX_FIELD_NUMBER: _ClassVar[int]
     s3: S3BodyRef
-    direct_stream: DirectStreamRef
     expected_size_bytes: int
     sha256_hex: str
-    def __init__(self, s3: _Optional[_Union[S3BodyRef, _Mapping]] = ..., direct_stream: _Optional[_Union[DirectStreamRef, _Mapping]] = ..., expected_size_bytes: _Optional[int] = ..., sha256_hex: _Optional[str] = ...) -> None: ...
+    def __init__(self, s3: _Optional[_Union[S3BodyRef, _Mapping]] = ..., expected_size_bytes: _Optional[int] = ..., sha256_hex: _Optional[str] = ...) -> None: ...
 
 class S3BodyRef(_message.Message):
     __slots__ = ("object_key", "signed_url", "expires_unix_ms")
@@ -534,16 +512,6 @@ class S3BodyRef(_message.Message):
     signed_url: str
     expires_unix_ms: int
     def __init__(self, object_key: _Optional[str] = ..., signed_url: _Optional[str] = ..., expires_unix_ms: _Optional[int] = ...) -> None: ...
-
-class DirectStreamRef(_message.Message):
-    __slots__ = ("endpoint", "stream_id", "expires_unix_ms")
-    ENDPOINT_FIELD_NUMBER: _ClassVar[int]
-    STREAM_ID_FIELD_NUMBER: _ClassVar[int]
-    EXPIRES_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
-    endpoint: str
-    stream_id: str
-    expires_unix_ms: int
-    def __init__(self, endpoint: _Optional[str] = ..., stream_id: _Optional[str] = ..., expires_unix_ms: _Optional[int] = ...) -> None: ...
 
 class UpstreamProxyInstruction(_message.Message):
     __slots__ = ("upstream_proxy_id", "provider_session_id", "country", "region", "ip_type")
@@ -560,7 +528,7 @@ class UpstreamProxyInstruction(_message.Message):
     def __init__(self, upstream_proxy_id: _Optional[str] = ..., provider_session_id: _Optional[str] = ..., country: _Optional[str] = ..., region: _Optional[str] = ..., ip_type: _Optional[str] = ...) -> None: ...
 
 class RequestStart(_message.Message):
-    __slots__ = ("mode", "method", "url", "headers", "routing_metadata", "selected_route_id", "selected_pool_id", "deadline_unix_ms", "replayable", "payload_capture_decision", "fingerprint_instruction", "injection_operations", "redirect_policy", "destination_policy", "policy_version", "upstream_proxy")
+    __slots__ = ("method", "url", "headers", "routing_metadata", "selected_route_id", "selected_pool_id", "replayable", "payload_capture_decision", "fingerprint_instruction", "injection_operations", "destination_policy", "upstream_proxy")
     class RoutingMetadataEntry(_message.Message):
         __slots__ = ("key", "value")
         KEY_FIELD_NUMBER: _ClassVar[int]
@@ -568,55 +536,51 @@ class RequestStart(_message.Message):
         key: str
         value: str
         def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
-    MODE_FIELD_NUMBER: _ClassVar[int]
     METHOD_FIELD_NUMBER: _ClassVar[int]
     URL_FIELD_NUMBER: _ClassVar[int]
     HEADERS_FIELD_NUMBER: _ClassVar[int]
     ROUTING_METADATA_FIELD_NUMBER: _ClassVar[int]
     SELECTED_ROUTE_ID_FIELD_NUMBER: _ClassVar[int]
     SELECTED_POOL_ID_FIELD_NUMBER: _ClassVar[int]
-    DEADLINE_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
     REPLAYABLE_FIELD_NUMBER: _ClassVar[int]
     PAYLOAD_CAPTURE_DECISION_FIELD_NUMBER: _ClassVar[int]
     FINGERPRINT_INSTRUCTION_FIELD_NUMBER: _ClassVar[int]
     INJECTION_OPERATIONS_FIELD_NUMBER: _ClassVar[int]
-    REDIRECT_POLICY_FIELD_NUMBER: _ClassVar[int]
     DESTINATION_POLICY_FIELD_NUMBER: _ClassVar[int]
-    POLICY_VERSION_FIELD_NUMBER: _ClassVar[int]
     UPSTREAM_PROXY_FIELD_NUMBER: _ClassVar[int]
-    mode: RequestMode
     method: str
     url: str
     headers: _containers.RepeatedCompositeFieldContainer[Header]
     routing_metadata: _containers.ScalarMap[str, str]
     selected_route_id: str
     selected_pool_id: str
-    deadline_unix_ms: int
     replayable: bool
-    payload_capture_decision: str
-    fingerprint_instruction: str
+    payload_capture_decision: PayloadCaptureDecision
+    fingerprint_instruction: FingerprintInstruction
     injection_operations: _containers.RepeatedCompositeFieldContainer[InjectionOperation]
-    redirect_policy: RedirectPolicy
     destination_policy: DestinationPolicy
-    policy_version: str
     upstream_proxy: UpstreamProxyInstruction
-    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., method: _Optional[str] = ..., url: _Optional[str] = ..., headers: _Optional[_Iterable[_Union[Header, _Mapping]]] = ..., routing_metadata: _Optional[_Mapping[str, str]] = ..., selected_route_id: _Optional[str] = ..., selected_pool_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., replayable: _Optional[bool] = ..., payload_capture_decision: _Optional[str] = ..., fingerprint_instruction: _Optional[str] = ..., injection_operations: _Optional[_Iterable[_Union[InjectionOperation, _Mapping]]] = ..., redirect_policy: _Optional[_Union[RedirectPolicy, str]] = ..., destination_policy: _Optional[_Union[DestinationPolicy, _Mapping]] = ..., policy_version: _Optional[str] = ..., upstream_proxy: _Optional[_Union[UpstreamProxyInstruction, _Mapping]] = ...) -> None: ...
+    def __init__(self, method: _Optional[str] = ..., url: _Optional[str] = ..., headers: _Optional[_Iterable[_Union[Header, _Mapping]]] = ..., routing_metadata: _Optional[_Mapping[str, str]] = ..., selected_route_id: _Optional[str] = ..., selected_pool_id: _Optional[str] = ..., replayable: _Optional[bool] = ..., payload_capture_decision: _Optional[_Union[PayloadCaptureDecision, str]] = ..., fingerprint_instruction: _Optional[_Union[FingerprintInstruction, _Mapping]] = ..., injection_operations: _Optional[_Iterable[_Union[InjectionOperation, _Mapping]]] = ..., destination_policy: _Optional[_Union[DestinationPolicy, _Mapping]] = ..., upstream_proxy: _Optional[_Union[UpstreamProxyInstruction, _Mapping]] = ...) -> None: ...
+
+class FingerprintInstruction(_message.Message):
+    __slots__ = ("profile_name",)
+    PROFILE_NAME_FIELD_NUMBER: _ClassVar[int]
+    profile_name: str
+    def __init__(self, profile_name: _Optional[str] = ...) -> None: ...
 
 class OutboundStartFrame(_message.Message):
-    __slots__ = ("target_host", "target_port", "upstream_proxy_id", "attempt", "worker_timestamp_ms", "executed_fingerprint_profile")
+    __slots__ = ("target_host", "target_port", "upstream_proxy_id", "worker_timestamp_ms", "executed_fingerprint_profile")
     TARGET_HOST_FIELD_NUMBER: _ClassVar[int]
     TARGET_PORT_FIELD_NUMBER: _ClassVar[int]
     UPSTREAM_PROXY_ID_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
     WORKER_TIMESTAMP_MS_FIELD_NUMBER: _ClassVar[int]
     EXECUTED_FINGERPRINT_PROFILE_FIELD_NUMBER: _ClassVar[int]
     target_host: str
     target_port: int
     upstream_proxy_id: str
-    attempt: int
     worker_timestamp_ms: int
     executed_fingerprint_profile: str
-    def __init__(self, target_host: _Optional[str] = ..., target_port: _Optional[int] = ..., upstream_proxy_id: _Optional[str] = ..., attempt: _Optional[int] = ..., worker_timestamp_ms: _Optional[int] = ..., executed_fingerprint_profile: _Optional[str] = ...) -> None: ...
+    def __init__(self, target_host: _Optional[str] = ..., target_port: _Optional[int] = ..., upstream_proxy_id: _Optional[str] = ..., worker_timestamp_ms: _Optional[int] = ..., executed_fingerprint_profile: _Optional[str] = ...) -> None: ...
 
 class ResponseStart(_message.Message):
     __slots__ = ("status", "headers")
@@ -625,32 +589,3 @@ class ResponseStart(_message.Message):
     status: int
     headers: _containers.RepeatedCompositeFieldContainer[Header]
     def __init__(self, status: _Optional[int] = ..., headers: _Optional[_Iterable[_Union[Header, _Mapping]]] = ...) -> None: ...
-
-class ErrorResponse(_message.Message):
-    __slots__ = ("category", "code", "message", "retryable", "retry_after_ms", "request_id", "upstream_status", "timeout_type", "details")
-    class DetailsEntry(_message.Message):
-        __slots__ = ("key", "value")
-        KEY_FIELD_NUMBER: _ClassVar[int]
-        VALUE_FIELD_NUMBER: _ClassVar[int]
-        key: str
-        value: str
-        def __init__(self, key: _Optional[str] = ..., value: _Optional[str] = ...) -> None: ...
-    CATEGORY_FIELD_NUMBER: _ClassVar[int]
-    CODE_FIELD_NUMBER: _ClassVar[int]
-    MESSAGE_FIELD_NUMBER: _ClassVar[int]
-    RETRYABLE_FIELD_NUMBER: _ClassVar[int]
-    RETRY_AFTER_MS_FIELD_NUMBER: _ClassVar[int]
-    REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
-    UPSTREAM_STATUS_FIELD_NUMBER: _ClassVar[int]
-    TIMEOUT_TYPE_FIELD_NUMBER: _ClassVar[int]
-    DETAILS_FIELD_NUMBER: _ClassVar[int]
-    category: ErrorCategory
-    code: ErrorCode
-    message: str
-    retryable: bool
-    retry_after_ms: int
-    request_id: str
-    upstream_status: int
-    timeout_type: TimeoutType
-    details: _containers.ScalarMap[str, str]
-    def __init__(self, category: _Optional[_Union[ErrorCategory, str]] = ..., code: _Optional[_Union[ErrorCode, str]] = ..., message: _Optional[str] = ..., retryable: _Optional[bool] = ..., retry_after_ms: _Optional[int] = ..., request_id: _Optional[str] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ...) -> None: ...

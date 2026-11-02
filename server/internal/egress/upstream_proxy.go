@@ -16,6 +16,7 @@ import (
 	"net/netip"
 	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"text/template"
@@ -38,12 +39,6 @@ const (
 	upstreamProxyAuthBasic               = "basic"
 	upstreamProxySentinelSession         = "0123456789abcdef0123456789abcdef"
 	upstreamProxySecondSentinelSession   = "fedcba9876543210fedcba9876543210"
-	maxUpstreamProxyRegionBytes          = 128
-	maxUpstreamProxyEndpointBytes        = 1024
-	maxUpstreamProxyUsernameTemplate     = 4096
-	maxUpstreamProxyRenderedCredential   = 4096
-	maxUpstreamProxyAuthorizationBytes   = 16 * 1024
-	maxUpstreamProxyEnvNameBytes         = 128
 
 	upstreamProxyInstructionInvalidFact = "upstream_proxy_instruction_invalid"
 	upstreamProxyConnectFailedFact      = "upstream_proxy_connect_failed"
@@ -94,26 +89,34 @@ type UpstreamProxyProfile struct {
 // UpstreamProxyConfig is the static, secret-name-only profile input supplied
 // by worker composition.
 type UpstreamProxyConfig struct {
-	ID       string
-	Endpoint string
-	Auth     UpstreamProxyAuthConfig
-	Defaults UpstreamProxyDefaults
+	ID       string                  `json:"id"`
+	Endpoint string                  `json:"endpoint"`
+	Auth     UpstreamProxyAuthConfig `json:"auth"`
+	Defaults UpstreamProxyDefaults   `json:"defaults,omitzero"`
 }
 
 // UpstreamProxyAuthConfig configures none or environment-backed Basic auth.
 type UpstreamProxyAuthConfig struct {
-	Type             string
-	UsernameEnv      string
-	PasswordEnv      string
-	UsernameTemplate string
+	Type             string `json:"type"`
+	UsernameEnv      string `json:"username_env,omitempty"`
+	PasswordEnv      string `json:"password_env,omitempty"`
+	UsernameTemplate string `json:"username_template,omitempty"`
 }
 
 // UpstreamProxyDefaults supplies provider routing values when instructions
 // omit them.
 type UpstreamProxyDefaults struct {
-	Country string
-	Region  string
-	IPType  string
+	Country string `json:"country,omitempty"`
+	Region  string `json:"region,omitempty"`
+	IPType  string `json:"ip_type,omitempty"`
+}
+
+// UpstreamProxyCapabilities holds worker routing values used to validate
+// profile defaults.
+type UpstreamProxyCapabilities struct {
+	Countries []string
+	Regions   []string
+	IPTypes   []string
 }
 
 type upstreamProxyAuth struct {
@@ -138,11 +141,11 @@ type upstreamUsernameData struct {
 }
 
 // ResolveUpstreamProxyProfiles resolves environment-backed credentials once
-// and validates each profile again at the executor composition boundary.
-func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig) (map[string]UpstreamProxyProfile, error) {
+// and validates each profile at the executor composition boundary.
+func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig, capabilities UpstreamProxyCapabilities) (map[string]UpstreamProxyProfile, error) {
 	profiles := make(map[string]UpstreamProxyProfile, len(configs))
 	for _, configured := range configs {
-		profile, err := resolveUpstreamProxyProfile(configured)
+		profile, err := resolveUpstreamProxyProfile(configured, capabilities)
 		if err != nil {
 			return nil, err
 		}
@@ -158,7 +161,7 @@ func ResolveUpstreamProxyProfiles(configs []UpstreamProxyConfig) (map[string]Ups
 	return profiles, nil
 }
 
-func resolveUpstreamProxyProfile(configured UpstreamProxyConfig) (UpstreamProxyProfile, error) {
+func resolveUpstreamProxyProfile(configured UpstreamProxyConfig, capabilities UpstreamProxyCapabilities) (UpstreamProxyProfile, error) {
 	if !strawpb.ValidUpstreamProxyID(configured.ID) {
 		return UpstreamProxyProfile{}, errUpstreamProxyProfileIDInvalid
 	}
@@ -168,7 +171,7 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig) (UpstreamProxyP
 		return UpstreamProxyProfile{}, err
 	}
 
-	defaults, err := resolveUpstreamProxyDefaults(configured.ID, configured.Defaults)
+	defaults, err := resolveUpstreamProxyDefaults(configured.ID, configured.Defaults, capabilities)
 	if err != nil {
 		return UpstreamProxyProfile{}, err
 	}
@@ -213,7 +216,7 @@ func resolveUpstreamProxyProfile(configured UpstreamProxyConfig) (UpstreamProxyP
 }
 
 func resolveUpstreamProxyEndpoint(profileID, raw string) (*url.URL, error) {
-	if raw == "" || len(raw) > maxUpstreamProxyEndpointBytes {
+	if raw == "" || len(raw) > strawpb.MaxUpstreamProxyEndpointBytes {
 		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyEndpointInvalid)
 	}
 
@@ -243,13 +246,31 @@ func validUpstreamProxyEndpointURL(endpoint *url.URL, raw string) bool {
 	return endpoint.User == nil && validPath && validSuffix && !strings.Contains(raw, "#")
 }
 
-func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefaults) (upstreamProxyDefaults, error) {
-	if configured.Country != "" && (len(configured.Country) != 2 || configured.Country[0] < 'A' || configured.Country[0] > 'Z' || configured.Country[1] < 'A' || configured.Country[1] > 'Z') {
+func resolveUpstreamProxyDefaults(profileID string, configured UpstreamProxyDefaults, capabilities UpstreamProxyCapabilities) (upstreamProxyDefaults, error) {
+	instruction := &strawpb.UpstreamProxyInstruction{
+		UpstreamProxyId: profileID,
+		Country:         configured.Country,
+		Region:          configured.Region,
+		IpType:          configured.IPType,
+	}
+	if instruction.Validate() != nil {
 		return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, errUpstreamProxyDefaultsInvalid)
 	}
 
-	if !validUpstreamProxyText(configured.Region) || !validUpstreamProxyText(configured.IPType) {
-		return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, errUpstreamProxyDefaultsInvalid)
+	for _, constraint := range []struct {
+		name         string
+		value        string
+		capabilities []string
+	}{
+		{name: "country", value: configured.Country, capabilities: capabilities.Countries},
+		{name: "region", value: configured.Region, capabilities: capabilities.Regions},
+		{name: "ip_type", value: configured.IPType, capabilities: capabilities.IPTypes},
+	} {
+		if constraint.value != "" && len(constraint.capabilities) != 0 && !slices.Contains(constraint.capabilities, constraint.value) {
+			err := fmt.Errorf("%w: default %s contradicts worker capabilities", errUpstreamProxyDefaultsInvalid, constraint.name)
+
+			return upstreamProxyDefaults{}, upstreamProxyProfileError(profileID, err)
+		}
 	}
 
 	return upstreamProxyDefaults{country: configured.Country, region: configured.Region, ipType: configured.IPType}, nil
@@ -326,7 +347,7 @@ func resolveUpstreamProxyUsernameTemplate(profileID, configured string) (*templa
 		rawTemplate = upstreamProxyDefaultUsernameTemplate
 	}
 
-	if len(rawTemplate) > maxUpstreamProxyUsernameTemplate {
+	if len(rawTemplate) > strawpb.MaxUpstreamProxyUsernameTemplateBytes {
 		return nil, upstreamProxyProfileError(profileID, errUpstreamProxyUsernameTemplateInvalid)
 	}
 
@@ -347,7 +368,7 @@ func upstreamProxyProfileError(profileID string, err error) error {
 }
 
 func validUpstreamProxyEnvName(name string) bool {
-	if name == "" || len(name) > maxUpstreamProxyEnvNameBytes || !isASCIIAlpha(name[0]) && name[0] != '_' {
+	if name == "" || len(name) > strawpb.MaxEnvVarNameBytes || !isASCIIAlpha(name[0]) && name[0] != '_' {
 		return false
 	}
 
@@ -362,24 +383,6 @@ func validUpstreamProxyEnvName(name string) bool {
 
 func isASCIIAlpha(c byte) bool {
 	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
-}
-
-func validUpstreamProxyText(value string) bool {
-	if value == "" {
-		return true
-	}
-
-	if len(value) > maxUpstreamProxyRegionBytes || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
-		return false
-	}
-
-	for _, r := range value {
-		if unicode.IsControl(r) {
-			return false
-		}
-	}
-
-	return true
 }
 
 func (p UpstreamProxyProfile) renderUsername(instruction *strawpb.UpstreamProxyInstruction) (string, error) {
@@ -421,7 +424,7 @@ func (p UpstreamProxyProfile) proxyAuthorization(instruction *strawpb.UpstreamPr
 	}
 
 	value := "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+p.auth.password))
-	if len(value) > maxUpstreamProxyAuthorizationBytes {
+	if len(value) > strawpb.MaxProxyAuthorizationBytes {
 		return "", errUpstreamProxyAuthorizationTooLarge
 	}
 
@@ -429,7 +432,7 @@ func (p UpstreamProxyProfile) proxyAuthorization(instruction *strawpb.UpstreamPr
 }
 
 func validRenderedCredential(value string) bool {
-	if len(value) > maxUpstreamProxyRenderedCredential || !utf8.ValidString(value) {
+	if len(value) > strawpb.MaxUpstreamProxyRenderedCredentialBytes || !utf8.ValidString(value) {
 		return false
 	}
 
@@ -455,7 +458,7 @@ type boundedCredentialBuffer struct {
 }
 
 func (b *boundedCredentialBuffer) Write(value []byte) (int, error) {
-	if len(value) > maxUpstreamProxyRenderedCredential-len(b.value) {
+	if len(value) > strawpb.MaxUpstreamProxyRenderedCredentialBytes-len(b.value) {
 		return 0, errRenderedCredentialTooLarge
 	}
 

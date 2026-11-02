@@ -9,7 +9,6 @@ package egress
 
 import (
 	"context"
-	"crypto/ed25519"
 	"testing"
 	"time"
 
@@ -30,25 +29,24 @@ type conformanceExecutor struct {
 	errorMode bool
 }
 
-func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, attempt uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *conformanceExecutor) Execute(_ context.Context, _ *strawpb.RequestStart, _ []byte, _ uint32, _ func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if e.errorMode {
 		return []*strawpb.StreamFrame{{
 			StreamSeq: 1,
-			Attempt:   attempt,
 			Payload: &strawpb.StreamFrame_Error{Error: &strawpb.ErrorFrame{
-				Code:    strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
-				Details: map[string]string{"fact": "conformance_stub_refused"},
+				Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED,
+				Fact: "conformance_stub_refused",
 			}},
 		}}
 	}
 
 	return []*strawpb.StreamFrame{
-		{StreamSeq: 1, Attempt: attempt, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
+		{StreamSeq: 1, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
 			Status:  200,
 			Headers: []*strawpb.Header{{Name: "X-Conformance", Value: []byte("static")}},
 		}}},
-		{StreamSeq: 2, Attempt: attempt, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
-		{StreamSeq: 3, Attempt: attempt, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{Success: true}}},
+		{StreamSeq: 2, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("static-page")}}},
+		{StreamSeq: 3, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
 	}
 }
 
@@ -77,7 +75,13 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 		t.Fatalf("sessionID = %q, want %q", sessionID, conformanceSessionID)
 	}
 
-	err = Heartbeat(ctx, workerConn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, caps.MaxConcurrency, caps.MaxConcurrency, false)
+	err = Heartbeat(ctx, workerConn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: caps.MaxConcurrency,
+		MaxConcurrency:    caps.MaxConcurrency,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
 	}
@@ -137,12 +141,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	_, priv, err := ed25519.GenerateKey(nil)
-	if err != nil {
-		t.Fatalf("GenerateKey: %v", err)
-	}
-
-	return Identity{WorkerID: conformanceWorkerID, CredentialID: "cred_conform", ExecutorType: "egress", PrivateKey: priv}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: executorTypeEgress}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {
@@ -165,7 +164,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err := controlConn.Subscribe(RegistrationSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_RegisterAck{
-			RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: conformanceSessionID},
+			RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: conformanceSessionID}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)
@@ -181,7 +180,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 	_, err = controlConn.Subscribe(HeartbeatSubject(), func(msg *nats.Msg) {
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor, Payload: &strawpb.Envelope_HeartbeatAck{
-			HeartbeatAck: &strawpb.HeartbeatAck{Ok: true},
+			HeartbeatAck: &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}},
 		}}
 
 		raw, marshalErr := MarshalEnvelope(reply)
@@ -243,8 +242,6 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 
 	assign := &strawpb.AssignRequest{
 		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
-		DeadlineUnixMs:             deadline.UnixMilli(),
-		Attempt:                    1,
 		InitialUploadCreditBytes:   1 << 20,
 		InitialDownloadCreditBytes: 1 << 20,
 	}
@@ -270,13 +267,9 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 
 	start := &strawpb.StreamFrame{
 		StreamSeq: 1,
-		Attempt:   1,
 		Payload: &strawpb.StreamFrame_RequestStart{RequestStart: &strawpb.RequestStart{
-			Mode:              strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 			Method:            "GET",
 			Url:               "http://example.invalid/conformance",
-			DeadlineUnixMs:    deadline.UnixMilli(),
-			RedirectPolicy:    strawpb.RedirectPolicy_REDIRECT_POLICY_NO_FOLLOW,
 			DestinationPolicy: &strawpb.DestinationPolicy{ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_DIRECT_LOCAL},
 		}},
 	}

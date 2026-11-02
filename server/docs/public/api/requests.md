@@ -191,7 +191,7 @@ detail values are:
 | --- | --- | --- |
 | `body_too_large` during request validation | `direction` | `request` |
 | `body_too_large` during request validation | `limit_bytes` | active inline request-body limit |
-| timeout errors | `timeout_type` | `assignment_timeout`, `connect_timeout`, `response_header_timeout`, `idle_timeout`, `upload_timeout`, `download_timeout`, or `total_deadline_timeout` |
+| timeout errors | `timeout_type` | `assignment_timeout`, `connect_timeout`, `response_header_timeout`, `idle_timeout`, `upload_timeout`, or `total_deadline_timeout` |
 | `upstream_proxy_failure` | `fact` | fixed safe CONNECT phase fact; see [Troubleshooting](../troubleshooting.md#upstream-proxy-failures) |
 
 Response-body size failures may omit `details`; use the stable error code and configured response limit. An upstream

@@ -44,18 +44,6 @@ func newUpstreamConnectionPool(opts UpstreamConnectionPoolOptions, dialContext f
 		return nil
 	}
 
-	if opts.MaxIdleConnsPerHost <= 0 {
-		opts.MaxIdleConnsPerHost = 2
-	}
-
-	if opts.IdleTimeout <= 0 {
-		opts.IdleTimeout = defaultPoolIdleTimeout
-	}
-
-	if opts.MaxLifetime <= 0 {
-		opts.MaxLifetime = defaultPoolMaxLifetime
-	}
-
 	return &upstreamConnectionPool{
 		enabled:     true,
 		dialContext: dialContext,

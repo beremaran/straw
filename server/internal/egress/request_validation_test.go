@@ -127,7 +127,7 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 	}
 
 	profiledTunnel := tunnelStart("http://example.test:443/", directPolicy(false))
-	profiledTunnel.FingerprintInstruction = "profile"
+	profiledTunnel.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "profile"}
 	failure = validateStart(profiledTunnel, strawpb.RequestMode_REQUEST_MODE_RAW_TUNNEL)
 	if failure == nil || failure.code != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
 		t.Fatalf("profiled tunnel failure = %#v, want unsupported fingerprint", failure)
@@ -152,6 +152,11 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 	failure = validateStart(unsupportedDecoded, strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP)
 	if failure == nil || failure.code != strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED || failure.fact != unsupportedModeFact {
 		t.Fatalf("unsupported decoded mode failure = %#v, want destination denied", failure)
+	}
+
+	unspecifiedMode := validateStart(requestStart("http://example.test/", directPolicy(false)), strawpb.RequestMode_REQUEST_MODE_UNSPECIFIED)
+	if unspecifiedMode == nil || unspecifiedMode.fact != invalidRequestStartFact {
+		t.Fatalf("unspecified mode failure = %#v, want invalid request start", unspecifiedMode)
 	}
 
 	invalidTunnelMethod := tunnelStart("http://example.test:443/", directPolicy(false))
