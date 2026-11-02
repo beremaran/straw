@@ -56,17 +56,41 @@ enum AssignAckCode {
   reserved "ASSIGN_ACK_REJECTED_AUTH_SCOPE";
 
   ASSIGN_ACK_CODE_UNSPECIFIED = 0;
-  ASSIGN_ACK_ACCEPTED = 1;
-  ASSIGN_ACK_REJECTED_CAPACITY = 2;
-  ASSIGN_ACK_REJECTED_DRAINING = 3;
-  ASSIGN_ACK_REJECTED_UNSUPPORTED = 4;
-  ASSIGN_ACK_REJECTED_ERROR = 6;
+  ASSIGN_ACK_CODE_ACCEPTED = 1;
+  ASSIGN_ACK_CODE_REJECTED_CAPACITY = 2;
+  ASSIGN_ACK_CODE_REJECTED_DRAINING = 3;
+  ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED = 4;
+  ASSIGN_ACK_CODE_REJECTED_ERROR = 6;
 }
 
 enum RequestMode {
   REQUEST_MODE_UNSPECIFIED = 0;
   REQUEST_MODE_DECODED_HTTP = 1;
   REQUEST_MODE_RAW_TUNNEL = 2;
+}
+
+enum ExecutorType {
+  EXECUTOR_TYPE_UNSPECIFIED = 0;
+  EXECUTOR_TYPE_EGRESS = 1;
+}
+
+enum IngressMode {
+  INGRESS_MODE_UNSPECIFIED = 0;
+  INGRESS_MODE_REST = 1;
+  INGRESS_MODE_HTTP_PROXY = 2;
+  INGRESS_MODE_CONNECT = 3;
+}
+
+enum PayloadCaptureDecision {
+  // Unspecified retains the existing no-capture behavior.
+  PAYLOAD_CAPTURE_DECISION_UNSPECIFIED = 0;
+}
+
+enum InjectionOperationType {
+  INJECTION_OPERATION_TYPE_UNSPECIFIED = 0;
+  INJECTION_OPERATION_TYPE_SET = 1;
+  INJECTION_OPERATION_TYPE_APPEND = 2;
+  INJECTION_OPERATION_TYPE_REMOVE = 3;
 }
 
 enum WorkerHealth {
@@ -81,11 +105,13 @@ enum SniHostMismatchPolicy {
   reserved 1, 2;
   reserved "SNI_HOST_MISMATCH_WARN", "SNI_HOST_MISMATCH_ALLOW";
 
-  SNI_HOST_MISMATCH_STRICT = 0;
+  // Zero keeps the existing strict policy for messages that omit this field.
+  SNI_HOST_MISMATCH_POLICY_UNSPECIFIED = 0;
 }
 
 enum RedirectPolicy {
-  REDIRECT_POLICY_NO_FOLLOW = 0;
+  // Unspecified retains the existing no-follow behavior.
+  REDIRECT_POLICY_UNSPECIFIED = 0;
   REDIRECT_POLICY_FOLLOW_STRICT = 1;
 }
 
@@ -93,9 +119,9 @@ enum DestinationResolutionMode {
   reserved "DESTINATION_RESOLUTION_PROVIDER_ADAPTER";
 
   DESTINATION_RESOLUTION_MODE_UNSPECIFIED = 0;
-  DESTINATION_RESOLUTION_DIRECT_LOCAL = 1;
-  DESTINATION_RESOLUTION_UPSTREAM_PROXY_REMOTE = 2;
-  DESTINATION_RESOLUTION_EXECUTOR_DELEGATED = 3;
+  DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL = 1;
+  DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE = 2;
+  DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED = 3;
 }
 
 message Envelope {
@@ -132,25 +158,33 @@ message RegisterRequest {
   }
 
   string worker_id = 1;
-  string executor_type = 2;
-  uint32 protocol_major = 5;
-  uint32 protocol_minor = 6;
+  ExecutorType executor_type = 2;
+  reserved 5, 6;
+  reserved "protocol_major", "protocol_minor";
   string software_version = 7;
   repeated PoolRef allowed_pools = 8;
   repeated string tags = 9;
   repeated string countries = 10;
   repeated string regions = 11;
   repeated string ip_types = 12;
-  repeated string supported_ingress_modes = 13;
+  repeated IngressMode supported_ingress_modes = 13;
   uint32 max_concurrency = 15;
   bool initial_draining = 16;
   repeated string supported_fingerprint_profiles = 19;
 }
 
 message RegisterAck {
-  bool ok = 1;
-  string session_id = 2;
-  string error = 3;
+  reserved 1 to 3;
+  reserved "ok", "session_id", "error";
+
+  oneof result {
+    RegisterAckSuccess success = 4;
+    string error_message = 5;
+  }
+}
+
+message RegisterAckSuccess {
+  string session_id = 1;
 }
 
 message HeartbeatRequest {
@@ -169,23 +203,43 @@ message HeartbeatRequest {
 }
 
 message HeartbeatAck {
-  bool ok = 1;
-  string error = 2;
+  reserved 1, 2;
+  reserved "ok", "error";
+
+  oneof result {
+    HeartbeatAckSuccess success = 3;
+    string error_message = 4;
+  }
+}
+
+message HeartbeatAckSuccess {}
+
+message RuntimeConfigSnapshot {
+  uint64 config_version = 1;
+  repeated RuntimeWorkerSetting worker_settings = 2;
+}
+
+message RuntimeWorkerSetting {
+  string worker_id = 1;
+  bool enabled = 2;
+  bool draining = 3;
+}
+
+message RuntimeConfigAck {
+  string worker_id = 1;
+  uint64 config_version = 2;
+  string status = 3;
 }
 
 message AssignRequest {
   reserved 7;
   reserved "stable_egress_identity";
 
+  reserved 2, 4, 5, 8 to 10;
+  reserved "deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", "attempt", "policy_version";
   RequestMode mode = 1;
-  int64 deadline_unix_ms = 2;
   int64 expected_upload_bytes = 3;
-  string selected_route_id = 4;
-  string selected_pool_id = 5;
   string selected_executor_id = 6;
-  bool replayable = 8;
-  uint32 attempt = 9;
-  string policy_version = 10;
   uint64 initial_upload_credit_bytes = 11;
   uint64 initial_download_credit_bytes = 12;
   uint64 max_inflight_upload_bytes = 13;
@@ -200,8 +254,10 @@ message AssignAck {
 }
 
 message StreamFrame {
+  reserved 2;
+  reserved "attempt";
+
   uint64 stream_seq = 1;
-  uint32 attempt = 2;
 
   oneof payload {
     RequestStart request_start = 10;
@@ -234,20 +290,25 @@ message CreditFrame {
 }
 
 message ErrorFrame {
-  reserved 2;
-  reserved "category";
+  reserved 2, 4, 5;
+  reserved "category", "retryable", "retry_after_ms";
 
   ErrorCode code = 1;
   string message = 3;
-  bool retryable = 4;
-  uint64 retry_after_ms = 5;
   optional uint32 upstream_status = 6;
   optional TimeoutType timeout_type = 7;
   map<string, string> details = 8;
+  string fact = 9;
+  RetryInfo retry = 10;
+}
+
+message RetryInfo {
+  uint64 retry_after_ms = 1;
 }
 
 message EndFrame {
-  bool success = 1;
+  reserved 1;
+  reserved "success";
 }
 
 message CancelFrame {
@@ -263,7 +324,7 @@ message TrailersFrame {
 }
 
 message InjectionOperation {
-  string op = 1;
+  InjectionOperationType op = 1;
   string header_name = 2;
   bytes value = 3;
 }
@@ -310,29 +371,34 @@ message UpstreamProxyInstruction {
 }
 
 message RequestStart {
-  RequestMode mode = 1;
+  reserved 1, 8, 13, 15;
+  reserved "mode", "deadline_unix_ms", "redirect_policy", "policy_version";
   string method = 2;
   string url = 3;
   repeated Header headers = 4;
   map<string, string> routing_metadata = 5;
   string selected_route_id = 6;
   string selected_pool_id = 7;
-  int64 deadline_unix_ms = 8;
   bool replayable = 9;
-  string payload_capture_decision = 10;
-  string fingerprint_instruction = 11;
+  PayloadCaptureDecision payload_capture_decision = 10;
+  FingerprintInstruction fingerprint_instruction = 11;
   repeated InjectionOperation injection_operations = 12;
-  RedirectPolicy redirect_policy = 13;
   DestinationPolicy destination_policy = 14;
-  string policy_version = 15;
   UpstreamProxyInstruction upstream_proxy = 16;
 }
 
+message FingerprintInstruction {
+  // Empty selects the baseline TLS profile; otherwise this is a catalogue name.
+  string profile_name = 1;
+}
+
 message OutboundStartFrame {
+  reserved 4;
+  reserved "attempt";
+
   string target_host = 1;
   uint32 target_port = 2;
   string upstream_proxy_id = 3;
-  uint32 attempt = 4;
   int64 worker_timestamp_ms = 5;
   string executed_fingerprint_profile = 6;
 }

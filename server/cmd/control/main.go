@@ -10,13 +10,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"sync/atomic"
 	"syscall"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/logging"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
@@ -29,7 +29,10 @@ const (
 	serverCount             = 2
 )
 
-var errHealthcheckNotReady = errors.New("healthcheck probe returned non-2xx status")
+var (
+	errHealthcheckNotReady       = errors.New("healthcheck probe returned non-2xx status")
+	errShutdownTimeoutOutOfRange = errors.New("shutdown request timeout exceeds the time.Duration range")
+)
 
 func main() {
 	slog.SetDefault(logging.New("control"))
@@ -51,12 +54,12 @@ func run() error {
 		return runHealthcheck(cfg)
 	}
 
-	err = natsx.ValidateServers(cfg.NATS.Servers)
+	err = sdkegress.ValidateServers(cfg.NATS.Servers)
 	if err != nil {
 		return fmt.Errorf("validate nats servers: %w", err)
 	}
 
-	err = natsx.ValidateMaxPayload(cfg.NATS.MaxPayloadBytes, cfg.Transport.MaxFrameDataBytes, cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxInlineResponseBodyBytes)
+	err = sdkegress.ValidateMaxPayload(cfg.NATS.MaxPayloadBytes, cfg.Transport.MaxFrameDataBytes, cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxInlineResponseBodyBytes)
 	if err != nil {
 		return fmt.Errorf("validate payload limits: %w", err)
 	}
@@ -153,15 +156,16 @@ func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Han
 	case <-ctx.Done():
 		ready.Store(false)
 
-		requestTimeout, err := time.ParseDuration(strconv.FormatUint(cfg.Request.MaxTimeoutMs, 10) + "ms")
-		if err != nil {
-			return fmt.Errorf("parse shutdown request timeout: %w", err)
+		if cfg.Request.MaxTimeoutMs > config.MaxRequestTimeoutMS {
+			return errShutdownTimeoutOutOfRange
 		}
+
+		requestTimeout := time.Duration(cfg.Request.MaxTimeoutMs) * time.Millisecond
 
 		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), requestTimeout+shutdownGrace)
 		defer cancel()
 
-		err = apiServer.Shutdown(shutdownCtx)
+		err := apiServer.Shutdown(shutdownCtx)
 		if err != nil {
 			return fmt.Errorf("shutdown api server: %w", err)
 		}

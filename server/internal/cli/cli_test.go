@@ -24,7 +24,7 @@ func TestRunRequest(t *testing.T) {
 			t.Fatalf("Authorization = %q", r.Header.Get("Authorization"))
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64","truncated":false},"timing":{}}`))
+		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64"},"timing":{}}`))
 	}))
 	defer server.Close()
 
@@ -59,7 +59,7 @@ func TestRunRequestUsesRoutingAndReplayabilityFlags(t *testing.T) {
 		if err != nil {
 			t.Errorf("decode request: %v", err)
 		}
-		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64","truncated":false},"timing":{}}`))
+		_, _ = w.Write([]byte(`{"request_id":"req_1","status":200,"body":{"mode":"inline_base64"},"timing":{}}`))
 	}))
 	defer server.Close()
 

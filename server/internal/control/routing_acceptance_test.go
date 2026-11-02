@@ -54,7 +54,7 @@ func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(ctx context.Context, i
 
 func (d *ingressRouteAcceptanceDispatcher) decide(ctx context.Context, in DispatchInput) RouteOutcome {
 	d.ingresses = append(d.ingresses, in.Request.IngressType)
-	outcome := d.routing.route(ctx, in, d.snapshot)
+	outcome := d.routing.route(ctx, in, prepareCachedSnapshot(d.snapshot))
 	d.decisions = append(d.decisions, outcome)
 
 	return outcome
@@ -143,7 +143,7 @@ func TestDestinationPolicyEnforcedAcrossIngressDispatchers(t *testing.T) {
 	snapshot := config.NewSnapshot(8)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: routingSharedPoolID, ExecutorType: errorCategoryEgress, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{ID: routingSharedRouteID, Priority: 1, Enabled: true, TargetPoolID: routingSharedPoolID}}
-	snapshot.DenyRules = []config.DenyRule{{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, NormalizedHost: "blocked.example"}}
+	snapshot.DenyRules = []config.DenyRule{{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example"}}
 	candidate := routingCandidate("shared-worker")
 	candidate.IngressModes = []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect}
 	dispatcher := NewDefaultRequestDispatcher(RequestDispatcherOptions{
@@ -164,7 +164,7 @@ func TestDestinationPolicyEnforcedAcrossIngressDispatchers(t *testing.T) {
 		{name: "CONNECT", ingress: IngressTypeConnect, rawURL: "connect://blocked.example:443"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			input := DispatchInput{RequestID: testCase.name, Identity: Identity{DeploymentID: config.DefaultDeploymentID}, Request: request(testCase.ingress, testCase.rawURL)}
+			input := DispatchInput{RequestID: testCase.name, Identity: Identity{}, Request: request(testCase.ingress, testCase.rawURL)}
 			var perr *PipelineError
 			switch testCase.ingress {
 			case IngressTypeREST:

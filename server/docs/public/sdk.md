@@ -92,8 +92,8 @@ set `ResponseBodyMode: "receipt"`, read `response.Body.ReceiptID`, and close the
 
 ## Python
 
-Install the exact release from the straw package index. Its `straw-protos` dependency comes from the same index and
-`protobuf` comes from PyPI:
+Install the exact release from the straw package index. Tagged `v0.2.1` includes a dependency on `straw-protos` and
+`protobuf` because it predates the REST-only source package:
 
 ```sh
 uv add straw-sdk==0.2.1 --index straw=https://git.kwilabs.net/api/packages/straw/pypi/simple
@@ -153,11 +153,13 @@ response = client.do(Request(
 print(response.status, response.request_id)
 ```
 
-The Python package also contains the lower-level worker SDK. See [custom workers](egress_worker.md).
+The supported Python SDK contract is REST only. The tagged `v0.2.1` artifact contains incomplete, unsupported worker
+code; use that release only for REST requests. Current source removes the worker package and its protobuf dependency.
+Use the [Go worker SDK](egress_worker.md#custom-workers) to build a custom Egress worker.
 
-The REST clients are the most stable SDK surface. Worker SDKs follow the negotiated protocol compatibility matrix and
-may change between pre-1.0 minors. Generated package documentation and source are linked from the public tagged
-repositories; use only versions listed in [Compatibility and versioning](compatibility.md).
+The REST clients are the supported application SDK surface. The Go worker SDK follows the negotiated protocol
+compatibility matrix and may change between pre-1.0 minors. Generated package documentation and source are linked from
+the public tagged repositories; use only versions listed in [Compatibility and versioning](compatibility.md).
 
 Both public clients default `GET`, `HEAD`, and `OPTIONS` to replayable; other methods remain non-replayable unless the
 tagged client request type permits an explicit override. Neither client automatically retries a failed request.

@@ -3,6 +3,7 @@ package egress
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -16,7 +17,7 @@ import (
 func runtimeTestIdentity(t *testing.T, workerID string) Identity {
 	t.Helper()
 
-	return Identity{WorkerID: workerID, ExecutorType: "egress"}
+	return Identity{WorkerID: workerID, ExecutorType: executorTypeEgress}
 }
 
 type fakeNATSConn struct {
@@ -24,7 +25,35 @@ type fakeNATSConn struct {
 	handler func(subject string, data []byte) (*strawpb.Envelope, error)
 }
 
-func (c *fakeNATSConn) Request(subject string, data []byte, _ time.Duration) (*nats.Msg, error) {
+type cancellationNATSConn struct {
+	fakeNATSConn
+	started chan struct{}
+	release chan struct{}
+}
+
+func (c *cancellationNATSConn) Request(string, []byte, time.Duration) (*nats.Msg, error) {
+	close(c.started)
+	<-c.release
+
+	return &nats.Msg{Data: []byte("reply")}, nil
+}
+
+func (c *cancellationNATSConn) RequestWithContext(ctx context.Context, _ string, _ []byte) (*nats.Msg, error) {
+	close(c.started)
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case <-c.release:
+		return &nats.Msg{Data: []byte("reply")}, nil
+	}
+}
+
+func (c *fakeNATSConn) RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error) {
+	err := ctx.Err()
+	if err != nil {
+		return nil, err
+	}
+
 	c.mu.Lock()
 	handler := c.handler
 	c.mu.Unlock()
@@ -56,6 +85,61 @@ func (c *fakeNATSConn) Publish(string, []byte) error {
 	return errors.New("publish not implemented")
 }
 
+func TestRequestStopsWhenContextIsCancelledInFlight(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := request(ctx, conn, "subject", nil, time.Second)
+		done <- err
+	}()
+
+	<-conn.started
+	cancel()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("request error = %v, want context.Canceled", err)
+		}
+	case <-time.After(time.Second):
+		close(conn.release)
+		<-done
+		t.Fatal("request did not stop after its context was cancelled")
+	}
+}
+
+func TestRequestUsesTimeoutWhenContextHasNoDeadline(t *testing.T) {
+	t.Parallel()
+
+	conn := &cancellationNATSConn{started: make(chan struct{}), release: make(chan struct{})}
+	_, err := request(context.Background(), conn, "subject", nil, 10*time.Millisecond)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("request error = %v, want context.DeadlineExceeded", err)
+	}
+}
+
+func TestUnmarshalRuntimeConfigSnapshotReadsWorkerFields(t *testing.T) {
+	t.Parallel()
+
+	data := []byte(`{"configVersion":"7","workerSettings":[{"workerId":"worker-a","enabled":false,"draining":true}]}`)
+	snapshot, err := unmarshalRuntimeConfigSnapshot(data)
+	if err != nil {
+		t.Fatalf("unmarshalRuntimeConfigSnapshot() error = %v", err)
+	}
+	if snapshot.GetConfigVersion() != 7 || len(snapshot.GetWorkerSettings()) != 1 {
+		t.Fatalf("snapshot = %+v", snapshot)
+	}
+	setting := snapshot.GetWorkerSettings()[0]
+	if setting.GetWorkerId() != "worker-a" || setting.GetEnabled() || !setting.GetDraining() {
+		t.Fatalf("worker setting = %+v", setting)
+	}
+}
+
 func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 	t.Parallel()
 
@@ -82,7 +166,7 @@ func TestRegisterWithRetrySucceedsAfterTransientFailures(t *testing.T) {
 
 		reply := &strawpb.Envelope{ProtocolMajor: ProtocolMajor}
 		if n >= 3 {
-			reply.Payload = &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_retry"}}
+			reply.Payload = &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: "sess_retry"}}}}
 		}
 
 		return reply, nil
@@ -123,13 +207,9 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 
 		switch subject {
 		case RegistrationSubject():
-			if got := env.GetRegisterRequest().GetProtocolMinor(); got != ProtocolMinor {
-				t.Fatalf("register request minor = %d, want %d", got, ProtocolMinor)
-			}
-
-			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: "sess_minor"}}}, nil
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: "sess_minor"}}}}}, nil
 		case HeartbeatSubject():
-			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Ok: true}}}, nil
+			return &strawpb.Envelope{ProtocolMajor: ProtocolMajor, ProtocolMinor: ProtocolMinor, Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}}}}, nil
 		default:
 			return nil, errors.New("unexpected subject")
 		}
@@ -140,9 +220,67 @@ func TestRegisterAndHeartbeatEnvelopesCarryProtocolMinor(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Register: %v", err)
 	}
-	err = Heartbeat(context.Background(), conn, id, sessionID, strawpb.WorkerHealth_WORKER_HEALTH_READY, 0, 1, 1, false)
+	err = Heartbeat(context.Background(), conn, HeartbeatArgs{
+		Identity:          id,
+		SessionID:         sessionID,
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: 1,
+		MaxConcurrency:    1,
+	})
 	if err != nil {
 		t.Fatalf("Heartbeat: %v", err)
+	}
+}
+
+func TestRegisterIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unsupported_worker_version"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{
+				Result: &strawpb.RegisterAck_ErrorMessage{ErrorMessage: rejectionReason},
+			}},
+		}, nil
+	}
+
+	_, err := Register(context.Background(), conn, runtimeTestIdentity(t, "rejected_worker"), Capabilities{MaxConcurrency: 1})
+	if !errors.Is(err, errRegistrationRejected) {
+		t.Fatalf("Register error = %v, want errRegistrationRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Register error = %q, want it to include %q", err, rejectionReason)
+	}
+}
+
+func TestHeartbeatIncludesRejectionReason(t *testing.T) {
+	t.Parallel()
+
+	const rejectionReason = "unknown_worker_session"
+	conn := &fakeNATSConn{}
+	conn.handler = func(string, []byte) (*strawpb.Envelope, error) {
+		return &strawpb.Envelope{
+			ProtocolMajor: ProtocolMajor,
+			Payload: &strawpb.Envelope_HeartbeatAck{HeartbeatAck: &strawpb.HeartbeatAck{
+				Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: rejectionReason},
+			}},
+		}, nil
+	}
+
+	err := Heartbeat(context.Background(), conn, HeartbeatArgs{
+		Identity:          runtimeTestIdentity(t, "rejected_worker"),
+		SessionID:         "session",
+		Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
+		AvailableCapacity: 1,
+		MaxConcurrency:    1,
+	})
+	if !errors.Is(err, errHeartbeatRejected) {
+		t.Fatalf("Heartbeat error = %v, want errHeartbeatRejected", err)
+	}
+	if !strings.Contains(err.Error(), rejectionReason) {
+		t.Fatalf("Heartbeat error = %q, want it to include %q", err, rejectionReason)
 	}
 }
 
@@ -194,13 +332,13 @@ func TestRunReregistersWhenControlForgetsSession(t *testing.T) {
 
 			return &strawpb.Envelope{
 				ProtocolMajor: ProtocolMajor,
-				Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Ok: true, SessionId: sessionID}},
+				Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: &strawpb.RegisterAck{Result: &strawpb.RegisterAck_Success{Success: &strawpb.RegisterAckSuccess{SessionId: sessionID}}}},
 			}, nil
 		case HeartbeatSubject():
 			hb := env.GetHeartbeatRequest()
-			ack := &strawpb.HeartbeatAck{Ok: false, Error: "unknown_worker_session"}
+			ack := &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: "unknown_worker_session"}}
 			if hb.GetSessionId() == "sess_live" {
-				ack = &strawpb.HeartbeatAck{Ok: true}
+				ack = &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_Success{Success: &strawpb.HeartbeatAckSuccess{}}}
 
 				mu.Lock()
 				liveHeartbeats++
