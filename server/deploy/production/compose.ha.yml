@@ -9,13 +9,11 @@ x-control: &control
     STRAW_ADMIN_TOKEN: ${STRAW_ADMIN_TOKEN:?set STRAW_ADMIN_TOKEN}
     STRAW_NATS_USER: ${NATS_USER:?set NATS_USER}
     STRAW_NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
-    STRAW_REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
   volumes:
     - ./control.ha.json:/etc/straw/control.json:ro
   networks: [edge, backend]
   depends_on:
     nats: {condition: service_healthy}
-    redis: {condition: service_healthy}
   healthcheck:
     test: ["CMD", "/control", "-config", "/etc/straw/control.json", "-healthcheck"]
     interval: 5s
@@ -41,18 +39,6 @@ services:
       retries: 10
     restart: unless-stopped
 
-  redis:
-    image: redis:8-alpine@sha256:9d317178eceac8454a2284a9e6df2466b93c745529947f0cd42a0fa9609d7005
-    command: ["redis-server", "--appendonly", "no", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD}"]
-    environment: {REDIS_PASSWORD: "${REDIS_PASSWORD:?set REDIS_PASSWORD}"}
-    networks: [backend]
-    healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-    restart: unless-stopped
-
   control-1:
     <<: *control
     environment:
@@ -60,7 +46,6 @@ services:
       STRAW_ADMIN_TOKEN: ${STRAW_ADMIN_TOKEN:?set STRAW_ADMIN_TOKEN}
       STRAW_NATS_USER: ${NATS_USER:?set NATS_USER}
       STRAW_NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
-      STRAW_REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
       STRAW_CONTROL_INSTANCE_ID: control-1
     ports: ["127.0.0.1:9091:9090"]
 
@@ -71,7 +56,6 @@ services:
       STRAW_ADMIN_TOKEN: ${STRAW_ADMIN_TOKEN:?set STRAW_ADMIN_TOKEN}
       STRAW_NATS_USER: ${NATS_USER:?set NATS_USER}
       STRAW_NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
-      STRAW_REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
       STRAW_CONTROL_INSTANCE_ID: control-2
     ports: ["127.0.0.1:9092:9090"]
 

@@ -24,6 +24,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"golang.org/x/net/http/httpguts"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate"
 )
@@ -748,7 +750,7 @@ func parseUpstreamProxyHeader(line []byte) (string, string, error) {
 	}
 
 	colon := bytes.IndexByte(line, ':')
-	if colon <= 0 || !validHTTPToken(string(line[:colon])) || hasHTTPControl(line[colon+1:]) {
+	if colon <= 0 || !httpguts.ValidHeaderFieldName(string(line[:colon])) || hasHTTPControl(line[colon+1:]) {
 		return "", "", newUpstreamProxyError("", upstreamProxyReasonProtocol, nil)
 	}
 

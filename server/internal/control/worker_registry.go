@@ -12,9 +12,9 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
 const (
@@ -157,15 +157,20 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 
 // Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
+	return registerWithProtocol(ctx, r, req, ProtocolMajor, ControlSupportedMinor)
+}
+
+func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.RegisterRequest, protocolMajor, protocolMinor uint32) (RegisterOutcome, error) {
 	if req == nil || !validWorkerID(req.GetWorkerId()) {
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if req.GetProtocolMajor() != ProtocolMajor || req.GetProtocolMinor() > ControlSupportedMinor {
+	if protocolMajor != ProtocolMajor || protocolMinor > ControlSupportedMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	if reason := rejectFingerprintProfileCapabilities(req); reason != "" {
+	ingressModes, reason := validateRegistrationCapabilities(req, protocolMinor)
+	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
 
@@ -175,7 +180,7 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	}
 
 	r.mu.Lock()
-	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, req.GetProtocolMinor())
+	pools, poolReason := deploymentPools(req.GetAllowedPools(), r.pools, protocolMinor)
 
 	r.mu.Unlock()
 
@@ -185,15 +190,15 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 
 	session := &workerSession{
 		sessionID:                    sessionID,
-		executorType:                 req.GetExecutorType(),
-		supportedProtocolMinor:       req.GetProtocolMinor(),
-		protocolMinor:                min(ControlSupportedMinor, req.GetProtocolMinor()),
+		executorType:                 "egress",
+		supportedProtocolMinor:       protocolMinor,
+		protocolMinor:                min(ControlSupportedMinor, protocolMinor),
 		pools:                        pools,
 		tags:                         append([]string(nil), req.GetTags()...),
 		countries:                    append([]string(nil), req.GetCountries()...),
 		regions:                      append([]string(nil), req.GetRegions()...),
 		ipTypes:                      append([]string(nil), req.GetIpTypes()...),
-		ingressModes:                 append([]string(nil), req.GetSupportedIngressModes()...),
+		ingressModes:                 ingressModes,
 		supportedFingerprintProfiles: append([]string(nil), req.GetSupportedFingerprintProfiles()...),
 		maxConcurrency:               req.GetMaxConcurrency(),
 		health:                       strawpb.WorkerHealth_WORKER_HEALTH_READY,
@@ -215,13 +220,50 @@ func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequ
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
 }
 
-func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest) string {
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, string) {
+	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
+		return nil, rejectCapabilityScope
+	}
+
+	ingressModes, ok := ingressModeNames(req.GetSupportedIngressModes())
+	if !ok {
+		return nil, rejectCapabilityScope
+	}
+
+	if reason := rejectFingerprintProfileCapabilities(req, protocolMinor); reason != "" {
+		return nil, reason
+	}
+
+	return ingressModes, ""
+}
+
+func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
+	modes := make([]string, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case strawpb.IngressMode_INGRESS_MODE_REST:
+			modes = append(modes, IngressTypeREST)
+		case strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY:
+			modes = append(modes, IngressTypeHTTPProxy)
+		case strawpb.IngressMode_INGRESS_MODE_CONNECT:
+			modes = append(modes, IngressTypeConnect)
+		case strawpb.IngressMode_INGRESS_MODE_UNSPECIFIED:
+			return nil, false
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
+}
+
+func rejectFingerprintProfileCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) string {
 	profiles := req.GetSupportedFingerprintProfiles()
 	if len(profiles) == 0 {
 		return ""
 	}
 
-	if req.GetProtocolMinor() < 1 || len(profiles) > len(fingerprint.Names()) {
+	if protocolMinor < 1 || len(profiles) > len(fingerprint.Names()) {
 		return rejectCapabilityScope
 	}
 
@@ -323,20 +365,19 @@ func (r *WorkerRegistry) Heartbeat(ctx context.Context, hb *strawpb.HeartbeatReq
 	}
 
 	if r.shared != nil {
-		workers, err := r.shared.workers(ctx)
+		shared, exists, err := r.shared.worker(ctx, hb.GetWorkerId())
 		if err != nil {
 			return false, fmt.Errorf("read shared worker session: %w", err)
 		}
 
-		shared, ok := workers[hb.GetWorkerId()]
-		if !ok || shared.SessionID != hb.GetSessionId() {
+		if !exists || shared.SessionID != hb.GetSessionId() {
 			return false, nil
 		}
 
 		session := shared.session()
 		applyHeartbeat(session, hb, r.now())
 
-		ok, err = r.shared.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), sharedFromSession(session), r.sharedTTL)
+		ok, err := r.shared.heartbeatWorker(ctx, hb.GetWorkerId(), hb.GetSessionId(), sharedFromSession(session), r.sharedTTL)
 		if err != nil {
 			return false, fmt.Errorf("update shared worker heartbeat: %w", err)
 		}
@@ -378,14 +419,7 @@ func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now ti
 // RecordFailure contributes to a worker's short cooldown circuit breaker.
 func (r *WorkerRegistry) RecordFailure(workerID string) {
 	if r.shared != nil {
-		workers, err := r.shared.workers(r.ctx)
-		if err != nil {
-			return
-		}
-
-		if worker, ok := workers[workerID]; ok {
-			_ = r.shared.recordWorkerFailure(r.ctx, workerID, worker.SessionID, r.timings)
-		}
+		_ = r.shared.recordWorkerFailure(r.ctx, workerID, r.timings)
 
 		return
 	}
@@ -463,7 +497,7 @@ func (r *WorkerRegistry) CandidatesForPool(_ string, poolID string) []PoolCandid
 			continue
 		}
 
-		subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+		subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 		if err != nil {
 			continue
 		}
@@ -511,7 +545,7 @@ func sharedCandidate(r *WorkerRegistry, settings map[string]config.WorkerSetting
 		return PoolCandidate{}, false
 	}
 
-	subject, err := natsx.AssignmentSubject(workerID, session.sessionID)
+	subject, err := sdkegress.AssignmentSubject(workerID, session.sessionID)
 	if err != nil {
 		return PoolCandidate{}, false
 	}
@@ -670,10 +704,6 @@ func healthRuntimeState(health strawpb.WorkerHealth) WorkerRuntimeState {
 		return RuntimeRegistered
 	case strawpb.WorkerHealth_WORKER_HEALTH_READY:
 		return RuntimeReady
-	case strawpb.WorkerHealth_WORKER_HEALTH_DEGRADED:
-		return RuntimeDegraded
-	case strawpb.WorkerHealth_WORKER_HEALTH_UNHEALTHY:
-		return RuntimeUnhealthy
 	default:
 		return RuntimeRegistered
 	}
@@ -783,5 +813,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return natsx.ValidateSubjectToken(workerID) == nil
+	return sdkegress.ValidateSubjectToken(workerID) == nil
 }

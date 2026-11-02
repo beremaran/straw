@@ -110,7 +110,9 @@ useful snapshot for a deployment with one official Egress pool and a default rou
 
 `config_version` is numeric inside a runtime snapshot and is advanced by Control. The static file envelope uses the
 separate string literal `"config_version": "v1"`; do not copy the file envelope into the Admin API. Snapshot timeout
-values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`.
+values are milliseconds. An omitted request timeout uses `default_timeout_ms` and is capped at `max_timeout_ms`. Control
+caps timeout values at Go's maximum representable duration.
+The static `request.max_timeout_ms` must fit in Go's `time.Duration` range.
 
 ### Runtime header injection
 
@@ -144,7 +146,8 @@ debug header:
 Header names must be valid HTTP field names and are limited to 256 bytes at snapshot validation. A duplicate enabled
 `set` for the same header is rejected. `Host`, `Content-Length`, `Transfer-Encoding`, `Connection`,
 `Proxy-Authorization`, and every `X-Straw-*` header are reserved and cannot be injected. The aggregate injected name
-and decoded-value bytes must fit `control.transport.max_frame_data_bytes`; CR/LF and non-standard base64 are rejected.
+and decoded-value bytes must fit `control.transport.max_frame_data_bytes`. Control bytes other than horizontal tab and
+non-standard base64 are rejected.
 
 Executor pools and routing rules are part of the runtime snapshot. A pool is deployment-scoped: its `enabled` flag,
 exact `executor_type`, required `tags`, degraded-worker policy, and allowed country/region/IP-type lists are enforced
@@ -236,16 +239,16 @@ Control stores no proxy endpoint, username, password, or authentication template
 
 ### Optional shared runtime state
 
-`runtime_state.backend` defaults to `memory`. Set it to `redis` only when multiple Control instances must be
-interchangeable. Redis credentials belong in the URL named by `redis_url_env` (default `STRAW_REDIS_URL`); both
-`redis://` and TLS-protected `rediss://` URLs are accepted.
+`runtime_state.backend` defaults to `memory`. Set it to `jetstream` when multiple Control instances must be
+interchangeable. The configured NATS server must have JetStream enabled. Straw stores expiring coordination records
+in the bucket named by `bucket`.
 
 ```json
 {
   "runtime_state": {
-    "backend": "redis",
-    "redis_url_env": "STRAW_REDIS_URL",
-    "key_prefix": "straw",
+    "backend": "jetstream",
+    "bucket": "STRAW_RUNTIME_STATE",
+    "prefix": "straw",
     "instance_id_env": "STRAW_CONTROL_INSTANCE_ID",
     "worker_ttl_ms": 30000,
     "request_ttl_ms": 130000,
@@ -255,9 +258,10 @@ interchangeable. Redis credentials belong in the URL named by `redis_url_env` (d
 }
 ```
 
-`request_ttl_ms` must exceed `request.max_timeout_ms`. Instance IDs must be unique NATS subject tokens; if the named
+`request_ttl_ms` must exceed `request.max_timeout_ms`. Each runtime-state TTL must be at least 1000 ms because
+JetStream per-key expiry has one-second resolution. Instance IDs must be unique NATS subject tokens; if the named
 environment variable is empty, Control generates a process-unique ID. See [Highly available Control](highly-available-control.md)
-for TTL and outage behavior.
+for bucket and outage behavior.
 
 ### Optional object storage
 
@@ -398,14 +402,14 @@ stores environment-variable **names**, never secret values.
 | Control request | `max_inline_request_body_bytes`, `max_inline_response_body_bytes`, `max_timeout_ms` | 1 MiB, 1 MiB, 120000 ms; positive bounded request behavior |
 | Control transport | `max_frame_data_bytes` | 1 MiB and compatible with NATS `max_payload_bytes` |
 | runtime admin | `enabled`, `token_env`, `bucket`, `history_limit` | false, `STRAW_ADMIN_TOKEN`, `STRAW_RUNTIME_CONFIG`, 64; history 1–64 when enabled |
-| runtime state | `backend`, `redis_url_env`, `key_prefix`, `instance_id_env` | `memory`, `STRAW_REDIS_URL`, `straw`, `STRAW_CONTROL_INSTANCE_ID`; backend `memory` or `redis` |
-| runtime state TTL | `worker_ttl_ms`, `request_ttl_ms`, `instance_ttl_ms`, `operation_timeout_ms` | 30000, 130000, 15000, 1000; all positive and request TTL greater than max request timeout |
+| runtime state | `backend`, `bucket`, `prefix`, `instance_id_env` | `memory`, `STRAW_RUNTIME_STATE`, `straw`, `STRAW_CONTROL_INSTANCE_ID`; backend `memory` or `jetstream` |
+| runtime state TTL | `worker_ttl_ms`, `request_ttl_ms`, `instance_ttl_ms`, `operation_timeout_ms` | 30000, 130000, 15000, 1000; TTLs at least 1000 ms and request TTL greater than max request timeout |
 | object storage identity | `enabled`, `backend`, `local_directory`, `endpoint`, `bucket`, `region` | false, `local`, `.straw/objects`, empty, empty, `us-east-1`; S3 requires absolute endpoint and bucket |
 | object storage secret names | `access_key_env`, `secret_key_env`, `session_token_env`, `signing_key_env` | `STRAW_S3_ACCESS_KEY`, `STRAW_S3_SECRET_KEY`, `STRAW_S3_SESSION_TOKEN`, `STRAW_RECEIPT_SIGNING_KEY` |
 | object storage limits | `download_base_url`, `max_object_bytes`, `max_part_bytes`, `retention_seconds`, `assignment_ttl_seconds`, `cleanup_interval_seconds` | `http://control:8080`, 1 GiB, 16 MiB, 86400, 300, 3600; positive; part ≤ object |
 | object encryption | `server_side_encryption`, `kms_key_id` | empty; `AES256` or `aws:kms`; KMS mode requires key ID |
 | Egress identity | `worker_id`, `heartbeat_interval_ms`, `health_port` | `egress-1`, 5000, 8090; non-empty/positive valid port |
-| Egress capabilities | `allowed_pools`, `tags`, `countries`, `regions`, `ip_types`, `supported_ingress_modes`, `max_concurrency` | `allowed_pools` defaults to `[{"deployment_id":"default","pool_id":"default"}]`; other lists are empty except ingress `rest`, `http_proxy`, `connect`; official workers advertise the built-in fingerprint catalogue; concurrency defaults to 4 at worker composition |
+| Egress capabilities | `allowed_pools`, `tags`, `countries`, `regions`, `ip_types`, `supported_ingress_modes`, `max_concurrency` | `allowed_pools` defaults to `[{"deployment_id":"default","pool_id":"default"}]`; other lists are empty except ingress `rest`, `http_proxy`, `connect`; official workers advertise the built-in fingerprint catalogue; `max_concurrency` defaults to 4 |
 | Egress upstream proxies | `upstream_proxies`, `id`, `endpoint`, `auth`, `defaults` | empty; each profile is worker-local, uniquely identified, referenced by an allowed pool, and uses an explicit HTTP/HTTPS host and port |
 | Egress proxy auth | `type`, `username_env`, `password_env`, `username_template` | `none` or `basic`; Basic username is required from the environment, password is optional, template defaults to `{{.Username}}` |
 | connection pool | `enabled`, `max_idle_conns_per_host`, `idle_timeout_ms`, `max_lifetime_ms` | false; when enabled 8, 30000, 300000 |

@@ -1,3 +1,4 @@
+// Package strawpb contains the Straw protobuf API.
 package strawpb
 
 import (
@@ -42,11 +43,6 @@ var (
 	errRedirectPolicyInvalid        = errors.New("invalid redirect policy")
 	errDestinationResolutionInvalid = errors.New("invalid destination resolution mode")
 	errRequestStartNil              = errors.New("request start is nil")
-	errRequestModeInvalid           = errors.New("invalid request mode")
-	errErrorResponseNil             = errors.New("error response is nil")
-	errErrorCategoryInvalid         = errors.New("invalid error category")
-	errErrorCodeInvalid             = errors.New("invalid error code")
-	errTimeoutTypeInvalid           = errors.New("invalid timeout type")
 	errHeartbeatRequestNil          = errors.New("heartbeat request is nil")
 	errWorkerHealthInvalid          = errors.New("invalid worker health")
 	errAssignAckNil                 = errors.New("assign ack is nil")
@@ -97,14 +93,6 @@ func (m *DestinationPolicy) Validate() error {
 func (m *RequestStart) Validate() error {
 	if m == nil {
 		return errRequestStartNil
-	}
-
-	if !m.Mode.Valid() {
-		return errRequestModeInvalid
-	}
-
-	if !m.RedirectPolicy.Valid() {
-		return errRedirectPolicyInvalid
 	}
 
 	err := m.DestinationPolicy.Validate()
@@ -218,27 +206,6 @@ func validOptionalText(s string, maxBytes int) bool {
 	return true
 }
 
-// Validate checks ErrorResponse fields for P0 constraints.
-func (m *ErrorResponse) Validate() error {
-	if m == nil {
-		return errErrorResponseNil
-	}
-
-	if !m.Category.Valid() {
-		return errErrorCategoryInvalid
-	}
-
-	if !m.Code.Valid() {
-		return errErrorCodeInvalid
-	}
-
-	if m.TimeoutType != nil && !m.TimeoutType.Valid() {
-		return errTimeoutTypeInvalid
-	}
-
-	return nil
-}
-
 // Validate checks HeartbeatRequest fields for P0 constraints.
 func (m *HeartbeatRequest) Validate() error {
 	if m == nil {
@@ -263,22 +230,6 @@ func (m *AssignAck) Validate() error {
 	}
 
 	return nil
-}
-
-// Valid reports whether the error category is known.
-func (e ErrorCategory) Valid() bool {
-	switch e {
-	case ErrorCategory_ERROR_CATEGORY_UNSPECIFIED,
-		ErrorCategory_ERROR_CATEGORY_CLIENT,
-		ErrorCategory_ERROR_CATEGORY_ROUTING,
-		ErrorCategory_ERROR_CATEGORY_TRANSPORT,
-		ErrorCategory_ERROR_CATEGORY_EGRESS,
-		ErrorCategory_ERROR_CATEGORY_STREAMING,
-		ErrorCategory_ERROR_CATEGORY_CONTROL:
-		return true
-	default:
-		return false
-	}
 }
 
 // Valid reports whether the error code is known.
@@ -368,9 +319,7 @@ func (e RequestMode) Valid() bool {
 func (e WorkerHealth) Valid() bool {
 	switch e {
 	case WorkerHealth_WORKER_HEALTH_UNSPECIFIED,
-		WorkerHealth_WORKER_HEALTH_READY,
-		WorkerHealth_WORKER_HEALTH_DEGRADED,
-		WorkerHealth_WORKER_HEALTH_UNHEALTHY:
+		WorkerHealth_WORKER_HEALTH_READY:
 		return true
 	default:
 		return false
@@ -380,9 +329,7 @@ func (e WorkerHealth) Valid() bool {
 // Valid reports whether the SNI host mismatch policy is known.
 func (e SniHostMismatchPolicy) Valid() bool {
 	switch e {
-	case SniHostMismatchPolicy_SNI_HOST_MISMATCH_STRICT,
-		SniHostMismatchPolicy_SNI_HOST_MISMATCH_WARN,
-		SniHostMismatchPolicy_SNI_HOST_MISMATCH_ALLOW:
+	case SniHostMismatchPolicy_SNI_HOST_MISMATCH_STRICT:
 		return true
 	default:
 		return false

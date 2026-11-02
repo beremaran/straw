@@ -22,7 +22,7 @@
     "quickstart.md": {"owner": "documentation", "tested_commands": ["make quickstart-smoke"]},
     "releases.md": {"owner": "release", "tested_commands": ["make release-artifact-check", "make conformance", "make docs-check", "actionlint"]},
     "runtime-administration.md": {"owner": "control", "tested_commands": ["make profile-smoke PROFILE=admin", "make state-backup-smoke PROFILE=admin"]},
-    "sdk.md": {"owner": "sdk", "tested_commands": ["make test-python", "make examples-live"]},
+    "sdk.md": {"owner": "sdk", "tested_commands": ["make -C ../sdks/python check", "make examples-live"]},
     "security.md": {"owner": "security", "tested_commands": ["make security-check", "make diagnostic-bundle-check", "make profile-smoke PROFILE=default", "make profile-smoke PROFILE=admin", "make profile-smoke PROFILE=receipts", "make ha-smoke", "make docs-check", "go run golang.org/x/vuln/cmd/govulncheck@v1.1.4 ./..."]},
     "test-strategy.md": {"owner": "runtime", "tested_commands": ["make check", "make race", "make fuzz-smoke"]},
     "threat-model.md": {"owner": "security", "tested_commands": ["go test ./internal/control ./internal/egress", "make security-check"]},

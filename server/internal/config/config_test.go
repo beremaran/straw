@@ -2,11 +2,38 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
+
+func TestLoadRejectsMaxTimeoutOutsideDurationRange(t *testing.T) {
+	t.Parallel()
+
+	maxTimeoutMS := uint64(math.MaxInt64 / int64(time.Millisecond))
+	requestTTLMS := maxTimeoutMS + 2
+	raw := fmt.Sprintf(`{"config_version":"v1","control":{"request":{"max_timeout_ms":%d},"runtime_state":{"request_ttl_ms":%d}}}`, maxTimeoutMS+1, requestTTLMS)
+	_, err := LoadControl(writeConfig(t, raw))
+	if err == nil || !strings.Contains(err.Error(), "request.max_timeout_ms") {
+		t.Fatalf("LoadControl() error = %v, want request timeout range error", err)
+	}
+}
+
+func TestLoadAcceptsMaxTimeoutWithinDurationRange(t *testing.T) {
+	t.Parallel()
+
+	maxTimeoutMS := uint64(math.MaxInt64 / int64(time.Millisecond))
+	requestTTLMS := maxTimeoutMS + 1
+	raw := fmt.Sprintf(`{"config_version":"v1","control":{"request":{"max_timeout_ms":%d},"runtime_state":{"request_ttl_ms":%d}}}`, maxTimeoutMS, requestTTLMS)
+	cfg, err := LoadControl(writeConfig(t, raw))
+	if err != nil || cfg.Request.MaxTimeoutMs != maxTimeoutMS {
+		t.Fatalf("LoadControl() = (max timeout %d, error %v), want %d and no error", cfg.Request.MaxTimeoutMs, err, maxTimeoutMS)
+	}
+}
 
 func TestLoadMinimalControl(t *testing.T) {
 	t.Parallel()
@@ -15,7 +42,8 @@ func TestLoadMinimalControl(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadControl() error = %v", err)
 	}
-	if cfg.Server.APIPort != 8080 || cfg.Server.MetricsPort != 9090 || cfg.NATS.Servers[0] != defaultNATSServer {
+	if cfg.Server.APIPort != 8080 || cfg.Server.MetricsPort != 9090 || cfg.NATS.Servers[0] != defaultNATSServer ||
+		cfg.NATS.ReconnectAttempts != 10 || cfg.NATS.ReconnectWaitMS != 2000 || cfg.NATS.PingIntervalMS != 30000 || cfg.NATS.MaxPingFailures != 3 {
 		t.Fatalf("defaults = %+v", cfg)
 	}
 }
@@ -27,7 +55,9 @@ func TestLoadMinimalEgress(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadEgress() error = %v", err)
 	}
-	if cfg.WorkerID != "egress-1" || cfg.HealthPort != defaultEgressHealthPort || cfg.NATS.Servers[0] != defaultNATSServer {
+	if cfg.WorkerID != "egress-1" || cfg.HealthPort != defaultEgressHealthPort || cfg.NATS.Servers[0] != defaultNATSServer ||
+		cfg.NATS.ReconnectAttempts != 10 || cfg.NATS.ReconnectWaitMS != 2000 || cfg.NATS.PingIntervalMS != 30000 || cfg.NATS.MaxPingFailures != 3 ||
+		cfg.HTTP2.FallbackCacheTTLMS != 300_000 || cfg.Capabilities.MaxConcurrency != 4 {
 		t.Fatalf("defaults = %+v", cfg)
 	}
 	if len(cfg.Capabilities.AllowedPools) != 1 || cfg.Capabilities.AllowedPools[0] != (EgressPoolRef{DeploymentID: DefaultDeploymentID, PoolID: DefaultPoolID}) {
@@ -36,6 +66,19 @@ func TestLoadMinimalEgress(t *testing.T) {
 	wantIngress := []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
 	if strings.Join(cfg.Capabilities.SupportedIngressModes, ",") != strings.Join(wantIngress, ",") {
 		t.Fatalf("supported ingress modes = %v, want %v", cfg.Capabilities.SupportedIngressModes, wantIngress)
+	}
+}
+
+func TestLoadEgressConnectionPoolDefaults(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := LoadEgress(writeConfig(t, `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := cfg.UpstreamConnectionPool
+	if pool.MaxIdleConnsPerHost != 8 || pool.IdleTimeoutMS != 30_000 || pool.MaxLifetimeMS != 300_000 {
+		t.Fatalf("connection pool defaults = %+v", pool)
 	}
 }
 
@@ -90,13 +133,30 @@ func TestDecodeFileBoundsInput(t *testing.T) {
 	}
 }
 
-func TestLoadRedisRuntimeState(t *testing.T) {
+func TestLoadRejectsOversizedFile(t *testing.T) {
 	t.Parallel()
-	cfg, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"runtime_state":{"backend":"redis","redis_url_env":"REDIS_URL","key_prefix":"test"}}}`))
+
+	path := filepath.Join(t.TempDir(), "config.json")
+	raw := make([]byte, maxConfigFileBytes+1)
+	copy(raw, `{"config_version":"v1","control":{}}`)
+	err := os.WriteFile(path, raw, 0o600)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = LoadControl(path)
+	if !errors.Is(err, errConfigTooLarge) {
+		t.Fatalf("LoadControl() error = %v, want size bound", err)
+	}
+}
+
+func TestLoadJetStreamRuntimeState(t *testing.T) {
+	t.Parallel()
+	cfg, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"runtime_state":{"backend":"jetstream","bucket":"STRAW_TEST_STATE","prefix":"test"}}}`))
 	if err != nil {
 		t.Fatalf("LoadControl() error = %v", err)
 	}
-	if cfg.RuntimeState.Backend != "redis" || cfg.RuntimeState.RedisURLEnv != "REDIS_URL" || cfg.RuntimeState.WorkerTTLMS != 30000 {
+	if cfg.RuntimeState.Backend != "jetstream" || cfg.RuntimeState.Bucket != "STRAW_TEST_STATE" || cfg.RuntimeState.Prefix != "test" || cfg.RuntimeState.WorkerTTLMS != 30000 {
 		t.Fatalf("runtime state defaults = %+v", cfg.RuntimeState)
 	}
 }
@@ -115,7 +175,9 @@ func TestLoadObjectStorageProfiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.ObjectStorage.MaxObjectBytes != 1<<30 || cfg.ObjectStorage.SigningKeyEnv != "STRAW_RECEIPT_SIGNING_KEY" {
+	if cfg.ObjectStorage.MaxObjectBytes != 1<<30 || cfg.ObjectStorage.MaxPartBytes != 16<<20 ||
+		cfg.ObjectStorage.RetentionSeconds != 86_400 || cfg.ObjectStorage.AssignmentTTLSeconds != 300 ||
+		cfg.ObjectStorage.SigningKeyEnv != "STRAW_RECEIPT_SIGNING_KEY" {
 		t.Fatalf("object storage defaults = %+v", cfg.ObjectStorage)
 	}
 	_, err = LoadControl(writeConfig(t, `{"config_version":"v1","control":{"object_storage":{"enabled":true,"backend":"s3"}}}`))

@@ -21,7 +21,7 @@ func TestSharedRegistriesRouteSameWorkerFleet(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: "egress", ProtocolMajor: ProtocolMajor, MaxConcurrency: 2})
+	out, err := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 2})
 	if err != nil || !out.OK {
 		t.Fatalf("Register() = %+v, %v", out, err)
 	}
@@ -42,8 +42,8 @@ func TestSharedRegistryFencesReplacedWorkerSession(t *testing.T) {
 	state := newFakeRuntimeState()
 	a := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
 	b := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), nil, state, 30*time.Second)
-	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ProtocolMajor: ProtocolMajor})
-	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ProtocolMajor: ProtocolMajor})
+	first, _ := a.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
+	second, _ := b.Register(context.Background(), &strawpb.RegisterRequest{WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS})
 	if first.SessionID == second.SessionID {
 		t.Fatal("replacement reused fencing session")
 	}
@@ -71,9 +71,9 @@ func TestSharedHeartbeatRetainsProtocolAndProxyClaim(t *testing.T) {
 	registry.ApplySnapshot(snapshot)
 
 	outcome, err := registry.Register(context.Background(), &strawpb.RegisterRequest{
-		WorkerId: sharedTestWorkerID, ExecutorType: errorCategoryEgress,
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 2, MaxConcurrency: 2,
-		AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS,
+		MaxConcurrency: 2,
+		AllowedPools:   []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID, UpstreamProxyId: proxyID}},
 	})
 	if err != nil || !outcome.OK {
 		t.Fatalf("Register() = %+v, %v", outcome, err)
@@ -137,7 +137,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		rule(directPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: directPoolID, Enabled: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
 		t.Fatalf("legacy direct route = %+v", direct)
 	}
@@ -146,7 +146,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 		rule(proxyPoolID),
 		NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: config.DefaultDeploymentID, PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
 		registry, NewStickyStore(nil), nil, nil,
-	).Evaluate(RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
+	).Evaluate(context.Background(), RouteRequest{DeploymentID: config.DefaultDeploymentID, IngressType: IngressTypeREST})
 	if proxy.ErrorCode != RouteErrUnavailable {
 		t.Fatalf("legacy proxy route = %+v, want %s", proxy, RouteErrUnavailable)
 	}
@@ -189,6 +189,14 @@ func (f *fakeRuntimeState) putWorker(_ context.Context, id string, w sharedWorke
 	return nil
 }
 
+func (f *fakeRuntimeState) worker(_ context.Context, id string) (sharedWorker, bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	w, ok := f.sessions[id]
+
+	return w, ok, nil
+}
+
 func (f *fakeRuntimeState) heartbeatWorker(_ context.Context, id, session string, w sharedWorker, _ time.Duration) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -210,7 +218,7 @@ func (f *fakeRuntimeState) workers(context.Context) (map[string]sharedWorker, er
 	return out, nil
 }
 
-func (f *fakeRuntimeState) recordWorkerFailure(context.Context, string, string, WorkerTimings) error {
+func (f *fakeRuntimeState) recordWorkerFailure(context.Context, string, WorkerTimings) error {
 	return nil
 }
 
@@ -237,15 +245,15 @@ func (f *fakeRuntimeState) setSticky(_ context.Context, deployment, session, wor
 func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	t.Parallel()
 	state := newFakeRuntimeState()
-	backendA := NewRedisStickyBackend(context.Background(), state)
-	backendB := NewRedisStickyBackend(context.Background(), state)
+	backendA := NewSharedStickyBackend(state)
+	backendB := NewSharedStickyBackend(state)
 	rules := []RoutingRule{{ID: "sticky-route", DeploymentID: routingDeploymentID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
 	policies := NewStaticPoolPolicyProvider([]PoolPolicy{{DeploymentID: routingDeploymentID, PoolID: routingPoolID, Enabled: true}})
 	request := RouteRequest{DeploymentID: routingDeploymentID, IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
-	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(request)
-	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(request)
+	first := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendA, nil, nil).Evaluate(context.Background(), request)
+	second := NewRouter(NewStaticRuleProvider(rules), policies, candidates, backendB, nil, nil).Evaluate(context.Background(), request)
 	if !first.OK || !second.OK || !first.Sticky || !second.Sticky || first.WorkerID != second.WorkerID {
 		t.Fatalf("shared sticky outcomes = %+v and %+v", first, second)
 	}
