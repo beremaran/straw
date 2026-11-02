@@ -1,6 +1,8 @@
 package control
 
 import (
+	"sort"
+
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
@@ -19,25 +21,72 @@ type dispatchResult struct {
 	responseReceiptSHA256      string
 }
 
-type snapshotRules struct {
-	rules []config.RoutingRule
+type cachedSnapshot struct {
+	config              config.Snapshot
+	routingRules        []RoutingRule
+	poolPolicies        map[string]PoolPolicy
+	deny                compiledDenyPolicy
+	injectionOperations []strawpb.InjectionOperation
 }
 
-func (s snapshotRules) Rules() []RoutingRule {
-	out := make([]RoutingRule, 0, len(s.rules))
-	for _, r := range s.rules {
-		out = append(out, RoutingRule{
-			ID:                      r.ID,
-			Priority:                r.Priority,
-			Enabled:                 r.Enabled,
-			Match:                   matchFromSnapshot(r.Match),
-			TargetPoolID:            r.TargetPoolID,
-			StickySessionTTLSeconds: r.StickySessionTTLSeconds,
-			AllowStickyFallback:     r.AllowStickyFallback,
+func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
+	cloned := snapshot.Clone()
+	prepared := &cachedSnapshot{
+		config:              cloned,
+		routingRules:        make([]RoutingRule, 0, len(cloned.RoutingRules)),
+		poolPolicies:        make(map[string]PoolPolicy, len(cloned.ExecutorPools)),
+		deny:                compileDenyRules(cloned.DenyRules),
+		injectionOperations: prepareCachedInjectionOperations(cloned.InjectionPolicies),
+	}
+
+	for _, rule := range cloned.RoutingRules {
+		prepared.routingRules = append(prepared.routingRules, RoutingRule{
+			ID:                      rule.ID,
+			Priority:                rule.Priority,
+			Enabled:                 rule.Enabled,
+			Match:                   matchFromSnapshot(rule.Match),
+			TargetPoolID:            rule.TargetPoolID,
+			StickySessionTTLSeconds: rule.StickySessionTTLSeconds,
+			AllowStickyFallback:     rule.AllowStickyFallback,
 		})
 	}
 
-	return out
+	for _, policy := range poolPoliciesFromSnapshot(cloned.ExecutorPools) {
+		prepared.poolPolicies[policy.PoolID] = policy
+	}
+
+	return prepared
+}
+
+func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []strawpb.InjectionOperation {
+	sorted := append([]config.InjectionPolicy(nil), policies...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].ID < sorted[j].ID })
+
+	var operations []strawpb.InjectionOperation
+
+	for _, policy := range sorted {
+		if !policy.Enabled {
+			continue
+		}
+
+		for _, operation := range policy.Operations {
+			operations = append(operations, strawpb.InjectionOperation{
+				Op:         injectionOperationType(operation.Op),
+				HeaderName: operation.HeaderName,
+				Value:      operation.PreparedValue(),
+			})
+		}
+	}
+
+	return operations
+}
+
+func (s *cachedSnapshot) Rules() []RoutingRule {
+	return s.routingRules
+}
+
+func (s *cachedSnapshot) PoolPolicy(poolID string) PoolPolicy {
+	return s.poolPolicies[poolID]
 }
 
 func matchFromSnapshot(m config.MatchConditions) MatchConditions {

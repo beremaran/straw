@@ -1,9 +1,11 @@
 package control
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,7 +26,7 @@ type MatchConditions struct {
 	TargetHost  string // exact host, or "*.example.com" suffix wildcard
 }
 
-// RoutingRule is one deployment-scoped rule from the immutable snapshot
+// RoutingRule is one rule from the immutable snapshot
 // evaluated at request start.
 type RoutingRule struct {
 	ID                      string
@@ -34,7 +36,6 @@ type RoutingRule struct {
 	TargetPoolID            string
 	StickySessionTTLSeconds uint32
 	AllowStickyFallback     bool
-	ConfigVersion           uint64
 }
 
 // PoolPolicy is the per-pool routing policy (docs/public/architecture.md: "health is
@@ -73,20 +74,10 @@ type RouteRequest struct {
 	FingerprintProfile string
 }
 
-// Route error codes, matching the canonical ErrorCode registry
-// (internal/control/errors.go).
-const (
-	RouteErrNoMatch                = "route_no_match"
-	RouteErrUnavailable            = "route_unavailable"
-	RouteErrStickyUnavailable      = "sticky_session_unavailable"
-	RouteErrCapacityExhausted      = "executor_capacity_exhausted"
-	RouteErrUnsupportedFingerprint = "unsupported_fingerprint"
-)
-
 // RouteOutcome is the result of evaluating one RouteRequest.
 type RouteOutcome struct {
 	OK                      bool
-	ErrorCode               string
+	ErrorCode               ErrorCode
 	RuleID                  string
 	PoolID                  string
 	WorkerID                string
@@ -180,16 +171,10 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 
 // Evaluate selects a rule and eligible executor for req, in ascending
 // priority order, applying sticky-session pinning when requested.
-func (rt *Router) Evaluate(req RouteRequest) RouteOutcome {
-	return rt.EvaluateContext(context.Background(), req)
-}
-
-// EvaluateContext selects a route and keeps sticky-state operations within the
-// request lifetime.
-func (rt *Router) EvaluateContext(ctx context.Context, req RouteRequest) RouteOutcome {
+func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	rules := rt.matchingRules(req)
 	if len(rules) == 0 {
-		return RouteOutcome{ErrorCode: RouteErrNoMatch}
+		return RouteOutcome{ErrorCode: RouteNoMatch}
 	}
 
 	profileRejected := false
@@ -206,14 +191,14 @@ func (rt *Router) EvaluateContext(ctx context.Context, req RouteRequest) RouteOu
 	}
 
 	if profileRejected {
-		return RouteOutcome{ErrorCode: RouteErrUnsupportedFingerprint}
+		return RouteOutcome{ErrorCode: UnsupportedFingerprint}
 	}
 
 	if capacityRejected {
-		return RouteOutcome{ErrorCode: RouteErrCapacityExhausted}
+		return RouteOutcome{ErrorCode: ExecutorCapacityExhausted}
 	}
 
-	return RouteOutcome{ErrorCode: RouteErrUnavailable}
+	return RouteOutcome{ErrorCode: RouteUnavailable}
 }
 
 func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
@@ -263,7 +248,7 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 
 	out := make([]PoolCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if containsString(candidate.SupportedFingerprintProfiles, requested) {
+		if slices.Contains(candidate.SupportedFingerprintProfiles, requested) {
 			out = append(out, candidate)
 		}
 	}
@@ -278,15 +263,15 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
 	pinned, ok, err := rt.sticky.Get(ctx, req.StickySessionID)
 	if err != nil {
-		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
 
 	if ok {
 		for _, c := range candidates {
 			if c.WorkerID == pinned {
-				err = rt.sticky.Refresh(ctx, req.StickySessionID, pinned, stickyTTL(rule))
+				err = rt.sticky.Set(ctx, req.StickySessionID, pinned, stickyTTL(rule))
 				if err != nil {
-					return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+					return RouteOutcome{ErrorCode: RouteUnavailable}, true
 				}
 
 				return successfulRouteOutcome(rule, policy, c, true), true
@@ -294,7 +279,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 		}
 		// Pinned target not in this rule's eligible pool: unavailable.
 		if !rule.AllowStickyFallback {
-			return RouteOutcome{ErrorCode: RouteErrStickyUnavailable}, true
+			return RouteOutcome{ErrorCode: StickySessionUnavailable}, true
 		}
 		// Fallback permitted: fall through to a fresh selection below.
 	}
@@ -306,7 +291,7 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 
 	err = rt.sticky.Set(ctx, req.StickySessionID, picked.WorkerID, stickyTTL(rule))
 	if err != nil {
-		return RouteOutcome{ErrorCode: RouteErrUnavailable}, true
+		return RouteOutcome{ErrorCode: RouteUnavailable}, true
 	}
 
 	return successfulRouteOutcome(rule, policy, picked, true), true
@@ -340,7 +325,7 @@ func deriveProviderSessionID(route RouteOutcome, country, region, ipType, sticky
 	return hex.EncodeToString(sum[:16])
 }
 
-// matchingRules returns enabled rules whose match conditions
+// matchingRules returns enabled rules for the deployment whose match conditions
 // are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 	all := rt.rules.Rules()
@@ -358,17 +343,11 @@ func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 		out = append(out, r)
 	}
 
-	sortRulesByPriority(out)
+	slices.SortStableFunc(out, func(a, b RoutingRule) int {
+		return cmp.Compare(a.Priority, b.Priority)
+	})
 
 	return out
-}
-
-func sortRulesByPriority(rules []RoutingRule) {
-	for i := 1; i < len(rules); i++ {
-		for j := i; j > 0 && rules[j].Priority < rules[j-1].Priority; j-- {
-			rules[j], rules[j-1] = rules[j-1], rules[j]
-		}
-	}
 }
 
 func matches(m MatchConditions, req RouteRequest) bool {
@@ -461,10 +440,10 @@ func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy 
 func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 	checks := []bool{
 		len(req.Tags) == 0 || subset(req.Tags, c.Tags),
-		req.Country == "" || (len(c.Countries) > 0 && containsString(c.Countries, req.Country)),
-		req.Region == "" || (len(c.Regions) > 0 && containsString(c.Regions, req.Region)),
-		req.IPType == "" || (len(c.IPTypes) > 0 && containsString(c.IPTypes, req.IPType)),
-		req.IngressType == "" || (len(c.IngressModes) > 0 && containsString(c.IngressModes, req.IngressType)),
+		req.Country == "" || (len(c.Countries) > 0 && slices.Contains(c.Countries, req.Country)),
+		req.Region == "" || (len(c.Regions) > 0 && slices.Contains(c.Regions, req.Region)),
+		req.IPType == "" || (len(c.IPTypes) > 0 && slices.Contains(c.IPTypes, req.IPType)),
+		req.IngressType == "" || (len(c.IngressModes) > 0 && slices.Contains(c.IngressModes, req.IngressType)),
 	}
 
 	return allTrue(checks)
@@ -526,19 +505,13 @@ func (rt *Router) selectExecutor(poolID string, candidates []PoolCandidate) (Poo
 		}
 	}
 
-	sortCandidatesByWorkerID(tied)
+	slices.SortStableFunc(tied, func(a, b PoolCandidate) int {
+		return cmp.Compare(a.WorkerID, b.WorkerID)
+	})
 
 	idx := rt.cursor.next(poolID, len(tied))
 
 	return tied[idx], true
-}
-
-func sortCandidatesByWorkerID(c []PoolCandidate) {
-	for i := 1; i < len(c); i++ {
-		for j := i; j > 0 && c[j].WorkerID < c[j-1].WorkerID; j-- {
-			c[j], c[j-1] = c[j-1], c[j]
-		}
-	}
 }
 
 // load is a lower-is-less-loaded metric: fraction of capacity in use.
@@ -551,28 +524,6 @@ func load(c PoolCandidate) float64 {
 }
 
 // ---- rule/policy providers (P0 in-memory) ----
-
-// StaticRuleProvider serves rules from memory.
-type StaticRuleProvider struct {
-	mu    sync.Mutex
-	rules []RoutingRule
-}
-
-// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
-func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	return &StaticRuleProvider{rules: append([]RoutingRule(nil), rules...)}
-}
-
-// Rules returns a copy of the registered rules.
-func (p *StaticRuleProvider) Rules() []RoutingRule {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	out := make([]RoutingRule, len(p.rules))
-	copy(out, p.rules)
-
-	return out
-}
 
 // StaticPoolPolicyProvider serves an in-memory pool-policy set.
 type StaticPoolPolicyProvider struct {
@@ -602,11 +553,12 @@ func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
 
 // ---- sticky session store ----
 
+const stickySweepInterval = time.Minute
+
 // StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
 	Get(ctx context.Context, sessionID string) (string, bool, error)
 	Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
-	Refresh(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
 }
 
 type stickyEntry struct {
@@ -616,9 +568,10 @@ type stickyEntry struct {
 
 // StickyStore keeps optional session-to-worker pins in process.
 type StickyStore struct {
-	mu      sync.Mutex
-	now     func() time.Time
-	entries map[string]stickyEntry
+	mu        sync.Mutex
+	now       func() time.Time
+	entries   map[string]stickyEntry
+	nextSweep time.Time
 }
 
 // NewStickyStore builds a sticky store. now may be nil (defaults to
@@ -640,8 +593,19 @@ func (s *StickyStore) Get(_ context.Context, sessionID string) (string, bool, er
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	e, ok := s.entries[stickyKey(sessionID)]
-	if !ok || s.now().After(e.expiresAt) {
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	key := stickyKey(sessionID)
+
+	e, ok := s.entries[key]
+	if !ok {
+		return "", false, nil
+	}
+
+	if !now.Before(e.expiresAt) {
+		delete(s.entries, key)
+
 		return "", false, nil
 	}
 
@@ -653,12 +617,29 @@ func (s *StickyStore) Set(_ context.Context, sessionID, workerID string, ttl tim
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	s.entries[stickyKey(sessionID)] = stickyEntry{workerID: workerID, expiresAt: s.now().Add(ttl)}
+	now := s.now()
+	s.sweepExpiredLocked(now)
+
+	s.entries[stickyKey(sessionID)] = stickyEntry{workerID: workerID, expiresAt: now.Add(ttl)}
 
 	return nil
 }
 
-// Refresh extends the TTL of an existing pin on use.
-func (s *StickyStore) Refresh(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
-	return s.Set(ctx, sessionID, workerID, ttl)
+// sweepExpiredLocked rebuilds the map periodically so expired entries release
+// both their values and the map storage that held them.
+func (s *StickyStore) sweepExpiredLocked(now time.Time) {
+	if now.Before(s.nextSweep) {
+		return
+	}
+
+	entries := make(map[string]stickyEntry, len(s.entries))
+	for key, entry := range s.entries {
+		if now.Before(entry.expiresAt) {
+			entries[key] = entry
+		}
+	}
+
+	s.entries = entries
+
+	s.nextSweep = now.Add(stickySweepInterval)
 }

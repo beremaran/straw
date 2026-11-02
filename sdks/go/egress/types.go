@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"slices"
+	"strings"
 	"time"
 	"unicode"
 
@@ -20,7 +21,8 @@ const (
 	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
 	// ProtocolMinor is the worker protocol minor version this SDK speaks.
-	ProtocolMinor uint32 = 2
+	ProtocolMinor      uint32 = 2
+	executorTypeEgress        = "egress"
 )
 
 var (
@@ -32,6 +34,8 @@ var (
 	errFrameBodyLimitTooLarge     = errors.New("configured frame/body limit exceeds nats max payload")
 	errNATSServersRequired        = errors.New("nats servers are required")
 	errNATSServerEmpty            = errors.New("nats server is empty")
+	errUnsupportedExecutorType    = errors.New("unsupported executor type")
+	errUnsupportedIngressMode     = errors.New("unsupported ingress mode")
 )
 
 // Executor is the public execution seam for SDK-built workers.
@@ -93,6 +97,17 @@ type Capacity struct {
 	SupportedModes []strawpb.RequestMode
 }
 
+// HeartbeatArgs holds the worker state sent with a heartbeat.
+type HeartbeatArgs struct {
+	Identity          Identity
+	SessionID         string
+	Health            strawpb.WorkerHealth
+	ActiveRequests    uint32
+	AvailableCapacity uint32
+	MaxConcurrency    uint32
+	Draining          bool
+}
+
 // StreamDirection identifies the direction of a stream subject.
 type StreamDirection string
 
@@ -105,27 +120,36 @@ const (
 
 // BuildRegisterRequest assembles a RegisterRequest for the worker.
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
-	pools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(caps.AllowedPools))
-	for _, p := range caps.AllowedPools {
-		pools = append(pools, &strawpb.RegisterRequest_PoolRef{
-			DeploymentId:    p.GetDeploymentId(),
-			PoolId:          p.GetPoolId(),
-			UpstreamProxyId: p.GetUpstreamProxyId(),
-		})
+	executorType, ok := executorType(id.ExecutorType)
+	if !ok {
+		return nil, fmt.Errorf("%w %q", errUnsupportedExecutorType, id.ExecutorType)
+	}
+
+	modes, ok := ingressModes(caps.SupportedIngressModes)
+	if !ok {
+		return nil, errUnsupportedIngressMode
+	}
+
+	pools := caps.AllowedPools
+	if slices.Contains(pools, nil) {
+		pools = slices.Clone(pools)
+		for i, pool := range pools {
+			if pool == nil {
+				pools[i] = &strawpb.RegisterRequest_PoolRef{}
+			}
+		}
 	}
 
 	req := &strawpb.RegisterRequest{
 		WorkerId:                     id.WorkerID,
-		ExecutorType:                 id.ExecutorType,
-		ProtocolMajor:                ProtocolMajor,
-		ProtocolMinor:                ProtocolMinor,
+		ExecutorType:                 executorType,
 		SoftwareVersion:              caps.SoftwareVersion,
 		AllowedPools:                 pools,
 		Tags:                         caps.Tags,
 		Countries:                    caps.Countries,
 		Regions:                      caps.Regions,
 		IpTypes:                      caps.IPTypes,
-		SupportedIngressModes:        caps.SupportedIngressModes,
+		SupportedIngressModes:        modes,
 		SupportedFingerprintProfiles: slices.Clone(caps.SupportedFingerprintProfiles),
 		MaxConcurrency:               caps.MaxConcurrency,
 		InitialDraining:              caps.InitialDraining,
@@ -134,16 +158,42 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 	return req, nil
 }
 
+func executorType(value string) (strawpb.ExecutorType, bool) {
+	if value == executorTypeEgress {
+		return strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, true
+	}
+
+	return strawpb.ExecutorType_EXECUTOR_TYPE_UNSPECIFIED, false
+}
+
+func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
+	modes := make([]strawpb.IngressMode, 0, len(values))
+	for _, value := range values {
+		switch value {
+		case "rest":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_REST)
+		case "http_proxy":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY)
+		case "connect":
+			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_CONNECT)
+		default:
+			return nil, false
+		}
+	}
+
+	return modes, true
+}
+
 // BuildHeartbeat assembles a HeartbeatRequest for the given active session.
-func BuildHeartbeat(id Identity, sessionID string, health strawpb.WorkerHealth, activeRequests, availableCapacity, maxConcurrency uint32, draining bool) *strawpb.HeartbeatRequest {
+func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
 	return &strawpb.HeartbeatRequest{
-		WorkerId:          id.WorkerID,
-		SessionId:         sessionID,
-		Health:            health,
-		ActiveRequests:    activeRequests,
-		AvailableCapacity: availableCapacity,
-		MaxConcurrency:    maxConcurrency,
-		Draining:          draining,
+		WorkerId:          args.Identity.WorkerID,
+		SessionId:         args.SessionID,
+		Health:            args.Health,
+		ActiveRequests:    args.ActiveRequests,
+		AvailableCapacity: args.AvailableCapacity,
+		MaxConcurrency:    args.MaxConcurrency,
+		Draining:          args.Draining,
 		WorkerTimestampMs: time.Now().UnixMilli(),
 	}
 }
@@ -174,22 +224,22 @@ func (c Capacity) supportsMode(mode strawpb.RequestMode) bool {
 // AssignRequest.
 func EvaluateAssignment(req *strawpb.AssignRequest, capacity Capacity) strawpb.AssignAckCode {
 	if req == nil || req.Validate() != nil {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_ERROR
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR
 	}
 
 	if capacity.Draining {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_DRAINING
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING
 	}
 
 	if !capacity.supportsMode(req.GetMode()) {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_UNSUPPORTED
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED
 	}
 
 	if !capacity.hasCapacity() {
-		return strawpb.AssignAckCode_ASSIGN_ACK_REJECTED_CAPACITY
+		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY
 	}
 
-	return strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED
+	return strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED
 }
 
 // RegistrationSubject returns the NATS subject for worker registration.
@@ -268,11 +318,6 @@ func StreamSubject(requestID, workerID, sessionID string, direction StreamDirect
 	}
 }
 
-// TerminalSubject returns the terminal subject for a request stream.
-func TerminalSubject(requestID, workerID, sessionID string, direction StreamDirection) (string, error) {
-	return StreamSubject(requestID, workerID, sessionID, direction)
-}
-
 // ValidateMaxPayload checks the configured NATS payload limits.
 func ValidateMaxPayload(maxPayloadBytes *uint64, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
 	if maxPayloadBytes == nil {
@@ -300,7 +345,7 @@ func ValidateServers(servers []string) error {
 	}
 
 	for i, server := range servers {
-		if server == "" {
+		if strings.TrimSpace(server) == "" {
 			return fmt.Errorf("%w: %d", errNATSServerEmpty, i)
 		}
 	}

@@ -4,7 +4,7 @@ Assessment date: 2026-07-28
 
 ## Executive Assessment
 
-The REST request surface and Go REST client are the strongest public developer surfaces. They are close to a release-candidate level after contract drift and error-handling issues are corrected. The Go worker SDK is substantial but still has authentication and lifecycle reliability blockers. The Python REST client is usable but incompletely distributed. The Python worker runtime is experimental and should not be included in a stable-v1 promise.
+The REST request surface and Go REST client are the strongest public developer surfaces. They are close to a release-candidate level after contract drift and error-handling issues are corrected. The Go worker SDK is substantial but still has authentication and lifecycle reliability blockers. The Python REST client is usable but incompletely distributed. Issue #59 removes the incomplete Python worker runtime, so Python is REST-only.
 
 | Surface | Current assessment |
 |---|---|
@@ -13,7 +13,7 @@ The REST request surface and Go REST client are the strongest public developer s
 | Python REST SDK | Beta |
 | Protobuf worker contract | Feature-rich but not ready to freeze |
 | Go worker SDK | Beta with authentication and lifecycle blockers |
-| Python worker SDK | Experimental |
+| Python worker SDK | Removed; use the Go worker SDK |
 | Generated binding workflow | Good foundation with incomplete release guarantees |
 | Package publishing and onboarding | Pre-market, particularly for Python |
 
@@ -184,6 +184,9 @@ The detailed security impact is recorded in [`straw-security-reliability-finding
 
 ### API-P0-02: Python Worker Runtime Is Not Production-Capable
 
+Resolved by issue #59. The Python worker runtime was removed from current SDK source; Python is REST-only and custom
+workers use the Go SDK.
+
 The module documentation says `Runtime.run` heartbeats and serves until stopped:
 
 - `straw-sdk-python/straw/egress/runtime.py:206-211`
@@ -211,13 +214,11 @@ Additional correctness problems:
 - Arbitrary `max_concurrency` is advertised despite a single-request implementation: `straw-sdk-python/straw/egress/protocol.py:98-108`, `straw-sdk-python/straw/egress/runtime.py:281-351`.
 - Assignment replies and streams omit the negotiated protocol minor: `straw-sdk-python/straw/egress/runtime.py:353-364`, `:453-465`.
 
-Required action:
+Decision for current source:
 
-- Label the Python worker SDK experimental.
-- Remove it from stable compatibility promises.
-- Replace or harden the NATS implementation.
-- Add managed run, reconnect, heartbeat, deadline, cancellation, drain, and concurrency semantics.
-- Validate it against real authenticated NATS and real Control.
+- Remove the Python worker SDK instead of attempting parity with the Go runtime.
+- Keep the Python SDK focused on the REST API.
+- Use the Go SDK for custom workers.
 
 ## P1 Findings
 
@@ -253,7 +254,7 @@ Python receipt upload and download are fully buffered:
 Additional incompletely supported protocol concepts:
 
 - `DirectStreamRef` exists, while the standard Go resolver handles only S3: `straw-protos/straw/v1/straw.proto:301-320`, `straw-sdk-go/egress/bodyref.go:48-86`.
-- `DESTINATION_RESOLUTION_EXECUTOR_DELEGATED` exists without a documented stable runtime path: `straw-protos/straw/v1/straw.proto:100-107`.
+- `DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED` exists without a documented stable runtime path: `straw-protos/straw/v1/straw.proto:100-107`.
 
 Recommended correction:
 
@@ -530,7 +531,7 @@ Recommended correction:
 
 - Add typed constants without hiding wire values.
 - Add safe encoding and decoding helpers.
-- Align Go and Python feature parity.
+- Align Go and Python REST feature parity.
 - Generate a TypeScript REST SDK after OpenAPI stabilizes.
 
 ## Missing Integration and End-to-End Tests
@@ -553,20 +554,7 @@ Current tests prove local signature generation and verification only:
 
 ### TEST-02: Python Worker Against Real Control and Authenticated NATS
 
-Current Python worker tests use handwritten fake NATS servers:
-
-- `straw-sdk-python/tests/test_egress_runtime.py:21-46`
-- `straw-sdk-python/tests/test_egress_natsclient.py:13-33`
-
-Required scenario:
-
-- Start authenticated NATS and real Control.
-- Register a released Python worker package.
-- Maintain heartbeats.
-- Execute a request.
-- Handle cancellation.
-- Restart NATS and reconnect.
-- Drain gracefully.
+Superseded by issue #59. The Python worker runtime and its integration target were removed; Python remains REST-only.
 
 ### TEST-03: Go Custom Worker Against Real Control
 
@@ -639,7 +627,7 @@ Required scenarios:
 Decoder compatibility is tested, but complete runtime interoperability is not. Add:
 
 - New Control with old Go worker.
-- New Control with old Python worker where supported.
+- New Control with old Go workers where supported.
 - New worker with old Control rejection.
 - Mixed Control replicas during rollout.
 - Minor negotiation assertions.
@@ -755,7 +743,7 @@ Recommended v1 labels:
 | Go REST SDK | Stable after OpenAPI and error alignment |
 | Python REST SDK | Stable after parity and PyPI publishing |
 | Go worker SDK | Advanced beta until identity and lifecycle fixes land |
-| Python worker SDK | Experimental |
+| Python worker SDK | Removed; use the Go worker SDK |
 | Direct stream references | Experimental or reserved |
 | Executor-delegated resolution | Experimental or reserved |
 
@@ -778,9 +766,8 @@ Recommended policy:
 1. Resolve worker authentication semantics.
 2. Publish canonical OpenAPI.
 3. Unify receipt errors and complete receipt SDK APIs.
-4. Mark Python worker experimental or make it production-complete.
-5. Correct Python NATS flush and message-loss behavior.
-6. Add real Control/NATS custom-worker end-to-end tests.
+4. Keep Python REST-only and use the Go SDK for custom workers.
+5. Add real Control/NATS Go custom-worker end-to-end tests.
 7. Add full-stack cancellation and deadline tests.
 8. Run Buf breaking checks against the stable baseline.
 9. Publish Python registry artifacts.

@@ -1,7 +1,6 @@
 package control
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -63,12 +62,9 @@ func (h *ReceiptHandler) create(w http.ResponseWriter, r *http.Request) {
 
 	var input createReceiptRequest
 
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxReceiptMetadataBytes))
-	dec.DisallowUnknownFields()
-
-	err := dec.Decode(&input)
+	err := decodeStrict(http.MaxBytesReader(w, r.Body, maxReceiptMetadataBytes), &input)
 	if err != nil {
-		h.error(w, http.StatusBadRequest, "invalid receipt request")
+		writeAPIError(w, http.StatusBadRequest, "receipt_error", "invalid receipt request")
 
 		return
 	}
@@ -80,7 +76,7 @@ func (h *ReceiptHandler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.write(w, http.StatusCreated, h.response(record))
+	writeJSON(w, http.StatusCreated, h.response(record))
 }
 
 func (h *ReceiptHandler) get(w http.ResponseWriter, r *http.Request) {
@@ -96,7 +92,7 @@ func (h *ReceiptHandler) get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.write(w, http.StatusOK, h.response(record))
+	writeJSON(w, http.StatusOK, h.response(record))
 }
 
 func (h *ReceiptHandler) cancel(w http.ResponseWriter, r *http.Request) {
@@ -112,7 +108,7 @@ func (h *ReceiptHandler) cancel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.write(w, http.StatusOK, h.response(record))
+	writeJSON(w, http.StatusOK, h.response(record))
 }
 
 func (h *ReceiptHandler) complete(w http.ResponseWriter, r *http.Request) {
@@ -128,7 +124,7 @@ func (h *ReceiptHandler) complete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.write(w, http.StatusOK, h.response(record))
+	writeJSON(w, http.StatusOK, h.response(record))
 }
 
 func (h *ReceiptHandler) putPart(w http.ResponseWriter, r *http.Request) {
@@ -139,7 +135,7 @@ func (h *ReceiptHandler) putPart(w http.ResponseWriter, r *http.Request) {
 
 	part, err := strconv.Atoi(r.PathValue("part"))
 	if err != nil || r.ContentLength < 0 {
-		h.error(w, http.StatusBadRequest, "part number and Content-Length are required")
+		writeAPIError(w, http.StatusBadRequest, "receipt_error", "part number and Content-Length are required")
 
 		return
 	}
@@ -151,7 +147,7 @@ func (h *ReceiptHandler) putPart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.write(w, http.StatusOK, h.response(record))
+	writeJSON(w, http.StatusOK, h.response(record))
 }
 
 func (h *ReceiptHandler) content(w http.ResponseWriter, r *http.Request) {
@@ -179,7 +175,7 @@ func (h *ReceiptHandler) assignedObject(w http.ResponseWriter, r *http.Request) 
 
 	body, record, err := h.service.OpenAssigned(r.Context(), r.PathValue("id"), q.Get("deployment_id"), q.Get("request_id"), q.Get("expires"), q.Get("signature"))
 	if err != nil {
-		h.error(w, http.StatusForbidden, "assignment reference is invalid or expired")
+		writeAPIError(w, http.StatusForbidden, "receipt_error", "assignment reference is invalid or expired")
 
 		return
 	}
@@ -192,14 +188,14 @@ func (h *ReceiptHandler) assignedObject(w http.ResponseWriter, r *http.Request) 
 
 func (h *ReceiptHandler) deployment(w http.ResponseWriter, r *http.Request) (string, bool) {
 	if h.auth == nil {
-		h.error(w, http.StatusUnauthorized, "authentication required")
+		writeAPIError(w, http.StatusUnauthorized, "receipt_error", "authentication required")
 
 		return "", false
 	}
 
-	_, err := h.auth.Authenticate(r.Context(), r.Header.Get("Authorization"))
+	_, err := h.auth.Authenticate(r.Header.Get("Authorization"))
 	if err != nil {
-		h.error(w, http.StatusUnauthorized, "invalid deployment token")
+		writeAPIError(w, http.StatusUnauthorized, "receipt_error", "invalid deployment token")
 
 		return "", false
 	}
@@ -223,23 +219,6 @@ func (h *ReceiptHandler) response(record receipt.Record) receiptResponse {
 	return out
 }
 
-func (h *ReceiptHandler) write(w http.ResponseWriter, status int, value any) {
-	raw, err := json.Marshal(value)
-	if err != nil {
-		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
-
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_, _ = w.Write(append(raw, '\n'))
-}
-
-func (h *ReceiptHandler) error(w http.ResponseWriter, status int, message string) {
-	h.write(w, status, map[string]any{"code": "receipt_error", "message": message})
-}
-
 func (h *ReceiptHandler) serviceError(w http.ResponseWriter, err error) {
 	status := http.StatusInternalServerError
 
@@ -254,5 +233,5 @@ func (h *ReceiptHandler) serviceError(w http.ResponseWriter, err error) {
 		status = http.StatusForbidden
 	}
 
-	h.error(w, status, strings.TrimPrefix(fmt.Sprint(err), "receipt: "))
+	writeAPIError(w, status, "receipt_error", strings.TrimPrefix(fmt.Sprint(err), "receipt: "))
 }

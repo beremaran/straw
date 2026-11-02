@@ -27,7 +27,7 @@ func TestEnvelopeAndUnknownValueFixture(t *testing.T) {
 	envelope := &strawpb.Envelope{
 		RequestId: fixture.RequestID, DeploymentId: fixture.DeploymentID,
 		ProtocolMajor: fixture.ProtocolMajor, ProtocolMinor: fixture.ProtocolMinor, Attempt: fixture.Attempt,
-		Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_ACCEPTED}},
+		Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED}},
 	}
 	wire, err := proto.MarshalOptions{Deterministic: true}.Marshal(envelope)
 	if err != nil {

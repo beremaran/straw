@@ -411,13 +411,8 @@ func (s sharedStickyBackend) Set(ctx context.Context, sessionID, workerID string
 	return s.state.setSticky(ctx, sessionID, workerID, ttl)
 }
 
-func (s sharedStickyBackend) Refresh(ctx context.Context, sessionID, workerID string, ttl time.Duration) error {
-	return s.Set(ctx, sessionID, workerID, ttl)
-}
-
 type requestOwnerRecord struct {
-	Owner        string `json:"owner"`
-	DeploymentID string `json:"deployment_id"`
+	Owner string `json:"owner"`
 }
 
 func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, owner string, ttl time.Duration) (bool, error) {
@@ -426,7 +421,7 @@ func (s *JetStreamRuntimeState) claimRequest(ctx context.Context, requestID, own
 		return false, err
 	}
 
-	raw, err := json.Marshal(requestOwnerRecord{Owner: owner, DeploymentID: config.DefaultDeploymentID})
+	raw, err := json.Marshal(requestOwnerRecord{Owner: owner})
 	if err != nil {
 		return false, fmt.Errorf("encode request owner: %w", err)
 	}
