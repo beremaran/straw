@@ -10,7 +10,8 @@ One deployment is still one trust boundary. There are no accounts, tenants, bill
 ## Start the local example
 
 ```sh
-make dev-admin
+docker compose -f deploy/local/docker-compose.yml \
+  -f deploy/local/docker-compose.runtime-admin.yml up -d --build
 ```
 
 This combines `deploy/local/docker-compose.yml` with `deploy/local/docker-compose.runtime-admin.yml`, enables
@@ -147,12 +148,6 @@ The default runtime-admin bucket is `STRAW_RUNTIME_CONFIG`; it stores the curren
 the bounded history in the same file-backed JetStream KV bucket. The checked-in Compose overlays use the
 `straw-runtime-data` volume. Back up the NATS account or JetStream topology that owns this bucket—not just the
 application container filesystem.
-
-For an owned local verification, use the disposable backup drill:
-
-```sh
-make state-backup-smoke PROFILE=admin
-```
 
 For an operator-managed NATS account, the NATS CLI account backup includes all streams in that account. Use a
 dedicated account or an operator-approved backup scope, keep the output encrypted and access-controlled, and adapt

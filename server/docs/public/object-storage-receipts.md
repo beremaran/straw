@@ -4,7 +4,8 @@ Receipt transport is an optional profile for request or response bodies that exc
 default `make dev` path still uses only NATS and inline bodies. Enable receipts locally with:
 
 ```sh
-make dev-receipts
+docker compose -f deploy/local/docker-compose.yml \
+  -f deploy/local/docker-compose.object-storage.yml up -d --build
 ```
 
 That overlay stores objects in a private persistent volume. Production deployments should adapt the S3-compatible
