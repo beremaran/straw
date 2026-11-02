@@ -462,6 +462,24 @@ class ClientTests(unittest.TestCase):
         )
         self.assertEqual(requests[1][2:], (b"body", "sum"))
 
+    def test_do_wraps_html_error_body(self):
+        def handler(request):
+            payload = b"<html><body>gateway failure</body></html>"
+            request.send_response(502)
+            request.send_header("Content-Type", "text/html")
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as raised:
+            Client(server.url).do(Request(method="GET", url="https://example.com"))
+
+        self.assertEqual(raised.exception.http_status, 502)
+        self.assertEqual(raised.exception.response.code, "http_error")
+        self.assertIn("gateway failure", raised.exception.response.message)
+
 
 if __name__ == "__main__":
     unittest.main()

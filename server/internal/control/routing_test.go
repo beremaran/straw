@@ -672,3 +672,29 @@ func TestDeriveProviderSessionID(t *testing.T) {
 		}
 	}
 }
+
+func TestRouterRoundRobinTieBreakerIsSharedAcrossRequests(t *testing.T) {
+	t.Parallel()
+
+	const (
+		workerA = "worker-a"
+		workerB = "worker-b"
+	)
+	rule := RoutingRule{ID: "rr-route", Enabled: true, TargetPoolID: routingPoolID}
+	policy := PoolPolicy{PoolID: routingPoolID, Enabled: true}
+	candidates := testRoutingCandidates{routingPoolID: {routingCandidate(workerA), routingCandidate(workerB)}}
+	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), candidates, NewStickyStore(nil), nil, nil)
+
+	first := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
+	second := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
+	third := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
+	if !first.OK || !second.OK || !third.OK {
+		t.Fatalf("round-robin outcomes = %+v, %+v, %+v", first, second, third)
+	}
+	if first.WorkerID == second.WorkerID {
+		t.Fatalf("first two requests selected the same worker %q", first.WorkerID)
+	}
+	if third.WorkerID != first.WorkerID {
+		t.Fatalf("third request worker = %q, want rotation back to %q", third.WorkerID, first.WorkerID)
+	}
+}
