@@ -1,6 +1,5 @@
 # Changelog
 
-- Accept only the remaining `UNSPECIFIED` and `READY` worker-health protocol values.
 All notable changes are documented here. The project follows [Semantic Versioning](https://semver.org/) once releases
 are tagged.
 
@@ -24,6 +23,8 @@ are tagged.
   catalogue.
 - Syntactically invalid request JSON returns the standard `invalid_request` message instead of `invalid request JSON`. The
   status and error code are unchanged.
+- Accept only the remaining `UNSPECIFIED` and `READY` worker-health protocol values.
+- Unexport the executor's `InsecureSkipVerify` option, a test-only knob with no configuration path.
 
 ### Fixed
 
@@ -52,6 +53,8 @@ are tagged.
 - Control keeps one round-robin cursor for the life of a dispatcher. Tied workers now receive a fair share of requests
   instead of every request going to the lowest worker ID.
 - Reject request timeout caps that exceed the range supported by `time.Duration` during config loading.
+- Control logs a prominent startup warning when `STRAW_AUTH_TOKEN` is empty, so an unauthenticated request API is no
+  longer silent.
 
 ## 0.3.1 - 2026-10-31
 
