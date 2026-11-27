@@ -2,11 +2,11 @@
 
 ## Unreleased (proposed v0.3.0)
 
+- **Breaking:** `Client.download_receipt` now streams the body instead of buffering it. It returns a file-like `ReceiptDownload` (supports `read(size=-1)`, `close()`, and use as a context manager) that wraps the open HTTP response, rather than the full body as `bytes`.
 - Export string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` enums. JSON keeps the same values, and unknown response values fail to parse.
 - Remove unused worker registration signing helpers and identity key fields.
-- Pin exact `straw-protos v0.4.0` bindings so minor-2 upstream-proxy fields can be decoded while this direct-only worker runtime continues to advertise protocol minor 1.
 - Remove the incomplete Python Egress worker SDK. Use the Go SDK for custom workers.
-- Keep the Python package focused on the REST client and remove its protobuf dependency.
+- Drop the `straw-protos` runtime dependency together with the worker. The pin to `straw-protos v0.4.0` (later served from the in-repo uv workspace) existed only to decode worker protocol frames; the REST client has no runtime dependencies.
 - Reject malformed success, receipt, and error responses instead of filling missing fields with defaults.
 - Let Control validate routing-hint values instead of duplicating those checks in Python.
 - Escape receipt IDs in status, upload, completion, and download URL paths.

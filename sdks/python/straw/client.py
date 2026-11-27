@@ -37,7 +37,7 @@ class ReceiptState(str, Enum):
     EXPIRED = "expired"
 
 
-def _parse_enum(enum_type, value, name, *, allow_empty=True):
+def _parse_enum(enum_type: type, value: Any, name: str, *, allow_empty: bool = True) -> Any:
     if allow_empty and value == "":
         return value
     try:
@@ -90,6 +90,13 @@ class Header:
 
 @dataclass
 class RequestBody:
+    """Request body selection.
+
+    ``mode`` accepts a ``BodyMode`` member, its string value (``"inline_base64"`` or
+    ``"receipt"``), or the empty string, and rejects any other value with ``ValueError``
+    at construction or serialization time.
+    """
+
     mode: Union[BodyMode, str] = BodyMode.INLINE_BASE64
     data_base64: str = ""
     receipt_id: str = ""
@@ -135,6 +142,14 @@ class RoutingHints:
 
 @dataclass
 class Request:
+    """A request submitted through Control's REST API.
+
+    ``response_body_mode`` accepts a ``BodyMode`` member, its string value
+    (``"inline_base64"`` or ``"receipt"``), or the empty string for "unspecified",
+    and rejects any other value with ``ValueError`` at construction or
+    serialization time.
+    """
+
     method: str
     url: str
     headers: List[Header] = field(default_factory=list)
@@ -178,6 +193,13 @@ class Request:
 
 @dataclass
 class ResponseBody:
+    """Response body carried by a Straw response.
+
+    ``mode`` accepts a ``BodyMode`` member, its string value (``"inline_base64"``
+    or ``"receipt"``), or the empty string, and rejects any other value with
+    ``ValueError``.
+    """
+
     mode: Union[BodyMode, str] = ""
     data_base64: str = ""
     truncated: bool = False
@@ -313,6 +335,31 @@ class APIError(Exception):
         super().__init__(response.message or response.code)
 
 
+class ReceiptDownload:
+    """A streamed receipt body returned by ``Client.download_receipt``.
+
+    Wraps the open HTTP response so the body is read incrementally instead of
+    being buffered in memory. Read it with ``read(size=-1)`` (a negative size
+    reads the remainder) and close it with ``close()`` or by using it as a
+    context manager. The connection stays open until the download is closed.
+    """
+
+    def __init__(self, response: Any) -> None:
+        self._response = response
+
+    def read(self, size: int = -1) -> bytes:
+        return self._response.read(size)
+
+    def close(self) -> None:
+        self._response.close()
+
+    def __enter__(self) -> "ReceiptDownload":
+        return self
+
+    def __exit__(self, exc_type: Optional[type], exc: Optional[BaseException], traceback: Optional[Any]) -> None:
+        self.close()
+
+
 class Client:
     def __init__(self, base_url: str, token: str = "", timeout: Optional[float] = None):
         self._base_url = base_url.rstrip("/")
@@ -360,8 +407,15 @@ class Client:
     def get_receipt(self, receipt_id: str) -> Receipt:
         return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}"))
 
-    def download_receipt(self, receipt_id: str) -> bytes:
-        return self._request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content")
+    def download_receipt(self, receipt_id: str) -> ReceiptDownload:
+        """Download the stored body for a receipt, streaming it to the caller.
+
+        Returns a :class:`ReceiptDownload` file-like object wrapping the open
+        HTTP response; read it incrementally with ``read(size=-1)`` and close
+        it (or use it as a context manager). This is a breaking change from
+        0.2.x, which buffered the whole body and returned it as ``bytes``.
+        """
+        return ReceiptDownload(self._open("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content"))
 
     def _request(
         self,
@@ -371,6 +425,17 @@ class Client:
         content_type: str = "",
         headers: Optional[Dict[str, str]] = None,
     ) -> bytes:
+        with self._open(method, path, data, content_type, headers) as response:
+            return response.read()
+
+    def _open(
+        self,
+        method: str,
+        path: str,
+        data: Optional[bytes] = None,
+        content_type: str = "",
+        headers: Optional[Dict[str, str]] = None,
+    ) -> Any:
         request_headers = dict(headers or {})
         if content_type:
             request_headers["Content-Type"] = content_type
@@ -378,8 +443,7 @@ class Client:
             request_headers["Authorization"] = f"Bearer {self._token}"
         request = _URLRequest(self._base_url + path, data=data, headers=request_headers, method=method)
         try:
-            with urlopen(request, timeout=self._timeout) as response:
-                return response.read()
+            return urlopen(request, timeout=self._timeout)
         except HTTPError as exc:
             raw = exc.read()
             try:

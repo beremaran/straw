@@ -12,5 +12,10 @@ behavior. Empty routing members are omitted, and an explicitly supplied empty `R
 defaults an omitted value to `true` only for `GET`, `HEAD`, and `OPTIONS`. This preserves an explicit `false` and keeps
 request serialization safe when a client is shared across concurrent calls.
 
+`Client.download_receipt` streams the stored body: it returns a `ReceiptDownload` file-like object wrapping the open
+HTTP response. Read it with `read(size=-1)` (a negative size reads the remainder) and close it with `close()` or by
+using it as a context manager. The body is not buffered in memory, and the connection stays open until the download
+is closed. This is a breaking change from 0.2.x, which returned the full body as `bytes`.
+
 Response parsers reject missing required fields and values with the wrong JSON type. Optional fields retain their
 documented defaults. HTTP error responses raise `APIError` with the parsed `ErrorResponse`.

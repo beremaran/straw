@@ -1,9 +1,14 @@
 # API boundary
 
-The root package owns request/response types, receipts, retries, and the Control REST client. `egress` owns worker
+The root package owns request/response types, receipt operations, and the Control REST client. `ErrorResponse`
+exposes `Retryable` and `RetryAfterMs` fields, but the SDK provides no retry helper. `egress` owns worker
 identity, registration, sessions, heartbeats, assignment admission, streams, credit/backpressure, cancellation,
 body-reference resolution, and public executor seams. Runtime configuration, the official HTTP executor, TLS
 profiles, logging, metrics, and operations remain in `server/`.
+
+`NewClient` accepts functional options. `WithTimeout(d)` sets the overall request deadline on the client's internal
+`*http.Client`. `WithHTTPClient(c)` takes precedence over `WithTimeout` regardless of option order: when a caller
+supplies a client, it is used unchanged and `WithTimeout` has no effect.
 
 `egress.Heartbeat` and `egress.BuildHeartbeat` take one `HeartbeatArgs` value. It groups the worker identity and
 session with health, active request count, available capacity, maximum concurrency, and drain state.

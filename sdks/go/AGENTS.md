@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/client/` contains runnable usage examples. `API.md`, `README.md`, and `CHANGELOG.md` document the SDK; shared compatibility and security policies live in the repository root.
+This directory is a Go module (`git.kwilabs.net/straw/straw-monorepo/sdks/go`). The root package contains the public Control REST client and shared request, response, receipt, and retry types (`client.go`, `types.go`). The `egress/` package contains public worker protocol machinery, including registration, sessions, heartbeats, assignment admission, streams, flow control, cancellation, and body-reference resolution. Package tests are colocated with implementation files. `examples/` contains runnable usage examples: `examples/client/` for the REST client and `examples/egress-worker/` for a minimal custom worker. `API.md`, `README.md`, and `CHANGELOG.md` document the SDK; shared compatibility and security policies live in the repository root.
 
 Keep the SDK independent of `server/internal/...`. The workspace builds it against `../../bindings/go`. Pin `go.mod` only to a `bindings/go` version that is already tagged.
 
@@ -27,7 +27,7 @@ Use standard, uncompromised `gofmt` output and idiomatic Go naming: exported ide
 
 ## Testing Guidelines
 
-Write focused `*_test.go` tests next to the code they cover, naming them `Test<Type><Behavior>` (for example, `TestClientDo`). Test public behavior, error mapping, protocol sequencing, and wire compatibility. Existing tests use `httptest`, package-local fakes, and conformance fixtures; follow those patterns rather than requiring external services. No numeric coverage threshold is configured, but every public behavior change should include regression coverage.
+Write focused `*_test.go` tests next to the code they cover, naming them `Test<Type><Behavior>` (for example, `TestClientDo`). Test public behavior, error mapping, protocol sequencing, and wire compatibility. Existing tests use `httptest` servers, package-local fakes (including an embedded in-process NATS server that plays the Control role in the egress conformance test), and fuzz targets; follow those patterns rather than requiring external services. No SDK test reads the `proto/conformance` fixtures — those belong to the protocol bindings and server. No numeric coverage threshold is configured, but every public behavior change should include regression coverage.
 
 ## Commit & Pull Request Guidelines
 
