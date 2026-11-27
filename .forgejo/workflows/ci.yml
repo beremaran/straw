@@ -14,11 +14,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Each job below lists the paths it checks under `paths:` and is skipped
+  # when none of them changed. Both check jobs list `.forgejo/**`, so a
+  # change to this workflow file always runs them. `ok` has no filter: it
+  # aggregates the jobs that ran, treats a skipped job as a pass, and stays
+  # the required check.
+  #
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    paths:
+      - 'proto/**'
+      - 'bindings/**'
+      - 'sdks/**'
+      - 'scripts/**'
+      - '.forgejo/**'
+      - 'Makefile'
+      - 'go.work'
+      - 'go.work.sum'
+      - 'pyproject.toml'
+      - 'uv.lock'
+      - '.golangci.yml'
+      - '.tool-versions'
+      - '.python-version'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -81,6 +101,15 @@ jobs:
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    paths:
+      - 'server/**'
+      - 'sdks/go/**'
+      - 'scripts/**'
+      - '.forgejo/**'
+      - '.golangci.yml'
+      - '.tool-versions'
+      - 'go.work'
+      - 'go.work.sum'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -120,6 +149,23 @@ jobs:
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+
+  # Boots the local Compose stack and exercises real traffic: one request
+  # through the REST API and one CONNECT tunnel through the forward-proxy
+  # ingress. The docker runner mounts the host Docker socket but ships no
+  # Docker CLI; install-docker.sh adds it, and stack-smoke.sh provides the
+  # compose plugin.
+  stack:
+    runs-on: docker
+    timeout-minutes: 20
+    paths:
+      - 'server/deploy/**'
+      - '.forgejo/**'
+      - 'scripts/ci/**'
+    steps:
+      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - run: scripts/ci/install-docker.sh
+      - run: scripts/ci/stack-smoke.sh
 
   ok:
     needs: [libraries, server]
