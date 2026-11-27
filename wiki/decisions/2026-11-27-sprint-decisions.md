@@ -5,6 +5,8 @@ User decisions, 2026-11-27, for the sprint addressing the review defects:
 1. **Wiki lives inside the repo** at `wiki/` (pushed to the forge). Chosen over sibling folder or `~/.agents`.
 2. **Delivery: merge to main + push.** No PRs (repo history is PR-based, but gh does not speak Forgejo and no
    token was provided). Each workstream is merged to local main and pushed as a small verifiable unit.
+   Note: `main` was protected at kickoff (direct push rejected 2026-11-27); the user removed the protection rule
+   the same day, so direct pushes work again. The wiki commit landed on main as `ffb602a3`.
 3. **Branch pruning: full, including unmerged.** Delete merged branches (local + origin) and unmerged
    agent-workflow branches on origin (`t3/*`, `haiku/pr-*`, `drain/*`, `tmp/*`, `worktree-wf_*`).
    Safety precondition verified at kickoff: `GET /api/v1/repos/straw/straw-monorepo/pulls?state=open` → `[]`
