@@ -12,7 +12,7 @@ Decisions in [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions
 | W2 control-fixes | `fix/control-auth-warning` | startup warning on empty STRAW_AUTH_TOKEN (+ docs); unexport test-only `InsecureSkipVerify`; move orphaned CHANGELOG bullet into Unreleased | **merged 2026-11-27** (`e48b6c80`, `make -C server check` green) |
 | W3 sdk-parity | `feat/sdk-parity` | Python streaming `download_receipt`; Go `WithTimeout`; egress-worker example in sdks/go; all sdks/* doc-rot fixes; missing Python type hint | pending |
 | W4 hygiene | (git ops, no commit) | delete 520 merged local branches; prune origin (merged + `t3/*`,`haiku/pr-*`,`drain/*`,`tmp/*`,`worktree-wf_*`); remove import remotes + stale remote-tracking refs; delete dead `server/integration/` and stray `__pycache__`/`egg-info` | **done 2026-11-27** |
-| W5 protocol-surface | `feat/remove-dormant-policy-fields` | remove `DestinationPolicy` fields 10/11 + both enums from wire (reserved), regenerate bindings, update server code/docs/conformance fixtures/changelogs (cross-project commit) | pending — after W1–W4 merge |
+| W5 protocol-surface | `feat/remove-dormant-policy-fields` | remove `DestinationPolicy` fields 10/11 + both enums from wire (reserved), regenerate bindings, update server code/docs/conformance fixtures/changelogs (cross-project commit) | **merged 2026-11-27** (`fb9ecefa`, root `make check` green) |
 | W6 ci-improvements | `feat/ci-path-filters-smoke` | job-level `paths` filters in ci.yml; stack-smoke job (docker runner: compose up → REST+proxy+CONNECT assertions → down); update README CI section + test-strategy.md to match | pending — after W1–W4 merge |
 
 Merge order: W1, W2, W3, W4 (each merged to main + pushed individually), then W5 ∥ W6, then final `make check`.
