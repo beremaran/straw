@@ -61,6 +61,12 @@ Merge order: W1, W2, W3, W4 (each merged to main + pushed individually), then W5
   test on the main checkout only — see Trap note).
 - 2026-11-27: W5 retro run. Pursued: deleted stray empty `/tmp/.git` (Go buildvcs trap, hit by W2/W3/W5),
   added a one-line diagnostic hint to `check-generated`'s failure path, recorded throwaway-Go-program note.
-  Rejected: gofmt pre-gate (existing gci guardrail already worked). CI note: rapid merges +
-  cancel-in-progress cancelled runs 83909–83916 before they executed; run 83917 (wiki-only push) is the
-  first live test of the job-level `paths` keys (expect all jobs skipped + ok pass).
+  Rejected: gofmt pre-gate (existing gci guardrail already worked).
+- 2026-11-27 (corrected): **No runners were active on the Forge instance** — that is why CI runs
+  83909–83917 never executed (cancel-in-progress cancelled each superseded run while waiting; an earlier
+  "congested queue" interpretation was wrong). The user is setting up runners. Run 83918 (push eea1d576,
+  Makefile+wiki only) stays `waiting` until a runner is up; it is the live test of the job-level `paths`
+  keys (expect libraries to run, server+stack skipped). Runner requirements: labels `ubuntu-latest`
+  (libraries/server jobs) and `docker` (stack job + release workflow), outbound internet (Docker Hub,
+  proxy.golang.org, example.com). Watcher: aut_21b245a07001icp5emdGmwbHNF (12h expiry — re-arm if the
+  runner lands after 23:54).
