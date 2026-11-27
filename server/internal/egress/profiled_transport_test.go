@@ -99,7 +99,7 @@ func TestProfileConformanceStreamsBodyAndLateTrailers(t *testing.T) {
 	target := rewriteHost(t, server.URL, "stream.profile.test")
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"stream.profile.test": loopbackIP(t, server.URL)},
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 	start := requestStart(target, directPolicy(true))
 	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
@@ -183,7 +183,7 @@ func TestProfileConformanceUploadsMaximumInlineBodyWithFlowControl(t *testing.T)
 	target := rewriteHost(t, server.URL, "upload.profile.test")
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"upload.profile.test": loopbackIP(t, server.URL)},
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 	start := requestStart(target, directPolicy(true))
 	start.Method = http.MethodPost
@@ -221,7 +221,7 @@ func TestProfileConnectionIsolationDoesNotFollowRedirects(t *testing.T) {
 	target := rewriteHost(t, server.URL, "reuse.profile.test")
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{"reuse.profile.test": loopbackIP(t, server.URL)},
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 
 	redirectURL, err := url.Parse(target)

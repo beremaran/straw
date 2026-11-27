@@ -67,7 +67,7 @@ type ExecutorOptions struct {
 	HTTP2Enabled          bool
 	FallbackCacheTTL      time.Duration
 	RootCAs               *x509.CertPool
-	InsecureSkipVerify    bool
+	insecureSkipVerify    bool
 	BodyRefHTTPClient     *http.Client
 	Now                   func() time.Time
 	Metrics               *Metrics
@@ -127,7 +127,7 @@ func NewExecutor(opts ExecutorOptions) *Executor {
 		http2Enabled:          opts.HTTP2Enabled,
 		fallbackCacheTTL:      opts.FallbackCacheTTL,
 		rootCAs:               opts.RootCAs,
-		insecureSkipVerify:    opts.InsecureSkipVerify,
+		insecureSkipVerify:    opts.insecureSkipVerify,
 		bodyRefHTTPClient:     opts.BodyRefHTTPClient,
 		profileSessionCaches:  newProfileSessionCaches(),
 		upstreamProxyProfiles: profiles,

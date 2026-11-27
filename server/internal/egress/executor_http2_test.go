@@ -36,7 +36,7 @@ func TestExecutorHTTP2Negotiation(t *testing.T) {
 		Resolver:           staticResolver{"http2.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
 		RootCAs:            certPool,
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 
 	frames := exec.Execute(context.Background(), requestStart(target, directPolicy(true)), nil, 1, nil)
@@ -78,7 +78,7 @@ func TestExecutorHTTP2FallbackToHTTP11(t *testing.T) {
 		HTTP2Enabled:       true,
 		FallbackCacheTTL:   5 * time.Minute,
 		RootCAs:            certPool,
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 
 	frames := exec.Execute(context.Background(), requestStart(target, directPolicy(true)), nil, 1, nil)
@@ -181,7 +181,7 @@ func TestExecutorHTTP2HTTP11RequiredRetry(t *testing.T) {
 		Resolver:           staticResolver{"retry.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
 		RootCAs:            certPool,
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
 			attempt := attempts.Add(1)
 			if attempt == 1 {
@@ -241,7 +241,7 @@ func TestExecutorHTTP2HTTP11RequiredNotReplayable(t *testing.T) {
 		Resolver:           staticResolver{"noreplay.test": loopbackIP(t, ts.URL)},
 		HTTP2Enabled:       true,
 		RootCAs:            certPool,
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 		DialContext: func(_ context.Context, _, _ string) (net.Conn, error) {
 			attempts.Add(1)
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"time"
@@ -136,7 +137,12 @@ func runtimeReadiness(state control.RuntimeState) func(context.Context) bool {
 }
 
 func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler, error) {
-	authenticator := control.NewDeploymentAuthenticator(os.Getenv("STRAW_AUTH_TOKEN"))
+	token := os.Getenv("STRAW_AUTH_TOKEN")
+	if token == "" {
+		slog.Warn("STRAW_AUTH_TOKEN is empty: the request API is running WITHOUT authentication; set STRAW_AUTH_TOKEN to enable it")
+	}
+
+	authenticator := control.NewDeploymentAuthenticator(token)
 
 	dispatcher, err := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{
 		ConfigCache: configCache, Workers: registry, Sticky: sticky, NATS: natsConn,

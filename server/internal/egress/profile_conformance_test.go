@@ -143,7 +143,7 @@ func TestPSKProfileResumesOnlyAfterReceivingASessionTicket(t *testing.T) {
 	observer := newConformanceObserverConnections(t, 2)
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{profileObserverHost: netip.MustParseAddr("127.0.0.1")},
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 
 	first := executeProfileObservation(t, exec, observer, profile)
@@ -255,7 +255,7 @@ func runProfileObservation(t *testing.T, fingerprint string) observedConformance
 	observer := newConformanceObserver(t)
 	exec := NewExecutor(ExecutorOptions{
 		Resolver:           staticResolver{profileObserverHost: netip.MustParseAddr("127.0.0.1")},
-		InsecureSkipVerify: true,
+		insecureSkipVerify: true,
 	})
 
 	return executeProfileObservation(t, exec, observer, fingerprint)

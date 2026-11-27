@@ -18,8 +18,8 @@ controls you would apply to an internal egress gateway.
 - When receipts are enabled, keep `STRAW_RECEIPT_SIGNING_KEY` and S3 credentials in a secret manager, require TLS at
   Control, restrict bucket access, and enable configured server-side encryption.
 
-An empty Control token is intentionally supported for the default local stack. Do not use that setting on an
-untrusted network.
+An empty Control token is intentionally supported for the default local stack, and Control logs a startup warning
+when the token is empty. Do not use that setting on an untrusted network.
 
 The forward proxy uses `Proxy-Authorization: Bearer <token>` so an end-destination `Authorization` header can pass
 through decoded HTTP requests. Proxy credentials are stripped before dispatch. CONNECT traffic is opaque after the

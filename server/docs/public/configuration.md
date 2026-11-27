@@ -26,7 +26,7 @@ defaults.
 
 Set `STRAW_AUTH_TOKEN` to require `Authorization: Bearer <token>` on REST requests and `Proxy-Authorization: Bearer
 <token>` on forward-proxy requests. An unset token permits requests and is appropriate only for a loopback or
-otherwise trusted development network.
+otherwise trusted development network; Control logs a startup warning when the token is unset.
 
 Forward-proxy routing hints use the reserved `X-Straw-*` request-header namespace; they do not add configuration
 fields. The supported headers, limits, normalization, and stripping behavior are documented in [HTTP and HTTPS proxy
