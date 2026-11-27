@@ -120,19 +120,17 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 	}
 
 	policy := &strawpb.DestinationPolicy{
-		AllowLoopback:         allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLoopback() }),
-		AllowPrivateRanges:    allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsPrivate() }),
-		AllowLinkLocal:        allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLinkLocalUnicast() }),
-		AllowMulticast:        allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsMulticast() }),
-		AllowMetadataIps:      allowedPrefixesContain(compiled.allowedCIDRPrefixes, netpolicy.IsMetadataIP),
-		DeniedCidrs:           append([]string(nil), compiled.deniedCIDRs...),
-		AllowedCidrs:          append([]string(nil), compiled.allowedCIDRs...),
-		DeniedHostSuffixes:    append([]string(nil), compiled.deniedHostSuffixes...),
-		DeniedCnameSuffixes:   append([]string(nil), compiled.deniedCNAMESuffixes...),
-		SniHostMismatchPolicy: strawpb.SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED,
-		RedirectPolicy:        strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
-		PolicyVersion:         strconv.FormatUint(req.Snapshot.ConfigVersion, 10),
-		ResolutionMode:        resolutionMode,
+		AllowLoopback:       allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLoopback() }),
+		AllowPrivateRanges:  allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsPrivate() }),
+		AllowLinkLocal:      allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsLinkLocalUnicast() }),
+		AllowMulticast:      allowedPrefixesContain(compiled.allowedCIDRPrefixes, func(addr netip.Addr) bool { return addr.IsMulticast() }),
+		AllowMetadataIps:    allowedPrefixesContain(compiled.allowedCIDRPrefixes, netpolicy.IsMetadataIP),
+		DeniedCidrs:         append([]string(nil), compiled.deniedCIDRs...),
+		AllowedCidrs:        append([]string(nil), compiled.allowedCIDRs...),
+		DeniedHostSuffixes:  append([]string(nil), compiled.deniedHostSuffixes...),
+		DeniedCnameSuffixes: append([]string(nil), compiled.deniedCNAMESuffixes...),
+		PolicyVersion:       strconv.FormatUint(req.Snapshot.ConfigVersion, 10),
+		ResolutionMode:      resolutionMode,
 	}
 
 	return &DestinationPolicyResult{Policy: policy, InjectionOperations: ops, FingerprintProfile: fingerprint}, nil

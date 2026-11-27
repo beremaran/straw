@@ -94,15 +94,6 @@ class WorkerHealth(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     WORKER_HEALTH_UNSPECIFIED: _ClassVar[WorkerHealth]
     WORKER_HEALTH_READY: _ClassVar[WorkerHealth]
 
-class SniHostMismatchPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    SNI_HOST_MISMATCH_POLICY_UNSPECIFIED: _ClassVar[SniHostMismatchPolicy]
-
-class RedirectPolicy(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    REDIRECT_POLICY_UNSPECIFIED: _ClassVar[RedirectPolicy]
-    REDIRECT_POLICY_FOLLOW_STRICT: _ClassVar[RedirectPolicy]
-
 class DestinationResolutionMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     DESTINATION_RESOLUTION_MODE_UNSPECIFIED: _ClassVar[DestinationResolutionMode]
@@ -169,9 +160,6 @@ INJECTION_OPERATION_TYPE_APPEND: InjectionOperationType
 INJECTION_OPERATION_TYPE_REMOVE: InjectionOperationType
 WORKER_HEALTH_UNSPECIFIED: WorkerHealth
 WORKER_HEALTH_READY: WorkerHealth
-SNI_HOST_MISMATCH_POLICY_UNSPECIFIED: SniHostMismatchPolicy
-REDIRECT_POLICY_UNSPECIFIED: RedirectPolicy
-REDIRECT_POLICY_FOLLOW_STRICT: RedirectPolicy
 DESTINATION_RESOLUTION_MODE_UNSPECIFIED: DestinationResolutionMode
 DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: DestinationResolutionMode
 DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
@@ -464,7 +452,7 @@ class InjectionOperation(_message.Message):
     def __init__(self, op: _Optional[_Union[InjectionOperationType, str]] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class DestinationPolicy(_message.Message):
-    __slots__ = ("allow_private_ranges", "allow_loopback", "allow_link_local", "allow_multicast", "allow_metadata_ips", "denied_cidrs", "allowed_cidrs", "denied_host_suffixes", "denied_cname_suffixes", "sni_host_mismatch_policy", "redirect_policy", "policy_version", "resolution_mode")
+    __slots__ = ("allow_private_ranges", "allow_loopback", "allow_link_local", "allow_multicast", "allow_metadata_ips", "denied_cidrs", "allowed_cidrs", "denied_host_suffixes", "denied_cname_suffixes", "policy_version", "resolution_mode")
     ALLOW_PRIVATE_RANGES_FIELD_NUMBER: _ClassVar[int]
     ALLOW_LOOPBACK_FIELD_NUMBER: _ClassVar[int]
     ALLOW_LINK_LOCAL_FIELD_NUMBER: _ClassVar[int]
@@ -474,8 +462,6 @@ class DestinationPolicy(_message.Message):
     ALLOWED_CIDRS_FIELD_NUMBER: _ClassVar[int]
     DENIED_HOST_SUFFIXES_FIELD_NUMBER: _ClassVar[int]
     DENIED_CNAME_SUFFIXES_FIELD_NUMBER: _ClassVar[int]
-    SNI_HOST_MISMATCH_POLICY_FIELD_NUMBER: _ClassVar[int]
-    REDIRECT_POLICY_FIELD_NUMBER: _ClassVar[int]
     POLICY_VERSION_FIELD_NUMBER: _ClassVar[int]
     RESOLUTION_MODE_FIELD_NUMBER: _ClassVar[int]
     allow_private_ranges: bool
@@ -487,11 +473,9 @@ class DestinationPolicy(_message.Message):
     allowed_cidrs: _containers.RepeatedScalarFieldContainer[str]
     denied_host_suffixes: _containers.RepeatedScalarFieldContainer[str]
     denied_cname_suffixes: _containers.RepeatedScalarFieldContainer[str]
-    sni_host_mismatch_policy: SniHostMismatchPolicy
-    redirect_policy: RedirectPolicy
     policy_version: str
     resolution_mode: DestinationResolutionMode
-    def __init__(self, allow_private_ranges: _Optional[bool] = ..., allow_loopback: _Optional[bool] = ..., allow_link_local: _Optional[bool] = ..., allow_multicast: _Optional[bool] = ..., allow_metadata_ips: _Optional[bool] = ..., denied_cidrs: _Optional[_Iterable[str]] = ..., allowed_cidrs: _Optional[_Iterable[str]] = ..., denied_host_suffixes: _Optional[_Iterable[str]] = ..., denied_cname_suffixes: _Optional[_Iterable[str]] = ..., sni_host_mismatch_policy: _Optional[_Union[SniHostMismatchPolicy, str]] = ..., redirect_policy: _Optional[_Union[RedirectPolicy, str]] = ..., policy_version: _Optional[str] = ..., resolution_mode: _Optional[_Union[DestinationResolutionMode, str]] = ...) -> None: ...
+    def __init__(self, allow_private_ranges: _Optional[bool] = ..., allow_loopback: _Optional[bool] = ..., allow_link_local: _Optional[bool] = ..., allow_multicast: _Optional[bool] = ..., allow_metadata_ips: _Optional[bool] = ..., denied_cidrs: _Optional[_Iterable[str]] = ..., allowed_cidrs: _Optional[_Iterable[str]] = ..., denied_host_suffixes: _Optional[_Iterable[str]] = ..., denied_cname_suffixes: _Optional[_Iterable[str]] = ..., policy_version: _Optional[str] = ..., resolution_mode: _Optional[_Union[DestinationResolutionMode, str]] = ...) -> None: ...
 
 class BodyRefFrame(_message.Message):
     __slots__ = ("s3", "expected_size_bytes", "sha256_hex")
