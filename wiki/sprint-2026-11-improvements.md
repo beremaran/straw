@@ -10,7 +10,7 @@ Decisions in [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions
 | --- | --- | --- | --- |
 | W1 docs-sweep | `fix/docs-sweep` | COMPATIBILITY.md version matrix → real tags; root README cross-check; `scripts/check-doc-links.sh` + root Makefile `docs-links` target in `check-libraries` | **merged 2026-11-27** (`45bb74d1` → main `5a2bf41c`) |
 | W2 control-fixes | `fix/control-auth-warning` | startup warning on empty STRAW_AUTH_TOKEN (+ docs); unexport test-only `InsecureSkipVerify`; move orphaned CHANGELOG bullet into Unreleased | **merged 2026-11-27** (`e48b6c80`, `make -C server check` green) |
-| W3 sdk-parity | `feat/sdk-parity` | Python streaming `download_receipt`; Go `WithTimeout`; egress-worker example in sdks/go; all sdks/* doc-rot fixes; missing Python type hint | pending |
+| W3 sdk-parity | `feat/sdk-parity` | Python streaming `download_receipt`; Go `WithTimeout`; egress-worker example in sdks/go; all sdks/* doc-rot fixes; missing Python type hint | **merged 2026-11-27** (`3a360f70`) |
 | W4 hygiene | (git ops, no commit) | delete 520 merged local branches; prune origin (merged + `t3/*`,`haiku/pr-*`,`drain/*`,`tmp/*`,`worktree-wf_*`); remove import remotes + stale remote-tracking refs; delete dead `server/integration/` and stray `__pycache__`/`egg-info` | **done 2026-11-27** |
 | W5 protocol-surface | `feat/remove-dormant-policy-fields` | remove `DestinationPolicy` fields 10/11 + both enums from wire (reserved), regenerate bindings, update server code/docs/conformance fixtures/changelogs (cross-project commit) | **merged 2026-11-27** (`fb9ecefa`, root `make check` green) |
 | W6 ci-improvements | `feat/ci-path-filters-smoke` | job-level `paths` filters in ci.yml; stack-smoke job (docker runner: compose up → REST+proxy+CONNECT assertions → down); update README CI section + test-strategy.md to match | pending — after W1–W4 merge |
@@ -32,6 +32,20 @@ Merge order: W1, W2, W3, W4 (each merged to main + pushed individually), then W5
   (harvester/playwright/migration/issue lineage); deletion manifests in /tmp/opencode/w4-*.
 - **sdks/go pins bindings/go v0.5.0** — the tag whose release run failed (v0.5.1 is the canonical
   no-code re-release). Bump the pin to v0.5.1 at the next sdks/go release (needs a release, deferred).
+- **CI runner acceptance of job-level `paths:` keys is unverified** (W6). Run 83914 (W6 push) was
+  cancelled by cancel-in-progress before it ran (the W3 push superseded it). The next run (W3 push,
+  head 937b974c, sdks/** only) is the live test: expect libraries+server to run and `stack` to be
+  skipped; a config-level failure would mean the key is unsupported → fallback is to drop job-level
+  paths (jobs always run) and keep the stack job. Watcher automation: aut_21b0802c1001FxW2YrgLzZx2NU.
+- **Stack job is advisory**: not in `ok`'s `needs` yet; add once it proves stable on the real runner.
+- **sdks/python/CHANGELOG.md is missing a `v0.2.1` section** (tag sdks/python/v0.2.1 exists) —
+  noted by W3, out of its scope; small follow-up.
+- **Trap (environmental): empty leftover dirs are invisible to git but break Python namespace
+  detection.** The removed worker left an empty `sdks/python/straw/egress/` dir on the main checkout
+  (git tracks no empty dirs); `tests/test_public_surface.py` asserts
+  `find_spec("straw.egress") is None` and it FAILED on the main checkout while passing in fresh
+  worktrees. Deleted 2026-11-27. Rule: after deleting package contents, `find . -type d -empty`
+  before running Python checks.
 
 ## Log
 
