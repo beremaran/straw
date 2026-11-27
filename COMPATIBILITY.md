@@ -9,8 +9,8 @@ protocol or configuration incompatibly when release notes identify the change, m
 | Component | Supported version | Compatibility rule |
 | --- | --- | --- |
 | Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
-| worker protocol and Go binding | `v0.4.0` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
-| Go SDK | `v0.4.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
+| worker protocol and Go binding | `v0.5.1` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
+| Go SDK | `v0.5.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
 | Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 
@@ -39,8 +39,8 @@ Rollback restores the previous binaries and images and, for stateful profiles, t
 
 ## SDK and binding compatibility
 
-The documented dependency release order is protocol source, generated bindings (`straw-protos-go` and
-`straw-protos-python` `v0.4.0`), the Go SDK (`v0.4.0`) and Python SDK (`v0.2.1`), then Straw. The repository records
+The documented dependency release order is protocol source, generated bindings (`bindings/go` `v0.5.1` and
+`bindings/python` `v0.4.0`), the Go SDK (`v0.5.0`) and Python SDK (`v0.2.1`), then Straw. The repository records
 public tags directly. Local URL rewrites, replace directives, and unpublished commits are not supported.
 
 | SDK | Protocol bindings | Worker protocol | Scope |

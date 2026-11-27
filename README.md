@@ -26,15 +26,16 @@ branches are named `<old-repo>/<branch>`.
 Workspace builds use local sources from this checkout. Go uses the modules in
 `go.work`, and Python uses the uv workspace in the root `pyproject.toml` with
 one `uv.lock`. The server's Go builds, including Docker and release builds,
-use `go.work`. Its Python runtime uses the root uv workspace, which maps the
-`straw-sdk` dependency in `server/pyproject.toml` to the local SDK. The
-server's `go.mod` has no released-version pins for in-repo Go modules.
+use `go.work`. Its `check` target syntax-checks the Python SDK example
+through the root uv workspace. The server's `go.mod` has no released-version
+pins for in-repo Go modules.
 
-The Go and Python SDK manifests keep released-version pins for their in-repo
-library dependencies. The workspace maps those dependencies to local sources
-for monorepo builds. `scripts/check-published-deps.sh` checks the SDKs outside
-the workspaces against the released pins, so standalone SDK installs remain
-compatible with published libraries.
+The Go SDK manifest keeps a released-version pin for its in-repo binding
+dependency, and the workspace maps it to the local source for monorepo
+builds. The Python SDK has no in-repo dependencies.
+`scripts/check-published-deps.sh` checks the SDKs outside the workspaces
+against the released pins, so standalone SDK installs remain compatible with
+published libraries.
 
 A change to `proto/` reaches every consumer in the same commit.
 
@@ -81,7 +82,7 @@ Tool versions live in `.tool-versions` and `.python-version`.
 ## Releases
 
 Push a tag named `<project-path>/v<version>`, such as `server/v0.3.1` or
-`sdks/python/v0.2.2`, on a commit in `main`. `.forgejo/workflows/release.yml`
+`sdks/python/v0.2.1`, on a commit in `main`. `.forgejo/workflows/release.yml`
 runs `scripts/ci/release.sh`. It runs the project's checks, then publishes to
 the straw package registry at https://git.kwilabs.net/straw/-/packages:
 

@@ -5,7 +5,7 @@ GENERATED_BINDINGS := \
 	bindings/python/straw_protos/straw/v1/straw_pb2.pyi
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated python-lint check-libraries published-deps-check check
+.PHONY: generate check-generated python-lint docs-links check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -18,7 +18,10 @@ python-lint:
 	uv run --frozen ruff format --check .
 	uv run --frozen ruff check .
 
-check-libraries: check-generated python-lint
+docs-links:
+	scripts/check-doc-links.sh
+
+check-libraries: check-generated python-lint docs-links
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:
