@@ -9,7 +9,7 @@ Decisions in [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions
 | ID | Branch | Scope | Status |
 | --- | --- | --- | --- |
 | W1 docs-sweep | `fix/docs-sweep` | COMPATIBILITY.md version matrix → real tags; root README cross-check; `scripts/check-doc-links.sh` + root Makefile `docs-links` target in `check-libraries` | **merged 2026-11-27** (`45bb74d1` → main `5a2bf41c`) |
-| W2 control-fixes | `fix/control-auth-warning` | startup warning on empty STRAW_AUTH_TOKEN (+ docs); unexport test-only `InsecureSkipVerify`; move orphaned CHANGELOG bullet into Unreleased | pending |
+| W2 control-fixes | `fix/control-auth-warning` | startup warning on empty STRAW_AUTH_TOKEN (+ docs); unexport test-only `InsecureSkipVerify`; move orphaned CHANGELOG bullet into Unreleased | **merged 2026-11-27** (`e48b6c80`, `make -C server check` green) |
 | W3 sdk-parity | `feat/sdk-parity` | Python streaming `download_receipt`; Go `WithTimeout`; egress-worker example in sdks/go; all sdks/* doc-rot fixes; missing Python type hint | pending |
 | W4 hygiene | (git ops, no commit) | delete 520 merged local branches; prune origin (merged + `t3/*`,`haiku/pr-*`,`drain/*`,`tmp/*`,`worktree-wf_*`); remove import remotes + stale remote-tracking refs; delete dead `server/integration/` and stray `__pycache__`/`egg-info` | **done 2026-11-27** |
 | W5 protocol-surface | `feat/remove-dormant-policy-fields` | remove `DestinationPolicy` fields 10/11 + both enums from wire (reserved), regenerate bindings, update server code/docs/conformance fixtures/changelogs (cross-project commit) | pending — after W1–W4 merge |
