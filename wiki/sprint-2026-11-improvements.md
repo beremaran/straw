@@ -13,7 +13,7 @@ Decisions in [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions
 | W3 sdk-parity | `feat/sdk-parity` | Python streaming `download_receipt`; Go `WithTimeout`; egress-worker example in sdks/go; all sdks/* doc-rot fixes; missing Python type hint | **merged 2026-11-27** (`3a360f70`) |
 | W4 hygiene | (git ops, no commit) | delete 520 merged local branches; prune origin (merged + `t3/*`,`haiku/pr-*`,`drain/*`,`tmp/*`,`worktree-wf_*`); remove import remotes + stale remote-tracking refs; delete dead `server/integration/` and stray `__pycache__`/`egg-info` | **done 2026-11-27** |
 | W5 protocol-surface | `feat/remove-dormant-policy-fields` | remove `DestinationPolicy` fields 10/11 + both enums from wire (reserved), regenerate bindings, update server code/docs/conformance fixtures/changelogs (cross-project commit) | **merged 2026-11-27** (`fb9ecefa`, root `make check` green) |
-| W6 ci-improvements | `feat/ci-path-filters-smoke` | job-level `paths` filters in ci.yml; stack-smoke job (docker runner: compose up → REST+proxy+CONNECT assertions → down); update README CI section + test-strategy.md to match | pending — after W1–W4 merge |
+| W6 ci-improvements | `feat/ci-path-filters-smoke` | job-level `paths` filters in ci.yml; stack-smoke job (docker runner: compose up → REST+proxy+CONNECT assertions → down); update README CI section + test-strategy.md to match | **merged 2026-11-27** (`12b9c307`); runner acceptance pending live CI run |
 
 Merge order: W1, W2, W3, W4 (each merged to main + pushed individually), then W5 ∥ W6, then final `make check`.
 
@@ -56,3 +56,11 @@ Merge order: W1, W2, W3, W4 (each merged to main + pushed individually), then W5
   3 stale remote-tracking refs removed, dead `server/integration/`, `server/examples/python/`, all stray
   `__pycache__`/`egg-info`/`.ruff_cache` removed. Local `drain/pr237` + `drain/tmp` force-deleted after
   verifying their unique commits duplicate already-merged PR work.
+- 2026-11-27: W5 + W6 + W3 merged; root `make check` green on the merged tree after deleting the empty
+  `sdks/python/straw/egress/` ghost dir (W4 left it; Python namespace detection broke the public-surface
+  test on the main checkout only — see Trap note).
+- 2026-11-27: W5 retro run. Pursued: deleted stray empty `/tmp/.git` (Go buildvcs trap, hit by W2/W3/W5),
+  added a one-line diagnostic hint to `check-generated`'s failure path, recorded throwaway-Go-program note.
+  Rejected: gofmt pre-gate (existing gci guardrail already worked). CI note: rapid merges +
+  cancel-in-progress cancelled runs 83909–83916 before they executed; run 83917 (wiki-only push) is the
+  first live test of the job-level `paths` keys (expect all jobs skipped + ok pass).

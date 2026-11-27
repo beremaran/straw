@@ -24,3 +24,17 @@ User decisions, 2026-11-27, for the sprint addressing the review defects:
   URLs recorded here for reversibility. Stale remote-tracking refs exist for deleted remotes: `source/`,
   `straw-research/`, `migration/`.
 - `server/integration/` is untracked (dead dir, stale `.pyc` only) — disk cleanup, not a commit.
+
+## Traps learned (retro of W5, 2026-11-27)
+
+- **Stray empty `/tmp/.git` dir** (root cause found by the W5 retro): Go's buildvcs root walk
+  matches only `.git` *directories*, so a git *worktree* under /tmp (whose `.git` is a file)
+  resolves upward to /tmp; with an empty `/tmp/.git` present, `go build`/`go test` fail with
+  `error obtaining VCS status: exit status 128`. Hit by three sessions (W2, W3, W5).
+  **Deleted 2026-11-27 (verified empty).** If the error recurs: `rmdir /tmp/.git` and check
+  what recreated it. `go run` is unaffected (AutoVCS off).
+- **`check-generated` ordering trap**: it compares regenerated bindings against HEAD, so after a
+  proto change the regenerated files must be *committed before* `make check` passes. A one-line
+  diagnostic hint on the failure path was added to the root Makefile (2026-11-27).
+- **Throwaway Go programs**: the repo root is not a Go module — put scratch programs inside an
+  existing workspace module (e.g. `bindings/go/`) to `go run` them.

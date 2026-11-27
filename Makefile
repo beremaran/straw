@@ -10,8 +10,10 @@ LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
 
+# check-generated compares regenerated bindings against HEAD (committed state).
+# After a proto change, commit the regenerated bindings first, then run make check.
 check-generated: generate
-	git diff --exit-code -- $(GENERATED_BINDINGS)
+	git diff --exit-code -- $(GENERATED_BINDINGS) || { echo "check-generated: generated bindings differ from HEAD. Commit the regenerated bindings (make generate) first, then re-run."; exit 1; }
 	test -z "$$(git status --porcelain -- $(GENERATED_BINDINGS))"
 
 python-lint:
