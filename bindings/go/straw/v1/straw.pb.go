@@ -562,97 +562,6 @@ func (WorkerHealth) EnumDescriptor() ([]byte, []int) {
 	return file_straw_v1_straw_proto_rawDescGZIP(), []int{8}
 }
 
-type SniHostMismatchPolicy int32
-
-const (
-	// Zero keeps the existing strict policy for messages that omit this field.
-	SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED SniHostMismatchPolicy = 0
-)
-
-// Enum value maps for SniHostMismatchPolicy.
-var (
-	SniHostMismatchPolicy_name = map[int32]string{
-		0: "SNI_HOST_MISMATCH_POLICY_UNSPECIFIED",
-	}
-	SniHostMismatchPolicy_value = map[string]int32{
-		"SNI_HOST_MISMATCH_POLICY_UNSPECIFIED": 0,
-	}
-)
-
-func (x SniHostMismatchPolicy) Enum() *SniHostMismatchPolicy {
-	p := new(SniHostMismatchPolicy)
-	*p = x
-	return p
-}
-
-func (x SniHostMismatchPolicy) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (SniHostMismatchPolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[9].Descriptor()
-}
-
-func (SniHostMismatchPolicy) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[9]
-}
-
-func (x SniHostMismatchPolicy) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use SniHostMismatchPolicy.Descriptor instead.
-func (SniHostMismatchPolicy) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{9}
-}
-
-type RedirectPolicy int32
-
-const (
-	// Unspecified retains the existing no-follow behavior.
-	RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED   RedirectPolicy = 0
-	RedirectPolicy_REDIRECT_POLICY_FOLLOW_STRICT RedirectPolicy = 1
-)
-
-// Enum value maps for RedirectPolicy.
-var (
-	RedirectPolicy_name = map[int32]string{
-		0: "REDIRECT_POLICY_UNSPECIFIED",
-		1: "REDIRECT_POLICY_FOLLOW_STRICT",
-	}
-	RedirectPolicy_value = map[string]int32{
-		"REDIRECT_POLICY_UNSPECIFIED":   0,
-		"REDIRECT_POLICY_FOLLOW_STRICT": 1,
-	}
-)
-
-func (x RedirectPolicy) Enum() *RedirectPolicy {
-	p := new(RedirectPolicy)
-	*p = x
-	return p
-}
-
-func (x RedirectPolicy) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (RedirectPolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[10].Descriptor()
-}
-
-func (RedirectPolicy) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[10]
-}
-
-func (x RedirectPolicy) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use RedirectPolicy.Descriptor instead.
-func (RedirectPolicy) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{10}
-}
-
 type DestinationResolutionMode int32
 
 const (
@@ -689,11 +598,11 @@ func (x DestinationResolutionMode) String() string {
 }
 
 func (DestinationResolutionMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[11].Descriptor()
+	return file_straw_v1_straw_proto_enumTypes[9].Descriptor()
 }
 
 func (DestinationResolutionMode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[11]
+	return &file_straw_v1_straw_proto_enumTypes[9]
 }
 
 func (x DestinationResolutionMode) Number() protoreflect.EnumNumber {
@@ -702,7 +611,7 @@ func (x DestinationResolutionMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use DestinationResolutionMode.Descriptor instead.
 func (DestinationResolutionMode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{11}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{9}
 }
 
 type Envelope struct {
@@ -2478,22 +2387,20 @@ func (x *InjectionOperation) GetValue() []byte {
 }
 
 type DestinationPolicy struct {
-	state                 protoimpl.MessageState    `protogen:"open.v1"`
-	AllowPrivateRanges    bool                      `protobuf:"varint,1,opt,name=allow_private_ranges,json=allowPrivateRanges,proto3" json:"allow_private_ranges,omitempty"`
-	AllowLoopback         bool                      `protobuf:"varint,2,opt,name=allow_loopback,json=allowLoopback,proto3" json:"allow_loopback,omitempty"`
-	AllowLinkLocal        bool                      `protobuf:"varint,3,opt,name=allow_link_local,json=allowLinkLocal,proto3" json:"allow_link_local,omitempty"`
-	AllowMulticast        bool                      `protobuf:"varint,4,opt,name=allow_multicast,json=allowMulticast,proto3" json:"allow_multicast,omitempty"`
-	AllowMetadataIps      bool                      `protobuf:"varint,5,opt,name=allow_metadata_ips,json=allowMetadataIps,proto3" json:"allow_metadata_ips,omitempty"`
-	DeniedCidrs           []string                  `protobuf:"bytes,6,rep,name=denied_cidrs,json=deniedCidrs,proto3" json:"denied_cidrs,omitempty"`
-	AllowedCidrs          []string                  `protobuf:"bytes,7,rep,name=allowed_cidrs,json=allowedCidrs,proto3" json:"allowed_cidrs,omitempty"`
-	DeniedHostSuffixes    []string                  `protobuf:"bytes,8,rep,name=denied_host_suffixes,json=deniedHostSuffixes,proto3" json:"denied_host_suffixes,omitempty"`
-	DeniedCnameSuffixes   []string                  `protobuf:"bytes,9,rep,name=denied_cname_suffixes,json=deniedCnameSuffixes,proto3" json:"denied_cname_suffixes,omitempty"`
-	SniHostMismatchPolicy SniHostMismatchPolicy     `protobuf:"varint,10,opt,name=sni_host_mismatch_policy,json=sniHostMismatchPolicy,proto3,enum=straw.v1.SniHostMismatchPolicy" json:"sni_host_mismatch_policy,omitempty"`
-	RedirectPolicy        RedirectPolicy            `protobuf:"varint,11,opt,name=redirect_policy,json=redirectPolicy,proto3,enum=straw.v1.RedirectPolicy" json:"redirect_policy,omitempty"`
-	PolicyVersion         string                    `protobuf:"bytes,12,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
-	ResolutionMode        DestinationResolutionMode `protobuf:"varint,13,opt,name=resolution_mode,json=resolutionMode,proto3,enum=straw.v1.DestinationResolutionMode" json:"resolution_mode,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state               protoimpl.MessageState    `protogen:"open.v1"`
+	AllowPrivateRanges  bool                      `protobuf:"varint,1,opt,name=allow_private_ranges,json=allowPrivateRanges,proto3" json:"allow_private_ranges,omitempty"`
+	AllowLoopback       bool                      `protobuf:"varint,2,opt,name=allow_loopback,json=allowLoopback,proto3" json:"allow_loopback,omitempty"`
+	AllowLinkLocal      bool                      `protobuf:"varint,3,opt,name=allow_link_local,json=allowLinkLocal,proto3" json:"allow_link_local,omitempty"`
+	AllowMulticast      bool                      `protobuf:"varint,4,opt,name=allow_multicast,json=allowMulticast,proto3" json:"allow_multicast,omitempty"`
+	AllowMetadataIps    bool                      `protobuf:"varint,5,opt,name=allow_metadata_ips,json=allowMetadataIps,proto3" json:"allow_metadata_ips,omitempty"`
+	DeniedCidrs         []string                  `protobuf:"bytes,6,rep,name=denied_cidrs,json=deniedCidrs,proto3" json:"denied_cidrs,omitempty"`
+	AllowedCidrs        []string                  `protobuf:"bytes,7,rep,name=allowed_cidrs,json=allowedCidrs,proto3" json:"allowed_cidrs,omitempty"`
+	DeniedHostSuffixes  []string                  `protobuf:"bytes,8,rep,name=denied_host_suffixes,json=deniedHostSuffixes,proto3" json:"denied_host_suffixes,omitempty"`
+	DeniedCnameSuffixes []string                  `protobuf:"bytes,9,rep,name=denied_cname_suffixes,json=deniedCnameSuffixes,proto3" json:"denied_cname_suffixes,omitempty"`
+	PolicyVersion       string                    `protobuf:"bytes,12,opt,name=policy_version,json=policyVersion,proto3" json:"policy_version,omitempty"`
+	ResolutionMode      DestinationResolutionMode `protobuf:"varint,13,opt,name=resolution_mode,json=resolutionMode,proto3,enum=straw.v1.DestinationResolutionMode" json:"resolution_mode,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *DestinationPolicy) Reset() {
@@ -2587,20 +2494,6 @@ func (x *DestinationPolicy) GetDeniedCnameSuffixes() []string {
 		return x.DeniedCnameSuffixes
 	}
 	return nil
-}
-
-func (x *DestinationPolicy) GetSniHostMismatchPolicy() SniHostMismatchPolicy {
-	if x != nil {
-		return x.SniHostMismatchPolicy
-	}
-	return SniHostMismatchPolicy_SNI_HOST_MISMATCH_POLICY_UNSPECIFIED
-}
-
-func (x *DestinationPolicy) GetRedirectPolicy() RedirectPolicy {
-	if x != nil {
-		return x.RedirectPolicy
-	}
-	return RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED
 }
 
 func (x *DestinationPolicy) GetPolicyVersion() string {
@@ -3342,7 +3235,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x02op\x18\x01 \x01(\x0e2 .straw.v1.InjectionOperationTypeR\x02op\x12\x1f\n" +
 	"\vheader_name\x18\x02 \x01(\tR\n" +
 	"headerName\x12\x14\n" +
-	"\x05value\x18\x03 \x01(\fR\x05value\"\xad\x05\n" +
+	"\x05value\x18\x03 \x01(\fR\x05value\"\xc7\x04\n" +
 	"\x11DestinationPolicy\x120\n" +
 	"\x14allow_private_ranges\x18\x01 \x01(\bR\x12allowPrivateRanges\x12%\n" +
 	"\x0eallow_loopback\x18\x02 \x01(\bR\rallowLoopback\x12(\n" +
@@ -3352,12 +3245,10 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\fdenied_cidrs\x18\x06 \x03(\tR\vdeniedCidrs\x12#\n" +
 	"\rallowed_cidrs\x18\a \x03(\tR\fallowedCidrs\x120\n" +
 	"\x14denied_host_suffixes\x18\b \x03(\tR\x12deniedHostSuffixes\x122\n" +
-	"\x15denied_cname_suffixes\x18\t \x03(\tR\x13deniedCnameSuffixes\x12X\n" +
-	"\x18sni_host_mismatch_policy\x18\n" +
-	" \x01(\x0e2\x1f.straw.v1.SniHostMismatchPolicyR\x15sniHostMismatchPolicy\x12A\n" +
-	"\x0fredirect_policy\x18\v \x01(\x0e2\x18.straw.v1.RedirectPolicyR\x0eredirectPolicy\x12%\n" +
+	"\x15denied_cname_suffixes\x18\t \x03(\tR\x13deniedCnameSuffixes\x12%\n" +
 	"\x0epolicy_version\x18\f \x01(\tR\rpolicyVersion\x12L\n" +
-	"\x0fresolution_mode\x18\r \x01(\x0e2#.straw.v1.DestinationResolutionModeR\x0eresolutionMode\"\xa0\x01\n" +
+	"\x0fresolution_mode\x18\r \x01(\x0e2#.straw.v1.DestinationResolutionModeR\x0eresolutionModeJ\x04\b\n" +
+	"\x10\vJ\x04\b\v\x10\fR\x18sni_host_mismatch_policyR\x0fredirect_policy\"\xa0\x01\n" +
 	"\fBodyRefFrame\x12%\n" +
 	"\x02s3\x18\x01 \x01(\v2\x13.straw.v1.S3BodyRefH\x00R\x02s3\x12.\n" +
 	"\x13expected_size_bytes\x18\n" +
@@ -3478,12 +3369,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x1fINJECTION_OPERATION_TYPE_REMOVE\x10\x03*\x83\x01\n" +
 	"\fWorkerHealth\x12\x1d\n" +
 	"\x19WORKER_HEALTH_UNSPECIFIED\x10\x00\x12\x17\n" +
-	"\x13WORKER_HEALTH_READY\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*\x16WORKER_HEALTH_DEGRADED*\x17WORKER_HEALTH_UNHEALTHY*~\n" +
-	"\x15SniHostMismatchPolicy\x12(\n" +
-	"$SNI_HOST_MISMATCH_POLICY_UNSPECIFIED\x10\x00\"\x04\b\x01\x10\x01\"\x04\b\x02\x10\x02*\x16SNI_HOST_MISMATCH_WARN*\x17SNI_HOST_MISMATCH_ALLOW*T\n" +
-	"\x0eRedirectPolicy\x12\x1f\n" +
-	"\x1bREDIRECT_POLICY_UNSPECIFIED\x10\x00\x12!\n" +
-	"\x1dREDIRECT_POLICY_FOLLOW_STRICT\x10\x01*\x8a\x02\n" +
+	"\x13WORKER_HEALTH_READY\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*\x16WORKER_HEALTH_DEGRADED*\x17WORKER_HEALTH_UNHEALTHY*\x8a\x02\n" +
 	"\x19DestinationResolutionMode\x12+\n" +
 	"'DESTINATION_RESOLUTION_MODE_UNSPECIFIED\x10\x00\x12,\n" +
 	"(DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL\x10\x01\x125\n" +
@@ -3502,7 +3388,7 @@ func file_straw_v1_straw_proto_rawDescGZIP() []byte {
 	return file_straw_v1_straw_proto_rawDescData
 }
 
-var file_straw_v1_straw_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_straw_v1_straw_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_straw_v1_straw_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_straw_v1_straw_proto_goTypes = []any{
 	(ErrorCode)(0),                   // 0: straw.v1.ErrorCode
@@ -3514,95 +3400,91 @@ var file_straw_v1_straw_proto_goTypes = []any{
 	(PayloadCaptureDecision)(0),      // 6: straw.v1.PayloadCaptureDecision
 	(InjectionOperationType)(0),      // 7: straw.v1.InjectionOperationType
 	(WorkerHealth)(0),                // 8: straw.v1.WorkerHealth
-	(SniHostMismatchPolicy)(0),       // 9: straw.v1.SniHostMismatchPolicy
-	(RedirectPolicy)(0),              // 10: straw.v1.RedirectPolicy
-	(DestinationResolutionMode)(0),   // 11: straw.v1.DestinationResolutionMode
-	(*Envelope)(nil),                 // 12: straw.v1.Envelope
-	(*RegisterRequest)(nil),          // 13: straw.v1.RegisterRequest
-	(*RegisterAck)(nil),              // 14: straw.v1.RegisterAck
-	(*RegisterAckSuccess)(nil),       // 15: straw.v1.RegisterAckSuccess
-	(*HeartbeatRequest)(nil),         // 16: straw.v1.HeartbeatRequest
-	(*HeartbeatAck)(nil),             // 17: straw.v1.HeartbeatAck
-	(*HeartbeatAckSuccess)(nil),      // 18: straw.v1.HeartbeatAckSuccess
-	(*RuntimeConfigSnapshot)(nil),    // 19: straw.v1.RuntimeConfigSnapshot
-	(*RuntimeWorkerSetting)(nil),     // 20: straw.v1.RuntimeWorkerSetting
-	(*RuntimeConfigAck)(nil),         // 21: straw.v1.RuntimeConfigAck
-	(*AssignRequest)(nil),            // 22: straw.v1.AssignRequest
-	(*AssignAck)(nil),                // 23: straw.v1.AssignAck
-	(*StreamFrame)(nil),              // 24: straw.v1.StreamFrame
-	(*Header)(nil),                   // 25: straw.v1.Header
-	(*DataFrame)(nil),                // 26: straw.v1.DataFrame
-	(*CreditFrame)(nil),              // 27: straw.v1.CreditFrame
-	(*ErrorFrame)(nil),               // 28: straw.v1.ErrorFrame
-	(*RetryInfo)(nil),                // 29: straw.v1.RetryInfo
-	(*EndFrame)(nil),                 // 30: straw.v1.EndFrame
-	(*CancelFrame)(nil),              // 31: straw.v1.CancelFrame
-	(*CancelledFrame)(nil),           // 32: straw.v1.CancelledFrame
-	(*TrailersFrame)(nil),            // 33: straw.v1.TrailersFrame
-	(*InjectionOperation)(nil),       // 34: straw.v1.InjectionOperation
-	(*DestinationPolicy)(nil),        // 35: straw.v1.DestinationPolicy
-	(*BodyRefFrame)(nil),             // 36: straw.v1.BodyRefFrame
-	(*S3BodyRef)(nil),                // 37: straw.v1.S3BodyRef
-	(*UpstreamProxyInstruction)(nil), // 38: straw.v1.UpstreamProxyInstruction
-	(*RequestStart)(nil),             // 39: straw.v1.RequestStart
-	(*FingerprintInstruction)(nil),   // 40: straw.v1.FingerprintInstruction
-	(*OutboundStartFrame)(nil),       // 41: straw.v1.OutboundStartFrame
-	(*ResponseStart)(nil),            // 42: straw.v1.ResponseStart
-	(*RegisterRequest_PoolRef)(nil),  // 43: straw.v1.RegisterRequest.PoolRef
-	nil,                              // 44: straw.v1.ErrorFrame.DetailsEntry
-	nil,                              // 45: straw.v1.RequestStart.RoutingMetadataEntry
+	(DestinationResolutionMode)(0),   // 9: straw.v1.DestinationResolutionMode
+	(*Envelope)(nil),                 // 10: straw.v1.Envelope
+	(*RegisterRequest)(nil),          // 11: straw.v1.RegisterRequest
+	(*RegisterAck)(nil),              // 12: straw.v1.RegisterAck
+	(*RegisterAckSuccess)(nil),       // 13: straw.v1.RegisterAckSuccess
+	(*HeartbeatRequest)(nil),         // 14: straw.v1.HeartbeatRequest
+	(*HeartbeatAck)(nil),             // 15: straw.v1.HeartbeatAck
+	(*HeartbeatAckSuccess)(nil),      // 16: straw.v1.HeartbeatAckSuccess
+	(*RuntimeConfigSnapshot)(nil),    // 17: straw.v1.RuntimeConfigSnapshot
+	(*RuntimeWorkerSetting)(nil),     // 18: straw.v1.RuntimeWorkerSetting
+	(*RuntimeConfigAck)(nil),         // 19: straw.v1.RuntimeConfigAck
+	(*AssignRequest)(nil),            // 20: straw.v1.AssignRequest
+	(*AssignAck)(nil),                // 21: straw.v1.AssignAck
+	(*StreamFrame)(nil),              // 22: straw.v1.StreamFrame
+	(*Header)(nil),                   // 23: straw.v1.Header
+	(*DataFrame)(nil),                // 24: straw.v1.DataFrame
+	(*CreditFrame)(nil),              // 25: straw.v1.CreditFrame
+	(*ErrorFrame)(nil),               // 26: straw.v1.ErrorFrame
+	(*RetryInfo)(nil),                // 27: straw.v1.RetryInfo
+	(*EndFrame)(nil),                 // 28: straw.v1.EndFrame
+	(*CancelFrame)(nil),              // 29: straw.v1.CancelFrame
+	(*CancelledFrame)(nil),           // 30: straw.v1.CancelledFrame
+	(*TrailersFrame)(nil),            // 31: straw.v1.TrailersFrame
+	(*InjectionOperation)(nil),       // 32: straw.v1.InjectionOperation
+	(*DestinationPolicy)(nil),        // 33: straw.v1.DestinationPolicy
+	(*BodyRefFrame)(nil),             // 34: straw.v1.BodyRefFrame
+	(*S3BodyRef)(nil),                // 35: straw.v1.S3BodyRef
+	(*UpstreamProxyInstruction)(nil), // 36: straw.v1.UpstreamProxyInstruction
+	(*RequestStart)(nil),             // 37: straw.v1.RequestStart
+	(*FingerprintInstruction)(nil),   // 38: straw.v1.FingerprintInstruction
+	(*OutboundStartFrame)(nil),       // 39: straw.v1.OutboundStartFrame
+	(*ResponseStart)(nil),            // 40: straw.v1.ResponseStart
+	(*RegisterRequest_PoolRef)(nil),  // 41: straw.v1.RegisterRequest.PoolRef
+	nil,                              // 42: straw.v1.ErrorFrame.DetailsEntry
+	nil,                              // 43: straw.v1.RequestStart.RoutingMetadataEntry
 }
 var file_straw_v1_straw_proto_depIdxs = []int32{
-	13, // 0: straw.v1.Envelope.register_request:type_name -> straw.v1.RegisterRequest
-	14, // 1: straw.v1.Envelope.register_ack:type_name -> straw.v1.RegisterAck
-	16, // 2: straw.v1.Envelope.heartbeat_request:type_name -> straw.v1.HeartbeatRequest
-	17, // 3: straw.v1.Envelope.heartbeat_ack:type_name -> straw.v1.HeartbeatAck
-	22, // 4: straw.v1.Envelope.assign_request:type_name -> straw.v1.AssignRequest
-	23, // 5: straw.v1.Envelope.assign_ack:type_name -> straw.v1.AssignAck
-	24, // 6: straw.v1.Envelope.stream_frame:type_name -> straw.v1.StreamFrame
+	11, // 0: straw.v1.Envelope.register_request:type_name -> straw.v1.RegisterRequest
+	12, // 1: straw.v1.Envelope.register_ack:type_name -> straw.v1.RegisterAck
+	14, // 2: straw.v1.Envelope.heartbeat_request:type_name -> straw.v1.HeartbeatRequest
+	15, // 3: straw.v1.Envelope.heartbeat_ack:type_name -> straw.v1.HeartbeatAck
+	20, // 4: straw.v1.Envelope.assign_request:type_name -> straw.v1.AssignRequest
+	21, // 5: straw.v1.Envelope.assign_ack:type_name -> straw.v1.AssignAck
+	22, // 6: straw.v1.Envelope.stream_frame:type_name -> straw.v1.StreamFrame
 	4,  // 7: straw.v1.RegisterRequest.executor_type:type_name -> straw.v1.ExecutorType
-	43, // 8: straw.v1.RegisterRequest.allowed_pools:type_name -> straw.v1.RegisterRequest.PoolRef
+	41, // 8: straw.v1.RegisterRequest.allowed_pools:type_name -> straw.v1.RegisterRequest.PoolRef
 	5,  // 9: straw.v1.RegisterRequest.supported_ingress_modes:type_name -> straw.v1.IngressMode
-	15, // 10: straw.v1.RegisterAck.success:type_name -> straw.v1.RegisterAckSuccess
+	13, // 10: straw.v1.RegisterAck.success:type_name -> straw.v1.RegisterAckSuccess
 	8,  // 11: straw.v1.HeartbeatRequest.health:type_name -> straw.v1.WorkerHealth
-	18, // 12: straw.v1.HeartbeatAck.success:type_name -> straw.v1.HeartbeatAckSuccess
-	20, // 13: straw.v1.RuntimeConfigSnapshot.worker_settings:type_name -> straw.v1.RuntimeWorkerSetting
+	16, // 12: straw.v1.HeartbeatAck.success:type_name -> straw.v1.HeartbeatAckSuccess
+	18, // 13: straw.v1.RuntimeConfigSnapshot.worker_settings:type_name -> straw.v1.RuntimeWorkerSetting
 	3,  // 14: straw.v1.AssignRequest.mode:type_name -> straw.v1.RequestMode
 	2,  // 15: straw.v1.AssignAck.code:type_name -> straw.v1.AssignAckCode
-	39, // 16: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
-	41, // 17: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
-	42, // 18: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
-	26, // 19: straw.v1.StreamFrame.data:type_name -> straw.v1.DataFrame
-	27, // 20: straw.v1.StreamFrame.credit:type_name -> straw.v1.CreditFrame
-	36, // 21: straw.v1.StreamFrame.body_ref:type_name -> straw.v1.BodyRefFrame
-	31, // 22: straw.v1.StreamFrame.cancel:type_name -> straw.v1.CancelFrame
-	28, // 23: straw.v1.StreamFrame.error:type_name -> straw.v1.ErrorFrame
-	33, // 24: straw.v1.StreamFrame.trailers:type_name -> straw.v1.TrailersFrame
-	30, // 25: straw.v1.StreamFrame.end:type_name -> straw.v1.EndFrame
-	32, // 26: straw.v1.StreamFrame.cancelled:type_name -> straw.v1.CancelledFrame
+	37, // 16: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
+	39, // 17: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
+	40, // 18: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
+	24, // 19: straw.v1.StreamFrame.data:type_name -> straw.v1.DataFrame
+	25, // 20: straw.v1.StreamFrame.credit:type_name -> straw.v1.CreditFrame
+	34, // 21: straw.v1.StreamFrame.body_ref:type_name -> straw.v1.BodyRefFrame
+	29, // 22: straw.v1.StreamFrame.cancel:type_name -> straw.v1.CancelFrame
+	26, // 23: straw.v1.StreamFrame.error:type_name -> straw.v1.ErrorFrame
+	31, // 24: straw.v1.StreamFrame.trailers:type_name -> straw.v1.TrailersFrame
+	28, // 25: straw.v1.StreamFrame.end:type_name -> straw.v1.EndFrame
+	30, // 26: straw.v1.StreamFrame.cancelled:type_name -> straw.v1.CancelledFrame
 	0,  // 27: straw.v1.ErrorFrame.code:type_name -> straw.v1.ErrorCode
 	1,  // 28: straw.v1.ErrorFrame.timeout_type:type_name -> straw.v1.TimeoutType
-	44, // 29: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
-	29, // 30: straw.v1.ErrorFrame.retry:type_name -> straw.v1.RetryInfo
-	25, // 31: straw.v1.TrailersFrame.headers:type_name -> straw.v1.Header
+	42, // 29: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
+	27, // 30: straw.v1.ErrorFrame.retry:type_name -> straw.v1.RetryInfo
+	23, // 31: straw.v1.TrailersFrame.headers:type_name -> straw.v1.Header
 	7,  // 32: straw.v1.InjectionOperation.op:type_name -> straw.v1.InjectionOperationType
-	9,  // 33: straw.v1.DestinationPolicy.sni_host_mismatch_policy:type_name -> straw.v1.SniHostMismatchPolicy
-	10, // 34: straw.v1.DestinationPolicy.redirect_policy:type_name -> straw.v1.RedirectPolicy
-	11, // 35: straw.v1.DestinationPolicy.resolution_mode:type_name -> straw.v1.DestinationResolutionMode
-	37, // 36: straw.v1.BodyRefFrame.s3:type_name -> straw.v1.S3BodyRef
-	25, // 37: straw.v1.RequestStart.headers:type_name -> straw.v1.Header
-	45, // 38: straw.v1.RequestStart.routing_metadata:type_name -> straw.v1.RequestStart.RoutingMetadataEntry
-	6,  // 39: straw.v1.RequestStart.payload_capture_decision:type_name -> straw.v1.PayloadCaptureDecision
-	40, // 40: straw.v1.RequestStart.fingerprint_instruction:type_name -> straw.v1.FingerprintInstruction
-	34, // 41: straw.v1.RequestStart.injection_operations:type_name -> straw.v1.InjectionOperation
-	35, // 42: straw.v1.RequestStart.destination_policy:type_name -> straw.v1.DestinationPolicy
-	38, // 43: straw.v1.RequestStart.upstream_proxy:type_name -> straw.v1.UpstreamProxyInstruction
-	25, // 44: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
-	45, // [45:45] is the sub-list for method output_type
-	45, // [45:45] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	9,  // 33: straw.v1.DestinationPolicy.resolution_mode:type_name -> straw.v1.DestinationResolutionMode
+	35, // 34: straw.v1.BodyRefFrame.s3:type_name -> straw.v1.S3BodyRef
+	23, // 35: straw.v1.RequestStart.headers:type_name -> straw.v1.Header
+	43, // 36: straw.v1.RequestStart.routing_metadata:type_name -> straw.v1.RequestStart.RoutingMetadataEntry
+	6,  // 37: straw.v1.RequestStart.payload_capture_decision:type_name -> straw.v1.PayloadCaptureDecision
+	38, // 38: straw.v1.RequestStart.fingerprint_instruction:type_name -> straw.v1.FingerprintInstruction
+	32, // 39: straw.v1.RequestStart.injection_operations:type_name -> straw.v1.InjectionOperation
+	33, // 40: straw.v1.RequestStart.destination_policy:type_name -> straw.v1.DestinationPolicy
+	36, // 41: straw.v1.RequestStart.upstream_proxy:type_name -> straw.v1.UpstreamProxyInstruction
+	23, // 42: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
+	43, // [43:43] is the sub-list for method output_type
+	43, // [43:43] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_straw_v1_straw_proto_init() }
@@ -3649,7 +3531,7 @@ func file_straw_v1_straw_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_straw_v1_straw_proto_rawDesc), len(file_straw_v1_straw_proto_rawDesc)),
-			NumEnums:      12,
+			NumEnums:      10,
 			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   0,

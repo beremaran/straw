@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Remove `DestinationPolicy.sni_host_mismatch_policy` (field 10) and `DestinationPolicy.redirect_policy` (field 11)
+  along with the `SniHostMismatchPolicy` and `RedirectPolicy` enums. Reserve the removed field numbers and names.
+  Both values were never enforced: Control always sent `UNSPECIFIED`, and Egress rejected anything else. This is a
+  pre-1.0 wire change.
 - Remove handwritten validation from the Go bindings so they contain generated protocol code only.
 - Rename enum values to satisfy Buf's standard prefix and zero-value lint rules. Keep every wire number and zero-value
   behavior: strict SNI mismatch, no-follow redirects, and no payload capture. Generated constant names and protobuf JSON

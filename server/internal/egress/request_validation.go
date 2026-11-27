@@ -30,10 +30,6 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 		}
 	}
 
-	if start.GetDestinationPolicy().GetRedirectPolicy() != strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidRequestStartFact)
-	}
-
 	failure := validateDestinationResolutionMode(start)
 	if failure != nil {
 		return failure
@@ -111,14 +107,6 @@ func validateRequestStart(start *strawpb.RequestStart) error {
 }
 
 func validServerDestinationPolicy(policy *strawpb.DestinationPolicy) bool {
-	if _, ok := strawpb.SniHostMismatchPolicy_name[int32(policy.GetSniHostMismatchPolicy())]; !ok {
-		return false
-	}
-
-	if _, ok := strawpb.RedirectPolicy_name[int32(policy.GetRedirectPolicy())]; !ok {
-		return false
-	}
-
 	if _, ok := strawpb.DestinationResolutionMode_name[int32(policy.GetResolutionMode())]; !ok {
 		return false
 	}

@@ -7,6 +7,9 @@ are tagged.
 
 ### Changed
 
+- Remove the dormant `DestinationPolicy.sni_host_mismatch_policy` and `redirect_policy` wire fields, their enums,
+  the Egress validation that rejected non-`UNSPECIFIED` values, and the Control assignments that always sent
+  `UNSPECIFIED`. Straw still never follows HTTP redirects.
 - Use typed body modes, rollout states, worker actions, and receipt states and directions. REST and receipt JSON values stay the same, and configuration audit actions keep their existing string values while parsing into structured kinds and data.
 - Keep one local and one production Compose stack with one Control/Egress JSON pair per environment. Move optional HA, TLS, runtime-administration, and receipt setup to manual documentation snippets.
 - Keep protocol validation at the Go SDK and server boundaries after removing handwritten validation from generated bindings.

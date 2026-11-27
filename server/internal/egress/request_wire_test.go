@@ -118,28 +118,6 @@ func TestRequestStartUpstreamProxyInvariants(t *testing.T) {
 	}
 }
 
-func TestRequestStartRejectsUnknownDestinationPolicyEnums(t *testing.T) {
-	tests := []struct {
-		name   string
-		policy func(*strawpb.DestinationPolicy)
-	}{
-		{name: "SNI host mismatch", policy: func(p *strawpb.DestinationPolicy) { p.SniHostMismatchPolicy = strawpb.SniHostMismatchPolicy(1) }},
-		{name: "redirect", policy: func(p *strawpb.DestinationPolicy) { p.RedirectPolicy = strawpb.RedirectPolicy(99) }},
-	}
-
-	for _, test := range tests {
-		t.Run(test.name, func(t *testing.T) {
-			start := &strawpb.RequestStart{DestinationPolicy: &strawpb.DestinationPolicy{
-				ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
-			}}
-			test.policy(start.DestinationPolicy)
-			if validateRequestStart(start) == nil {
-				t.Fatal("unknown destination policy enum passed validation")
-			}
-		})
-	}
-}
-
 func TestRequestStartRejectsInvalidUpstreamProxyInstruction(t *testing.T) {
 	tests := []struct {
 		name   string

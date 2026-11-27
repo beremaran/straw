@@ -158,7 +158,6 @@ func TestExecutorUpstreamConnectionPoolValidatesBeforeReuse(t *testing.T) {
 
 	frames = exec.ExecuteWithDeployment(context.Background(), testTenantA, requestStart(target, &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.77/32"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	}), nil, 1, nil)
 	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED {
@@ -189,7 +188,6 @@ func TestExecutorUpstreamConnectionPoolKeyIncludesIsolationFields(t *testing.T) 
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
 	base := requestStart("http://unit.test:8080", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.0/24"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	})
 
@@ -448,7 +446,6 @@ func TestExecutorBaselineUsesExistingRetryAndPoolBoundaries(t *testing.T) {
 	exec := NewExecutor(ExecutorOptions{Resolver: resolver, Pool: UpstreamConnectionPoolOptions{Enabled: true}})
 	base := requestStart("http://unit.test:8080", &strawpb.DestinationPolicy{
 		AllowedCidrs:   []string{"203.0.113.0/24"},
-		RedirectPolicy: strawpb.RedirectPolicy_REDIRECT_POLICY_UNSPECIFIED,
 		ResolutionMode: strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL,
 	})
 	target, failure := parseTarget(base)

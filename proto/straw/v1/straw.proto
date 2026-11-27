@@ -101,20 +101,6 @@ enum WorkerHealth {
   WORKER_HEALTH_READY = 1;
 }
 
-enum SniHostMismatchPolicy {
-  reserved 1, 2;
-  reserved "SNI_HOST_MISMATCH_WARN", "SNI_HOST_MISMATCH_ALLOW";
-
-  // Zero keeps the existing strict policy for messages that omit this field.
-  SNI_HOST_MISMATCH_POLICY_UNSPECIFIED = 0;
-}
-
-enum RedirectPolicy {
-  // Unspecified retains the existing no-follow behavior.
-  REDIRECT_POLICY_UNSPECIFIED = 0;
-  REDIRECT_POLICY_FOLLOW_STRICT = 1;
-}
-
 enum DestinationResolutionMode {
   reserved "DESTINATION_RESOLUTION_PROVIDER_ADAPTER";
 
@@ -330,6 +316,9 @@ message InjectionOperation {
 }
 
 message DestinationPolicy {
+  reserved 10, 11;
+  reserved "sni_host_mismatch_policy", "redirect_policy";
+
   bool allow_private_ranges = 1;
   bool allow_loopback = 2;
   bool allow_link_local = 3;
@@ -339,8 +328,6 @@ message DestinationPolicy {
   repeated string allowed_cidrs = 7;
   repeated string denied_host_suffixes = 8;
   repeated string denied_cname_suffixes = 9;
-  SniHostMismatchPolicy sni_host_mismatch_policy = 10;
-  RedirectPolicy redirect_policy = 11;
   string policy_version = 12;
   DestinationResolutionMode resolution_mode = 13;
 }
