@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add a `WithTimeout` functional option for the REST client. It sets the overall request deadline on the client's
+  internal `*http.Client`; a client supplied through `WithHTTPClient` takes precedence and is used unchanged.
+- Add `examples/egress-worker`, a minimal custom worker that registers with one pool, performs plain outbound HTTP
+  requests through the public `egress.Executor` seam, and runs `egress.Run` until its context is canceled.
 - Move assignment mode validation out of generated protocol bindings and into the Go egress SDK.
 
 ## v0.5.0
@@ -9,7 +13,7 @@
 - Move the module to `git.kwilabs.net/straw/straw-monorepo/sdks/go`. Update imports from
   `github.com/beremaran/straw-sdk-go`.
 
-## Unreleased (proposed v0.4.0)
+## v0.4.0
 
 - Type the REST body mode and receipt fields with string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` values. JSON stays unchanged. Callers using plain string variables must convert them to the named types, and unknown response values fail to decode.
 - Change `Request.Replayable` from `bool` to `*bool` to represent unset and explicit false values directly.

@@ -2,6 +2,7 @@ import json
 import os
 import sys
 import threading
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,6 +17,7 @@ from straw import (  # noqa: E402
     Header,
     Receipt,
     ReceiptDirection,
+    ReceiptDownload,
     ReceiptState,
     Request,
     RequestBody,
@@ -179,7 +181,8 @@ class ClientTests(unittest.TestCase):
         client.upload_receipt_part(receipt_id, 1, b"body")
         client.complete_receipt(receipt_id)
         client.get_receipt(receipt_id)
-        self.assertEqual(client.download_receipt(receipt_id), b"body")
+        with client.download_receipt(receipt_id) as download:
+            self.assertEqual(download.read(), b"body")
 
         self.assertEqual(
             paths,
@@ -439,7 +442,8 @@ class ClientTests(unittest.TestCase):
         client.upload_receipt_part(created.receipt_id, 1, b"body", "sum")
         client.complete_receipt(created.receipt_id)
         client.get_receipt(created.receipt_id)
-        self.assertEqual(client.download_receipt(created.receipt_id), b"body")
+        with client.download_receipt(created.receipt_id) as download:
+            self.assertEqual(download.read(), b"body")
 
         self.assertEqual(
             [request[:2] for request in requests],
@@ -461,6 +465,86 @@ class ClientTests(unittest.TestCase):
             },
         )
         self.assertEqual(requests[1][2:], (b"body", "sum"))
+
+    def test_download_receipt_streams_chunked_body(self):
+        # A multi-chunk body sent with chunked transfer encoding. Read sizes
+        # deliberately cross chunk boundaries to prove reads are served
+        # incrementally rather than from a fully buffered body.
+        chunks = [b"first-chunk-bytes", b"second-chunk-bytes", b"final-chunk"]
+        expected = b"".join(chunks)
+        server_finished = threading.Event()
+
+        def handler(request):
+            request.send_response(200)
+            request.send_header("Transfer-Encoding", "chunked")
+            request.end_headers()
+            for chunk in chunks:
+                request.wfile.write(b"%x\r\n%s\r\n" % (len(chunk), chunk))
+                request.wfile.flush()
+                time.sleep(0.05)
+            request.wfile.write(b"0\r\n\r\n")
+            request.wfile.flush()
+            server_finished.set()
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+
+        download = client.download_receipt("rcpt_1")
+        self.assertIsInstance(download, ReceiptDownload)
+
+        with download:
+            first = download.read(8)
+            self.assertFalse(server_finished.is_set(), "first read waited for the whole body")
+            second = download.read(10)
+            rest = download.read()
+
+        self.assertEqual(first, expected[:8])
+        self.assertEqual(second, expected[8:18])
+        self.assertEqual(rest, expected[18:])
+        self.assertEqual(first + second + rest, expected)
+
+    def test_download_receipt_reads_remainder_with_default_size(self):
+        payload = b"0123456789abcdef"
+
+        def handler(request):
+            request.send_response(200)
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        client = Client(server.url)
+
+        download = client.download_receipt("rcpt_1")
+        self.assertEqual(download.read(4), b"0123")
+        self.assertEqual(download.read(), b"456789abcdef")
+        download.close()
+
+    def test_download_receipt_http_errors_keep_the_api_error_contract(self):
+        def handler(request):
+            payload = json.dumps(
+                {
+                    "category": "egress",
+                    "code": "upstream_proxy_failure",
+                    "message": "download failed",
+                    "retryable": True,
+                    "request_id": "req_1",
+                }
+            ).encode()
+            request.send_response(502)
+            request.send_header("Content-Type", "application/json")
+            request.send_header("Content-Length", str(len(payload)))
+            request.end_headers()
+            request.wfile.write(payload)
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        with self.assertRaises(APIError) as error:
+            Client(server.url).download_receipt("rcpt_1")
+        self.assertEqual(error.exception.http_status, 502)
+        self.assertEqual(error.exception.response.code, "upstream_proxy_failure")
 
     def test_do_wraps_html_error_body(self):
         def handler(request):
