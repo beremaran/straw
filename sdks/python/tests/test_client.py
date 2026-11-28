@@ -39,7 +39,14 @@ class _Server:
         for method in ("GET", "POST", "PUT"):
             setattr(_Handler, f"do_{method}", _Handler._handle)
 
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        class _ThreadingHTTPServer(ThreadingHTTPServer):
+            # The default request_queue_size (5) is too small for concurrent
+            # connection bursts: macOS resets connections that overflow the
+            # accept queue, while Linux silently drops the SYN. A larger
+            # backlog keeps the concurrency tests stable on both.
+            request_queue_size = 64
+
+        self.httpd = _ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
 
