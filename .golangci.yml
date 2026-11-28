@@ -66,6 +66,7 @@ linters:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/config
             - git.kwilabs.net/straw/straw-monorepo/server/internal/logging
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
         straw-command:
           list-mode: lax
           files: ["**/server/cmd/straw/*.go", "!**/server/cmd/straw/*_test.go"]
@@ -83,8 +84,8 @@ linters:
           allow:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
             - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
-            # Config may use the egress types shared with worker configuration.
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
+            # Config may use the upstream proxy contract shared with worker configuration.
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
         control:
           list-mode: lax
           files: ["**/server/internal/control/*.go", "!**/server/internal/control/*_test.go"]
@@ -105,6 +106,7 @@ linters:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
             - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
             - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
         profile-catalog:
           list-mode: lax
           files: ["**/server/internal/egress/profilecatalog/*.go", "!**/server/internal/egress/profilecatalog/*_test.go"]
@@ -126,6 +128,12 @@ linters:
           list-mode: lax
           files: ["**/server/internal/proxytemplate/*.go", "!**/server/internal/proxytemplate/*_test.go"]
           deny: *server-internal-deny
+        upstreamproxy:
+          list-mode: lax
+          files: ["**/server/internal/upstreamproxy/*.go", "!**/server/internal/upstreamproxy/*_test.go"]
+          deny: *server-internal-deny
+          allow:
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
         receipt:
           list-mode: lax
           files: ["**/server/internal/receipt/*.go", "!**/server/internal/receipt/*_test.go"]

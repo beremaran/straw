@@ -23,6 +23,7 @@ import (
 	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/logging"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const (
@@ -49,7 +50,7 @@ func run() error {
 		return err
 	}
 
-	upstreamProfiles, err := internalegress.ResolveUpstreamProxyProfiles(egressConfig.UpstreamProxies, internalegress.UpstreamProxyCapabilities{
+	upstreamProfiles, err := upstreamproxy.Resolve(egressConfig.UpstreamProxies, upstreamproxy.Capabilities{
 		Countries: egressConfig.Capabilities.Countries,
 		Regions:   egressConfig.Capabilities.Regions,
 		IPTypes:   egressConfig.Capabilities.IPTypes,
@@ -214,7 +215,7 @@ func newMetricsRegistry(ready *atomic.Bool, sessions *internalegress.SessionTrac
 	return metricsRegistry, metrics
 }
 
-func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.EgressConfig, upstreamProfiles map[string]internalegress.UpstreamProxyProfile) error {
+func runWorker(ctx context.Context, natsConn *natsx.Connection, cfg config.EgressConfig, upstreamProfiles map[string]upstreamproxy.Profile) error {
 	upstreamPools := make(map[string]string)
 
 	for _, pool := range cfg.Capabilities.AllowedPools {

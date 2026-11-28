@@ -18,6 +18,7 @@ import (
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const (
@@ -71,7 +72,7 @@ type ExecutorOptions struct {
 	BodyRefHTTPClient     *http.Client
 	Now                   func() time.Time
 	Metrics               *Metrics
-	UpstreamProxyProfiles map[string]UpstreamProxyProfile
+	UpstreamProxyProfiles map[string]upstreamproxy.Profile
 	UpstreamProxyPools    map[string]string
 }
 
@@ -87,7 +88,7 @@ type Executor struct {
 	insecureSkipVerify    bool
 	bodyRefHTTPClient     *http.Client
 	profileSessionCaches  map[string]utls.ClientSessionCache
-	upstreamProxyProfiles map[string]UpstreamProxyProfile
+	upstreamProxyProfiles map[string]upstreamproxy.Profile
 	upstreamProxyPools    map[string]string
 	upstreamProxy         *upstreamProxyConnector
 	now                   func() time.Time
@@ -115,7 +116,7 @@ func NewExecutor(opts ExecutorOptions) *Executor {
 		dialContext = (&net.Dialer{}).DialContext
 	}
 
-	profiles := make(map[string]UpstreamProxyProfile, len(opts.UpstreamProxyProfiles))
+	profiles := make(map[string]upstreamproxy.Profile, len(opts.UpstreamProxyProfiles))
 	maps.Copy(profiles, opts.UpstreamProxyProfiles)
 
 	pools := make(map[string]string, len(opts.UpstreamProxyPools))

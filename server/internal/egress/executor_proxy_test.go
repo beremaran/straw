@@ -14,6 +14,7 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 func TestExecutorRoutesThroughValidatedTLSProxyEndpoint(t *testing.T) {
@@ -206,7 +207,7 @@ func TestExecutorRejectsPoolInstructionProfileMismatchesWithoutDial(t *testing.T
 	profiles := resolveTestProfiles(t, "http://proxy.invalid:8080", false)
 	tests := map[string]struct {
 		pools    map[string]string
-		profiles map[string]UpstreamProxyProfile
+		profiles map[string]upstreamproxy.Profile
 		start    *strawpb.RequestStart
 	}{
 		"proxy-pool-direct-mode": {

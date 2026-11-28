@@ -13,6 +13,7 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const headerContentLength = "content-length"
@@ -99,7 +100,7 @@ func validateRequestStart(start *strawpb.RequestStart) error {
 		return errInvalidWireRequest
 	}
 
-	if remote && !validServerWireProxyInstruction(start.GetUpstreamProxy()) {
+	if remote && !upstreamproxy.ValidInstruction(start.GetUpstreamProxy()) {
 		return errInvalidWireRequest
 	}
 
@@ -109,52 +110,6 @@ func validateRequestStart(start *strawpb.RequestStart) error {
 func validServerDestinationPolicy(policy *strawpb.DestinationPolicy) bool {
 	if _, ok := strawpb.DestinationResolutionMode_name[int32(policy.GetResolutionMode())]; !ok {
 		return false
-	}
-
-	return true
-}
-
-func validServerWireProxyInstruction(instruction *strawpb.UpstreamProxyInstruction) bool {
-	if instruction == nil || !ValidUpstreamProxyID(instruction.GetUpstreamProxyId()) {
-		return false
-	}
-
-	if sessionID := instruction.GetProviderSessionId(); sessionID != "" && !validServerProviderSessionID(sessionID) {
-		return false
-	}
-
-	if country := instruction.GetCountry(); country != "" && !validUpstreamProxyCountry(country) {
-		return false
-	}
-
-	return validUpstreamProxyText(instruction.GetRegion()) && validUpstreamProxyText(instruction.GetIpType())
-}
-
-// ValidUpstreamProxyID reports whether an upstream proxy identifier uses the
-// server's bounded ASCII identifier format.
-func ValidUpstreamProxyID(value string) bool {
-	if len(value) == 0 || len(value) > maxUpstreamProxyIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-", rune(c)) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func validServerProviderSessionID(value string) bool {
-	if len(value) != serverProviderSessionIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !strings.ContainsRune("0123456789abcdef", rune(c)) {
-			return false
-		}
 	}
 
 	return true

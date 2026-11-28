@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 // ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
@@ -415,7 +415,7 @@ func validSnapshotString(value string, maxBytes int) bool {
 }
 
 func validSnapshotID(value string) bool {
-	return internalegress.ValidUpstreamProxyID(value)
+	return upstreamproxy.ValidID(value)
 }
 
 func validHTTPHeaderName(value string) bool {

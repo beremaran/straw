@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 // Version is the supported configuration format version.
@@ -152,14 +152,14 @@ type NATSConfig struct {
 
 // EgressConfig configures an Egress worker.
 type EgressConfig struct {
-	WorkerID               string                               `json:"worker_id"`
-	HeartbeatIntervalMs    int                                  `json:"heartbeat_interval_ms"`
-	HealthPort             int                                  `json:"health_port"`
-	NATS                   NATSConfig                           `json:"nats"`
-	Capabilities           EgressCapabilities                   `json:"capabilities,omitzero"`
-	UpstreamProxies        []internalegress.UpstreamProxyConfig `json:"upstream_proxies,omitempty"`
-	UpstreamConnectionPool EgressUpstreamConnectionPoolConfig   `json:"upstream_connection_pool"`
-	HTTP2                  EgressHTTP2Config                    `json:"http2"`
+	WorkerID               string                             `json:"worker_id"`
+	HeartbeatIntervalMs    int                                `json:"heartbeat_interval_ms"`
+	HealthPort             int                                `json:"health_port"`
+	NATS                   NATSConfig                         `json:"nats"`
+	Capabilities           EgressCapabilities                 `json:"capabilities,omitzero"`
+	UpstreamProxies        []upstreamproxy.Config             `json:"upstream_proxies,omitempty"`
+	UpstreamConnectionPool EgressUpstreamConnectionPoolConfig `json:"upstream_connection_pool"`
+	HTTP2                  EgressHTTP2Config                  `json:"http2"`
 }
 
 // EgressCapabilities describes a worker's routing capabilities.

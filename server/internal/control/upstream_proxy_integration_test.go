@@ -19,6 +19,7 @@ import (
 	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/testutil"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const (
@@ -41,10 +42,10 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	proxyURL, connects, closeProxy := startIntegrationConnectProxy(t, destination.Listener.Addr().String())
 	defer closeProxy()
 
-	profiles, err := internalegress.ResolveUpstreamProxyProfiles([]internalegress.UpstreamProxyConfig{{
+	profiles, err := upstreamproxy.Resolve([]upstreamproxy.Config{{
 		ID: integrationProxyProfileID, Endpoint: proxyURL,
-		Auth: internalegress.UpstreamProxyAuthConfig{Type: "none"},
-	}}, internalegress.UpstreamProxyCapabilities{})
+		Auth: upstreamproxy.AuthConfig{Type: "none"},
+	}}, upstreamproxy.Capabilities{})
 	if err != nil {
 		t.Fatalf("resolve profiles: %v", err)
 	}

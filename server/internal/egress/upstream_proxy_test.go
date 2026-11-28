@@ -2,18 +2,14 @@ package egress
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
 	"io"
 	"log"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -21,366 +17,18 @@ import (
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const (
 	testUpstreamProxyID       = "proxy-profile"
 	testUpstreamProxyPool     = "proxy-pool"
 	testUpstreamProxyUsername = "account"
-	testUpstreamProxyEnv      = "TEST_PROXY_USERNAME"
 	testUpstreamProxyEndpoint = "http://proxy.test:8080"
 	testUpstreamProxyRegion   = "nsw"
 	testUpstreamProxyIPType   = "residential"
 	testUpstreamProxySession  = "0123456789abcdef0123456789abcdef"
 )
-
-func TestResolveUpstreamProxyProfilesRendersProviderStyles(t *testing.T) {
-	t.Setenv(testUpstreamProxyEnv, testUpstreamProxyUsername)
-	t.Setenv("TEST_PROXY_PASSWORD", "secret")
-
-	instruction := &strawpb.UpstreamProxyInstruction{
-		ProviderSessionId: testUpstreamProxySession,
-		Country:           "NZ",
-	}
-	tests := map[string]struct {
-		template string
-		want     string
-	}{
-		"bright-data": {
-			template: "{{.Username}}{{if .Country}}-country-{{lower .Country}}{{end}}{{if .Session}}-session-{{.Session}}{{end}}",
-			want:     "account-country-nz-session-0123456789abcdef0123456789abcdef",
-		},
-		"oxylabs": {
-			template: "{{.Username}}{{if .Country}}-cc-{{upper .Country}}{{end}}{{if .Session}}-sessid-{{.Session}}{{end}}",
-			want:     "account-cc-NZ-sessid-0123456789abcdef0123456789abcdef",
-		},
-		"apify": {
-			template: "{{.Username}}{{if .Session}},session-{{.Session}}{{end}}{{if .Country}},country-{{upper .Country}}{{end}}",
-			want:     "account,session-0123456789abcdef0123456789abcdef,country-NZ",
-		},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
-				ID:       testUpstreamProxyID,
-				Endpoint: testUpstreamProxyEndpoint,
-				Auth: UpstreamProxyAuthConfig{
-					Type:             upstreamProxyAuthBasic,
-					UsernameEnv:      testUpstreamProxyEnv,
-					PasswordEnv:      "TEST_PROXY_PASSWORD",
-					UsernameTemplate: test.template,
-				},
-				Defaults: UpstreamProxyDefaults{Country: "AU", Region: testUpstreamProxyRegion, IPType: testUpstreamProxyIPType},
-			}}, UpstreamProxyCapabilities{})
-			if err != nil {
-				t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
-			}
-
-			got, err := profiles[testUpstreamProxyID].renderUsername(instruction)
-			if err != nil {
-				t.Fatalf("renderUsername() error = %v", err)
-			}
-			if got != test.want {
-				t.Fatalf("rendered username = %q, want %q", got, test.want)
-			}
-		})
-	}
-}
-
-func TestResolveUpstreamProxyProfilesOptionalFieldsAndEmptyPassword(t *testing.T) {
-	t.Setenv(testUpstreamProxyEnv, testUpstreamProxyUsername)
-	t.Setenv("TEST_PROXY_EMPTY_PASSWORD", "")
-
-	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
-		ID:       testUpstreamProxyID,
-		Endpoint: "https://proxy.test:443",
-		Auth: UpstreamProxyAuthConfig{
-			Type:             upstreamProxyAuthBasic,
-			UsernameEnv:      testUpstreamProxyEnv,
-			PasswordEnv:      "TEST_PROXY_EMPTY_PASSWORD",
-			UsernameTemplate: "{{.Username}}{{if .Session}}-session-{{.Session}}{{end}}{{if .Region}}-region-{{lower .Region}}{{end}}",
-		},
-	}}, UpstreamProxyCapabilities{})
-	if err != nil {
-		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
-	}
-
-	profile := profiles[testUpstreamProxyID]
-	username, err := profile.renderUsername(&strawpb.UpstreamProxyInstruction{})
-	if err != nil {
-		t.Fatalf("renderUsername() error = %v", err)
-	}
-	if username != testUpstreamProxyUsername {
-		t.Fatalf("rendered username = %q, want optional segments omitted", username)
-	}
-	authorization, err := profile.proxyAuthorization(&strawpb.UpstreamProxyInstruction{})
-	if err != nil {
-		t.Fatalf("proxyAuthorization() error = %v", err)
-	}
-	if authorization != "Basic "+base64.StdEncoding.EncodeToString([]byte("account:")) {
-		t.Fatalf("authorization = %q, want Basic account with empty password", authorization)
-	}
-}
-
-func TestResolveUpstreamProxyProfilesDefaultsUsernameTemplate(t *testing.T) {
-	var logs bytes.Buffer
-	previousLogger := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-	t.Cleanup(func() { slog.SetDefault(previousLogger) })
-
-	t.Setenv("TEST_PROXY_DEFAULT_USERNAME", testUpstreamProxyUsername)
-
-	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
-		ID:       testUpstreamProxyID,
-		Endpoint: testUpstreamProxyEndpoint,
-		Auth: UpstreamProxyAuthConfig{
-			Type:        upstreamProxyAuthBasic,
-			UsernameEnv: "TEST_PROXY_DEFAULT_USERNAME",
-		},
-	}}, UpstreamProxyCapabilities{})
-	if err != nil {
-		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
-	}
-	if strings.Contains(logs.String(), "discards provider session") {
-		t.Fatalf("profile validation logged a provider session warning: %s", logs.String())
-	}
-
-	got, err := profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-one"})
-	if err != nil {
-		t.Fatalf("renderUsername() error = %v", err)
-	}
-	if got != testUpstreamProxyUsername {
-		t.Fatalf("rendered username = %q, want %q", got, testUpstreamProxyUsername)
-	}
-
-	got, err = profiles[testUpstreamProxyID].renderUsername(&strawpb.UpstreamProxyInstruction{ProviderSessionId: "session-two"})
-	if err != nil {
-		t.Fatalf("renderUsername() error = %v", err)
-	}
-	if got != testUpstreamProxyUsername {
-		t.Fatalf("rendered username = %q, want %q when the session changes", got, testUpstreamProxyUsername)
-	}
-}
-
-func TestResolveUpstreamProxyProfilesValidatesStaticConfig(t *testing.T) {
-	valid := UpstreamProxyConfig{
-		ID:       testUpstreamProxyID,
-		Endpoint: testUpstreamProxyEndpoint,
-		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
-	}
-	tests := map[string]func(*UpstreamProxyConfig){
-		"empty id": func(profile *UpstreamProxyConfig) {
-			profile.ID = ""
-		},
-		"invalid id": func(profile *UpstreamProxyConfig) {
-			profile.ID = "bad profile"
-		},
-		"oversized id": func(profile *UpstreamProxyConfig) {
-			profile.ID = strings.Repeat("x", maxUpstreamProxyIDBytes+1)
-		},
-		"empty endpoint": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = ""
-		},
-		"unsupported endpoint scheme": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "socks5://proxy.test:1080"
-		},
-		"endpoint without hostname": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://:8080"
-		},
-		"endpoint without port": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://proxy.test"
-		},
-		"endpoint with oversized port": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://proxy.test:65536"
-		},
-		"endpoint with zero port": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://proxy.test:0"
-		},
-		"endpoint with userinfo": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://user:secret@proxy.test:8080"
-		},
-		"endpoint with path": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = testUpstreamProxyEndpoint + "/connect"
-		},
-		"endpoint with query": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = testUpstreamProxyEndpoint + "?x=1"
-		},
-		"endpoint with fragment": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = testUpstreamProxyEndpoint + "#fragment"
-		},
-		"oversized endpoint": func(profile *UpstreamProxyConfig) {
-			profile.Endpoint = "http://" + strings.Repeat("x", maxUpstreamProxyEndpointBytes) + ":80"
-		},
-		"unsupported auth": func(profile *UpstreamProxyConfig) {
-			profile.Auth.Type = "bearer"
-		},
-		"none with credentials": func(profile *UpstreamProxyConfig) {
-			profile.Auth.UsernameEnv = testUpstreamProxyEnv
-		},
-		"invalid default country": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.Country = "au"
-		},
-		"default region whitespace": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.Region = " " + testUpstreamProxyRegion
-		},
-		"default region invalid utf8": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.Region = string([]byte{0xff})
-		},
-		"default region control": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.Region = testUpstreamProxyRegion + "\n"
-		},
-		"oversized default ip type": func(profile *UpstreamProxyConfig) {
-			profile.Defaults.IPType = strings.Repeat("x", maxUpstreamProxyRegionBytes+1)
-		},
-	}
-
-	for name, mutate := range tests {
-		t.Run(name, func(t *testing.T) {
-			profile := valid
-			mutate(&profile)
-
-			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{profile}, UpstreamProxyCapabilities{})
-			if err == nil {
-				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want rejection")
-			}
-		})
-	}
-
-	t.Run("duplicate profile", func(t *testing.T) {
-		_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{valid, valid}, UpstreamProxyCapabilities{})
-		if err == nil {
-			t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want duplicate rejection")
-		}
-	})
-}
-
-func TestResolveUpstreamProxyProfilesPreservesEndpointParseCause(t *testing.T) {
-	const invalidEndpoint = "http://[::1"
-	_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
-		ID:       testUpstreamProxyID,
-		Endpoint: invalidEndpoint,
-		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
-	}}, UpstreamProxyCapabilities{})
-	if err == nil {
-		t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want invalid endpoint")
-	}
-
-	var parseErr *url.Error
-	if !errors.As(err, &parseErr) {
-		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want wrapped URL parse cause", err)
-	}
-	if parseErr.URL != invalidEndpoint {
-		t.Fatalf("URL parse error URL = %q, want %q", parseErr.URL, invalidEndpoint)
-	}
-
-	var proxyErr *upstreamProxyError
-	if !errors.As(err, &proxyErr) {
-		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v, want upstream proxy error", err)
-	}
-	if proxyErr.ProfileID != testUpstreamProxyID || proxyErr.Reason != upstreamProxyReasonEndpointInvalid {
-		t.Fatalf("upstream proxy error = %+v, want profile %q and reason %q", proxyErr, testUpstreamProxyID, upstreamProxyReasonEndpointInvalid)
-	}
-}
-
-func TestResolveUpstreamProxyProfilesRejectsDefaultsOutsideCapabilities(t *testing.T) {
-	profile := UpstreamProxyConfig{
-		ID:       testUpstreamProxyID,
-		Endpoint: testUpstreamProxyEndpoint,
-		Auth:     UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone},
-		Defaults: UpstreamProxyDefaults{Country: "AU", Region: testUpstreamProxyRegion, IPType: testUpstreamProxyIPType},
-	}
-	tests := map[string]UpstreamProxyCapabilities{
-		"country": {Countries: []string{"NZ"}, Regions: []string{testUpstreamProxyRegion}, IPTypes: []string{testUpstreamProxyIPType}},
-		"region":  {Countries: []string{"AU"}, Regions: []string{"vic"}, IPTypes: []string{testUpstreamProxyIPType}},
-		"ip type": {Countries: []string{"AU"}, Regions: []string{testUpstreamProxyRegion}, IPTypes: []string{"datacenter"}},
-	}
-
-	for name, capabilities := range tests {
-		t.Run(name, func(t *testing.T) {
-			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{profile}, capabilities)
-			if err == nil {
-				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want capability contradiction")
-			}
-		})
-	}
-}
-
-func TestResolveUpstreamProxyProfilesRejectsInvalidCredentialsAndTemplates(t *testing.T) {
-	const missingEnvironment = "TEST_PROXY_ENVIRONMENT_THAT_MUST_NOT_EXIST"
-	previous, existed := os.LookupEnv(missingEnvironment)
-	err := os.Unsetenv(missingEnvironment)
-	if err != nil {
-		t.Fatalf("Unsetenv: %v", err)
-	}
-	t.Cleanup(func() {
-		if existed {
-			_ = os.Setenv(missingEnvironment, previous)
-		}
-	})
-
-	tests := map[string]struct {
-		usernameEnv string
-		username    string
-		passwordEnv string
-		password    string
-		template    string
-	}{
-		"missing-environment":        {usernameEnv: missingEnvironment, template: upstreamProxyDefaultUsernameTemplate},
-		"invalid-environment-name":   {usernameEnv: "9INVALID", template: upstreamProxyDefaultUsernameTemplate},
-		"empty-username-environment": {template: upstreamProxyDefaultUsernameTemplate},
-		"invalid-password-environment-name": {
-			username: testUpstreamProxyUsername, passwordEnv: "BAD-NAME", template: upstreamProxyDefaultUsernameTemplate,
-		},
-		"missing-password-environment": {
-			username: testUpstreamProxyUsername, passwordEnv: missingEnvironment, template: upstreamProxyDefaultUsernameTemplate,
-		},
-		"invalid-template":     {username: testUpstreamProxyUsername, template: "{{"},
-		"unsupported-function": {username: testUpstreamProxyUsername, template: "{{printf \"%s\" .Username}}"},
-		"oversized-template":   {username: testUpstreamProxyUsername, template: strings.Repeat("x", maxUpstreamProxyUsernameTemplate+1)},
-		"username-control":     {username: "account\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
-		"password-control":     {username: testUpstreamProxyUsername, password: "secret\r\nleak", template: upstreamProxyDefaultUsernameTemplate},
-		"template-nul":         {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + "\x00"},
-		"username-colon":       {username: "account:zone", template: upstreamProxyDefaultUsernameTemplate},
-		"rendered-colon":       {username: testUpstreamProxyUsername, template: upstreamProxyDefaultUsernameTemplate + ":zone"},
-		"rendered-oversize":    {username: strings.Repeat("x", maxUpstreamProxyRenderedCredential+1), template: upstreamProxyDefaultUsernameTemplate},
-	}
-
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			usernameEnv := test.usernameEnv
-			if usernameEnv == "" {
-				usernameEnv = "TEST_PROXY_INVALID_USERNAME"
-				t.Setenv(usernameEnv, test.username)
-			}
-			passwordEnv := test.passwordEnv
-			if test.password != "" {
-				passwordEnv = "TEST_PROXY_INVALID_PASSWORD"
-				t.Setenv(passwordEnv, test.password)
-			}
-
-			_, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{
-				ID:       testUpstreamProxyID,
-				Endpoint: testUpstreamProxyEndpoint,
-				Auth: UpstreamProxyAuthConfig{
-					Type:             upstreamProxyAuthBasic,
-					UsernameEnv:      usernameEnv,
-					PasswordEnv:      passwordEnv,
-					UsernameTemplate: test.template,
-				},
-			}}, UpstreamProxyCapabilities{})
-			if err == nil {
-				t.Fatal("ResolveUpstreamProxyProfiles() error = nil, want rejection")
-			}
-			if strings.Contains(err.Error(), test.username) && test.username != "" {
-				t.Fatalf("error leaked username value: %v", err)
-			}
-			if strings.Contains(err.Error(), test.password) && test.password != "" {
-				t.Fatalf("error leaked password value: %v", err)
-			}
-		})
-	}
-}
 
 func TestUpstreamProxyConnectorSendsCONNECTAndPreservesBufferedBytes(t *testing.T) {
 	endpoint, requests, closeProxy := startStaticResponseProxy(t, "HTTP/1.1 200 Connection Established\r\nContent-Length: 0\r\n\r\nhello")
@@ -691,22 +339,22 @@ func startEchoServer(t *testing.T) (string, func()) {
 	return listener.Addr().String(), func() { _ = listener.Close() }
 }
 
-func resolveTestProfiles(t *testing.T, endpoint string, basic bool) map[string]UpstreamProxyProfile {
+func resolveTestProfiles(t *testing.T, endpoint string, basic bool) map[string]upstreamproxy.Profile {
 	t.Helper()
-	auth := UpstreamProxyAuthConfig{Type: upstreamProxyAuthNone}
+	auth := upstreamproxy.AuthConfig{Type: upstreamproxy.AuthNone}
 	if basic {
 		t.Setenv("TEST_CONNECT_PROXY_USERNAME", testUpstreamProxyUsername)
 		t.Setenv("TEST_CONNECT_PROXY_PASSWORD", "secret")
-		auth = UpstreamProxyAuthConfig{
-			Type:             upstreamProxyAuthBasic,
+		auth = upstreamproxy.AuthConfig{
+			Type:             upstreamproxy.AuthBasic,
 			UsernameEnv:      "TEST_CONNECT_PROXY_USERNAME",
 			PasswordEnv:      "TEST_CONNECT_PROXY_PASSWORD",
 			UsernameTemplate: "{{.Username}}-country-{{lower .Country}}-session-{{.Session}}",
 		}
 	}
-	profiles, err := ResolveUpstreamProxyProfiles([]UpstreamProxyConfig{{ID: testUpstreamProxyID, Endpoint: endpoint, Auth: auth}}, UpstreamProxyCapabilities{})
+	profiles, err := upstreamproxy.Resolve([]upstreamproxy.Config{{ID: testUpstreamProxyID, Endpoint: endpoint, Auth: auth}}, upstreamproxy.Capabilities{})
 	if err != nil {
-		t.Fatalf("ResolveUpstreamProxyProfiles() error = %v", err)
+		t.Fatalf("Resolve() error = %v", err)
 	}
 
 	return profiles

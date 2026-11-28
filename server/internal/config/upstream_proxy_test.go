@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 const upstreamProxyTestProfileID = "provider-profile"
@@ -27,7 +27,7 @@ func TestLoadEgressUpstreamProxyDecodesSharedConfig(t *testing.T) {
 
 func TestLoadEgressUpstreamProxyNoneAuth(t *testing.T) {
 	cfg := validEgressUpstreamProxyConfig()
-	cfg.UpstreamProxies[0].Auth = internalegress.UpstreamProxyAuthConfig{Type: "none"}
+	cfg.UpstreamProxies[0].Auth = upstreamproxy.AuthConfig{Type: "none"}
 
 	_, err := loadEgressValue(t, cfg)
 	if err != nil {
@@ -101,15 +101,15 @@ func validEgressUpstreamProxyConfig() EgressConfig {
 			Regions:      []string{"nsw"},
 			IPTypes:      []string{"residential"},
 		},
-		UpstreamProxies: []internalegress.UpstreamProxyConfig{{
+		UpstreamProxies: []upstreamproxy.Config{{
 			ID:       upstreamProxyTestProfileID,
 			Endpoint: "https://proxy.example:8443/",
-			Auth: internalegress.UpstreamProxyAuthConfig{
+			Auth: upstreamproxy.AuthConfig{
 				Type:        "basic",
 				UsernameEnv: "STRAW_TEST_PROXY_USERNAME",
 				PasswordEnv: "STRAW_TEST_PROXY_PASSWORD",
 			},
-			Defaults: internalegress.UpstreamProxyDefaults{Country: "AU", Region: "nsw", IPType: "residential"},
+			Defaults: upstreamproxy.Defaults{Country: "AU", Region: "nsw", IPType: "residential"},
 		}},
 	}
 }

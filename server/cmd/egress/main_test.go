@@ -11,6 +11,7 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
 func TestBuildCapabilitiesUsesDeploymentPool(t *testing.T) {
@@ -77,7 +78,7 @@ func TestRunWorkerUsesSDKRuntime(t *testing.T) {
 	cfg.WorkerID = "worker-sdk"
 	cfg.HeartbeatIntervalMs = 250
 	cfg.Capabilities.AllowedPools = []config.EgressPoolRef{{DeploymentID: config.DefaultDeploymentID, PoolID: "residential-au"}}
-	err := runWorker(context.Background(), nil, cfg, map[string]internalegress.UpstreamProxyProfile{})
+	err := runWorker(context.Background(), nil, cfg, map[string]upstreamproxy.Profile{})
 	if err != nil || !called {
 		t.Fatalf("runWorker() = %v, called=%v", err, called)
 	}
