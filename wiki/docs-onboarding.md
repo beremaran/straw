@@ -21,7 +21,7 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 | 02 | [developer-entry](docs-onboarding/tickets/02-developer-entry.md) | root CONTRIBUTING.md; development.md rewrite (D7 trunk-based, D13 toolchain, cross-project flow); PR template alignment | **landed** `93244435` |
 | 03 | [end-user-fixes](docs-onboarding/tickets/03-end-user-fixes.md) | sdk.md → sdk-go.md + sdk-python.md incl. D2 version fix; quickstart Next links (CLI); admin/receipts API inbound links | **landed** `f52a747e` |
 | 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | **landed** `21196c9d` (+ path repair `8655f926`) |
-| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | ready (04 landed) |
+| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | **in flight** (worktree `/tmp/opencode/straw-docs-05` @ `b82f9c43`) |
 | 06 | [ci-examples](docs-onboarding/tickets/06-ci-examples.md) | stack job executes curl + CLI examples against the Compose stack; fix `scripts-check` multi-operand `bash -n` trap; D5-docs: root README CI section + test-strategy.md ok wording to match the real aggregation | **landed** `e51221fb` + `8cb473b3` (live-run acceptance pending) |
 | — | final gate (chief) | root `make check` green; wiki updates (this page, index, repo-overview supersede note) | pending |
 
@@ -90,3 +90,6 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
    workflow — stated in the `.forgejo/workflows/ci.yml` header. Repo commits: `e8a1a7db` (pre-commit wiring +
    setup docs) and `fdd1313b` (runner-status + invariant + README pointer); machine notes written outside the
    repo.
+- 2026-11-28: landed worktrees 01–04 and 06 removed. Ticket 05 (the last ticket) dispatched in a fresh
+  worktree `/tmp/opencode/straw-docs-05` at `b82f9c43` (includes the retro fixes); session
+  `ses_ddf21f504ffeaufMtkngYJ7fCy`. Its arrival triggers the chief's final gate.
