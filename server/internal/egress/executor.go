@@ -188,7 +188,7 @@ func (e *Executor) CloseIdleConnections() {
 // and returns the e2c stream frames for the attempt.
 //
 // send, when non-nil, is called with the OutboundStartFrame before DNS/connect
-// so Control can stamp the egress phase start in real time (docs/public/architecture.md
+// so Control can stamp the egress phase start in real time (docs/architecture.md
 // step 19); a frame passed to send is excluded from the returned batch. With a
 // nil send every frame, OutboundStart included, is returned in the batch.
 func (e *Executor) Execute(ctx context.Context, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {

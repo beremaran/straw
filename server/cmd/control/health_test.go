@@ -34,7 +34,7 @@ func TestHealthzAlwaysOK(t *testing.T) {
 }
 
 // TestReadyzReflectsReadiness proves /readyz is 200 when ready and flips to 503
-// once drain clears the flag (docs/public/architecture.md).
+// once drain clears the flag (docs/architecture.md).
 func TestReadyzReflectsReadiness(t *testing.T) {
 	t.Parallel()
 
@@ -77,7 +77,7 @@ func TestReadyzReflectsSharedState(t *testing.T) {
 }
 
 // TestMetricsServesRegisteredSeries proves /metrics on the metrics port
-// (docs/public/architecture.md) returns 200 with the registered P0
+// (docs/architecture.md) returns 200 with the registered P0
 // series exposed in Prometheus text format.
 func TestMetricsServesRegisteredSeries(t *testing.T) {
 	t.Parallel()

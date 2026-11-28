@@ -36,7 +36,7 @@ func TestEgressHealthzAlwaysOK(t *testing.T) {
 }
 
 // TestEgressReadyzReflectsReadiness proves /readyz is 503 before readiness is
-// set and flips to 200 once it is (docs/public/architecture.md, docs/public/architecture.md).
+// set and flips to 200 once it is (docs/architecture.md, docs/architecture.md).
 func TestEgressReadyzReflectsReadiness(t *testing.T) {
 	t.Parallel()
 
@@ -65,7 +65,7 @@ func TestEgressReadyzReflectsReadiness(t *testing.T) {
 }
 
 // TestEgressMetricsServedOnHealthPort proves the worker's single listener also
-// serves the scrape endpoint (docs/public/operations.md) and that
+// serves the scrape endpoint (docs/operators/operations.md) and that
 // straw_egress_ready reports the same readiness /readyz does.
 func TestEgressMetricsServedOnHealthPort(t *testing.T) {
 	t.Parallel()

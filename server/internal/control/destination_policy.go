@@ -57,7 +57,7 @@ type DestinationPolicyRequest struct {
 	UpstreamProxyTrusted bool
 
 	// MaxInjectedHeaderBytes bounds the aggregate injected header name+value
-	// bytes (docs/public/architecture.md "Maximum injected header bytes is bounded by
+	// bytes (docs/architecture.md "Maximum injected header bytes is bounded by
 	// control.transport.max_frame_data_bytes"); callers pass
 	// ControlConfig.Transport.MaxFrameDataBytes.
 	MaxInjectedHeaderBytes uint64
@@ -65,7 +65,7 @@ type DestinationPolicyRequest struct {
 }
 
 // DestinationPolicyResult is the resolved bundle RequestStart carries to
-// Egress (docs/public/architecture.md RequestStart fields
+// Egress (docs/architecture.md RequestStart fields
 // destination_policy, injection_operations, fingerprint_instruction).
 type DestinationPolicyResult struct {
 	Policy              *strawpb.DestinationPolicy
@@ -193,12 +193,12 @@ type compiledDenyPolicy struct {
 
 // compileDenyRules partitions deployment deny rules into the bundle fields
 // Egress consumes. cidr/metadata_ip/private_range all compile into the same
-// denied/allowed CIDR sets (docs/public/architecture.md: they differ from "cidr" only in
+// denied/allowed CIDR sets (docs/architecture.md: they differ from "cidr" only in
 // admin-facing label, not enforcement). host/host_suffix and cname_suffix
 // compile into suffix lists; an allow_override rule for the same normalized
 // value cancels the matching deny entry out of the compiled list, since
 // Egress's suffix lists (unlike allowed_cidrs) have no separate override
-// concept (docs/public/architecture.md "Egress performs final resolved-IP validation" —
+// concept (docs/architecture.md "Egress performs final resolved-IP validation" —
 // cname can only be evaluated post-resolution, so cname_suffix rules are
 // never evaluated Control-side the way host/host_suffix are in
 // evaluateHostDeny).
@@ -298,7 +298,7 @@ func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) 
 
 // evaluateHostDeny rejects the request when host matches an enabled
 // host/host_suffix deny rule that has no matching enabled allow_override rule
-// (docs/public/architecture.md "Destination Deny Normalization"). host matches exactly;
+// (docs/architecture.md "Destination Deny Normalization"). host matches exactly;
 // host_suffix additionally matches subdomains through the shared netpolicy
 // suffix predicate.
 func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
@@ -337,7 +337,7 @@ func hostMatchesDenyRule(host string, r config.DenyRule) bool {
 // ranges are denied unless an explicit allowed CIDR covers the address. This
 // is a pre-dispatch optimization only — Egress still
 // performs the authoritative resolved-IP check after DNS resolution
-// (docs/public/architecture.md "Dial target invariant"). internal/egress/executor.go's
+// (docs/architecture.md "Dial target invariant"). internal/egress/executor.go's
 // validateResolvedIP (task 26) checks AllowedCidrs first, before denied_cidrs
 // or any default-deny predicate, matching this override precedence exactly.
 func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Prefix) *ValidationError {
@@ -398,7 +398,7 @@ func destinationDeniedError() *ValidationError {
 }
 
 // resolveDestinationMode selects DIRECT_LOCAL or UPSTREAM_PROXY_REMOTE per
-// deployment config (docs/public/architecture.md "SSRF Enforcement by Resolution Mode").
+// deployment config (docs/architecture.md "SSRF Enforcement by Resolution Mode").
 // Untrusted upstream-proxy remote resolution is rejected before dispatch.
 func resolveDestinationMode(upstreamProxyEnabled, upstreamProxyTrusted bool) (strawpb.DestinationResolutionMode, *ValidationError) {
 	if !upstreamProxyEnabled {

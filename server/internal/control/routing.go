@@ -14,7 +14,7 @@ import (
 )
 
 // MatchConditions is a routing rule's match shape
-// (docs/public/architecture.md). Any non-empty field is a hard
+// (docs/architecture.md). Any non-empty field is a hard
 // constraint against the corresponding request hint; missing hints (empty
 // request field) mean no preference and always pass.
 type MatchConditions struct {
@@ -38,10 +38,10 @@ type RoutingRule struct {
 	AllowStickyFallback     bool
 }
 
-// PoolPolicy is the per-pool routing policy (docs/public/architecture.md: "health is
+// PoolPolicy is the per-pool routing policy (docs/architecture.md: "health is
 // ready or degraded with pool policy allow_degraded_workers=true").
 // AllowedCountries/AllowedRegions/AllowedIPTypes are the pool's P0 capability
-// restrictions (docs/public/architecture.md): a non-empty list requires every one of a
+// restrictions (docs/architecture.md): a non-empty list requires every one of a
 // candidate's claimed capability values to be in the list; empty means
 // unrestricted.
 type PoolPolicy struct {
@@ -92,7 +92,7 @@ type RouteOutcome struct {
 }
 
 // RuleProvider returns the immutable routing-rule snapshot,
-// captured once at request start (docs/public/architecture.md).
+// captured once at request start (docs/architecture.md).
 type RuleProvider interface {
 	Rules() []RoutingRule
 }
@@ -398,7 +398,7 @@ func hostMatches(pattern, host string) bool {
 }
 
 // eligibleCandidates filters a pool's candidates by degraded policy and
-// request capability constraints (docs/public/architecture.md "capabilities satisfy
+// request capability constraints (docs/architecture.md "capabilities satisfy
 // all request constraints").
 func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy PoolPolicy) ([]PoolCandidate, bool) {
 	if policy.PoolID != "" && !policy.Enabled {
@@ -451,7 +451,7 @@ func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 }
 
 // poolAllows reports whether a candidate's claimed capabilities fall within
-// the pool's restrictions (docs/public/architecture.md allowed_ip_types/allowed_countries/
+// the pool's restrictions (docs/architecture.md allowed_ip_types/allowed_countries/
 // allowed_regions): a non-empty restriction requires every value the
 // candidate claims for that dimension to be in the allowed list; an empty
 // restriction is unrestricted regardless of what the candidate claims.

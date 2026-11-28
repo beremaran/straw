@@ -128,7 +128,7 @@ func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
 // Dispatch runs admission, routing, assignment, streaming, and response
 // buffering for one REST request, recording the straw_active_requests,
 // straw_requests_total, and straw_request_duration_seconds metrics
-// (docs/public/architecture.md) around the request.
+// (docs/architecture.md) around the request.
 func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
 	resp, perr, _ := d.dispatchMeasured(ctx, in, bufferedStreamer{})
 

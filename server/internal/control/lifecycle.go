@@ -7,7 +7,7 @@ import (
 )
 
 // executorEmittableCodes is the set of ErrorCodes an executor is permitted to
-// send in an ErrorFrame (docs/public/architecture.md "Executor Error Reporting"). Any
+// send in an ErrorFrame (docs/architecture.md "Executor Error Reporting"). Any
 // other code is a protocol violation mapped to executor_internal_error and
 // counted toward worker cooldown.
 var executorEmittableCodes = map[strawpb.ErrorCode]struct{}{
@@ -36,7 +36,7 @@ const (
 // records. In-set codes pass through unchanged; any out-of-set code (including
 // UNSPECIFIED) maps to executor_internal_error and is flagged as a protocol
 // violation the caller must count toward worker cooldown
-// (docs/public/architecture.md, docs/public/architecture.md "Error mapping" row).
+// (docs/architecture.md, docs/architecture.md "Error mapping" row).
 func ValidateExecutorError(code strawpb.ErrorCode) (strawpb.ErrorCode, bool) {
 	if _, ok := executorEmittableCodes[code]; ok {
 		return code, false
@@ -66,7 +66,7 @@ func selectedFingerprintForRequest(req *ValidatedRequest) string {
 }
 
 // ackDeadline is a small helper for callers enforcing the assignment ack
-// timeout bounded by the remaining total deadline (docs/public/architecture.md "Timeout
+// timeout bounded by the remaining total deadline (docs/architecture.md "Timeout
 // Hierarchy"). It returns the earlier of now+ackTimeout and the total deadline.
 func ackDeadline(now time.Time, ackTimeoutDuration time.Duration, totalDeadline time.Time) time.Time {
 	deadline := now.Add(ackTimeoutDuration)

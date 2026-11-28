@@ -96,8 +96,8 @@ func TestExecutorBaselineRegressionMatrixPreservesOriginStatuses(t *testing.T) {
 	}
 }
 
-// TestExecutorSendsOutboundStartBeforeConnect verifies the docs/public/architecture.md
-// step 19 ordering that docs/public/architecture.md depends on: with a send callback the
+// TestExecutorSendsOutboundStartBeforeConnect verifies the docs/architecture.md
+// step 19 ordering that docs/architecture.md depends on: with a send callback the
 // OutboundStartFrame is delivered before the upstream request is made, and is
 // excluded from the returned batch.
 func TestExecutorSendsOutboundStartBeforeConnect(t *testing.T) {

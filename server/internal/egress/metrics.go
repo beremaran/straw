@@ -85,7 +85,7 @@ func NewMetrics(registerer prometheus.Registerer) *Metrics {
 // ObserveRequest records one finished decoded HTTP assignment: its outcome,
 // its worker-side duration and, on failure, the canonical error code. An empty
 // errorCode means success, the same convention Control's straw_requests_total
-// uses (docs/public/operations.md).
+// uses (docs/operators/operations.md).
 func (m *Metrics) ObserveRequest(errorCode string, duration time.Duration) {
 	if m != nil {
 		m.observeOutcome(errorCode)

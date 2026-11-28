@@ -145,7 +145,7 @@ func runHealthcheck(cfg config.EgressConfig) error {
 }
 
 // serveHealthHTTP starts the /healthz, /readyz and /metrics server on the
-// health port (docs/public/architecture.md, docs/public/operations.md) and
+// health port (docs/architecture.md, docs/operators/operations.md) and
 // returns a stop function that shuts it down.
 func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic.Bool, reg *prometheus.Registry) func() {
 	addr := fmt.Sprintf(":%d", cfg.HealthPort)
@@ -173,7 +173,7 @@ func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic
 
 // buildCapabilities maps the loaded egress static config onto the capability
 // claims sent in the worker's RegisterRequest
-// (docs/public/architecture.md `egress.capabilities.*`).
+// (docs/architecture.md `egress.capabilities.*`).
 func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 	softwareVersion := ""
 	if buildInfo, ok := debug.ReadBuildInfo(); ok {

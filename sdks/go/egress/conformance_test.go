@@ -1,6 +1,6 @@
 package egress
 
-// SDK-only conformance test (../../../server/docs/public/architecture.md): proves the public sdk/egress
+// SDK-only conformance test (../../../docs/architecture.md): proves the public sdk/egress
 // API — Register, Heartbeat, NewWorker/Serve — speaks the real NATS wire
 // protocol against a stub executor with no internal/* imports. It plays the
 // Control role by hand (subscribe/reply, exact-session assign, c2e/e2c
@@ -202,7 +202,7 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 
 // runAssignment plays the Control side of one decoded-HTTP assignment: it
 // subscribes to e2c before assigning (per the subscription ordering in
-// ../../../server/docs/public/architecture.md), sends AssignRequest, waits for ACCEPTED, publishes
+// ../../../docs/architecture.md), sends AssignRequest, waits for ACCEPTED, publishes
 // RequestStart, and collects the response StreamFrames.
 func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionID, requestID string) []*strawpb.StreamFrame {
 	t.Helper()

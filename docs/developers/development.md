@@ -51,7 +51,7 @@ and 9090. See the [deployment guide](../operators/operations.md#local-developmen
 - `internal/config`, `internal/natsx`, `internal/receipt`, `internal/objectstore`: configuration, NATS transport,
   receipt lifecycle, and object storage.
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
-- `docs/public`: the shipped manual.
+- `docs`: the shipped manual.
 - Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
   [repository workspace and toolchain table](../../COMPATIBILITY.md#repository-workspaces-and-toolchains); never copy
   or hand-edit generated bindings.
@@ -70,7 +70,7 @@ Make each change:
 1. Keep it inside one project unless it changes a contract between projects.
 2. Add the smallest test that demonstrates the behavior.
 3. Keep changes within existing package boundaries where possible.
-4. Update `docs/public` and `CHANGELOG.md` when public behavior changes.
+4. Update `docs` and `CHANGELOG.md` when public behavior changes.
 5. Never include credentials, production traffic, or customer data.
 
 Run the checks for your change before you push:
@@ -120,7 +120,7 @@ root [release guide](../../README.md#releases).
 
 Public contracts include static config, runtime snapshots, REST routes and JSON, stable errors, CLI flags and output,
 metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibility guarantees. For a contract change,
-add positive and negative tests, update the normative page under `docs/public`, classify the change in `CHANGELOG.md`,
+add positive and negative tests, update the normative page under `docs`, classify the change in `CHANGELOG.md`,
 run `make public-surface-check`, and exercise a representative request or maintained example. When protocol fixtures
 change, run `make check` from the repository root to validate fixture JSON and confirm that each consumer has the same
 fixtures. Follow the root [compatibility guide](../../COMPATIBILITY.md) for release guarantees.
