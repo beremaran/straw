@@ -14,6 +14,11 @@ Pre-1.0 by explicit design (`COMPATIBILITY.md`, `server/ROADMAP.md`).
 
 ## Layout (as of 48a5554c)
 
+Superseded for documentation layout: as of `21196c9d` (2026-11-28) the manual lives in top-level `docs/`,
+organized by persona (end users / operators / developers), with the front door at `docs/index.md`;
+`server/docs/` was deleted. See [docs onboarding 2026-11](docs-onboarding.md). The table below otherwise
+stands as of 48a5554c.
+
 | Path | What | Notes |
 | --- | --- | --- |
 | `server/` | Control + Egress + CLI (Go, go 1.26.5) | ~36k non-test lines; 274 test functions; 5 fuzz targets |

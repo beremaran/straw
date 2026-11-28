@@ -21,9 +21,9 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 | 02 | [developer-entry](docs-onboarding/tickets/02-developer-entry.md) | root CONTRIBUTING.md; development.md rewrite (D7 trunk-based, D13 toolchain, cross-project flow); PR template alignment | **landed** `93244435` |
 | 03 | [end-user-fixes](docs-onboarding/tickets/03-end-user-fixes.md) | sdk.md → sdk-go.md + sdk-python.md incl. D2 version fix; quickstart Next links (CLI); admin/receipts API inbound links | **landed** `f52a747e` |
 | 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | **landed** `21196c9d` (+ path repair `8655f926`) |
-| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | **in flight** (worktree `/tmp/opencode/straw-docs-05` @ `b82f9c43`) |
+| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | **landed** `5742df1a` |
 | 06 | [ci-examples](docs-onboarding/tickets/06-ci-examples.md) | stack job executes curl + CLI examples against the Compose stack; fix `scripts-check` multi-operand `bash -n` trap; D5-docs: root README CI section + test-strategy.md ok wording to match the real aggregation | **landed** `e51221fb` + `8cb473b3` (live-run acceptance pending) |
-| — | final gate (chief) | root `make check` green; wiki updates (this page, index, repo-overview supersede note) | pending |
+| — | final gate (chief) | root `make check` green; wiki updates (this page, index, repo-overview supersede note) | **done** 2026-11-28 |
 
 ## Conventions for this workstream
 
@@ -93,3 +93,23 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 - 2026-11-28: landed worktrees 01–04 and 06 removed. Ticket 05 (the last ticket) dispatched in a fresh
   worktree `/tmp/opencode/straw-docs-05` at `b82f9c43` (includes the retro fixes); session
   `ses_ddf21f504ffeaufMtkngYJ7fCy`. Its arrival triggers the chief's final gate.
+- 2026-11-28: ticket 05 landed as `5742df1a` (cherry-pick of worktree commit `78eaecc1`). Chief review
+  re-verified independently of the implementer's report: own orphan grep (all 26 non-router pages linked from
+  `docs/index.md`), all 11 cross-file anchors against actual headings (including the `####`-level
+  `#scrape-and-alert-examples`), the Go 1.26.5 pin against `.tool-versions`, the quickstart "no language
+  toolchain or database" claim against quickstart.md:11, and release order against the agent guide. Judgment
+  calls accepted: manual map grouped by location; front-page mermaid kept; the dropped boundary paragraph's
+  content is covered by What Straw does/does not do + ADR 0002/0004; interface comparison as a list in the
+  manual's prevailing style. `make docs-links` green after the cherry-pick.
+- 2026-11-28: chief's final gate. Root `make check` green — after one false alarm: golangci-lint's result
+  cache (`~/.cache/golangci-lint`) replayed issues from the deleted `/tmp/opencode/straw-docs-04` worktree,
+  failing with dead-path references and generated-file issues the `generated_file_filter` could no longer
+  suppress (it cannot read a file that no longer exists). `golangci-lint cache clean` + full re-run: green.
+  Trap recorded in the machine notes (`~/.config/opencode/AGENTS.md`). Wiki close-out: this page, the
+  repo-overview docs-layout supersede note; the wiki index already linked this workstream.
+- 2026-11-28: Forgejo runner back online (user configured it). Run 83954 (wiki commit, mid-setup) failed in
+  all three jobs — presumed setup-related and superseded by the next run; the anonymous API exposes no job
+  logs, so its root cause is not recorded. **Ticket 06 live-run acceptance still pending:** the `stack` job
+  triggers only on `server/deploy/**`, `.forgejo/**`, `scripts/ci/**`, or `server/examples/**`; no such change
+  is planned in this workstream, so acceptance lands with the next push touching those paths (or a manual
+  dispatch if a `workflow_dispatch` trigger is ever added). All watcher automations completed.
