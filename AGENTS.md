@@ -39,6 +39,7 @@ Tag `<project-path>/v<version>` on `main`. Release `bindings/*`, then `sdks/*`, 
 ## Working agreement
 
 - Keep a change inside one project unless it changes a contract between projects.
+- Use trunk-based development: commit and push directly to `main`. Do not create feature branches or pull requests.
 - Never edit generated files (`*.pb.go`, `*_pb2.py`, `*_pb2.pyi`). Change `proto/` and regenerate.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 - Report vulnerabilities through `SECURITY.md`, never a public issue.
