@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # Manual dispatch for on-demand runs (e.g. re-testing `stack` without a
+  # path-matching change).
+  workflow_dispatch:
 
 permissions:
   contents: read
