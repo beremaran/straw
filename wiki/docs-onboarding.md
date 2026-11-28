@@ -17,8 +17,8 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 
 | ID | Ticket | Scope | Status |
 | --- | --- | --- | --- |
-| 01 | [rot-fixes](docs-onboarding/tickets/01-rot-fixes.md) | D1 cli.md build path; D3 deploy/local README make targets; D4/D6/D10 COMPATIBILITY.md; D9 proto/README duplicate | pending |
-| 02 | [developer-entry](docs-onboarding/tickets/02-developer-entry.md) | root CONTRIBUTING.md; development.md rewrite (D7 trunk-based, D13 toolchain, cross-project flow); PR template alignment | pending |
+| 01 | [rot-fixes](docs-onboarding/tickets/01-rot-fixes.md) | D1 cli.md build path; D3 deploy/local README make targets; D4/D6/D10 COMPATIBILITY.md; D9 proto/README duplicate | **landed** `64b31159` |
+| 02 | [developer-entry](docs-onboarding/tickets/02-developer-entry.md) | root CONTRIBUTING.md; development.md rewrite (D7 trunk-based, D13 toolchain, cross-project flow); PR template alignment | **landed** `93244435` |
 | 03 | [end-user-fixes](docs-onboarding/tickets/03-end-user-fixes.md) | sdk.md → sdk-go.md + sdk-python.md incl. D2 version fix; quickstart Next links (CLI); admin/receipts API inbound links | pending |
 | 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | blocked by 01, 02, 03 |
 | 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | blocked by 04 |
@@ -43,3 +43,7 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 - 2026-11-28: user approved the task graph as-is and confirmed trunk-based as the documented workflow.
   D5-docs scope moved from ticket 01 to 06 (the ticket that owns CI truth, to avoid same-paragraph edits in
   wave 1). Wave 1 (tickets 01, 02, 03, 06) dispatched in parallel detached worktrees.
+- 2026-11-28: ticket 01 landed as `64b31159` (all six fixes verified against source by the implementer;
+  minimal-diff review passed). Ticket 02 landed as `93244435` (CONTRIBUTING.md new; development.md rewritten
+  with toolchain table, trunk-based section, cross-project flow; PR template reframed). Both cherry-picked
+  cleanly; `make docs-links` green in both worktrees. 03 and 06 still running.
