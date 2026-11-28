@@ -113,3 +113,9 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
   triggers only on `server/deploy/**`, `.forgejo/**`, `scripts/ci/**`, or `server/examples/**`; no such change
   is planned in this workstream, so acceptance lands with the next push touching those paths (or a manual
   dispatch if a `workflow_dispatch` trigger is ever added). All watcher automations completed.
+- 2026-11-28: user approved adding a `workflow_dispatch` trigger to `ci.yml` (on-demand runs, e.g. re-testing
+  `stack` without a path-matching change). The push carrying it touches `.forgejo/**`, so it triggers all three
+  check jobs plus `ok` — the first live run of the post-restructure CI, and the vehicle for ticket 06's
+  live-run acceptance. Note: at push time the previous run (83962, close-out commit) was still `waiting` and
+  is superseded by this one via the `cancel-in-progress` concurrency group; the required-check live
+  confirmation therefore rides on this run as well.
