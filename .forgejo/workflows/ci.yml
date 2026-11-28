@@ -15,10 +15,11 @@ concurrency:
 
 jobs:
   # Each job below lists the paths it checks under `paths:` and is skipped
-  # when none of them changed. Both check jobs list `.forgejo/**`, so a
-  # change to this workflow file always runs them. `ok` has no filter: it
-  # aggregates the jobs that ran, treats a skipped job as a pass, and stays
-  # the required check.
+  # when none of them changed. All three check jobs list `.forgejo/**`, so a
+  # change to this workflow file always runs all three. `ok` aggregates only
+  # the `libraries` and `server` jobs, treats a skipped job as a pass, and
+  # stays the required check; `stack` is advisory until it proves stable on
+  # the live runner, so its result does not reach `ok`.
   #
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
@@ -151,10 +152,12 @@ jobs:
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   # Boots the local Compose stack and exercises real traffic: one request
-  # through the REST API and one CONNECT tunnel through the forward-proxy
-  # ingress. The docker runner mounts the host Docker socket but ships no
-  # Docker CLI; install-docker.sh adds it, and stack-smoke.sh provides the
-  # compose plugin.
+  # through the REST API, one CONNECT tunnel through the forward-proxy
+  # ingress, and the shipped curl and CLI examples from server/examples. The
+  # docker runner mounts the host Docker socket but ships no Docker CLI or
+  # Go; install-docker.sh adds the Docker CLI, the setup-go action adds Go
+  # (the CLI example builds server/cmd/straw), and stack-smoke.sh provides
+  # the compose plugin.
   stack:
     runs-on: docker
     timeout-minutes: 20
@@ -164,6 +167,10 @@ jobs:
       - 'scripts/ci/**'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: .tool-versions
+          cache-dependency-path: '**/go.sum'
       - run: scripts/ci/install-docker.sh
       - run: scripts/ci/stack-smoke.sh
 

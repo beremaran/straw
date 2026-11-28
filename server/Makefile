@@ -19,8 +19,14 @@ examples-check: ## Compile and syntax-check maintained examples.
 	go test ./examples/go
 	uv run --project ../sdks/python --frozen python -m py_compile ../sdks/python/examples/request.py
 
+# bash -n with multiple operands checks only the first file, so loop over the
+# glob list. examples/ has no top-level scripts; the maintained ones live one
+# level down. A glob that matches nothing is a stale list, so fail on it.
 scripts-check: ## Syntax-check every maintained shell entry point.
-	bash -n scripts/*.sh deploy/local/scripts/*.sh examples/*.sh examples/*/*.sh
+	set -e; for script in scripts/*.sh deploy/local/scripts/*.sh examples/*/*.sh; do \
+		[ -f "$$script" ] || { echo "scripts-check: no such script: $$script" >&2; exit 1; }; \
+		bash -n "$$script"; \
+	done
 	sh -n deploy/production/check-compose.sh
 
 race: ## Run the supported Go suite with the race detector.

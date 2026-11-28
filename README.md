@@ -75,12 +75,16 @@ also declare Go 1.26.5 for the workspace and server.
 Forgejo Actions runs `.forgejo/workflows/ci.yml` on every push to `main` and
 every pull request. The `libraries` job runs `make check-libraries` and the
 supported Python version checks, and the `server` job runs the server checks.
-Each job carries a path filter and skips when none of its paths changed, so a
-change to one project does not re-check the others; a change to the workflow
-file itself runs both jobs. The `stack` job builds the local Compose stack and
-sends one request through the REST API and one through the forward proxy. The
-`ok` job always runs and fails if any of the jobs it aggregates failed, so
-make `CI / ok` the one required check.
+Each of the three check jobs carries a path filter and skips when none of its
+paths changed, so a change to one project does not re-check the others; all
+three list the workflow file itself, so a change to it runs all three. The
+`stack` job builds the local Compose stack, then runs one request through the
+REST API, one CONNECT through the forward-proxy ingress, and the shipped
+curl and CLI examples against the stack. The `ok` job aggregates only the
+`libraries` and `server` jobs and fails if either of them failed, so make
+`CI / ok` the one required check. The `stack` job is advisory: until it
+proves stable on the live runner it is not aggregated into `ok`, so a stack
+failure does not fail the required check.
 
 Tool versions live in `.tool-versions` and `.python-version`.
 

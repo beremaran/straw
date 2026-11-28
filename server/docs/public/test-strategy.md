@@ -7,9 +7,12 @@ jobs each carry a path filter and skip when none of their listed paths changed, 
 re-check the others; a change to the workflow file itself runs every job. The `libraries` job runs
 `make check-libraries` and the supported Python version checks. The `server` job runs `make -C server check`,
 `make -C server fuzz-smoke`, `make -C sdks/go fuzz-smoke`, and `make -C server production-deploy-check`. The `stack`
-job builds and boots the local Compose stack, then sends one request through the REST API and one through the
-forward-proxy ingress. The `ok` job aggregates the jobs that ran, treats a skipped job as a pass, and fails if a job
-failed; it is the required check. The `check`
+job builds and boots the local Compose stack, waits for the control health endpoint and a registered egress worker,
+then runs one request through the REST API, one CONNECT through the forward-proxy ingress, and the shipped curl and
+CLI examples from [`server/examples`](../../examples/README.md); it always tears the stack down, including on
+failure. The `ok` job aggregates the `libraries` and `server` jobs only, treats a skipped job as a pass, and fails
+if either of them failed. The `stack` job is advisory until it proves stable on the live runner, so its result does
+not reach `ok`; `CI / ok` is the required check. The `check`
 target runs the format, test, lint, public-surface, examples, and shell-script checks listed in the
 [server Makefile](../../Makefile).
 

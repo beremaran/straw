@@ -2,8 +2,9 @@
 # Smoke-tests the local Compose stack end to end: it builds and starts
 # server/deploy/local/docker-compose.yml, waits for the Control health
 # endpoint and for a registered egress worker, then sends one request
-# through the REST API and one through the forward-proxy ingress. It always
-# tears the stack down again, including on failure.
+# through the REST API, one through the forward-proxy ingress, and runs the
+# shipped curl and CLI examples (server/examples/README.md) against the
+# stack. It always tears the stack down again, including on failure.
 #
 # The ports default to a block that stays clear of the developer stack's
 # 4222/8222/8080/9090; each can be overridden with the same environment
@@ -104,5 +105,17 @@ code=$(curl -sS --max-time 60 --proxy "http://127.0.0.1:${STRAW_CONTROL_API_PORT
   fail "forward proxy: curl failed through $api_url"
 [[ $code == 200 ]] || fail "forward proxy (CONNECT): HTTP $code, want 200"
 echo "forward proxy: 200"
+
+# 3. Shipped examples: run the maintained curl and CLI examples
+# (server/examples/README.md) against the booted stack. Both honor
+# STRAW_BASE_URL, which points them at the stack's API port. The stack runs
+# with STRAW_AUTH_TOKEN unset, so no token is needed. The CLI example builds
+# server/cmd/straw, which is why the stack job installs Go in
+# .forgejo/workflows/ci.yml.
+export STRAW_BASE_URL="http://127.0.0.1:${STRAW_CONTROL_API_PORT}"
+unset STRAW_AUTH_TOKEN
+server/examples/curl/request.sh || fail "curl example: server/examples/curl/request.sh"
+server/examples/cli/request.sh || fail "cli example: server/examples/cli/request.sh"
+echo "shipped examples: curl and cli passed"
 
 echo "stack smoke passed"
