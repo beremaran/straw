@@ -26,19 +26,20 @@ The module-level `go` directives differ: `server/go.mod` declares `go 1.26.5`, w
 `.tool-versions` toolchain (Go 1.26.5) and build through the workspace; the workspace
 toolchain satisfies every module minimum.
 
-Local installs of `uv`, `buf`, `protoc`, and `golangci-lint` land in `~/.local/bin`. Make sure
-`~/.local/bin` is on your `PATH` before running make targets:
-
-```sh
-export PATH="$HOME/.local/bin:$PATH"
-```
+Make targets assume the pinned tools are on your `PATH`; local installs land in `~/.local/bin` —
+add it to your `PATH` if missing.
 
 ```sh
 git clone https://git.kwilabs.net/straw/straw-monorepo.git
-cd straw-monorepo/server
+cd straw-monorepo
+pre-commit install
+cd server
 make dev
 make check
 ```
+
+Run `pre-commit install` once per checkout (install pre-commit with `uv tool install pre-commit`
+if missing): it enables the Go format, Python format, and docs-links hooks that run on every commit.
 
 Use `make help` to list maintained commands. The default stack uses ports 4222, 8222, 8080,
 and 9090. See the [deployment guide](../operators/operations.md#local-development) for host port overrides.

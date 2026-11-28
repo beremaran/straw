@@ -13,3 +13,8 @@ repos:
         entry: uv run --frozen ruff format --force-exclude
         language: system
         files: ^(bindings/python|sdks/python|server)/.*\.py$
+      - id: docs-links
+        name: docs links
+        entry: scripts/check-doc-links.sh
+        language: system
+        files: \.md$

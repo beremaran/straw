@@ -28,7 +28,8 @@ make -C <project> check  # one project
 ```
 
 Tool versions live in `.tool-versions` and `.python-version`. Lint rules for every Go module live in the root
-`.golangci.yml`. Ruff formats and lints the workspace Python code. Its version is in `uv.lock` and its config is in the
+`.golangci.yml`. Run `pre-commit install` once per checkout so the format and docs-links hooks (`.pre-commit-config.yaml`)
+run on every commit. Ruff formats and lints the workspace Python code. Its version is in `uv.lock` and its config is in the
 root `pyproject.toml`. Run `uv run ruff format .` before you commit Python changes.
 
 ## Releases
