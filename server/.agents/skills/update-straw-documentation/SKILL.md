@@ -20,7 +20,7 @@ service. Do not document tenants, RBAC, quotas, billing, administration APIs, or
 - `architecture.md`: Control, NATS, Egress, request lifecycle, trust boundary
 - `configuration.md`: versioned Control/Egress JSON and environment secrets
 - `api/requests.md`: the public REST request contract and error envelope
-- `sdk.md`, `cli.md`, `egress_worker.md`: integration surfaces
+- `sdk-go.md`, `sdk-python.md`, `cli.md`, `egress_worker.md`: integration surfaces
 - `installation.md`, `operations.md`, `security.md`: install, operate, and secure guidance
 - `development.md`: contributor and release workflow
 

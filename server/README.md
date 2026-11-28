@@ -69,7 +69,7 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 ## Documentation
 
 - [Full documentation](docs/public/index.md) and [quickstart](docs/public/quickstart.md)
-- [Request API](docs/public/api/requests.md), [proxy ingress](docs/public/proxy-ingress.md), and [SDKs](docs/public/sdk.md)
+- [Request API](docs/public/api/requests.md), [proxy ingress](docs/public/proxy-ingress.md), [Go SDK](docs/public/sdk-go.md), and [Python SDK](docs/public/sdk-python.md)
 - [Install and release](docs/public/installation.md)
 - [Deployment and operations](docs/public/operations.md)
 - [Security and threat model](docs/public/security.md)

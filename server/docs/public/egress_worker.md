@@ -128,7 +128,7 @@ it.
 
 ### Protocol and admission checklist
 
-Start with protocol bindings `v0.4.0` and Go SDK `v0.4.0` as listed in
+Start with protocol bindings `v0.5.1` and Go SDK `v0.5.0` as listed in
 [Compatibility and versioning](../../../COMPATIBILITY.md). Use the minor-2 Go worker contract for upstream-proxy pool
 claims. Before a custom worker is admitted, verify all of the following:
 

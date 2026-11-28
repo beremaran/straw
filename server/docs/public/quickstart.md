@@ -68,4 +68,4 @@ Compose keeps named volumes unless you pass `-v`. If the default host ports are 
 [local port overrides](operations.md#local-development).
 
 Next, read the [request API](api/requests.md), [proxy ingress](proxy-ingress.md), or try the
-[CLI and SDKs](sdk.md).
+[CLI](cli.md), [Go SDK](sdk-go.md), or [Python SDK](sdk-python.md).
