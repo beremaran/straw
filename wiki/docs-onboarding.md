@@ -20,8 +20,8 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 | 01 | [rot-fixes](docs-onboarding/tickets/01-rot-fixes.md) | D1 cli.md build path; D3 deploy/local README make targets; D4/D6/D10 COMPATIBILITY.md; D9 proto/README duplicate | **landed** `64b31159` |
 | 02 | [developer-entry](docs-onboarding/tickets/02-developer-entry.md) | root CONTRIBUTING.md; development.md rewrite (D7 trunk-based, D13 toolchain, cross-project flow); PR template alignment | **landed** `93244435` |
 | 03 | [end-user-fixes](docs-onboarding/tickets/03-end-user-fixes.md) | sdk.md → sdk-go.md + sdk-python.md incl. D2 version fix; quickstart Next links (CLI); admin/receipts API inbound links | **landed** `f52a747e` |
-| 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | blocked by 01, 02, 03 |
-| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | blocked by 04 |
+| 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | **landed** `21196c9d` (+ path repair `8655f926`) |
+| 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | ready (04 landed) |
 | 06 | [ci-examples](docs-onboarding/tickets/06-ci-examples.md) | stack job executes curl + CLI examples against the Compose stack; fix `scripts-check` multi-operand `bash -n` trap; D5-docs: root README CI section + test-strategy.md ok wording to match the real aggregation | **landed** `e51221fb` + `8cb473b3` (live-run acceptance pending) |
 | — | final gate (chief) | root `make check` green; wiki updates (this page, index, repo-overview supersede note) | pending |
 
@@ -29,7 +29,8 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 
 - Subagents work in detached worktrees under `/tmp/opencode/straw-docs-*`, never push; chief reviews, runs
   focused checks, and commits + pushes each workstream as one small unit to `main` (trunk-based).
-- `export PATH="$HOME/.local/bin:$PATH"` before any make target (wiki trap, 2026-11-27).
+- Make targets assume the pinned tools are on `PATH`; local installs land in `~/.local/bin`, which is
+  already on this shell's `PATH` (the old export directive was a stale no-op — retro 2026-11-28, finding 3).
 - Every commit keeps `make docs-links` green; ticket 04 additionally runs `make -C server check` + root
   `make check` before push.
 - Docs-only changes except ticket 04 (`verify-public-surface.py` paths) and 06 (Makefile + CI script).
@@ -63,3 +64,29 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
   Forgejo runner is active** (2026-11-28 13:10, run 83950 `waiting`; all recent runs cancelled/stale).
   Watcher automation `aut_2209387a5001eYDnhDW74v7h7D` (30 min cadence, expires 2026-11-29 13:14) will report
   when a runner picks up a run newer than 83950.
+- 2026-11-28: ticket 04 landed as `21196c9d` (cherry-pick of worktree commit `ce6daf8a`): 24 pages + 4 ADRs
+   moved per the spec IA map, `server/docs` deleted, 12 inbound files updated, `verify-public-surface.py`
+   repointed. Chief review passed; the cherry-pick auto-merged `docs/developers/test-strategy.md` and
+   `scripts/ci/stack-smoke.sh` (worktree base `a2114b16` predates ticket 06). The gate caught a merge-race
+   defect: 06 had written `../../examples/README.md` relative to test-strategy.md's old location, which
+   dangled after the move — fixed and folded into the path-repair commit `8655f926`, which also swept the
+   residual `docs/public` references (3 code spans in development.md, ~37 Go/comment path refs;
+   `server/CHANGELOG.md:68` left as history). `make docs-links` green. Lesson codified: re-run
+   `make docs-links` after every cherry-pick that merges work touching the same file at different base
+   commits.
+- 2026-11-28: mid-workstream retro; five findings, all approved by the user, all applied. (1) The pre-commit
+   config existed but was unwired — no local guardrail ran between commit and the public trunk. Added a
+   `docs-links` hook to `.pre-commit-config.yaml`, documented `pre-commit install` in development.md and the
+   agent guide, and installed + ran the hooks in the main checkout (all three pass repo-wide; both follow-up
+   commits went through the new hook). (2) Machine-wide traps lived in this repo's wiki while
+   `~/.config/opencode/AGENTS.md` was empty — the two machine facts (the `/tmp/.git` buildvcs trap, tools in
+   `~/.local/bin` on `PATH`) now live there. (3) The PATH export directive was a stale no-op (agent shell
+   already has `~/.local/bin`; `make docs-links` passes without the export) — replaced with a precondition
+   line in development.md and corrected the convention above. (4) CI runner state was behind manual API
+   discovery — new `scripts/ci/runner-status.sh` (anonymous runs endpoint; the runners endpoint 404s
+   anonymously, the API ignores its `limit` parameter, and dead-runner runs stay `running` forever, so the
+   state is inferred from the ten newest runs with a 24 h freshness window) plus a README pointer. (5) The
+   invariant "a job's `paths:` must cover every file its steps read or execute" was missing from the
+   workflow — stated in the `.forgejo/workflows/ci.yml` header. Repo commits: `e8a1a7db` (pre-commit wiring +
+   setup docs) and `fdd1313b` (runner-status + invariant + README pointer); machine notes written outside the
+   repo.
