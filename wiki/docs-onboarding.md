@@ -22,7 +22,7 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
 | 03 | [end-user-fixes](docs-onboarding/tickets/03-end-user-fixes.md) | sdk.md → sdk-go.md + sdk-python.md incl. D2 version fix; quickstart Next links (CLI); admin/receipts API inbound links | **landed** `f52a747e` |
 | 04 | [manual-move](docs-onboarding/tickets/04-manual-move.md) | expand–contract: manual → `docs/` per spec IA map; ADRs → `docs/developers/decisions`; all link rewrites; inbound updates (AGENTS, skill, issue template, verify-public-surface.py); delete `server/docs` | blocked by 01, 02, 03 |
 | 05 | [persona-paths](docs-onboarding/tickets/05-persona-paths.md) | `docs/index.md` router; end-users/operators/developers `index.md` first-success path pages; root README front-door pointer | blocked by 04 |
-| 06 | [ci-examples](docs-onboarding/tickets/06-ci-examples.md) | stack job executes curl + CLI examples against the Compose stack; fix `scripts-check` multi-operand `bash -n` trap; D5-docs: root README CI section + test-strategy.md ok wording to match the real aggregation | pending |
+| 06 | [ci-examples](docs-onboarding/tickets/06-ci-examples.md) | stack job executes curl + CLI examples against the Compose stack; fix `scripts-check` multi-operand `bash -n` trap; D5-docs: root README CI section + test-strategy.md ok wording to match the real aggregation | **landed** `e51221fb` + `8cb473b3` (live-run acceptance pending) |
 | — | final gate (chief) | root `make check` green; wiki updates (this page, index, repo-overview supersede note) | pending |
 
 ## Conventions for this workstream
@@ -54,3 +54,12 @@ Spec: [docs-onboarding/spec.md](docs-onboarding/spec.md). Tickets: [tickets/](do
   to the ticket (adds SECURITY.md, server/CHANGELOG.md, server/ROADMAP.md, server/examples/README.md,
   scripts/ci/stack-smoke.sh, root CONTRIBUTING.md; confirms root README + COMPATIBILITY.md + issue template
   need no change). 04 dispatched.
+- 2026-11-28: ticket 06 landed as `e51221fb` (+ follow-up `8cb473b3`: stack job `paths` filter now includes
+  `server/examples/**`, so the guardrail triggers on its own subject — gap flagged by the implementer).
+  Verification was strong: local Docker run of the extended smoke script passed (REST, CONNECT, curl + CLI
+  examples all 200), both mutation tests confirmed (broken example fails the job; the old `bash -n` trap was
+  empirically reproduced before the fix). Setup: the docker runner ships no Go, so the stack job gained a
+  pinned `setup-go` step (the CLI example builds `server/cmd/straw`). **Live-run acceptance pending: no
+  Forgejo runner is active** (2026-11-28 13:10, run 83950 `waiting`; all recent runs cancelled/stale).
+  Watcher automation `aut_2209387a5001eYDnhDW74v7h7D` (30 min cadence, expires 2026-11-29 13:14) will report
+  when a runner picks up a run newer than 83950.
