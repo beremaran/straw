@@ -19,7 +19,9 @@ jobs:
   # change to this workflow file always runs all three. `ok` aggregates only
   # the `libraries` and `server` jobs, treats a skipped job as a pass, and
   # stays the required check; `stack` is advisory until it proves stable on
-  # the live runner, so its result does not reach `ok`.
+  # the live runner, so its result does not reach `ok`. A job's `paths:` must
+  # cover every file its steps read or execute, so the job triggers on changes
+  # to its own subject.
   #
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.

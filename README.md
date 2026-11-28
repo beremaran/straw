@@ -84,7 +84,8 @@ curl and CLI examples against the stack. The `ok` job aggregates only the
 `libraries` and `server` jobs and fails if either of them failed, so make
 `CI / ok` the one required check. The `stack` job is advisory: until it
 proves stable on the live runner it is not aggregated into `ok`, so a stack
-failure does not fail the required check.
+failure does not fail the required check. Check runner state with
+`scripts/ci/runner-status.sh` (anonymous read API, no token needed).
 
 Tool versions live in `.tool-versions` and `.python-version`.
 
