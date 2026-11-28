@@ -31,10 +31,26 @@ Move map (git mv, then rewrite relative links in the moved files):
 Also in the same commit:
 
 - Rewrite intra-manual relative links (cross-page links and cross-file anchors) in all moved files.
-- Update every inbound reference: root `README.md`, `COMPATIBILITY.md`, `server/README.md`, `server/AGENTS.md`
-  (its "Start here" list), `server/CONTRIBUTING.md` (pointer → `docs/developers/development.md`),
-  `server/.agents/skills/update-straw-documentation/SKILL.md` (IA section → new locations),
-  `.forgejo/ISSUE_TEMPLATE/documentation.yml` (check for path references; update if any).
+- Update every inbound reference. Verified complete list as of `f52a747e`
+  (`grep -rn "docs/public" --include=*.md --include=*.py --include=*.sh --include=*.yml`):
+
+  | File | What to update |
+  | --- | --- |
+  | `SECURITY.md:27` | link → `docs/operators/security.md` |
+  | `server/README.md:71-76,87` | 8 links to their new locations |
+  | `server/CHANGELOG.md:111` | link → `docs/operators/operations.md#roll-out-upstream-proxy-pools` (pointer fix only — do not rewrite the historical prose; `:68` is an inline-code mention, not a link — leave it) |
+  | `server/ROADMAP.md:24` | link → `docs/operators/installation.md#release-checklist` |
+  | `server/examples/README.md:13` | link → `docs/operators/object-storage-receipts.md` |
+  | `server/CONTRIBUTING.md:3` | pointer → `docs/developers/development.md` |
+  | `server/AGENTS.md:11-14,24` | 5 references → new locations |
+  | `server/.agents/skills/update-straw-documentation/SKILL.md` | description line + IA section → new locations |
+  | `server/scripts/verify-public-surface.py:8` | docs scan path → new `docs/**` layout |
+  | `server/deploy/production/README.md:13` | link → `docs/operators/operations.md#deploy` |
+  | `scripts/ci/stack-smoke.sh:87` | comment path → `docs/end-users/request-api.md` |
+  | `CONTRIBUTING.md` (root, added by ticket 02) | 4 links + the `docs/public` code-span mention → new locations |
+
+  No other file references `docs/public` (verified: root `README.md`, `COMPATIBILITY.md`, and
+  `.forgejo/ISSUE_TEMPLATE/documentation.yml` do not — skip them).
 - `server/scripts/verify-public-surface.py`: point its docs scan at the new `docs/**` layout (it must still
   verify config fields, routes, metrics, and flags against the moved pages).
 - Delete the now-empty `server/docs` tree.
