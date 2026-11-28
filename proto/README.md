@@ -11,7 +11,6 @@ make check
 ```
 
 `v0.x` tags are reproducible source snapshots; compatibility rules and the supported matrix are documented in
-`v0.x` tags are reproducible source snapshots; compatibility rules and the supported matrix are documented in
 [root compatibility policy](../COMPATIBILITY.md).
 
 Protocol and generated Go and Python binding release history is in [`CHANGELOG.md`](CHANGELOG.md).

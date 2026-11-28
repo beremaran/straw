@@ -1,8 +1,9 @@
 # CLI
 
-Build the CLI from the repository root:
+Build the CLI from the `server/` directory:
 
 ```sh
+cd straw-monorepo/server
 go build -o ./bin/straw ./cmd/straw
 ./bin/straw request --url https://example.com
 ```

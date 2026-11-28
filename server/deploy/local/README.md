@@ -1,6 +1,6 @@
 # Local development stack
 
-The supported local Compose stack runs NATS, Straw Control, and one Egress worker. From the repository root:
+The supported local Compose stack runs NATS, Straw Control, and one Egress worker. From the `server/` directory:
 
 ```sh
 make dev

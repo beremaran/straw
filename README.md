@@ -101,7 +101,9 @@ A release fails if the tag disagrees with the version in the project's
 manifest. The server release runs `make -C server check` before it builds and
 publishes its artifacts. The Go and Python SDK releases check their released
 dependency pins with `scripts/check-published-deps.sh`. Release bindings before
-an SDK when its pinned dependency changes. The server release uses workspace
+an SDK when its pinned dependency changes. Cutting a project's tag updates the
+supported matrix in [COMPATIBILITY.md](COMPATIBILITY.md) in the same commit. The
+server release uses workspace
 sources, so it does not depend on released SDK or bindings tags. Record protocol
 and binding release notes in [`proto/CHANGELOG.md`](proto/CHANGELOG.md).
 

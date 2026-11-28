@@ -14,6 +14,9 @@ protocol or configuration incompatibly when release notes identify the change, m
 | Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 
+As of this commit, the released Go SDK `v0.5.0` pins `bindings/go` `v0.5.0` in its `go.mod`. `bindings/go` `v0.5.1`
+is the canonical no-code re-release of the same content; the pin bump to `v0.5.1` rides the next Go SDK release.
+
 ## Wire protocol
 
 The supported wire contract defines backward and forward compatibility, unknown-field and unknown-enum behavior,
@@ -41,7 +44,8 @@ Rollback restores the previous binaries and images and, for stateful profiles, t
 
 The documented dependency release order is protocol source, generated bindings (`bindings/go` `v0.5.1` and
 `bindings/python` `v0.4.0`), the Go SDK (`v0.5.0`) and Python SDK (`v0.2.1`), then Straw. The repository records
-public tags directly. Local URL rewrites, replace directives, and unpublished commits are not supported.
+public tags directly. Cutting a project's tag updates the supported matrix in the same commit. Local URL rewrites,
+replace directives, and unpublished commits are not supported.
 
 | SDK | Protocol bindings | Worker protocol | Scope |
 | --- | --- | --- | --- |
@@ -72,7 +76,7 @@ direct-local behavior.
 
 ## Fingerprint profiles
 
-The built-in fingerprint contract revision is `tls-client-v1.15.1-http1-http2`. Straw adapts all 79 profile definitions
+The built-in fingerprint contract revision is `tls-client-v1.15.1-http1-http2`. Straw adapts 76 profile definitions
 from `tls-client` v1.15.1, but does not depend on `tls-client` or `fhttp` at runtime. The contract covers the TLS
 ClientHello and the profile's HTTP/2 settings order, connection flow window, pseudo-header order, stream priority, and
 priority frames. HTTP/3 fields are ignored.
