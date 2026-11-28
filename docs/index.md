@@ -24,13 +24,13 @@ durable runtime policy, shared Control coordination, and large-body receipts.
 
 ## Start here
 
-1. Follow the [quickstart](quickstart.md) to run Straw locally and send a request.
-2. Choose [a released build](installation.md) or run the local Compose stack.
-3. Read the [architecture](architecture.md) and [request API](api/requests.md).
-4. Review [configuration](configuration.md), [deployment and operations](operations.md), and [security](security.md)
+1. Follow the [quickstart](end-users/quickstart.md) to run Straw locally and send a request.
+2. Choose [a released build](operators/installation.md) or run the local Compose stack.
+3. Read the [architecture](architecture.md) and [request API](end-users/request-api.md).
+4. Review [configuration](operators/configuration.md), [deployment and operations](operators/operations.md), and [security](operators/security.md)
    before exposing Control outside a development machine.
-5. Use [runtime administration](runtime-administration.md) when policy must change without restarts.
-6. Use the [development and contribution guide](development.md) to change the server.
+5. Use [runtime administration](operators/runtime-administration.md) when policy must change without restarts.
+6. Use the [development and contribution guide](developers/development.md) to change the server.
 
 ## What Straw does
 
@@ -53,4 +53,4 @@ interception service, or indefinite traffic archive. Its request interfaces are 
 forward-proxy behavior on Control's API listener; optional administration remains deployment-scoped and belongs to
 the operator.
 
-The source is available under the [MIT License](../../LICENSE).
+The source is available under the [MIT License](../LICENSE).

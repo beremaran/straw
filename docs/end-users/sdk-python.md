@@ -73,10 +73,10 @@ print(response.status, response.request_id)
 
 The supported Python SDK contract is REST only. The tagged `v0.2.1` artifact contains incomplete, unsupported worker
 code; use that release only for REST requests. Current source removes the worker package and its protobuf dependency.
-Use the [Go worker SDK](egress_worker.md#custom-workers) to build a custom Egress worker.
+Use the [Go worker SDK](egress-worker.md#custom-workers) to build a custom Egress worker.
 
 The REST client is the supported application SDK surface. Generated package documentation and source are linked from
-the public tagged repositories; use only versions listed in [Compatibility and versioning](../../../COMPATIBILITY.md).
+the public tagged repositories; use only versions listed in [Compatibility and versioning](../../COMPATIBILITY.md).
 
 This client defaults `GET`, `HEAD`, and `OPTIONS` to replayable; other methods remain non-replayable unless the
 tagged client request type permits an explicit override. It does not automatically retry a failed request.

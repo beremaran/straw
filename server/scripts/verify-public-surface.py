@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DOCS = "\n".join(path.read_text() for path in (ROOT / "docs/public").rglob("*.md"))
+DOCS = "\n".join(path.read_text() for path in (ROOT.parent / "docs").rglob("*.md"))
 
 config_source = (ROOT / "internal/config/config.go").read_text() + (ROOT / "internal/config/snapshot.go").read_text()
 route_source = (

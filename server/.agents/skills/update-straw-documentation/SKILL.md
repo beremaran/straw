@@ -1,6 +1,6 @@
 ---
 name: update-straw-documentation
-description: Write or update Straw's public documentation under docs/public for the self-hosted proxy.
+description: Write or update Straw's public documentation in the top-level docs/ tree for the self-hosted proxy.
 ---
 
 # Update Straw documentation
@@ -15,14 +15,14 @@ service. Do not document tenants, RBAC, quotas, billing, administration APIs, or
 
 ## Public information architecture
 
-- `index.md`: product boundary and route into the manual
-- `quickstart.md`: clone, `make dev`, first request, stack lifecycle
-- `architecture.md`: Control, NATS, Egress, request lifecycle, trust boundary
-- `configuration.md`: versioned Control/Egress JSON and environment secrets
-- `api/requests.md`: the public REST request contract and error envelope
-- `sdk-go.md`, `sdk-python.md`, `cli.md`, `egress_worker.md`: integration surfaces
-- `installation.md`, `operations.md`, `security.md`: install, operate, and secure guidance
-- `development.md`: contributor and release workflow
+- `docs/index.md`: product boundary and route into the manual
+- `docs/end-users/quickstart.md`: clone, `make dev`, first request, stack lifecycle
+- `docs/architecture.md`: Control, NATS, Egress, request lifecycle, trust boundary
+- `docs/operators/configuration.md`: versioned Control/Egress JSON and environment secrets
+- `docs/end-users/request-api.md`: the public REST request contract and error envelope
+- `docs/end-users/sdk-go.md`, `docs/end-users/sdk-python.md`, `docs/end-users/cli.md`, `docs/end-users/egress-worker.md`: integration surfaces
+- `docs/operators/installation.md`, `docs/operators/operations.md`, `docs/operators/security.md`: install, operate, and secure guidance
+- `docs/developers/development.md`: contributor and release workflow
 
 ## Style
 

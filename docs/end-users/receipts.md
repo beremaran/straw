@@ -25,7 +25,7 @@ terminal for assignment and completion. A failed assignment may return `assigned
 endpoint is idempotent for an already-cancelled record and currently marks any record other than `assigned` or
 `consumed` as `cancelled`. Illegal transitions return 409, unknown IDs 404, malformed metadata/parts 400, deployment
 authentication 401, invalid assignment signatures 403, and unexpected storage failures 500. Errors use the [common
-error envelope](requests.md#errors), with code `receipt_error` and category `control`. Oversized metadata is rejected
+error envelope](request-api.md#errors), with code `receipt_error` and category `control`. Oversized metadata is rejected
 at 64 KiB; parts and final objects use configured limits. Checksum or size mismatch produces `rejected`, never
 verified. Create and completion are safe to retry only with the same declared identity and content. A receipt is never
 proof of content until completion verification succeeds.
@@ -39,5 +39,5 @@ response receipts. Assignment-object downloads require `deployment_id`, `request
 query parameters and return exact content length; those URLs are worker capabilities, not client download URLs.
 
 HA deployments require every Control instance to use the same object store and record/index persistence. See
-[Object storage and receipts](../object-storage-receipts.md) for multipart, corruption, cancellation, and cleanup
+[Object storage and receipts](../operators/object-storage-receipts.md) for multipart, corruption, cancellation, and cleanup
 examples.

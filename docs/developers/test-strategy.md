@@ -2,7 +2,7 @@
 
 ## Automated checks
 
-The [CI workflow](../../../.forgejo/workflows/ci.yml) runs on every push to `main` and every pull request. Its check
+The [CI workflow](../../.forgejo/workflows/ci.yml) runs on every push to `main` and every pull request. Its check
 jobs each carry a path filter and skip when none of their listed paths changed, so a change to one project does not
 re-check the others; a change to the workflow file itself runs every job. The `libraries` job runs
 `make check-libraries` and the supported Python version checks. The `server` job runs `make -C server check`,
@@ -14,9 +14,9 @@ failure. The `ok` job aggregates the `libraries` and `server` jobs only, treats 
 if either of them failed. The `stack` job is advisory until it proves stable on the live runner, so its result does
 not reach `ok`; `CI / ok` is the required check. The `check`
 target runs the format, test, lint, public-surface, examples, and shell-script checks listed in the
-[server Makefile](../../Makefile).
+[server Makefile](../../server/Makefile).
 
-The [release workflow](../../../.forgejo/workflows/release.yml) runs on project version tags and invokes the release
+The [release workflow](../../.forgejo/workflows/release.yml) runs on project version tags and invokes the release
 script. It does not run the manual checks below.
 
 ## Manual checks

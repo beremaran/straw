@@ -108,7 +108,7 @@ Roll out the runtime in this order:
 4. Create fresh disabled proxy pool IDs, roll the intended workers with exact profile claims, and enable a canary route.
 5. Upgrade the CLI and application clients after the runtime.
 
-See [Operations](docs/public/operations.md#roll-out-upstream-proxy-pools) for validation details. Roll back by disabling
+See [Operations](../docs/operators/operations.md#roll-out-upstream-proxy-pools) for validation details. Roll back by disabling
 proxy routes and pools, then selecting an existing or fresh direct pool. Never change a proxy pool to direct execution
 under the same ID. Back up JetStream runtime configuration and receipt records or objects before stateful upgrades.
 Use immutable binary or image digests. Restore state only when release notes require a data-format rollback. A failed

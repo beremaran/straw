@@ -87,7 +87,7 @@ the required review is incomplete or when logs contain synthetic canary tokens, 
 Straw accepts only absolute HTTP/HTTPS URLs, rejects URL user information, validates headers, limits bodies and
 timeouts, and manages hop-by-hop headers. Direct-local destination policy includes post-DNS resolved-address and CNAME
 suffix checks; trusted remote mode has the explicit limitations above. See [Destination policy and egress
-safety](architecture.md#destination-policy-and-egress-safety) for the built-in denied ranges, override precedence, and
+safety](../architecture.md#destination-policy-and-egress-safety) for the built-in denied ranges, override precedence, and
 redirect behavior. TLS is verified by the worker's HTTP stack.
 
 Bearer tokens and NATS passwords are environment values in the production examples. Do not commit `.env` files or

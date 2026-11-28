@@ -116,5 +116,5 @@ replays the request or re-routes the tunnel.
 
 The proxy and REST API share a listener and deployment-wide credential. Anyone who can reach that listener and holds
 the token can make requests allowed by the deployment policy. Put Control behind TLS and network access controls,
-and never expose an unauthenticated listener to an untrusted network. See [Security](security.md) and
-[Deployment patterns](operations.md).
+and never expose an unauthenticated listener to an untrusted network. See [Security](../operators/security.md) and
+[Deployment patterns](../operators/operations.md).

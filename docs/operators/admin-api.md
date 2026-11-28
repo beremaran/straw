@@ -3,7 +3,7 @@
 The Admin API exists only when runtime administration is enabled. Every request requires
 `Authorization: Bearer <admin-token>`. Mutations record the authenticated `admin` principal as the audit actor; the
 shared token does not identify individual operators. Keep this surface on a separate protected network. Errors use the
-[common error envelope](requests.md#errors) with category `control`.
+[common error envelope](../end-users/request-api.md#errors) with category `control`.
 
 | Method and path | Purpose | Concurrency and result |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ curl -fsS -X POST \
 | `400` | `invalid_if_match`, `invalid_request` | Fix the request or inspect the message; no snapshot is activated. |
 | `404` | `request_not_found` | The cancellation target is not active in the owned runtime state. |
 | `409` | `revision_conflict` | Re-read the current config, merge deliberately, and retry with its `ETag`. |
-| `422` | `invalid_snapshot` | Fix the complete snapshot against [Configuration](../configuration.md); durable and published state is unchanged. |
+| `422` | `invalid_snapshot` | Fix the complete snapshot against [Configuration](configuration.md); durable and published state is unchanged. |
 | `428` | `if_match_required` | Add the current `ETag` value as `If-Match`. |
 | `500` | `admin_internal_error` | Repair the enabled JetStream/runtime-state dependency and retry only after checking whether the request committed. |
 
@@ -102,5 +102,5 @@ durable setting for a worker ID that is not currently registered; it still does 
 registers and passes admission checks. `GET /api/v1/admin/requests` lists only request ID and deployment ID, so use
 the request client or logs for detailed request context.
 
-See [Configuration](../configuration.md) for the complete snapshot schema and
-[Runtime administration](../runtime-administration.md) for tested workflows.
+See [Configuration](configuration.md) for the complete snapshot schema and
+[Runtime administration](runtime-administration.md) for tested workflows.

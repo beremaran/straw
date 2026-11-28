@@ -50,7 +50,7 @@ func main() {
 
 The `v0.5.0` tag of the `git.kwilabs.net/straw/straw-monorepo/sdks/go` module supports the fields shown above plus
 `Body`, `FingerprintProfile`, `TimeoutMs`, `Replayable`, and `ResponseBodyMode`. The pre-`v0.5.0` legacy module paths
-are historical; the [repository README](../../../README.md) install note covers them. Header values are base64-encoded
+are historical; the [repository README](../../README.md) install note covers them. Header values are base64-encoded
 bytes. Non-2xx Straw responses are returned as `*straw.APIError` with `HTTPStatus` and the parsed error envelope.
 
 The Go package exports `BodyMode`, `ReceiptDirection`, and `ReceiptState` string-backed types for request and response
@@ -99,7 +99,7 @@ set `ResponseBodyMode: "receipt"`, read `response.Body.ReceiptID`, and close the
 
 The REST client is the supported application SDK surface. The Go worker SDK follows the negotiated protocol
 compatibility matrix and may change between pre-1.0 minors. Generated package documentation and source are linked from
-the public tagged repositories; use only versions listed in [Compatibility and versioning](../../../COMPATIBILITY.md).
+the public tagged repositories; use only versions listed in [Compatibility and versioning](../../COMPATIBILITY.md).
 
 This client defaults `GET`, `HEAD`, and `OPTIONS` to replayable; other methods remain non-replayable unless the
 tagged client request type permits an explicit override. It does not automatically retry a failed request.

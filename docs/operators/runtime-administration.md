@@ -61,7 +61,7 @@ the same documented REST endpoints. Put both the dashboard and API behind TLS an
 
 All successful JSON responses use `Content-Type: application/json`. Mutations require `If-Match` with the numeric
 ETag revision returned by `GET /api/v1/admin/config`. A stale revision returns `409`; omitting it returns `428`. This
-prevents two operators from silently overwriting one another. The [Admin API reference](api/admin.md) documents the
+prevents two operators from silently overwriting one another. The [Admin API reference](admin-api.md) documents the
 endpoint contracts, record shapes, and status mapping for this surface.
 
 | Capability | REST endpoint | Dashboard |

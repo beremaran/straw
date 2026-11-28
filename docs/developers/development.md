@@ -1,12 +1,12 @@
 # Development and contribution guide
 
 This page is the contributor handbook for the Straw monorepo. The root
-[SECURITY.md](../../../SECURITY.md) describes private vulnerability reporting. Follow the root
-[Code of Conduct](../../../CODE_OF_CONDUCT.md) when contributing.
+[SECURITY.md](../../SECURITY.md) describes private vulnerability reporting. Follow the root
+[Code of Conduct](../../CODE_OF_CONDUCT.md) when contributing.
 
 ## Set up
 
-The canonical toolchain pin is [`.tool-versions`](../../../.tool-versions) at the repository
+The canonical toolchain pin is [`.tool-versions`](../../.tool-versions) at the repository
 root:
 
 | Tool | Version |
@@ -18,7 +18,7 @@ root:
 | protoc-gen-go | 1.36.10 |
 | golangci-lint | 2.12.2 |
 
-Python is pinned separately in [`.python-version`](../../../.python-version) (3.13). You also
+Python is pinned separately in [`.python-version`](../../.python-version) (3.13). You also
 need Docker with Compose v2 and `make`.
 
 The module-level `go` directives differ: `server/go.mod` declares `go 1.26.5`, while
@@ -41,7 +41,7 @@ make check
 ```
 
 Use `make help` to list maintained commands. The default stack uses ports 4222, 8222, 8080,
-and 9090. See the [deployment guide](operations.md#local-development) for host port overrides.
+and 9090. See the [deployment guide](../operators/operations.md#local-development) for host port overrides.
 
 ## Repository map
 
@@ -53,7 +53,7 @@ and 9090. See the [deployment guide](operations.md#local-development) for host p
 - `deploy/local`, `deploy/production`: supported development stack and the adaptable production example.
 - `docs/public`: the shipped manual.
 - Protocol source, generated bindings, and the Go/Python SDKs live under the repository root. See the
-  [repository workspace and toolchain table](../../../COMPATIBILITY.md#repository-workspaces-and-toolchains); never copy
+  [repository workspace and toolchain table](../../COMPATIBILITY.md#repository-workspaces-and-toolchains); never copy
   or hand-edit generated bindings.
 
 `make lint` runs depguard rules from the root `.golangci.yml` to enforce internal package direction.
@@ -61,7 +61,7 @@ and 9090. See the [deployment guide](operations.md#local-development) for host p
 ## Trunk-based workflow
 
 The repository uses trunk-based development: commit and push directly to `main`. Do not create
-feature branches or pull requests; the root [agent guide](../../../AGENTS.md) is canonical.
+feature branches or pull requests; the root [agent guide](../../AGENTS.md) is canonical.
 Pull requests remain an optional mechanism for out-of-tree changes, such as contributions from
 a fork without push access.
 
@@ -104,7 +104,7 @@ A change to `proto/` reaches every consumer in the same commit:
 2. Regenerate the bindings from the repository root: `make generate`.
 3. Commit the regenerated bindings in the same commit. Never edit generated files
    (`*.pb.go`, `*_pb2.py`, `*_pb2.pyi`).
-4. Update [COMPATIBILITY.md](../../../COMPATIBILITY.md) when the change alters supported
+4. Update [COMPATIBILITY.md](../../COMPATIBILITY.md) when the change alters supported
    versions or compatibility guarantees.
 5. Before releasing, run `make published-deps-check` from the repository root. It builds the
    public SDKs against their released dependency pins outside the workspaces, so standalone
@@ -114,7 +114,7 @@ Release order is `bindings/*`, then `sdks/*`, then `server`; release a binding b
 that pins it when its pinned dependency changes. Tags are pushed on `main` as
 `<project-path>/v<version>`, such as `bindings/go/v0.5.1` or `server/v0.3.1`. The server
 release uses workspace sources, so it does not depend on released SDK or binding tags. See the
-root [release guide](../../../README.md#releases).
+root [release guide](../../README.md#releases).
 
 ## Change a public contract
 
@@ -123,11 +123,11 @@ metrics, protobuf/NATS messages, SDK behavior, container behavior, and compatibi
 add positive and negative tests, update the normative page under `docs/public`, classify the change in `CHANGELOG.md`,
 run `make public-surface-check`, and exercise a representative request or maintained example. When protocol fixtures
 change, run `make check` from the repository root to validate fixture JSON and confirm that each consumer has the same
-fixtures. Follow the root [compatibility guide](../../../COMPATIBILITY.md) for release guarantees.
+fixtures. Follow the root [compatibility guide](../../COMPATIBILITY.md) for release guarantees.
 
 ## Releases
 
 CI runs on pushes to `main` and on pull requests to it. Fast public CI does not receive release
 credentials. Push a `<project-path>/v<version>` tag on `main` to run the release workflow for
-that project. See the root [release guide](../../../README.md#releases). Documentation changes
+that project. See the root [release guide](../../README.md#releases). Documentation changes
 follow the [documentation policy](documentation-policy.md).

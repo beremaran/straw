@@ -160,7 +160,7 @@ The diagram shows the normal upload and assignment path. The current cancellatio
 - Cleanup removes payloads and incomplete parts after `retention_seconds`. Expired assignment leases return to
   `verified` until the receipt itself expires.
 
-The [Receipt API reference](api/receipts.md) documents the endpoint contracts, JSON fields, and error mapping for
+The [Receipt API reference](../end-users/receipts.md) documents the endpoint contracts, JSON fields, and error mapping for
 these routes.
 
 Metrics cover receipts created, parts uploaded, verification/rejection, assignments, consumption, and expiry under

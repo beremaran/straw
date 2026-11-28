@@ -38,7 +38,7 @@ curl -sS http://localhost:8080/api/v1/requests \
 | `routing.ip_type` | no | Non-empty worker IP-type constraint, up to 128 bytes. |
 | `routing.sticky_session_id` | no | Session identifier used to prefer the same eligible worker while its rule pin remains valid. |
 | `response_body_mode` | no | `inline_base64` (default) or `receipt` when the object-storage profile is enabled. |
-| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../../../../COMPATIBILITY.md#fingerprint-profiles). |
+| `fingerprint_profile` | no | Exact, case-sensitive built-in profile name. Omit it for ordinary TLS. See the [fingerprint catalogue](../../COMPATIBILITY.md#fingerprint-profiles). |
 | `timeout_ms` | no | Total deadline, from 1000 ms through the configured maximum. |
 | `replayable` | no | Wire default is `false` and Control never silently changes it. Tagged Go and Python clients default GET, HEAD, and OPTIONS to `true`. |
 
@@ -71,7 +71,7 @@ they do not retry automatically. Set it explicitly only when replaying the opera
 Hop-by-hop headers, `Host`, `Content-Length`, and proxy authorization headers are managed or rejected by Straw.
 Request bodies default to a 1 MiB limit.
 That limit applies to inline bodies; receipt bodies use `object_storage.max_object_bytes` and must pass the receipt
-size/checksum flow before assignment. See [Object storage and receipts](../object-storage-receipts.md).
+size/checksum flow before assignment. See [Object storage and receipts](../operators/object-storage-receipts.md).
 
 Fingerprinting controls TLS ClientHello and, when negotiated, HTTP/2 settings, flow-control, pseudo-header ordering,
 and priority behavior. It does not synthesize browser application headers, cookies, JavaScript, or browser state.
@@ -94,7 +94,7 @@ selection apply.
 
 The same `RoutingHints` contract is available to the forward-proxy ingress through the authenticated
 `X-Straw-Route-Tags`, `X-Straw-Route-Country`, `X-Straw-Route-Region`, `X-Straw-Route-IP-Type`, and
-`X-Straw-Route-Sticky-Session` headers. See [HTTP and HTTPS proxy ingress](../proxy-ingress.md#routing-hints) for
+`X-Straw-Route-Sticky-Session` headers. See [HTTP and HTTPS proxy ingress](proxy-ingress.md#routing-hints) for
 the bounded syntax and header-stripping rules.
 
 REST, absolute-form proxy, and CONNECT requests evaluate the same deployment routing rules and pool/capability
@@ -192,7 +192,7 @@ detail values are:
 | `body_too_large` during request validation | `direction` | `request` |
 | `body_too_large` during request validation | `limit_bytes` | active inline request-body limit |
 | timeout errors | `timeout_type` | `assignment_timeout`, `connect_timeout`, `response_header_timeout`, `idle_timeout`, `upload_timeout`, or `total_deadline_timeout` |
-| `upstream_proxy_failure` | `fact` | fixed safe CONNECT phase fact; see [Troubleshooting](../operations.md#upstream-proxy-failures) |
+| `upstream_proxy_failure` | `fact` | fixed safe CONNECT phase fact; see [Troubleshooting](../operators/operations.md#upstream-proxy-failures) |
 
 Response-body size failures may omit `details`; use the stable error code and configured response limit. An upstream
 HTTP error status is still a successful Straw transport: it appears in the response envelope's `status` field while

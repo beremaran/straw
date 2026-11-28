@@ -85,7 +85,7 @@ wait_for 60 "an egress worker to register with control" worker_available
 
 # 1. REST API: POST /api/v1/requests. Control answers HTTP 200 when Straw
 # transported the request; the destination's status is the "status" field of
-# the JSON envelope (server/docs/public/api/requests.md).
+# the JSON envelope (docs/end-users/request-api.md).
 rest=$(curl -sS --max-time 60 -w $'\n%{http_code}' \
   -X POST "$api_url/api/v1/requests" \
   -H 'Content-Type: application/json' \

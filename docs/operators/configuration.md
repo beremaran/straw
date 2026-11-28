@@ -30,7 +30,7 @@ otherwise trusted development network; Control logs a startup warning when the t
 
 Forward-proxy routing hints use the reserved `X-Straw-*` request-header namespace; they do not add configuration
 fields. The supported headers, limits, normalization, and stripping behavior are documented in [HTTP and HTTPS proxy
-ingress](proxy-ingress.md#routing-hints). The configured token is checked before those values are parsed. Routing rules,
+ingress](../end-users/proxy-ingress.md#routing-hints). The configured token is checked before those values are parsed. Routing rules,
 executor-pool capability filters, sticky TTLs, and `allow_sticky_fallback` apply equally to REST, absolute-form proxy,
 and CONNECT ingress modes.
 
@@ -371,14 +371,14 @@ proxy endpoint adds a separate verified outer TLS connection. Application-level 
 every proxied request opens a new CONNECT tunnel even when `upstream_connection_pool.enabled` is true; direct-local
 pooling is unchanged.
 
-The [redacted multi-provider example](../../deploy/production/egress.upstream-proxies.example.json) illustrates Bright
+The [redacted multi-provider example](../../server/deploy/production/egress.upstream-proxies.example.json) illustrates Bright
 Data, Oxylabs, Apify Proxy, and Scrape.do proxy mode. Gateway and username contracts can change; verify them against the
 provider account before rollout. The file has no credentials and is not selected by the production Compose stack.
 
 The official Egress worker advertises the complete built-in fingerprint catalogue. The default Control snapshot
 enables those exact profiles with contract revision `tls-client-v1.15.1-http1-http2`; use their names in
 `fingerprint_profile`. Runtime-admin snapshots may disable profiles but cannot make an unknown profile executable.
-See [Compatibility](../../../COMPATIBILITY.md#fingerprint-profiles) for the normative list and PSK behavior.
+See [Compatibility](../../COMPATIBILITY.md#fingerprint-profiles) for the normative list and PSK behavior.
 
 ## NATS authentication
 

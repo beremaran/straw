@@ -111,7 +111,7 @@ decoded HTTP, decoded HTTPS, named fingerprints, HTTP/2 targets, and raw tunnels
 CONNECT tunnel; proxy-mode application connection pooling remains disabled even when direct-local pooling is enabled.
 Instruction/profile/pool mismatches fail closed and never fall back to direct networking.
 
-The [redacted provider example](../../deploy/production/egress.upstream-proxies.example.json) includes illustrative
+The [redacted provider example](../../server/deploy/production/egress.upstream-proxies.example.json) includes illustrative
 Bright Data, Oxylabs, Apify Proxy, and Scrape.do proxy-mode profiles. Set real credential values only in a secret manager
 or worker environment, confirm current provider endpoint and username syntax, and do not make live provider checks part
 of ordinary readiness or CI. The Scrape.do example uses a static username and therefore does not claim session-based
@@ -129,7 +129,7 @@ it.
 ### Protocol and admission checklist
 
 Start with protocol bindings `v0.5.1` and Go SDK `v0.5.0` as listed in
-[Compatibility and versioning](../../../COMPATIBILITY.md). Use the minor-2 Go worker contract for upstream-proxy pool
+[Compatibility and versioning](../../COMPATIBILITY.md). Use the minor-2 Go worker contract for upstream-proxy pool
 claims. Before a custom worker is admitted, verify all of the following:
 
 - use a unique worker ID and session ID made only from letters, digits, `-`, and `_`; these values become NATS subject
@@ -205,11 +205,11 @@ and SHA-256, and never expose storage credentials. On shutdown, stop heartbeats/
 within their deadlines, publish terminal outcomes where possible, and close NATS cleanly.
 
 Run the root `make check` to validate fixture JSON before admission. Follow the published
-[compatibility matrix](../../../COMPATIBILITY.md#supported-matrix) for supported versions. Custom workers own destination
+[compatibility matrix](../../COMPATIBILITY.md#supported-matrix) for supported versions. Custom workers own destination
 resolution/enforcement, TLS/proxy behavior, credential redaction, resource bounds, and upstream security equivalent to
 the official Egress implementation. Protocol framing and runtime-snapshot acknowledgement remain the least stable
 pre-1.0 surfaces; do not infer compatibility beyond the published matrix.
 
-The official worker advertises all names in the [built-in fingerprint catalogue](../../../COMPATIBILITY.md#fingerprint-profiles).
+The official worker advertises all names in the [built-in fingerprint catalogue](../../COMPATIBILITY.md#fingerprint-profiles).
 Custom workers may advertise a subset, but registration rejects unknown or duplicate names. An
 advertised name promises the pinned TLS/HTTP/2 behavior for that exact profile; HTTP/3 is outside the contract.

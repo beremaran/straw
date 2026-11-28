@@ -74,13 +74,13 @@ The default deployment needs NATS, one Control, and one or more Egress workers. 
 [Configuration](configuration.md) for static JSON and [Deployment](operations.md) for optional profiles.
 
 For upgrades, verify the artifacts and back up JetStream or receipt state when those profiles are enabled. Follow the
-[compatibility matrix](../../../COMPATIBILITY.md) for supported combinations. Follow the upgrade, rollback, backup, and
+[compatibility matrix](../../COMPATIBILITY.md) for supported combinations. Follow the upgrade, rollback, backup, and
 recovery steps in [Operations](operations.md).
 
 ## Release a project
 
 Push a `<project-path>/v<version>` tag on `main`. Follow the root
-[release instructions](../../../README.md#releases). Operators installing a published build use the steps above.
+[release instructions](../../README.md#releases). Operators installing a published build use the steps above.
 
 ## Release checklist
 
