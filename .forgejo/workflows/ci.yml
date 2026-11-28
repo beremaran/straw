@@ -5,8 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Manual dispatch for on-demand runs (e.g. re-testing `stack` without a
-  # path-matching change).
+  # Manual dispatch for on-demand runs (e.g. re-testing `stack`).
   workflow_dispatch:
 
 permissions:
@@ -17,34 +16,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Each job below lists the paths it checks under `paths:` and is skipped
-  # when none of them changed. All three check jobs list `.forgejo/**`, so a
-  # change to this workflow file always runs all three. `ok` aggregates only
-  # the `libraries` and `server` jobs, treats a skipped job as a pass, and
-  # stays the required check; `stack` is advisory until it proves stable on
-  # the live runner, so its result does not reach `ok`. A job's `paths:` must
-  # cover every file its steps read or execute, so the job triggers on changes
-  # to its own subject.
+  # All three check jobs run on every push, pull request, and manual dispatch.
+  # Path filters exist only under the top-level triggers in the Actions
+  # schema; a job-level `paths:` key is not part of it and was silently
+  # ignored here (a wiki-only push still dispatched all three jobs), so no
+  # path filtering is attempted. The repo is small enough that a full run on
+  # every change is acceptable. `ok` aggregates only the `libraries` and
+  # `server` jobs, treats a skipped job as a pass, and stays the required
+  # check; `stack` is advisory until it proves stable on the live runner, so
+  # its result does not reach `ok`.
   #
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    paths:
-      - 'proto/**'
-      - 'bindings/**'
-      - 'sdks/**'
-      - 'scripts/**'
-      - '.forgejo/**'
-      - 'Makefile'
-      - 'go.work'
-      - 'go.work.sum'
-      - 'pyproject.toml'
-      - 'uv.lock'
-      - '.golangci.yml'
-      - '.tool-versions'
-      - '.python-version'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -107,15 +93,6 @@ jobs:
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    paths:
-      - 'server/**'
-      - 'sdks/go/**'
-      - 'scripts/**'
-      - '.forgejo/**'
-      - '.golangci.yml'
-      - '.tool-versions'
-      - 'go.work'
-      - 'go.work.sum'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -166,11 +143,6 @@ jobs:
   stack:
     runs-on: docker
     timeout-minutes: 20
-    paths:
-      - 'server/deploy/**'
-      - '.forgejo/**'
-      - 'scripts/ci/**'
-      - 'server/examples/**'
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
@@ -187,9 +159,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Every job that ran passed
+        env:
+          LIBRARIES_RESULT: ${{ needs.libraries.result }}
+          SERVER_RESULT: ${{ needs.server.result }}
         run: |
-          results='${{ join(needs.*.result, ' ') }}'
-          echo "$results"
-          case " $results " in
+          echo "libraries=$LIBRARIES_RESULT server=$SERVER_RESULT"
+          case " $LIBRARIES_RESULT $SERVER_RESULT " in
             *" failure "* | *" cancelled "*) exit 1 ;;
           esac
