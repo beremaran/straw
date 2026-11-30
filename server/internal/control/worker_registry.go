@@ -105,8 +105,6 @@ type workerSession struct {
 	RegisteredAt                 time.Time            `json:"registered_at"`
 	LastHeartbeat                time.Time            `json:"last_heartbeat"`
 	HasHeartbeat                 bool                 `json:"has_heartbeat"`
-	failures                     []time.Time
-	cooldownUntil                time.Time
 }
 
 type workerStore interface {
@@ -561,10 +559,6 @@ func runtimeStateForSession(timings WorkerTimings, session *workerSession, now t
 
 	if session.Draining {
 		return RuntimeDraining
-	}
-
-	if now.Before(session.cooldownUntil) {
-		return RuntimeCooldown
 	}
 
 	return healthRuntimeState(session.Health)
