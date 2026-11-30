@@ -26,7 +26,8 @@ require_version() {
 }
 
 docker_login() {
-  "$root/scripts/ci/install-docker.sh"
+  # Release images are multiarch, so this also sets up binfmt + a builder.
+  INSTALL_DOCKER_MULTIARCH=1 "$root/scripts/ci/install-docker.sh"
   echo "$PACKAGES_TOKEN" | docker login "$host" -u "$PACKAGES_USER" --password-stdin
 }
 
