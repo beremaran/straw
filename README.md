@@ -92,6 +92,12 @@ failure does not fail the required check. Check runner state with
 
 Tool versions live in `.tool-versions` and `.python-version`.
 
+`scripts/ci/install-tools.sh` provisions every tool (uv, buf, protoc,
+protoc-gen-go, golangci-lint, and the pinned Go) for local development and CI:
+per-platform asset URLs for Linux x86_64, macOS arm64/amd64, the pinned
+Linux URLs unchanged, and a Go bootstrap that runs only when setup-go has
+not already provided the pinned toolchain (no download in CI).
+
 ## Releases
 
 Push a tag named `<project-path>/v<version>`, such as `server/v0.3.1` or
