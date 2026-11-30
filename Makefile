@@ -30,14 +30,13 @@ docs-links:
 check-changelog-tags:
 	scripts/check-changelog-tags.sh
 
-# check-compat-matrix verifies the machine-checkable supported-matrix claims in COMPATIBILITY.md.
-# It is intentionally NOT wired into check-libraries/check: today it reports the (expected)
-# K4 pin lag on sdks/go -> bindings/go (pin v0.5.0 vs canonical v0.5.1, bump pending in B21),
-# and those chains stay green until that bump lands.
+# check-compat-matrix verifies the machine-checkable supported-matrix claims in COMPATIBILITY.md:
+# the sdks/go -> bindings/go pin against the canonical release line, and the Python binding/SDK
+# version agreement. A pin lagging the canonical line is reported as a visible finding.
 check-compat-matrix:
 	scripts/check-compat-matrix.sh
 
-check-libraries: check-generated python-lint docs-links
+check-libraries: check-generated python-lint docs-links check-compat-matrix
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

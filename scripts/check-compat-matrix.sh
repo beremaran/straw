@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Check the supported-matrix claims in COMPATIBILITY.md that can be machine-verified.
 #
-# - sdks/go/go.mod pins exactly one version of bindings/go. The released canonical line is
-#   bindings/go v0.5.1 (same content as v0.5.0, no-code re-release); the pin bump rides the
-#   next Go SDK release (K4, pending). A pin lagging the canonical line is reported as an
-#   expected pending finding, not a failure.
+# - sdks/go/go.mod pins exactly one version of bindings/go. The canonical line is the newest
+#   released bindings/go tag. A pin lagging the canonical line is reported as a visible
+#   finding (the bump rides the next Go SDK release), not a failure.
 # - uv.lock's straw-protos (bindings/python) pin matches the released bindings tag (v0.4.0).
 # - bindings/python/pyproject.toml version matches uv.lock's straw-protos pin.
 #
@@ -32,11 +31,13 @@ else
     fail=1
   fi
   canonical=$(git tag --list "bindings/go/v*" | sed 's#.*/v##' | sort -V | tail -1)
-  if [[ "$pinned" == "v$canonical" ]]; then
+  if [[ -z "$canonical" ]]; then
+    echo "NOTE   no bindings/go tags visible in this clone; canonical line not verified"
+  elif [[ "$pinned" == "v$canonical" ]]; then
     echo "ok     sdks/go/go.mod pins bindings/go $pinned (matches canonical $canonical)"
   else
     echo "NOTE   sdks/go/go.mod pins bindings/go $pinned while the canonical release line is v$canonical"
-    echo "       (K4: the pin bump to v$canonical rides the next Go SDK release — pending, not fixed here)"
+    echo "       (the pin bump to v$canonical rides the next Go SDK release — pending, not fixed here)"
   fi
 fi
 
@@ -63,4 +64,4 @@ if [[ "$fail" -ne 0 ]]; then
   exit 1
 fi
 
-echo "ok   check-compat-matrix: supported matrix checked (K4 pin lag reported above, if any)"
+echo "ok   check-compat-matrix: supported matrix checked (pin lag reported above, if any)"
