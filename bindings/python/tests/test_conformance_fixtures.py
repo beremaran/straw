@@ -17,13 +17,14 @@ class ConformanceFixtureTests(unittest.TestCase):
 
     def test_envelope_unknown_field_and_enum(self):
         fixture = self.load("envelope.json")
+        ack_code = pb.AssignAckCode.DESCRIPTOR.values_by_name[fixture["assign_ack"]].number
         env = pb.Envelope(
             request_id=fixture["request_id"],
             deployment_id=fixture["deployment_id"],
             protocol_major=fixture["protocol_major"],
             protocol_minor=fixture["protocol_minor"],
             attempt=fixture["attempt"],
-            assign_ack=pb.AssignAck(code=pb.ASSIGN_ACK_CODE_ACCEPTED),
+            assign_ack=pb.AssignAck(code=ack_code),
         )
         self.assertEqual(env.SerializeToString(deterministic=True), bytes.fromhex(fixture["deterministic_wire_hex"]))
         decoded = pb.Envelope.FromString(bytes.fromhex(fixture["unknown_field_wire_hex"]))
@@ -34,6 +35,9 @@ class ConformanceFixtureTests(unittest.TestCase):
         self.assertEqual(unknown_ack.code, fixture["unknown_enum_number"])
 
     def test_attempt_is_owned_by_the_envelope(self):
+        # Every envelope in both conformance fixtures is the first attempt.
+        self.assertEqual(self.load("envelope.json")["attempt"], 1)
+        self.assertEqual(self.load("streaming.json")["envelope_attempt"], 1)
         self.assertIn("attempt", pb.Envelope.DESCRIPTOR.fields_by_name)
         self.assertNotIn("attempt", pb.StreamFrame.DESCRIPTOR.fields_by_name)
         self.assertNotIn("attempt", pb.OutboundStartFrame.DESCRIPTOR.fields_by_name)

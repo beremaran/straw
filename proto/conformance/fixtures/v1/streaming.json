@@ -8,48 +8,109 @@
   ],
   "valid_stream": [
     {
-      "seq": 1,
-      "kind": "request_start"
+      "stream_seq": 1,
+      "request_start": {}
     },
     {
-      "seq": 2,
-      "kind": "data",
-      "offset": 0,
-      "data_hex": "68656c6c6f"
+      "stream_seq": 2,
+      "data": {
+        "offset": 0,
+        "data": "aGVsbG8="
+      }
     },
     {
-      "seq": 3,
-      "kind": "credit",
-      "upload_bytes": 5,
-      "download_bytes": 8
+      "stream_seq": 3,
+      "credit": {
+        "upload_credit_bytes": 5,
+        "download_credit_bytes": 8
+      }
     },
     {
-      "seq": 4,
-      "kind": "cancel",
-      "reason": "fixture cancellation"
+      "stream_seq": 4,
+      "cancel": {
+        "reason": "fixture cancellation"
+      }
     },
     {
-      "seq": 5,
-      "kind": "cancelled",
-      "reason": "fixture cancellation"
+      "stream_seq": 5,
+      "cancelled": {
+        "reason": "fixture cancellation"
+      }
     }
   ],
   "invalid_streams": [
     {
       "name": "sequence-gap",
-      "expected": "frameSequenceGap"
+      "expected": "frameSequenceGap",
+      "frames": [
+        {
+          "stream_seq": 1,
+          "request_start": {}
+        },
+        {
+          "stream_seq": 3,
+          "data": {
+            "offset": 0,
+            "data": "aGVsbG8="
+          }
+        }
+      ]
     },
     {
       "name": "offset-mismatch",
-      "expected": "frameOffsetMismatch"
+      "expected": "frameOffsetMismatch",
+      "frames": [
+        {
+          "stream_seq": 1,
+          "request_start": {}
+        },
+        {
+          "stream_seq": 2,
+          "data": {
+            "offset": 1,
+            "data": "aGVsbG8="
+          }
+        }
+      ]
     },
     {
       "name": "upload-credit-exhausted",
-      "expected": "frameCreditExhausted"
+      "expected": "frameCreditExhausted",
+      "initial_credit_bytes": 4,
+      "frames": [
+        {
+          "stream_seq": 1,
+          "request_start": {}
+        },
+        {
+          "stream_seq": 2,
+          "data": {
+            "offset": 0,
+            "data": "aGVsbG8="
+          }
+        }
+      ]
     },
     {
       "name": "frame-after-terminal",
-      "expected": "frameAfterTerminal"
+      "expected": "frameAfterTerminal",
+      "frames": [
+        {
+          "stream_seq": 1,
+          "request_start": {}
+        },
+        {
+          "stream_seq": 2,
+          "end": {}
+        },
+        {
+          "stream_seq": 3,
+          "data": {
+            "offset": 0,
+            "data": "aGVsbG8="
+          }
+        }
+      ]
     }
   ],
   "error": {

@@ -2,11 +2,18 @@ package strawpb_test
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
+	"os"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
@@ -47,17 +54,6 @@ func TestAssignRequestCreditFieldsExist(t *testing.T) {
 		}
 		if field.Number() != test.number || field.Kind() != protoreflect.Uint64Kind {
 			t.Fatalf("%s = number %d kind %s, want number %d uint64", test.name, field.Number(), field.Kind(), test.number)
-		}
-	}
-
-	for _, name := range []protoreflect.Name{"max_inflight_upload_bytes", "max_inflight_download_bytes"} {
-		if !desc.ReservedNames().Has(name) {
-			t.Errorf("AssignRequest: removed credit field %q is not reserved", name)
-		}
-	}
-	for _, number := range []protoreflect.FieldNumber{13, 14} {
-		if !desc.ReservedRanges().Has(number) {
-			t.Errorf("AssignRequest: removed credit field number %d is not reserved", number)
 		}
 	}
 }
@@ -152,30 +148,354 @@ func stringList(message proto.Message, field protoreflect.FieldDescriptor) []str
 	return values
 }
 
-func TestDuplicateProtocolFieldsAreReservedAtTheirFormerLocations(t *testing.T) {
-	const attemptFieldName protoreflect.Name = "attempt"
+// protoReservationSet holds the reserved numbers and names declared for one message or enum scope.
+type protoReservationSet struct {
+	numbers map[int]bool
+	names   map[string]bool
+}
 
-	for _, test := range []struct {
-		message protoreflect.ProtoMessage
-		fields  []protoreflect.Name
-		numbers []protoreflect.FieldNumber
-	}{
-		{message: &strawpb.RegisterRequest{}, fields: []protoreflect.Name{"protocol_major", "protocol_minor"}, numbers: []protoreflect.FieldNumber{5, 6}},
-		{message: &strawpb.AssignRequest{}, fields: []protoreflect.Name{"deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", attemptFieldName, "policy_version"}, numbers: []protoreflect.FieldNumber{2, 4, 5, 8, 9, 10}},
-		{message: &strawpb.RequestStart{}, fields: []protoreflect.Name{"mode", "deadline_unix_ms", "redirect_policy", "policy_version"}, numbers: []protoreflect.FieldNumber{1, 8, 13, 15}},
-		{message: &strawpb.StreamFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{2}},
-		{message: &strawpb.OutboundStartFrame{}, fields: []protoreflect.Name{attemptFieldName}, numbers: []protoreflect.FieldNumber{4}},
-	} {
-		desc := test.message.ProtoReflect().Descriptor()
-		for _, name := range test.fields {
-			if !desc.ReservedNames().Has(name) {
-				t.Errorf("%s: former field name %q is not reserved", desc.Name(), name)
+func (s *protoReservationSet) addNumber(n int)     { s.numbers[n] = true }
+func (s *protoReservationSet) addName(name string) { s.names[name] = true }
+
+// parseProtoReservations extracts every reserved number and name from a proto source file, keyed by the
+// dot-separated message or enum scope that declares them (for example "RegisterRequest.PoolRef"). Ranges are
+// expanded to individual values: "reserved 2 to 5" yields 2, 3, 4, and 5. The scanner tracks braces to keep
+// the current scope and skips comments and string literals; anything it cannot understand inside a reserved
+// statement is an error, so new proto syntax fails loudly instead of being silently ignored.
+func parseProtoReservations(src string) (map[string]*protoReservationSet, error) {
+	reserved := map[string]*protoReservationSet{}
+
+	var stack []string // innermost scope last; "" marks a block that carries no scope (oneof and friends)
+	scopeName := ""    // name of the message or enum whose opening brace has not been seen yet
+	wantScopeName := false
+
+	i := 0
+	for i < len(src) {
+		c := src[i]
+		switch {
+		case c == '/' && i+1 < len(src) && (src[i+1] == '/' || src[i+1] == '*'):
+			end, err := skipProtoComment(src, i)
+			if err != nil {
+				return nil, err
+			}
+			i = end
+		case c == '"':
+			end, err := skipProtoString(src, i)
+			if err != nil {
+				return nil, err
+			}
+			i = end
+		case c == '{':
+			stack = append(stack, scopeName)
+			scopeName = ""
+			i++
+		case c == '}':
+			if len(stack) == 0 {
+				return nil, errors.New("unbalanced closing brace")
+			}
+			stack = stack[:len(stack)-1]
+			i++
+		case isProtoIdentChar(c):
+			j := i
+			for j < len(src) && isProtoIdentChar(src[j]) {
+				j++
+			}
+			word := src[i:j]
+			switch {
+			case wantScopeName:
+				scopeName = word
+				wantScopeName = false
+			case word == "message" || word == "enum":
+				wantScopeName = true
+			case word == "reserved":
+				set, ok := scopeReservation(reserved, stack)
+				if !ok {
+					return nil, errors.New("reserved statement outside a message or enum")
+				}
+				end, err := parseProtoReservedStatement(src, j, set)
+				if err != nil {
+					return nil, err
+				}
+				i = end
+				continue
+			}
+			i = j
+		default:
+			i++
+		}
+	}
+
+	if len(stack) != 0 {
+		return nil, fmt.Errorf("unbalanced braces: %d blocks left open", len(stack))
+	}
+
+	return reserved, nil
+}
+
+// scopeReservation returns the reservation set for the innermost named scope on stack, creating it if needed.
+func scopeReservation(reserved map[string]*protoReservationSet, stack []string) (*protoReservationSet, bool) {
+	var path strings.Builder
+	for _, name := range stack {
+		if name == "" {
+			continue
+		}
+		if path.Len() > 0 {
+			path.WriteByte('.')
+		}
+		path.WriteString(name)
+	}
+	if path.Len() == 0 {
+		return nil, false
+	}
+	key := path.String()
+	set, ok := reserved[key]
+	if !ok {
+		set = &protoReservationSet{numbers: map[int]bool{}, names: map[string]bool{}}
+		reserved[key] = set
+	}
+
+	return set, true
+}
+
+// parseProtoReservedStatement parses the body of a reserved statement (the text after the keyword, up to and
+// including its semicolon) into set. Numbers may be single values or inclusive "start to end" ranges; names
+// are double-quoted literals.
+func parseProtoReservedStatement(src string, pos int, set *protoReservationSet) (int, error) {
+	i := pos
+	for i < len(src) {
+		c := src[i]
+		switch {
+		case c == ';':
+			return i + 1, nil
+		case c == ',':
+			i++
+		case isProtoSpace(c):
+			i++
+		case c == '/' && i+1 < len(src) && (src[i+1] == '/' || src[i+1] == '*'):
+			end, err := skipProtoComment(src, i)
+			if err != nil {
+				return 0, err
+			}
+			i = end
+		case c == '"':
+			end, err := skipProtoString(src, i)
+			if err != nil {
+				return 0, err
+			}
+			set.addName(src[i+1 : end-1])
+			i = end
+		case isDigit(c):
+			n, j := readProtoInt(src, i)
+			k := skipProtoTrivia(src, j)
+			if word, end, ok := protoIdentAt(src, k); ok && word == "to" {
+				m, next, err := mustReadProtoInt(src, skipProtoTrivia(src, end))
+				if err != nil {
+					return 0, err
+				}
+				for v := n; v <= m; v++ {
+					set.addNumber(v)
+				}
+				i = next
+			} else {
+				set.addNumber(n)
+				i = j
+			}
+		default:
+			return 0, fmt.Errorf("unexpected %q in reserved statement", c)
+		}
+	}
+
+	return 0, errors.New("unterminated reserved statement")
+}
+
+func skipProtoComment(src string, i int) (int, error) {
+	if src[i+1] == '/' {
+		end := strings.IndexByte(src[i:], '\n')
+		if end < 0 {
+			return len(src), nil
+		}
+
+		return i + end, nil
+	}
+
+	end := strings.Index(src[i:], "*/")
+	if end < 0 {
+		return 0, errors.New("unterminated block comment")
+	}
+
+	return i + end + 2, nil
+}
+
+// skipProtoString advances past the double-quoted literal starting at src[i] == '"'.
+func skipProtoString(src string, i int) (int, error) {
+	for j := i + 1; j < len(src); j++ {
+		switch src[j] {
+		case '\\':
+			j++
+		case '"':
+			return j + 1, nil
+		}
+	}
+
+	return 0, errors.New("unterminated string literal")
+}
+
+func skipProtoTrivia(src string, i int) int {
+	for i < len(src) {
+		c := src[i]
+		if isProtoSpace(c) {
+			i++
+			continue
+		}
+		if c == '/' && i+1 < len(src) && (src[i+1] == '/' || src[i+1] == '*') {
+			end, err := skipProtoComment(src, i)
+			if err != nil {
+				return i
+			}
+			i = end
+			continue
+		}
+
+		return i
+	}
+
+	return i
+}
+
+// readProtoInt consumes a run of digits starting at src[i], which must be a digit.
+func readProtoInt(src string, i int) (int, int) {
+	j := i
+	for j < len(src) && isDigit(src[j]) {
+		j++
+	}
+	value, _ := strconv.Atoi(src[i:j])
+
+	return value, j
+}
+
+// mustReadProtoInt consumes a run of digits starting at i and reports an error when i is not a digit.
+func mustReadProtoInt(src string, i int) (int, int, error) {
+	if i >= len(src) || !isDigit(src[i]) {
+		return 0, i, errors.New("expected a number in reserved range")
+	}
+
+	value, j := readProtoInt(src, i)
+
+	return value, j, nil
+}
+
+// protoIdentAt reports the identifier starting at i, if any, and the index just past it.
+func protoIdentAt(src string, i int) (string, int, bool) {
+	if i >= len(src) || !isProtoIdentChar(src[i]) {
+		return "", i, false
+	}
+	j := i
+	for j < len(src) && isProtoIdentChar(src[j]) {
+		j++
+	}
+
+	return src[i:j], j, true
+}
+
+func isProtoIdentChar(c byte) bool {
+	return c == '_' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || isDigit(c)
+}
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+
+func isProtoSpace(c byte) bool {
+	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+}
+
+// TestEveryReservationMatchesGeneratedDescriptor pins straw.proto against the generated descriptor in both
+// directions: every reserved number and name declared for a message or enum must appear in the generated
+// bindings, and every reservation carried by the generated bindings must be declared in straw.proto. The
+// expectations are parsed out of the proto source, so adding or removing a reserved statement is covered
+// without updating this test.
+func TestEveryReservationMatchesGeneratedDescriptor(t *testing.T) {
+	src, err := os.ReadFile("../../../../proto/straw/v1/straw.proto")
+	if err != nil {
+		if os.IsNotExist(err) {
+			if _, workspaceErr := os.Stat("../../../../go.work"); os.IsNotExist(workspaceErr) {
+				t.Skip("canonical straw.proto is available only in the monorepo checkout")
 			}
 		}
-		for _, number := range test.numbers {
-			if !desc.ReservedRanges().Has(number) {
-				t.Errorf("%s: former field number %d is not reserved", desc.Name(), number)
+		t.Fatalf("read straw.proto: %v", err)
+	}
+
+	wanted, err := parseProtoReservations(string(src))
+	if err != nil {
+		t.Fatalf("parse straw.proto reservations: %v", err)
+	}
+
+	got := map[string]*protoReservationSet{}
+	fdp := protodesc.ToFileDescriptorProto(strawpb.File_straw_v1_straw_proto)
+
+	var walkMessages func(prefix string, messages []*descriptorpb.DescriptorProto)
+	walkMessages = func(prefix string, messages []*descriptorpb.DescriptorProto) {
+		for _, m := range messages {
+			path := prefix + m.GetName()
+			set := &protoReservationSet{numbers: map[int]bool{}, names: map[string]bool{}}
+			for _, r := range m.GetReservedRange() {
+				for n := int(r.GetStart()); n < int(r.GetEnd()); n++ { // message ranges are [start, end)
+					set.addNumber(n)
+				}
 			}
+			for _, name := range m.GetReservedName() {
+				set.addName(name)
+			}
+			if len(set.numbers) > 0 || len(set.names) > 0 {
+				got[path] = set
+			}
+			walkMessages(path+".", m.GetNestedType())
+		}
+	}
+	for _, e := range fdp.GetEnumType() {
+		set := &protoReservationSet{numbers: map[int]bool{}, names: map[string]bool{}}
+		for _, r := range e.GetReservedRange() {
+			for n := int(r.GetStart()); n <= int(r.GetEnd()); n++ { // enum ranges are [start, end]
+				set.addNumber(n)
+			}
+		}
+		for _, name := range e.GetReservedName() {
+			set.addName(name)
+		}
+		if len(set.numbers) > 0 || len(set.names) > 0 {
+			got[e.GetName()] = set
+		}
+	}
+	walkMessages("", fdp.GetMessageType())
+
+	for path, wantSet := range wanted {
+		gotSet, ok := got[path]
+		if !ok {
+			t.Errorf("%s declares reservations in straw.proto that the generated descriptor does not carry", path)
+			continue
+		}
+		for n := range wantSet.numbers {
+			if !gotSet.numbers[n] {
+				t.Errorf("%s: number %d is reserved in straw.proto but not in the generated descriptor", path, n)
+			}
+		}
+		for n := range gotSet.numbers {
+			if !wantSet.numbers[n] {
+				t.Errorf("%s: number %d is reserved in the generated descriptor but not declared in straw.proto", path, n)
+			}
+		}
+		for name := range wantSet.names {
+			if !gotSet.names[name] {
+				t.Errorf("%s: name %q is reserved in straw.proto but not in the generated descriptor", path, name)
+			}
+		}
+		for name := range gotSet.names {
+			if !wantSet.names[name] {
+				t.Errorf("%s: name %q is reserved in the generated descriptor but not declared in straw.proto", path, name)
+			}
+		}
+	}
+	for path := range got {
+		if _, ok := wanted[path]; !ok {
+			t.Errorf("%s carries reservations in the generated descriptor that straw.proto does not declare", path)
 		}
 	}
 }

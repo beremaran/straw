@@ -11,6 +11,12 @@
   wire change and is source-breaking for workers built against `bindings/go/v0.6.0`: the generated fields and enum
   constants are gone, although old encodings still decode with the removed bytes retained as unknown fields. The
   `RequestStart` conformance fixtures no longer carry `selected_route_id` or `policy_version`.
+- Restructure the streaming conformance fixture: `valid_stream` and `invalid_streams` now carry protojson-encoded
+  `StreamFrame` sequences instead of kind-based pseudo-frames, and each invalid case gains a `frames` array plus an
+  optional `initial_credit_bytes`. The SDK validator tests parse every frame into a real message and replay it through
+  a fresh validator. The previously unread fixture keys (`assignment_acknowledgement`, `envelope_attempt`, `error`,
+  and `body_reference` in the streaming fixture, `assign_ack` in the envelope fixture) are now consumed by tests in
+  both language bindings, the Go SDK, and the server.
 
 ## bindings/go/v0.6.0
 
