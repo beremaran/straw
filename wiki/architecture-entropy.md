@@ -49,7 +49,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S3 | server observability | egress metrics re-declare control's error-code strings; "must stay identical" comment, zero enforcement | `egress/metrics.go:14-41` vs `control/errors.go:106` | B9 | **landed 70c8319** (shared `errorcode` leaf, depguard lists updated) |
 | S4 | server config | duplicated defaults, one divergent (60 s private fallback vs 120 s config MaxTimeoutMs) | `control/dispatch.go:24-26` vs `config/config.go:333-339` | B10 | **landed 16e2021** (`resolveRequestTimeoutMs` funnel) |
 | S5 | server normalization | IDNA normalization implemented twice, must stay identical for deny matching soundness | `config/snapshot_destination.go:228`, `control/request.go:513` | B10 | **landed 16e2021** (`config.NormalizeHostPattern` canonical + parity test) |
-| S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | queued (delete) |
+| S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | **landed 990e24d** (dead fields removed; local-path bookkeeping kept) |
 | S7 | server tests | three local/HA impl pairs (workerStore, StickyBackend, inflight) with no shared contract tests | interfaces exist; each side tested in isolation | B12 | queued |
 | S8 | docs | `docs/architecture.md` source map omits 9 of ~14 internal packages; wiki profile count stale (79 → **76**) | `docs/architecture.md:170-182`; `profilecatalog/profiles.go` | B13 | queued |
 | S9 | depguard | server→public sdks/go edge (15 files) unregulated by depguard | e.g. `control/worker_registry.go:452` | B14 | queued (with T8) |
@@ -270,3 +270,9 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   test added; deliberate delta — request path now unmaps IPv4-mapped IPv6 literals and drops stray trailing
   dot, matching config). S10: `config.AuthToken()` single-secret accessor replaces double-read of STRAW_AUTH_TOKEN.
   `make -C server check` + `make check-generated` green.
+
+- 2026-11-30: **B11 landed 990e24d.** Removed dead `workerSession.cooldownUntil`/`failures` on the HA path;
+  local-path bookkeeping now lives in `memoryWorkerStore` internal maps consulted by `recordWorkerFailure`/
+  `workerCoolingDown` (per contract, local-shape unchanged; HA semantics via KV cooldown keys preserved).
+  `make -C server check` + `make check-generated` green; no REST contract change (removed fields were unexported,
+  never serialized).
