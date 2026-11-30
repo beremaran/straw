@@ -172,6 +172,19 @@ hosted multi-tenant platform.
 - `cmd/control`, `internal/control`: public API, proxy ingress, and dispatch pipeline
 - `cmd/egress`, `internal/egress`: official worker and HTTP executor
 - `internal/natsx`: NATS connection lifecycle
+- `internal/cli`: straw command-line client
+- `internal/config`: runtime configuration and snapshot destination validation
+- `internal/errorcode`: canonical error-code strings shared by the control plane and egress worker
+- `internal/fingerprint`: public names and revision of the built-in fingerprint catalogue
+- `internal/logging`: structured JSON logger shared by Straw services
+- `internal/netpolicy`: destination-policy IP-deny chain and header disposition
+- `internal/objectstore`: durable receipt records, resumable upload parts, and verified body transport
+- `internal/proxytemplate`: constrained upstream-proxy credential templates
+- `internal/receipt`: durable receipt-and-check body transport
+- `internal/testutil`: NATS test helper
+- `internal/upstreamproxy`: upstream-proxy transport
+- `internal/egress/profilecatalog`: pinned tls-client v1.15.1 fingerprint profile snapshot (76 profiles)
+- `internal/egress/testsupport/wiretest`: TLS/HTTP wire-behavior helpers for tests
 - `sdks/go/egress`: shared NATS subjects, envelopes, payload validation, and stream validation
 - [`proto/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/proto): canonical language-neutral worker protocol
 - [`bindings/go/`](https://git.kwilabs.net/straw/straw-monorepo/src/branch/main/bindings/go): Go bindings consumed by this runtime

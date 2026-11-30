@@ -61,7 +61,7 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 - bound request bodies, response bodies, and deadlines;
 - apply the same routing rules, pool constraints, sticky-session behavior, and destination policy from REST, forward-proxy, and CONNECT ingress;
 - optionally move large request and response bodies through verified expiring receipts;
-- select any of 79 pinned `tls-client` v1.15.1 TLS/HTTP/2 fingerprint profiles without a runtime dependency on
+- select any of 76 pinned `tls-client` v1.15.1 TLS/HTTP/2 fingerprint profiles without a runtime dependency on
   `tls-client` or `fhttp`;
 - operate with Prometheus metrics, health endpoints, and JSON logs;
 - deploy without an application database.
