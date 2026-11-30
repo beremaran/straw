@@ -26,6 +26,11 @@ jobs:
   # check; `stack` is advisory until it proves stable on the live runner, so
   # its result does not reach `ok`.
   #
+  # The `libraries` job also runs a proto FILE breaking gate (see its "Proto
+  # FILE breaking gate" step): on pushes it compares against the event
+  # before-sha (falling back to HEAD^), on pull requests against the
+  # merge-base with the base branch, skipping when no base exists.
+  #
   # Restore runs on every job. Save runs only on pushes to main: on this
   # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
@@ -33,6 +38,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          fetch-depth: 2
       - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
         with:
           go-version-file: .tool-versions
@@ -54,6 +61,29 @@ jobs:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - run: scripts/ci/install-tools.sh
+      # Enforce proto/ FILE breaking rules: on pushes, compare against the event
+      # before-sha (falling back to HEAD^ — fetch-depth is >= 2); on pull
+      # requests, compare against the merge-base with the base branch. Skips
+      # when the base is unavailable (e.g. the first push).
+      - name: Proto FILE breaking gate
+        run: |
+          base=""
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=100000 origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}" 2>/dev/null || true
+            base="$(git merge-base HEAD "origin/${{ github.base_ref }}" 2>/dev/null || true)"
+          else
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
+              base="$before"
+            else
+              base="$(git rev-parse HEAD^ 2>/dev/null || true)"
+            fi
+          fi
+          if [ -n "$base" ]; then
+            make -C proto breaking BASE="$base"
+          else
+            echo "proto: no base ref available (first push?) — skipping breaking gate"
+          fi
       - id: uv-cache
         uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
         with:
