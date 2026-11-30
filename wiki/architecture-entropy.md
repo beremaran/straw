@@ -40,7 +40,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | B1 | sdks/python tests | test-server accept backlog 5 → macOS RSTs under concurrency burst; fixed with 64 | `sdks/python/tests/test_client.py:42` at f01f15e | B1 | **landed ae0032a** |
 | T1+T2 | CI workflow | job-level `paths:` inert (not in Actions schema); `ok` used GHA-only `join(needs.*.result)`; docs asserted false filtering | `ci.yml:34,110,169,189-195`; `README.md:83-85`; Forgejo docs (paths only under triggers) | B2 | **landed b0f7920**; verification = run 83967 (watcher aut_22249a0bf001C99OuFozS8b2uA) |
 | T3 | CI gate | no effective required check on main since 83071 (2026-11-02); branch protection on `CI / ok` not set | API run history; needs one green run first + **user confirmation** (repo policy change) | — | pending confirmation |
-| T4 | toolchain script | `install-tools.sh` Linux-only URLs; macOS gets non-executable binaries, fails its own smoke; Go never installed by any script | `scripts/ci/install-tools.sh:32,36,41-51`; lived it on this box 2026-11-28 | B3 | queued |
+| T4 | toolchain script | `install-tools.sh` Linux-only URLs; macOS gets non-executable binaries, fails its own smoke; Go never installed by any script | `scripts/ci/install-tools.sh:32,36,41-51`; lived it on this box 2026-11-28 | B3 | **landed d3f69d4** (independent review pending at pause) |
 | T5 | protocol check | `buf breaking` FILE rules declared, invoked nowhere | `proto/buf.yaml:10-12`; zero callers | B4 | queued |
 | T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | queued |
 | T7 | version matrix | COMPATIBILITY.md matrix is free text, hand-fixed once (W1), no tie to tags/manifests | `COMPATIBILITY.md:9-18` | B6 | queued |
@@ -94,7 +94,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 ### Batch plan (order = dispatch order; re-sequenced 2026-11-30 after all four maps merged)
 
 1. **B2** (done, verifying): CI truthfulness.
-2. **B3** (in flight): platform-aware `install-tools.sh` (+ Go bootstrap). Local-dev pit of success.
+2. **B3** (done, review pending at pause): platform-aware `install-tools.sh` (+ Go bootstrap) — landed `d3f69d4`.
 3. **B4**: wire `buf breaking` into proto check with explicit base-ref strategy — guards the B18 wire change.
 4. **B18**: protocol dead-surface removal (P1+P11+P14): delete 11 consumer-less fields + `PayloadCaptureDecision`
    enum, reserve numbers+names (established `fb9ecef` pattern), update the contract test that pins two of them as
@@ -225,3 +225,11 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   re-dispatch that batch from this page's brief (B3: platform-aware install-tools.sh per T4; B4: buf breaking
   per T5 with per-push base-ref strategy — no proto tags exist by design). Main checkout is clean at `7548a5a`;
   everything else the workstream needs is in this file. Next batches after B3/B4: B5, then B6–B17 order per plan.
+  **Resolved before pause:** B3 worker reported complete+verified (all checks a–e green, temp-HOME fresh install
+  + check-generated + idempotence) but uncommitted → chief committed and integrated: **B3 LANDED `d3f69d4`**
+  (rebased onto main, ff-merged, pushed). Round loop still open: independent review subagent not yet run —
+  dispatch it on resume before marking B3 closed (low risk: CI script only, verified by execution). B4 worker
+  made **no edits** (still in recon) — re-dispatch fresh, carrying its notes: buf 1.50.0 breaking syntax is two
+  directory inputs (`buf breaking <base-dir> --against <head-dir>`); `proto/Makefile` has only `check`; CI
+  libraries job runs `make check-libraries` which loops per-project `check`; still unconfirmed: how Forgejo
+  exposes the push before-sha / PR merge-base (webfetch of docs 404'd; retry via search).
