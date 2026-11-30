@@ -15,7 +15,7 @@ protocol or configuration incompatibly when release notes identify the change, m
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 
 As of this commit, the released Go SDK `v0.5.0` pins `bindings/go` `v0.5.0` in its `go.mod`. `bindings/go` `v0.5.1`
-is the canonical line carrying the pre-1.0 wire changes; main's `sdks/go` pin bump to `v0.6.0` rides the next Go SDK release.
+is the canonical line carrying the pre-1.0 wire changes; main's `sdks/go` now pins it, and that bump ships with the next Go SDK release.
 
 ## Wire protocol
 
