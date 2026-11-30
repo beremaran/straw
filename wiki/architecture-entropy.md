@@ -42,7 +42,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T3 | CI gate | no effective required check on main since 83071 (2026-11-02); branch protection on `CI / ok` not set | API run history; needs one green run first + **user confirmation** (repo policy change) | — | pending confirmation |
 | T4 | toolchain script | `install-tools.sh` Linux-only URLs; macOS gets non-executable binaries, fails its own smoke; Go never installed by any script | `scripts/ci/install-tools.sh:32,36,41-51`; lived it on this box 2026-11-28 | B3 | **landed d3f69d4** + review fixes `1c45bf5` + README note `c455af5` (2026-11-30) |
 | T5 | protocol check | `buf breaking` FILE rules declared, invoked nowhere | `proto/buf.yaml:10-12`; zero callers | B4 | **landed ceb6116** — `breaking` target + CI gate in `ci.yml` (2026-11-30) |
-| T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | queued |
+| T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | **landed 8c29ab7** (check added; genuine v0.2.1 gap pending user decision) |
 | T7 | version matrix | COMPATIBILITY.md matrix is free text, hand-fixed once (W1), no tie to tags/manifests | `COMPATIBILITY.md:9-18` | B6 | queued |
 | S1 | server security | header-deny in 3 implementations with 3 different sets; REST path lets hop-by-hop headers (keep-alive, upgrade, …) through that proxy ingress rejects | `netpolicy/headers.go:25`, `egress/request_validation.go:221`, `control/request.go:544` | B7 | queued — **behavior change**, needs changelog + deliberate tests |
 | S2 | server security | resolved-IP deny precedence chain written twice, coupled by comment only, no parity proof | `control/destination_policy.go:343`, `egress/destination_policy.go:18` | B8 | queued (extract to netpolicy) |
@@ -140,7 +140,8 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
    Straw code implements, and three SDK helpers for it are dead. Decide: wire `nats.CustomInbox` into a documented
    worker setup, or rewrite the doc section to describe actual auto-inbox behavior and delete the helpers + test.
    (2026-11-30)
-3. **CI runner labels / stack job** (2026-11-30): the only registered runner (`forgejo-runner`, instance-scoped,
+3. **(NEW) sdks/python v0.2.1 tag** — the tag points at `8606530` ("Make the release script executable", release-tooling only, no feature), and no `## v0.2.1` heading exists anywhere. The drift check now reports it honestly (`check-changelog-tags`); it is NOT wired into `check-libraries` because it would turn today's chains red until the maintainer decides: add a real v0.2.1 section (if it should exist) or bring the documented skip policy to the check.
+4. **CI runner labels / stack job** (2026-11-30): the only registered runner (`forgejo-runner`, instance-scoped,
    v13.2.2) carries only the `ubuntu-latest` label — no `docker`. The `stack` job (`runs-on: docker`) therefore has
    no matching runner; run 84016 (workflow_dispatch of ci.yml on b0f7920) terminated `failure` in ~87s, which is only
    possible if Forgejo fails the unmatched job immediately — so **every ci.yml run will show red until this is
@@ -240,3 +241,5 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   target added (per-push base-ref strategy, no proto tags exist by design) + CI libraries job gate — landed
   `ceb6116`. Both pushed. Root `make check-generated` was green throughout. Pending: classifying B18/B19 with
   timestamps; note the B3 independent review output is now final.
+
+- 2026-11-30: **B5 landed 8c29ab7.** Added `scripts/check-changelog-tags.sh` + root `check-changelog-tags` target (not wired into `check-libraries` — it reports the genuine v0.2.1 gap and would turn CI red until resolved). NOT wired in; maintainer must decide whether to add a real `## v0.2.1` section or document the skip. Pending confirmation #4 (new).
