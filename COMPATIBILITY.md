@@ -65,6 +65,32 @@ source-breaking change for struct literals and field reads that used the former 
 The Python SDK omits `Request.replayable` when its value is `None`. `Client.do` sends true by default for GET, HEAD,
 and OPTIONS, and preserves an explicit `False`.
 
+## SDK shared surface
+
+The Go server consumes a bounded set of the public `sdks/go` surface. The official Control/Egress worker, CLI,
+and example all build on the same SDK external custom workers use — but the server tracks it at `main` via
+`go.work` (unpinned), while tagged external workers track a published `sdks/go` tag. This section is the record
+of which symbols that is today.
+
+Symbols consumed by non-test server files (as of this commit):
+
+- Subject builders: `AssignmentSubject`, `StreamSubject`, `RegistrationSubject`, `HeartbeatSubject`,
+  `ValidateSubjectToken`
+- Envelope codec: `MarshalEnvelope`, `UnmarshalEnvelope`
+- Stream mechanics: `StreamValidator`, `FrameOutcome` (incl. `FrameAccepted`, `FrameDuplicate`,
+  `FrameAfterTerminal`), `Direction{ControlToExecutor, ExecutorToControl}`
+- Worker + seams: `Worker` (type alias of the SDK's assignment runtime), `NewWorker`, `WorkerOptions`,
+  `Identity`, `Capabilities`, `HTTPBodyRefResolver`, `TunnelTarget`, `AssignmentServer`, `Run`
+- Config validation: `ValidateServers`, `ValidateMaxPayload`
+- Root `straw` REST client (CLI + example): `NewClient`, `Request`, `RoutingHints`, `Header`, `RequestBody`,
+  `ParseBodyMode`, `BodyMode` (incl. `BodyModeReceipt`, `BodyModeInlineBase`), `APIError`
+
+Stability rule: this is an internal surface, not a promise. It is free to move at minor releases; the published
+`sdks/go` tag is the only contract external workers pin. A symbol moves when its name or signature changes — keep
+`main`'s worker and external workers on the same symbol set by re-cutting the tag on any rename, and treat new
+symbols as additive. Do not treat this list as a stability guarantee beyond the pinned tag; a renamed symbol is a
+breaking change for tagged consumers even though it lands cleanly in the workspace.
+
 ## Runtime compatibility and rollout
 
 New Control accepts minor-0 and minor-1 workers for direct pools, including published minor-1 runtimes that omitted
