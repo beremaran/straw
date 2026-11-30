@@ -622,8 +622,12 @@ type Envelope struct {
 	DeadlineUnixMs int64                  `protobuf:"varint,4,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
 	ProtocolMajor  uint32                 `protobuf:"varint,5,opt,name=protocol_major,json=protocolMajor,proto3" json:"protocol_major,omitempty"`
 	ProtocolMinor  uint32                 `protobuf:"varint,6,opt,name=protocol_minor,json=protocolMinor,proto3" json:"protocol_minor,omitempty"`
-	Attempt        uint32                 `protobuf:"varint,7,opt,name=attempt,proto3" json:"attempt,omitempty"`
-	TraceContext   []byte                 `protobuf:"bytes,8,opt,name=trace_context,json=traceContext,proto3" json:"trace_context,omitempty"`
+	// Sealed-minor-2 contract: must be exactly 1 for every envelope acted on by Control
+	// (control/dispatch.go enforces attempt==1 and rejects otherwise; both reply paths in
+	// worker_nats.go and assignment.go copy the attempt through, and the fixture pins
+	// attempt: 1). Do not remove this field silently.
+	Attempt      uint32 `protobuf:"varint,7,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	TraceContext []byte `protobuf:"bytes,8,opt,name=trace_context,json=traceContext,proto3" json:"trace_context,omitempty"`
 	// Types that are valid to be assigned to Payload:
 	//
 	//	*Envelope_RegisterRequest

@@ -5,7 +5,7 @@ GENERATED_BINDINGS := \
 	bindings/python/straw_protos/straw/v1/straw_pb2.pyi
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated python-lint docs-links check-libraries published-deps-check check-changelog-tags check
+.PHONY: generate check-generated python-lint docs-links check-libraries published-deps-check check-changelog-tags check-compat-matrix check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -29,6 +29,13 @@ docs-links:
 # sdks/python v0.2.1 gap, so those chains stay green until it is resolved.
 check-changelog-tags:
 	scripts/check-changelog-tags.sh
+
+# check-compat-matrix verifies the machine-checkable supported-matrix claims in COMPATIBILITY.md.
+# It is intentionally NOT wired into check-libraries/check: today it reports the (expected)
+# K4 pin lag on sdks/go -> bindings/go (pin v0.5.0 vs canonical v0.5.1, bump pending in B21),
+# and those chains stay green until that bump lands.
+check-compat-matrix:
+	scripts/check-compat-matrix.sh
 
 check-libraries: check-generated python-lint docs-links
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done

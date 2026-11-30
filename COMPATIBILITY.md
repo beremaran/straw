@@ -26,6 +26,8 @@ enum fields are open on the wire, so decoders preserve unknown numeric values wh
 executable boundary that must act on an enum value rejects values it does not define. Wire decoding alone does not
 mean that the executable can honor the value; validation accepts only values in the generated enum definitions.
 
+Sealed-minor-2 contract: `Envelope.attempt` (uint32 attempt field 7) is always exactly 1 — Control rejects any envelope whose attempt is not 1 (`control/dispatch.go`, `protocol_convert.go`), both reply paths in `worker_nats.go` and `assignment.go` copy the attempt through, and the fixture pins `attempt: 1`.
+
 Protocol changes in `proto/` affect every binding, SDK, and runtime. Change the schema, conformance fixtures, and
 `CHANGELOG.md` together, then regenerate the bindings in the same commit. Do not edit generated bindings by hand.
 

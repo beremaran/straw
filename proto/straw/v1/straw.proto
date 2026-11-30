@@ -117,6 +117,10 @@ message Envelope {
   int64 deadline_unix_ms = 4;
   uint32 protocol_major = 5;
   uint32 protocol_minor = 6;
+  // Sealed-minor-2 contract: must be exactly 1 for every envelope acted on by Control
+  // (control/dispatch.go enforces attempt==1 and rejects otherwise; both reply paths in
+  // worker_nats.go and assignment.go copy the attempt through, and the fixture pins
+  // attempt: 1). Do not remove this field silently.
   uint32 attempt = 7;
   bytes trace_context = 8;
 
