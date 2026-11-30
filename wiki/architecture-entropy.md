@@ -50,7 +50,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S4 | server config | duplicated defaults, one divergent (60 s private fallback vs 120 s config MaxTimeoutMs) | `control/dispatch.go:24-26` vs `config/config.go:333-339` | B10 | **landed 16e2021** (`resolveRequestTimeoutMs` funnel) |
 | S5 | server normalization | IDNA normalization implemented twice, must stay identical for deny matching soundness | `config/snapshot_destination.go:228`, `control/request.go:513` | B10 | **landed 16e2021** (`config.NormalizeHostPattern` canonical + parity test) |
 | S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | **landed 990e24d** (dead fields removed; local-path bookkeeping kept) |
-| S7 | server tests | three local/HA impl pairs (workerStore, StickyBackend, inflight) with no shared contract tests | interfaces exist; each side tested in isolation | B12 | queued |
+| S7 | server tests | three local/HA impl pairs (workerStore, StickyBackend, inflight) with no shared contract tests | interfaces exist; each side tested in isolation | B12 | **landed ef84afa** (3 contract test files, embedded JetStream) |
 | S8 | docs | `docs/architecture.md` source map omits 9 of ~14 internal packages; wiki profile count stale (79 → **76**) | `docs/architecture.md:170-182`; `profilecatalog/profiles.go` | B13 | queued |
 | S9 | depguard | server→public sdks/go edge (15 files) unregulated by depguard | e.g. `control/worker_registry.go:452` | B14 | queued (with T8) |
 | S10 | server config | STRAW_AUTH_TOKEN read twice, only secret not named in config | `cmd/control/runtime.go:78,140` | B10 | **landed 16e2021** (`config.AuthToken()` single-secret accessor) |
@@ -276,3 +276,6 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   `workerCoolingDown` (per contract, local-shape unchanged; HA semantics via KV cooldown keys preserved).
   `make -C server check` + `make check-generated` green; no REST contract change (removed fields were unexported,
   never serialized).
+
+- 2026-11-30: **B12 landed ef84afa.** New embedded-JetStream contract tests for workerStore/StickyBackend/inflight
+  (local vs HA, normal non-expiry path). `make -C server check` + `make check-generated` green.
