@@ -44,7 +44,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T5 | protocol check | `buf breaking` FILE rules declared, invoked nowhere | `proto/buf.yaml:10-12`; zero callers | B4 | **landed ceb6116** — `breaking` target + CI gate in `ci.yml` (2026-11-30) |
 | T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | **landed 8c29ab7** (check added; genuine v0.2.1 gap pending user decision) |
 | T7 | version matrix | COMPATIBILITY.md matrix is free text, hand-fixed once (W1), no tie to tags/manifests | `COMPATIBILITY.md:9-18` | B6 | **landed 22a474b** (matrix assertion + P13 invariant); K4 pin lag honestly reported as pending |
-| S1 | server security | header-deny in 3 implementations with 3 different sets; REST path lets hop-by-hop headers (keep-alive, upgrade, …) through that proxy ingress rejects | `netpolicy/headers.go:25`, `egress/request_validation.go:221`, `control/request.go:544` | B7 | queued — **behavior change**, needs changelog + deliberate tests |
+| S1 | server security | header-deny in 3 implementations with 3 different sets; REST path lets hop-by-hop headers (keep-alive, upgrade, …) through that proxy ingress rejects | `netpolicy/headers.go:25`, `egress/request_validation.go:221`, `control/request.go:544` | B7 | **landed 048cf95** (behavioral — changelog entry added; needs honest behavioral note in user's next release) |
 | S2 | server security | resolved-IP deny precedence chain written twice, coupled by comment only, no parity proof | `control/destination_policy.go:343`, `egress/destination_policy.go:18` | B8 | queued (extract to netpolicy) |
 | S3 | server observability | egress metrics re-declare control's error-code strings; "must stay identical" comment, zero enforcement | `egress/metrics.go:14-41` vs `control/errors.go:106` | B9 | queued (shared leaf or parity test) |
 | S4 | server config | duplicated defaults, one divergent (60 s private fallback vs 120 s config MaxTimeoutMs) | `control/dispatch.go:24-26` vs `config/config.go:333-339` | B10 | queued (bundle with S5+S10) |
@@ -245,3 +245,13 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
 - 2026-11-30: **B5 landed 8c29ab7.** Added `scripts/check-changelog-tags.sh` + root `check-changelog-tags` target (not wired into `check-libraries` — it reports the genuine v0.2.1 gap and would turn CI red until resolved). NOT wired in; maintainer must decide whether to add a real `## v0.2.1` section or document the skip. Pending confirmation #4 (new).
 
 - 2026-11-30: **B6 landed 22a474b.** `scripts/check-compat-matrix.sh` + `make check-compat-matrix` added (NOT wired into check-libraries — honest K4 lag: sdks/go pins bindings/go v0.5.0 vs canonical v0.5.1, per B21 queue); P13 `attempt==1` invariant now stated in the proto field comment + COMPATIBILITY.md Wire protocol section. Proto comment edit regenerated `straw.pb.go` comment lines only (wire format unchanged); `make check-generated` and `make -C server check` both green.
+
+- 2026-11-30: **B7 landed 048cf95 (behavioral).** `netpolicy.InboundHeaderAllowed` is the canonical deny-check:
+  valid header name + rejects any `x-straw-*` prefix + the denied set (host, content-length, transfer-encoding,
+  connection, proxy-authorization, keep-alive, proxy-authenticate, proxy-connection, te, trailer, upgrade).
+  REST path now enforces it too; `egress/request_validation.go` uses the same helper (deleted private list,
+  kept `headerContentLength`). Deliberate behavioral delta (release-note worthy): REST path and egress now
+  reject keep-alive/te/trailer/upgrade/proxy-authenticate/proxy-connection/x-straw-* that previously flowed
+  through. Ordinary headers still accepted; Host rejection preserved; no existing tests weakened — two new
+  tests added. `make -C server check` + `make check-generated` green throughout. README/changelog not touched
+  beyond the server CHANGELOG entry; server/CHANGELOG.md notes the behavior change.
