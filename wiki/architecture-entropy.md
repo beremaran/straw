@@ -45,7 +45,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | **landed 8c29ab7** (check added; genuine v0.2.1 gap pending user decision) |
 | T7 | version matrix | COMPATIBILITY.md matrix is free text, hand-fixed once (W1), no tie to tags/manifests | `COMPATIBILITY.md:9-18` | B6 | **landed 22a474b** (matrix assertion + P13 invariant); K4 pin lag honestly reported as pending |
 | S1 | server security | header-deny in 3 implementations with 3 different sets; REST path lets hop-by-hop headers (keep-alive, upgrade, …) through that proxy ingress rejects | `netpolicy/headers.go:25`, `egress/request_validation.go:221`, `control/request.go:544` | B7 | **landed 048cf95** (behavioral — changelog entry added; needs honest behavioral note in user's next release) |
-| S2 | server security | resolved-IP deny precedence chain written twice, coupled by comment only, no parity proof | `control/destination_policy.go:343`, `egress/destination_policy.go:18` | B8 | queued (extract to netpolicy) |
+| S2 | server security | resolved-IP deny precedence chain written twice, coupled by comment only, no parity proof | `control/destination_policy.go:343`, `egress/destination_policy.go:18` | B8 | **landed 798b0ca** (single `netpolicy.IPDenyChainDenied` + parity test) |
 | S3 | server observability | egress metrics re-declare control's error-code strings; "must stay identical" comment, zero enforcement | `egress/metrics.go:14-41` vs `control/errors.go:106` | B9 | queued (shared leaf or parity test) |
 | S4 | server config | duplicated defaults, one divergent (60 s private fallback vs 120 s config MaxTimeoutMs) | `control/dispatch.go:24-26` vs `config/config.go:333-339` | B10 | queued (bundle with S5+S10) |
 | S5 | server normalization | IDNA normalization implemented twice, must stay identical for deny matching soundness | `config/snapshot_destination.go:228`, `control/request.go:513` | B10 | queued |
@@ -255,3 +255,8 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   through. Ordinary headers still accepted; Host rejection preserved; no existing tests weakened — two new
   tests added. `make -C server check` + `make check-generated` green throughout. README/changelog not touched
   beyond the server CHANGELOG entry; server/CHANGELOG.md notes the behavior change.
+
+- 2026-11-30: **B8 landed 798b0ca.** Single canonical `netpolicy.IPDenyChainDenied` backs both the control path
+  (unconditional class denial after allowed CIDR) and the egress path (heuristic Allow* flags); deprecated helpers
+  (`prefixesContainAddr`, `deniedByDefault`, `blockedUnless`, `prefixesContain`) deleted; 15-case parity test added.
+  Per-path behavior preserved exactly; `make -C server check` + `make check-generated` green.
