@@ -8,14 +8,19 @@ serializes the supplied values and Control validates their types, limits, charac
 behavior. Empty routing members are omitted, and an explicitly supplied empty `RoutingHints` object is emitted as
 `{}`.
 
-`Request.replayable` is tri-state. `None` omits the field, `True` and `False` serialize explicitly, and `Client.do`
-defaults an omitted value to `true` only for `GET`, `HEAD`, and `OPTIONS`. This preserves an explicit `false` and keeps
+`Request.replayable` is tri-state. `None` serializes as `true` for `GET`, `HEAD`, and `OPTIONS` (the safe-method
+default, matching the Go SDK) and is omitted otherwise; `True` and `False` serialize explicitly. The default is applied
+at serialization, so every `to_json` of a safe-method request carries it. This preserves an explicit `false` and keeps
 request serialization safe when a client is shared across concurrent calls.
 
 `Client.download_receipt` streams the stored body: it returns a `ReceiptDownload` file-like object wrapping the open
 HTTP response. Read it with `read(size=-1)` (a negative size reads the remainder) and close it with `close()` or by
 using it as a context manager. The body is not buffered in memory, and the connection stays open until the download
 is closed. This is a breaking change from 0.2.x, which returned the full body as `bytes`.
+
+`Client.upload_receipt_part` takes the whole part as an in-memory `bytes` buffer, because the standard-library
+`urllib` has no streaming request-body API and the Content-Length is derived from it. Use the Go SDK for large or
+streaming uploads: its `UploadReceiptPart` accepts an `io.Reader` plus an explicit size.
 
 Response parsers reject missing required fields and values with the wrong JSON type. Optional fields retain their
 documented defaults. HTTP error responses raise `APIError` with the parsed `ErrorResponse`.

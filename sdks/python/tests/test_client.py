@@ -1,5 +1,6 @@
 import json
 import os
+import socket
 import sys
 import threading
 import time
@@ -93,19 +94,24 @@ class ClientTests(unittest.TestCase):
         )
 
     def test_request_replayable_is_omitted_by_default(self):
-        self.assertNotIn("replayable", Request(method="GET", url="https://example.com").to_json())
-        self.assertNotIn(
-            "replayable",
-            Request(method="POST", url="https://example.com").to_json(default_replayable=True),
-        )
+        self.assertNotIn("replayable", Request(method="POST", url="https://example.com").to_json())
+        self.assertNotIn("replayable", Request(method="DELETE", url="https://example.com").to_json())
+
+    def test_safe_method_serialization_applies_replayable_default(self):
+        # Direct serialization applies the safe-method default, matching Go's
+        # MarshalJSON, without going through Client.do.
+        for method in ("GET", "HEAD", "OPTIONS"):
+            self.assertIs(Request(method=method, url="https://example.com").to_json()["replayable"], True)
 
     def test_request_replayable_explicit_false_is_preserved(self):
         request = Request(method="GET", url="https://example.com", replayable=False)
         self.assertIs(request.to_json()["replayable"], False)
 
     def test_routing_values_are_serialized_for_control_validation(self):
-        self.assertEqual(RoutingHints(tags="premium", region=123).to_json(), {"tags": "premium", "region": 123})
-        self.assertEqual(RoutingHints(tags=None).to_json(), {"tags": None})
+        # Non-list tags are omitted because Go's omitempty []string cannot
+        # represent them; scalar values still pass through for Control.
+        self.assertEqual(RoutingHints(tags="premium", region=123).to_json(), {"region": 123})
+        self.assertEqual(RoutingHints(tags=None).to_json(), {})
         with self.assertRaises(TypeError):
             Request(method="GET", url="https://example.com", replayable=0)
 
@@ -570,6 +576,24 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(raised.exception.http_status, 502)
         self.assertEqual(raised.exception.response.code, "http_error")
         self.assertIn("gateway failure", raised.exception.response.message)
+
+    def test_client_timeout_fails_before_the_handler_responds(self):
+        def handler(request):
+            # Sleep well past the client's 0.2s timeout so no response can
+            # arrive in time, then finish so server shutdown can return.
+            time.sleep(1)
+            request.send_response(200)
+            request.end_headers()
+
+        server = _Server(handler)
+        self.addCleanup(server.close)
+        start = time.monotonic()
+        with self.assertRaises(OSError) as error:
+            Client(server.url, timeout=0.2).do(Request(method="GET", url="https://example.com"))
+        # socket.timeout is TimeoutError itself on 3.10+; on 3.9 it is a
+        # distinct class sharing only the OSError base, so check for both.
+        self.assertIsInstance(error.exception, (socket.timeout, TimeoutError))
+        self.assertLess(time.monotonic() - start, 0.9, "client waited out the handler instead of timing out")
 
 
 if __name__ == "__main__":

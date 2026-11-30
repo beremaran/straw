@@ -11,8 +11,8 @@ from urllib.parse import quote
 from urllib.request import Request as _URLRequest
 from urllib.request import urlopen
 
-REQUESTS_PATH = "/api/v1/requests"
-RECEIPTS_PATH = "/api/v1/receipts"
+_REQUESTS_PATH = "/api/v1/requests"
+_RECEIPTS_PATH = "/api/v1/receipts"
 _REPLAYABLE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
@@ -128,10 +128,11 @@ class RoutingHints:
     sticky_session_id: str = ""
 
     def to_json(self) -> Dict[str, Any]:
+        # Tags serialize only as a non-empty list; an empty or non-list value
+        # is omitted so Python cannot emit what Go's omitempty []string cannot
+        # represent. Control validates the remaining scalar routing values.
         data: Dict[str, Any] = {}
-        if not isinstance(self.tags, list):
-            data["tags"] = self.tags
-        elif self.tags:
+        if isinstance(self.tags, list) and self.tags:
             data["tags"] = list(self.tags)
         for name in ("country", "region", "ip_type", "sticky_session_id"):
             value = getattr(self, name)
@@ -165,9 +166,12 @@ class Request:
             raise TypeError("replayable must be a bool or None")
         self.response_body_mode = _parse_enum(BodyMode, self.response_body_mode, "response body mode")
 
-    def to_json(self, *, default_replayable: bool = False) -> Dict[str, Any]:
+    def to_json(self) -> Dict[str, Any]:
+        # The safe-method default is applied at serialization, matching the Go
+        # SDK's MarshalJSON, so any serialization of a GET/HEAD/OPTIONS request
+        # carries replayable=true unless the caller set it explicitly.
         replayable = self.replayable
-        if replayable is None and default_replayable and self.method.upper() in _REPLAYABLE_METHODS:
+        if replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
             replayable = True
 
         data: Dict[str, Any] = {"method": self.method, "url": self.url}
@@ -374,8 +378,8 @@ class Client:
         return Response.from_json(
             self._json_request(
                 "POST",
-                REQUESTS_PATH,
-                json.dumps(request.to_json(default_replayable=True)).encode("utf-8"),
+                _REQUESTS_PATH,
+                json.dumps(request.to_json()).encode("utf-8"),
                 "application/json",
             )
         )
@@ -388,7 +392,7 @@ class Client:
         if idempotency_key:
             payload["idempotency_key"] = idempotency_key
         return Receipt.from_json(
-            self._json_request("POST", RECEIPTS_PATH, json.dumps(payload).encode(), "application/json")
+            self._json_request("POST", _RECEIPTS_PATH, json.dumps(payload).encode(), "application/json")
         )
 
     def upload_receipt_part(self, receipt_id: str, part: int, data: bytes, sha256_hex: str = "") -> Receipt:
@@ -397,19 +401,19 @@ class Client:
             headers["X-Straw-Part-SHA256"] = sha256_hex
         return Receipt.from_json(
             self._json_request(
-                "PUT", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/parts/{part}", data, headers=headers
+                "PUT", f"{_RECEIPTS_PATH}/{quote(receipt_id, safe='')}/parts/{part}", data, headers=headers
             )
         )
 
     def complete_receipt(self, receipt_id: str) -> Receipt:
         return Receipt.from_json(
             self._json_request(
-                "POST", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/complete", b"", "application/json"
+                "POST", f"{_RECEIPTS_PATH}/{quote(receipt_id, safe='')}/complete", b"", "application/json"
             )
         )
 
     def get_receipt(self, receipt_id: str) -> Receipt:
-        return Receipt.from_json(self._json_request("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}"))
+        return Receipt.from_json(self._json_request("GET", f"{_RECEIPTS_PATH}/{quote(receipt_id, safe='')}"))
 
     def download_receipt(self, receipt_id: str) -> ReceiptDownload:
         """Download the stored body for a receipt, streaming it to the caller.
@@ -419,7 +423,7 @@ class Client:
         it (or use it as a context manager). This is a breaking change from
         0.2.x, which buffered the whole body and returned it as ``bytes``.
         """
-        return ReceiptDownload(self._open("GET", f"{RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content"))
+        return ReceiptDownload(self._open("GET", f"{_RECEIPTS_PATH}/{quote(receipt_id, safe='')}/content"))
 
     def _request(
         self,

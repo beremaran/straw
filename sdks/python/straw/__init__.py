@@ -1,8 +1,6 @@
 """Python client for Straw's REST API."""
 
 from .client import (
-    REQUESTS_PATH,
-    RECEIPTS_PATH,
     APIError,
     BodyMode,
     Client,
@@ -21,8 +19,6 @@ from .client import (
 )
 
 __all__ = [
-    "REQUESTS_PATH",
-    "RECEIPTS_PATH",
     "APIError",
     "BodyMode",
     "Client",
