@@ -52,11 +52,11 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | **landed 990e24d** (dead fields removed; local-path bookkeeping kept) |
 | S7 | server tests | three local/HA impl pairs (workerStore, StickyBackend, inflight) with no shared contract tests | interfaces exist; each side tested in isolation | B12 | **landed ef84afa** (3 contract test files, embedded JetStream) |
 | S8 | docs | `docs/architecture.md` source map omits 9 of ~14 internal packages; wiki profile count stale (79 → **76**) | `docs/architecture.md:170-182`; `profilecatalog/profiles.go` | B13 | **landed 6f0b841** (13 missing internal packages + stale 79 → 76 + README/AGENTS fixes) |
-| S9 | depguard | server→public sdks/go edge (15 files) unregulated by depguard | e.g. `control/worker_registry.go:452` | B14 | queued (with T8) |
+| S9 | depguard | server→public sdks/go edge (15 files) unregulated by depguard | e.g. `control/worker_registry.go:452` | B14 | **landed 7b0265c** (catch-all also denies sdks/go) |
 | S10 | server config | STRAW_AUTH_TOKEN read twice, only secret not named in config | `cmd/control/runtime.go:78,140` | B10 | **landed 16e2021** (`config.AuthToken()` single-secret accessor) |
 | S11 | server tests | proxytemplate: 106-line security allowlist, zero direct tests | `internal/proxytemplate/template.go` | B15 | queued (with S12) |
 | S12 | server tests | profilecatalog (~5.9k lines) has no data-invariant tests | `internal/egress/profilecatalog/` | B15 | queued |
-| T8 | depguard | rules file-scoped to enumerated dirs; new internal packages unconstrained (test files exempt by design) | `.golangci.yml:44-146` | B14 | queued (catch-all deny) |
+| T8 | depguard | rules file-scoped to enumerated dirs; new internal packages unconstrained (test files exempt by design) | `.golangci.yml:44-146` | B14 | **landed 7b0265c** (catch-all deny — leaves `server/internal`, `sdks/go`; allows `egress$` + `egress/profilecatalog`) |
 | T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | queued |
 | T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | queued (after B2 green) |
 | T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | queued low |
@@ -67,7 +67,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | K3 | sdks both | `replayable` safe-method default at different layers (Go serialization vs Python `Client.do`) | `sdks/go/types.go:311-327` vs `client.py:168,374`; `docs/end-users/request-api.md:43,68` | B22 | queued |
 | K4 | sdks/go | pins `bindings/go v0.5.0`; canonical line is v0.5.1 (diff is CHANGELOG-only) | `sdks/go/go.mod:6`; tags `bindings/go/v0.5.{0,1}` | B21 | queued (trivial) |
 | K5 | sdks+server | response-frame chunking in two layers; same 32 KiB constant in three places | `assignment.go:24`; `executor.go:48,446`; `examples/egress-worker/main.go:59` | B21 | queued |
-| K6 | sdks/go policy | server-consumed shared surface (~30 symbols, Worker alias) has no stability policy | `egress/worker.go:17-18`; `docs/architecture.md:175` | B14 | queued (doc half of S9/T8) |
+| K6 | sdks/go policy | server-consumed shared surface (~30 symbols, Worker alias) has no stability policy | `egress/worker.go:17-18`; `docs/architecture.md:175` | B14 | **landed 7b0265c** (COMPATIBILITY.md "SDK shared surface" section added) |
 | K7 | sdks/go tests | conformance test hand-codes the Control side; no shared session-level fixture | `conformance_test.go:160-297`; fixtures wire-only | later | queued low |
 | K8 | sdks/python | dead exported path constants `REQUESTS_PATH`/`RECEIPTS_PATH`, zero consumers | `client.py:14-15`; `__init__.py:24-25` | B22 | queued (trivial) |
 | K9 | sdks/python | routing hints serialize `null` for `tags=None` (Go can't represent the mistake) | `client.py:130-140`; `test_client.py:107-108` | B22 | queued |
@@ -284,3 +284,10 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   config, errorcode, fingerprint, logging, netpolicy, objectstore, proxytemplate, receipt, testutil, upstreamproxy,
   profilecatalog, testsupport/wiretest); stale "79" corrected to 76; bindings/go/straw/v1/README.md rewritten to
   post-`80f0b88` reality; sdks/go/AGENTS.md "retry types" claim fixed. `make docs-links` + `make check-generated` green.
+
+- 2026-11-30: **B14 landed 7b0265c.** depguard catch-all denies `server/internal` + `sdks/go` for unenumerated internal
+  packages (allow `egress$` + `egress/profilecatalog`; test files exempt by design; enumerated packages keep their
+  own file-scoped rules). server→sdks/go edge constrained via the new rule. COMPATIBILITY.md now carries the
+  "SDK shared surface" section (~30 symbols with stability rule). Caveat: catch-all's exclusion list is
+  hand-maintained — future packages need explicit files (intended cost). `make -C server check` +
+  `make check-generated` + `make -C sdks/go check` green.
