@@ -58,14 +58,14 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S12 | server tests | profilecatalog (~5.9k lines) has no data-invariant tests | `internal/egress/profilecatalog/` | B15 | **landed 7b50130** (`profiles_test.go`: 76-name set, spec concreteness, HTTP/2 invariants) |
 | T8 | depguard | rules file-scoped to enumerated dirs; new internal packages unconstrained (test files exempt by design) | `.golangci.yml:44-146` | B14 | **landed 7b0265c** (catch-all deny — leaves `server/internal`, `sdks/go`; allows `egress$` + `egress/profilecatalog`) |
 | T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | **landed a5e24d3** (bidirectional; reverse patterns for route/flag/metric/error-code; JSON fields skipped — documented) |
-| T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | queued (after B2 green) |
+| T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | **landed 2e070ba** (CI libraries job; not in local `check` — offline-tolerant, release.sh covers release path) |
 | T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | queued low |
 | T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | queued low |
 | T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | queued low |
 | K1 | sdks/go | reply-inbox scoping told three different ways; three helpers dead, doc promises an ACL design nothing implements | `egress/types.go:203,252,255`; `docs/end-users/egress-worker.md:165-170`; `inbox_test.go` | — | **pending confirmation** (product decision) |
 | K2 | sdks/go+server | 15 s frame idle timeout hardcoded on both sides of the protocol boundary, no parity proof | `sdks/go/egress/assignment.go:20` vs `control/dispatch.go:20` | B21 | queued |
 | K3 | sdks both | `replayable` safe-method default at different layers (Go serialization vs Python `Client.do`) | `sdks/go/types.go:311-327` vs `client.py:168,374`; `docs/end-users/request-api.md:43,68` | B22 | queued |
-| K4 | sdks/go | pins `bindings/go v0.5.0`; canonical line is v0.5.1 (diff is CHANGELOG-only) | `sdks/go/go.mod:6`; tags `bindings/go/v0.5.{0,1}` | B21 | queued (trivial) |
+| K4 | sdks/go | pins `bindings/go v0.5.0`; canonical line is v0.5.1 (diff is CHANGELOG-only) | `sdks/go/go.mod:6`; tags `bindings/go/v0.5.{0,1}` | B17-side | **resolved f05bea5** — no released tag could compile main's sdks/go (Unreleased wire changes), so cut `bindings/go/v0.6.0` (8a4d3db + tag) and bumped the pin to v0.6.0; check-compat-matrix now wired into check-libraries (0806a23) |
 | K5 | sdks+server | response-frame chunking in two layers; same 32 KiB constant in three places | `assignment.go:24`; `executor.go:48,446`; `examples/egress-worker/main.go:59` | B21 | queued |
 | K6 | sdks/go policy | server-consumed shared surface (~30 symbols, Worker alias) has no stability policy | `egress/worker.go:17-18`; `docs/architecture.md:175` | B14 | **landed 7b0265c** (COMPATIBILITY.md "SDK shared surface" section added) |
 | K7 | sdks/go tests | conformance test hand-codes the Control side; no shared session-level fixture | `conformance_test.go:160-297`; fixtures wire-only | later | queued low |
@@ -306,3 +306,17 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   JSON fields deliberately skipped (docs enumerate two different JSON surfaces; no strict pattern avoids false
   positives — documented in code). No stale claims found in current docs. 12 python unit tests + scratch-firing proof.
   `make -C server check` + `make check-generated` green.
+
+- 2026-11-30: **B17 landed 2e070ba** — but it exposed that no released `bindings/go` tag could compile main's
+  `sdks/go` (Unreleased pre-1.0 wire changes: enum renames, RetryInfo, RuntimeConfigSnapshot, removed types; the old
+  K4 "trivial pin lag" had been overtaken). Resolution, in order:
+  - **8a4d3db + tag `bindings/go/v0.6.0`**: release commit — proto/CHANGELOG.md `## Unreleased` → `## bindings/go/v0.6.0`,
+    COMPATIBILITY.md supported matrix row updated (source-breaking for ≤v0.5.x workers; protocol minor 2 unchanged),
+    release-order line updated. release.yml publish job runs on the docker-label runner (publish_go needs no docker socket).
+  - **f05bea5**: `sdks/go` pin bumped to v0.6.0 + go.sum; COMPATIBILITY.md paragraph finalized. K4 resolved.
+  - **2e070ba**: ci.yml libraries job runs `make published-deps-check` after check-libraries (fetches warm the existing
+    GOMODCACHE/uv caches). Deliberately NOT in local `check` (offline-tolerant; release.sh already covers release).
+  - **0806a23**: `check-compat-matrix` wired into check-libraries (its K4 blocker is gone); script header de-K4'd,
+    empty-tags guard added for shallow CI clones. `make published-deps-check` + `make check-libraries` green locally.
+  - Pending confirmation: the v0.6.0 release cut is a product decision recorded here; if you want a different version
+    number or notes wording, retag and adjust (pre-1.0, LAN-only registry).
