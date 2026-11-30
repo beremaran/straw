@@ -61,7 +61,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 	registerAndHeartbeatOnControl(t, controlConn)
 
 	id := conformanceTestIdentity(t)
-	caps := Capabilities{MaxConcurrency: 4, SoftwareVersion: "conformance-test"}
+	caps := Capabilities{MaxConcurrency: 4}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

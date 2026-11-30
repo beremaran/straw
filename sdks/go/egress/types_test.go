@@ -33,7 +33,6 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 			IPTypes:               []string{"datacenter"},
 			SupportedIngressModes: []string{"rest"},
 			MaxConcurrency:        4,
-			SoftwareVersion:       "test",
 			InitialDraining:       true,
 		},
 	)
@@ -107,9 +106,6 @@ func TestBuildHeartbeat(t *testing.T) {
 	}
 	if hb.GetActiveRequests() != 2 || hb.GetAvailableCapacity() != 6 || hb.GetMaxConcurrency() != 8 || !hb.GetDraining() {
 		t.Fatalf("heartbeat capacity fields = %+v", hb)
-	}
-	if hb.GetWorkerTimestampMs() == 0 {
-		t.Fatal("worker timestamp not set")
 	}
 }
 

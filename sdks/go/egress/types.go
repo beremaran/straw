@@ -7,7 +7,6 @@ import (
 	"net"
 	"slices"
 	"strings"
-	"time"
 	"unicode"
 
 	"google.golang.org/protobuf/proto"
@@ -82,7 +81,6 @@ type Capabilities struct {
 	SupportedIngressModes        []string
 	SupportedFingerprintProfiles []string
 	MaxConcurrency               uint32
-	SoftwareVersion              string
 	InitialDraining              bool
 }
 
@@ -143,7 +141,6 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 	req := &strawpb.RegisterRequest{
 		WorkerId:                     id.WorkerID,
 		ExecutorType:                 executorType,
-		SoftwareVersion:              caps.SoftwareVersion,
 		AllowedPools:                 pools,
 		Tags:                         caps.Tags,
 		Countries:                    caps.Countries,
@@ -194,7 +191,6 @@ func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
 		AvailableCapacity: args.AvailableCapacity,
 		MaxConcurrency:    args.MaxConcurrency,
 		Draining:          args.Draining,
-		WorkerTimestampMs: time.Now().UnixMilli(),
 	}
 }
 

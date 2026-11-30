@@ -9,15 +9,12 @@ import (
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
-func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput, route RouteOutcome) *strawpb.AssignRequest {
+func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput) *strawpb.AssignRequest {
 	return &strawpb.AssignRequest{
 		Mode:                       requestMode(in.Request),
 		ExpectedUploadBytes:        expectedUploadBytes(in.Request),
-		SelectedExecutorId:         route.WorkerID,
 		InitialUploadCreditBytes:   defaultInitialStreamCredit,
 		InitialDownloadCreditBytes: defaultInitialStreamCredit,
-		MaxInflightUploadBytes:     defaultMaxInflightStreamBytes,
-		MaxInflightDownloadBytes:   defaultMaxInflightStreamBytes,
 	}
 }
 

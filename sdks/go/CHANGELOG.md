@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Remove `Capabilities.SoftwareVersion` and stop stamping worker timestamps on heartbeats and tunnel outbound-start
+  frames: the matching wire fields had no consumer and were removed from the protocol. Source-breaking pre-1.0 for
+  workers built against the previous bindings.
 - Add a `WithTimeout` functional option for the REST client. It sets the overall request deadline on the client's
   internal `*http.Client`; a client supplied through `WithHTTPClient` takes precedence and is used unchanged.
 - Add `examples/egress-worker`, a minimal custom worker that registers with one pool, performs plain outbound HTTP

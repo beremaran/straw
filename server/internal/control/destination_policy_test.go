@@ -77,10 +77,6 @@ func TestResolveDestinationPolicy_AllowsOrdinaryPublicHost(t *testing.T) {
 	if result.FingerprintProfile != baselineFingerprintProfileName {
 		t.Fatalf("fingerprint = %q, want baseline", result.FingerprintProfile)
 	}
-
-	if result.Policy.PolicyVersion != "3" {
-		t.Fatalf("policy version = %q, want 3", result.Policy.PolicyVersion)
-	}
 }
 
 func TestResolveDestinationPolicy_DefaultAliasUsesBaselineWithDisabledDurableRow(t *testing.T) {

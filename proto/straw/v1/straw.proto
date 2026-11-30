@@ -81,11 +81,6 @@ enum IngressMode {
   INGRESS_MODE_CONNECT = 3;
 }
 
-enum PayloadCaptureDecision {
-  // Unspecified retains the existing no-capture behavior.
-  PAYLOAD_CAPTURE_DECISION_UNSPECIFIED = 0;
-}
-
 enum InjectionOperationType {
   INJECTION_OPERATION_TYPE_UNSPECIFIED = 0;
   INJECTION_OPERATION_TYPE_SET = 1;
@@ -122,7 +117,6 @@ message Envelope {
   // worker_nats.go and assignment.go copy the attempt through, and the fixture pins
   // attempt: 1). Do not remove this field silently.
   uint32 attempt = 7;
-  bytes trace_context = 8;
 
   oneof payload {
     RegisterRequest register_request = 20;
@@ -133,13 +127,13 @@ message Envelope {
     AssignAck assign_ack = 25;
     StreamFrame stream_frame = 26;
   }
-  reserved 27;
-  reserved "log_event";
+  reserved 8, 27;
+  reserved "trace_context", "log_event";
 }
 
 message RegisterRequest {
-  reserved 3, 4, 14, 17, 18;
-  reserved "credential_id", "signed_token", "nonce", "stable_egress_identity", "issued_at_unix_ms";
+  reserved 3, 4, 7, 14, 17, 18;
+  reserved "credential_id", "signed_token", "software_version", "nonce", "stable_egress_identity", "issued_at_unix_ms";
 
   message PoolRef {
     string deployment_id = 1;
@@ -151,7 +145,6 @@ message RegisterRequest {
   ExecutorType executor_type = 2;
   reserved 5, 6;
   reserved "protocol_major", "protocol_minor";
-  string software_version = 7;
   repeated PoolRef allowed_pools = 8;
   repeated string tags = 9;
   repeated string countries = 10;
@@ -178,18 +171,16 @@ message RegisterAckSuccess {
 }
 
 message HeartbeatRequest {
-  reserved 8;
-  reserved "queue_depth";
+  reserved 4, 8, 10;
+  reserved "reason", "queue_depth", "worker_timestamp_ms";
 
   string worker_id = 1;
   string session_id = 2;
   WorkerHealth health = 3;
-  string reason = 4;
   uint32 active_requests = 5;
   uint32 max_concurrency = 6;
   uint32 available_capacity = 7;
   bool draining = 9;
-  int64 worker_timestamp_ms = 10;
 }
 
 message HeartbeatAck {
@@ -222,18 +213,13 @@ message RuntimeConfigAck {
 }
 
 message AssignRequest {
-  reserved 7;
-  reserved "stable_egress_identity";
+  reserved 2, 4, 5, 6, 7, 8 to 10, 13, 14;
+  reserved "deadline_unix_ms", "selected_route_id", "selected_pool_id", "selected_executor_id", "stable_egress_identity", "replayable", "attempt", "policy_version", "max_inflight_upload_bytes", "max_inflight_download_bytes";
 
-  reserved 2, 4, 5, 8 to 10;
-  reserved "deadline_unix_ms", "selected_route_id", "selected_pool_id", "replayable", "attempt", "policy_version";
   RequestMode mode = 1;
   int64 expected_upload_bytes = 3;
-  string selected_executor_id = 6;
   uint64 initial_upload_credit_bytes = 11;
   uint64 initial_download_credit_bytes = 12;
-  uint64 max_inflight_upload_bytes = 13;
-  uint64 max_inflight_download_bytes = 14;
 }
 
 message AssignAck {
@@ -320,8 +306,8 @@ message InjectionOperation {
 }
 
 message DestinationPolicy {
-  reserved 10, 11;
-  reserved "sni_host_mismatch_policy", "redirect_policy";
+  reserved 10, 11, 12;
+  reserved "sni_host_mismatch_policy", "redirect_policy", "policy_version";
 
   bool allow_private_ranges = 1;
   bool allow_loopback = 2;
@@ -332,7 +318,6 @@ message DestinationPolicy {
   repeated string allowed_cidrs = 7;
   repeated string denied_host_suffixes = 8;
   repeated string denied_cname_suffixes = 9;
-  string policy_version = 12;
   DestinationResolutionMode resolution_mode = 13;
 }
 
@@ -362,16 +347,14 @@ message UpstreamProxyInstruction {
 }
 
 message RequestStart {
-  reserved 1, 8, 13, 15;
-  reserved "mode", "deadline_unix_ms", "redirect_policy", "policy_version";
+  reserved 1, 5, 6, 8, 10, 13, 15;
+  reserved "mode", "routing_metadata", "selected_route_id", "deadline_unix_ms", "payload_capture_decision", "redirect_policy", "policy_version";
+
   string method = 2;
   string url = 3;
   repeated Header headers = 4;
-  map<string, string> routing_metadata = 5;
-  string selected_route_id = 6;
   string selected_pool_id = 7;
   bool replayable = 9;
-  PayloadCaptureDecision payload_capture_decision = 10;
   FingerprintInstruction fingerprint_instruction = 11;
   repeated InjectionOperation injection_operations = 12;
   DestinationPolicy destination_policy = 14;
@@ -384,13 +367,12 @@ message FingerprintInstruction {
 }
 
 message OutboundStartFrame {
-  reserved 4;
-  reserved "attempt";
+  reserved 4, 5;
+  reserved "attempt", "worker_timestamp_ms";
 
   string target_host = 1;
   uint32 target_port = 2;
   string upstream_proxy_id = 3;
-  int64 worker_timestamp_ms = 5;
   string executed_fingerprint_profile = 6;
 }
 

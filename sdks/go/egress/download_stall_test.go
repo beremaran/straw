@@ -59,7 +59,6 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 		InitialUploadCreditBytes:   1 << 20,
 		InitialDownloadCreditBytes: 8 << 20,
-		MaxInflightDownloadBytes:   16 << 20,
 	}
 	env := assignmentEnvelope(req)
 	frames := make(chan *strawpb.StreamFrame, streamFrameChannelBuffer)

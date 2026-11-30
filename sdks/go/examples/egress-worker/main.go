@@ -109,7 +109,6 @@ func main() {
 	caps := egress.Capabilities{
 		AllowedPools:          []*strawpb.RegisterRequest_PoolRef{{PoolId: poolID}},
 		MaxConcurrency:        8,
-		SoftwareVersion:       "egress-worker-example",
 		SupportedIngressModes: []string{"rest"},
 	}
 

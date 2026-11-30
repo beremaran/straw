@@ -4,7 +4,6 @@ import (
 	"net/netip"
 	"net/url"
 	"sort"
-	"strconv"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
@@ -129,7 +128,6 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		AllowedCidrs:        append([]string(nil), compiled.allowedCIDRs...),
 		DeniedHostSuffixes:  append([]string(nil), compiled.deniedHostSuffixes...),
 		DeniedCnameSuffixes: append([]string(nil), compiled.deniedCNAMESuffixes...),
-		PolicyVersion:       strconv.FormatUint(req.Snapshot.ConfigVersion, 10),
 		ResolutionMode:      resolutionMode,
 	}
 

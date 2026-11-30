@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Remove eleven wire fields with no consumer, plus the single-value `PayloadCaptureDecision` enum and its
+  `RequestStart.payload_capture_decision` field: `Envelope.trace_context` (8), `RegisterRequest.software_version` (7),
+  `AssignRequest.selected_executor_id` (6), `AssignRequest.max_inflight_upload_bytes` (13),
+  `AssignRequest.max_inflight_download_bytes` (14), `HeartbeatRequest.reason` (4), `HeartbeatRequest.worker_timestamp_ms`
+  (10), `OutboundStartFrame.worker_timestamp_ms` (5), `RequestStart.routing_metadata` (5), `RequestStart.selected_route_id`
+  (6), and `DestinationPolicy.policy_version` (12). Every removed field number and name is reserved. This is a pre-1.0
+  wire change and is source-breaking for workers built against `bindings/go/v0.6.0`: the generated fields and enum
+  constants are gone, although old encodings still decode with the removed bytes retained as unknown fields. The
+  `RequestStart` conformance fixtures no longer carry `selected_route_id` or `policy_version`.
+
 ## bindings/go/v0.6.0
 
 - Remove `DestinationPolicy.sni_host_mismatch_policy` (field 10) and `DestinationPolicy.redirect_policy` (field 11)

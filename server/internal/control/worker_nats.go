@@ -138,7 +138,6 @@ func buildReplyEnvelope(env *strawpb.Envelope, reply *strawpb.Envelope) *strawpb
 	reply.DeadlineUnixMs = env.GetDeadlineUnixMs()
 	reply.Attempt = env.GetAttempt()
 
-	reply.TraceContext = append([]byte(nil), env.GetTraceContext()...)
 	if env.GetProtocolMinor() != 0 {
 		reply.ProtocolMinor = env.GetProtocolMinor()
 	}

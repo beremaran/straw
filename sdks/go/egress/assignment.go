@@ -556,7 +556,7 @@ func (b *tunnelFrameBuilder) next(frame *strawpb.StreamFrame) *strawpb.StreamFra
 }
 
 func (b *tunnelFrameBuilder) outboundStart(target TunnelTarget) *strawpb.StreamFrame {
-	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID, WorkerTimestampMs: time.Now().UnixMilli()}}})
+	return b.next(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: target.Host, TargetPort: target.Port, UpstreamProxyId: target.UpstreamProxyID}}})
 }
 
 func (b *tunnelFrameBuilder) responseStart() *strawpb.StreamFrame {

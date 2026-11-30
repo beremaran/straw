@@ -1,8 +1,6 @@
 package egress
 
 import (
-	"time"
-
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
@@ -24,7 +22,6 @@ func (b *frameBuilder) outboundStart(host string, port uint32, executedProfile, 
 			TargetPort:                 port,
 			ExecutedFingerprintProfile: executedProfile,
 			UpstreamProxyId:            upstreamProxyID,
-			WorkerTimestampMs:          time.Now().UnixMilli(),
 		}},
 	}
 }

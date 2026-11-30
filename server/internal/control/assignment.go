@@ -200,7 +200,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 
 	defer cleanup()
 
-	assign := d.assignRequest(in, route)
+	assign := d.assignRequest(in)
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
@@ -323,10 +323,8 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 		Method:                 in.Request.Method,
 		Url:                    in.Request.URL.String(),
 		Headers:                headersToProto(in.Request.Headers),
-		SelectedRouteId:        route.RuleID,
 		SelectedPoolId:         route.PoolID,
 		Replayable:             in.Request.Replayable,
-		PayloadCaptureDecision: strawpb.PayloadCaptureDecision_PAYLOAD_CAPTURE_DECISION_UNSPECIFIED,
 		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
 		InjectionOperations:    execution.policy.InjectionOperations,
 		DestinationPolicy:      execution.policy.Policy,

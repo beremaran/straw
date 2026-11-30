@@ -10,7 +10,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"runtime/debug"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -175,11 +174,6 @@ func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic
 // claims sent in the worker's RegisterRequest
 // (docs/architecture.md `egress.capabilities.*`).
 func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
-	softwareVersion := ""
-	if buildInfo, ok := debug.ReadBuildInfo(); ok {
-		softwareVersion = buildInfo.Main.Version
-	}
-
 	allowedPools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(cfg.Capabilities.AllowedPools))
 	for _, pool := range cfg.Capabilities.AllowedPools {
 		allowedPools = append(allowedPools, &strawpb.RegisterRequest_PoolRef{
@@ -190,7 +184,6 @@ func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 	}
 
 	return sdkegress.Capabilities{
-		SoftwareVersion:              softwareVersion,
 		MaxConcurrency:               cfg.Capabilities.MaxConcurrency,
 		AllowedPools:                 allowedPools,
 		Tags:                         cfg.Capabilities.Tags,

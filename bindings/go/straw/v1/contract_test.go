@@ -32,18 +32,33 @@ func TestStreamFrameBodyRefCompiles(t *testing.T) {
 }
 
 func TestAssignRequestCreditFieldsExist(t *testing.T) {
-	req := &strawpb.AssignRequest{
-		InitialUploadCreditBytes:   1,
-		InitialDownloadCreditBytes: 2,
-		MaxInflightUploadBytes:     3,
-		MaxInflightDownloadBytes:   4,
+	desc := (&strawpb.AssignRequest{}).ProtoReflect().Descriptor()
+
+	for _, test := range []struct {
+		name   protoreflect.Name
+		number protoreflect.FieldNumber
+	}{
+		{name: "initial_upload_credit_bytes", number: 11},
+		{name: "initial_download_credit_bytes", number: 12},
+	} {
+		field := desc.Fields().ByName(test.name)
+		if field == nil {
+			t.Fatalf("AssignRequest is missing consumed credit field %q", test.name)
+		}
+		if field.Number() != test.number || field.Kind() != protoreflect.Uint64Kind {
+			t.Fatalf("%s = number %d kind %s, want number %d uint64", test.name, field.Number(), field.Kind(), test.number)
+		}
 	}
 
-	if req.InitialUploadCreditBytes != 1 || req.InitialDownloadCreditBytes != 2 {
-		t.Fatalf("unexpected initial credit fields: %+v", req)
+	for _, name := range []protoreflect.Name{"max_inflight_upload_bytes", "max_inflight_download_bytes"} {
+		if !desc.ReservedNames().Has(name) {
+			t.Errorf("AssignRequest: removed credit field %q is not reserved", name)
+		}
 	}
-	if req.MaxInflightUploadBytes != 3 || req.MaxInflightDownloadBytes != 4 {
-		t.Fatalf("unexpected inflight credit fields: %+v", req)
+	for _, number := range []protoreflect.FieldNumber{13, 14} {
+		if !desc.ReservedRanges().Has(number) {
+			t.Errorf("AssignRequest: removed credit field number %d is not reserved", number)
+		}
 	}
 }
 
