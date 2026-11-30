@@ -70,3 +70,37 @@ func TestConnectionHeaderNamesNormalizesAcrossValues(t *testing.T) {
 		}
 	}
 }
+
+func TestInboundHeaderAllowedRejectsCanonicalDenySet(t *testing.T) {
+	t.Parallel()
+
+	denied := []string{
+		"Host",
+		"Content-Length",
+		"Transfer-Encoding",
+		"Connection",
+		"Proxy-Authorization",
+		"Keep-Alive",
+		"Proxy-Authenticate",
+		"Proxy-Connection",
+		"Te",
+		"Trailer",
+		"Upgrade",
+		"x-straw-route",
+		"X Bad",
+	}
+
+	allowed := []string{"X-Ordinary", "X-Other"}
+
+	for _, name := range denied {
+		if InboundHeaderAllowed(name) {
+			t.Errorf("InboundHeaderAllowed(%q) = true, want false for a denied header", name)
+		}
+	}
+
+	for _, name := range allowed {
+		if !InboundHeaderAllowed(name) {
+			t.Errorf("InboundHeaderAllowed(%q) = false, want true for an unnominated header", name)
+		}
+	}
+}

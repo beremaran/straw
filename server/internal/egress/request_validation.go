@@ -13,6 +13,7 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
@@ -207,24 +208,11 @@ func removeOutboundHeaderOrder(order *[]string, name string) {
 }
 
 func safeOutboundHeader(name string, value []byte) bool {
-	if !httpguts.ValidHeaderFieldName(name) {
-		return false
-	}
-
-	if deniedHeader(name) {
+	if !netpolicy.InboundHeaderAllowed(name) {
 		return false
 	}
 
 	return httpguts.ValidHeaderFieldValue(string(value))
-}
-
-func deniedHeader(name string) bool {
-	switch strings.ToLower(name) {
-	case "host", headerContentLength, "transfer-encoding", "connection", "proxy-authorization":
-		return true
-	default:
-		return strings.HasPrefix(strings.ToLower(name), "x-straw-")
-	}
 }
 
 func responseHeaders(headers http.Header) []*strawpb.Header {

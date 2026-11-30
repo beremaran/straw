@@ -167,3 +167,30 @@ func TestValidateStartKeepsTunnelSpecificRules(t *testing.T) {
 		t.Fatalf("invalid tunnel method failure = %#v, want invalid request start", failure)
 	}
 }
+
+func TestSafeOutboundHeaderRejectsCanonicalDenySet(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{
+		"Host",
+		"Content-Length",
+		"Transfer-Encoding",
+		"Connection",
+		"Proxy-Authorization",
+		"Keep-Alive",
+		"Proxy-Authenticate",
+		"Proxy-Connection",
+		"Te",
+		"Trailer",
+		"Upgrade",
+		"x-straw-route",
+	} {
+		if safeOutboundHeader(name, []byte("ok")) {
+			t.Errorf("safeOutboundHeader(%q) = true, want false for a denied header", name)
+		}
+	}
+
+	if !safeOutboundHeader("X-Ordinary", []byte("ok")) {
+		t.Error("safeOutboundHeader(X-Ordinary) = false, want true for an unnominated header")
+	}
+}

@@ -7,6 +7,11 @@ are tagged.
 
 ### Changed
 
+- Unify header-deny handling in `netpolicy` for inbound requests: the REST path and the Egress wire
+  boundary now reject the canonical deny set (`host`, `content-length`, `transfer-encoding`, `connection`,
+  `proxy-authorization`, `keep-alive`, `proxy-authenticate`, `proxy-connection`, `te`, `trailer`, `upgrade`, and
+  any `x-straw-*` header) instead of letting hop-by-hop headers flow through. The `Host` rejection in the REST
+  path is unchanged; ordinary headers are still accepted.
 - Remove the dormant `DestinationPolicy.sni_host_mismatch_policy` and `redirect_policy` wire fields, their enums,
   the Egress validation that rejected non-`UNSPECIFIED` values, and the Control assignments that always sent
   `UNSPECIFIED`. Straw still never follows HTTP redirects.

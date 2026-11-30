@@ -69,3 +69,29 @@ func ConnectionHeaderNames(values []string) map[string]struct{} {
 
 	return connectionHeaders
 }
+
+// InboundHeaderAllowed reports whether a header may pass the inbound/wire boundary for a request.
+// It is the single canonical deny-set consulted by the REST path and the proxy ingress, so both enforce the
+// same policy: no transport-level, hop-by-hop, or straw-control headers may flow to the upstream.
+//
+// The denied set is the union of the proxy ingress and the injection contract: content-length, transfer-encoding,
+// connection, proxy-authorization, keep-alive, proxy-authenticate, proxy-connection, te, trailer, upgrade,
+// host (case-insensitive), and any x-straw-* prefix.
+func InboundHeaderAllowed(name string) bool {
+	if !httpguts.ValidHeaderFieldName(name) {
+		return false
+	}
+
+	lower := strings.ToLower(name)
+	if strings.HasPrefix(lower, strawControlHeaderPrefix) {
+		return false
+	}
+
+	switch lower {
+	case hostHeader, "content-length", "transfer-encoding", "connection", "proxy-authorization",
+		"keep-alive", "proxy-authenticate", "proxy-connection", "te", "trailer", "upgrade":
+		return false
+	}
+
+	return true
+}

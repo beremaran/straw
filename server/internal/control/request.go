@@ -19,6 +19,7 @@ import (
 	"golang.org/x/net/idna"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
 const (
@@ -552,6 +553,10 @@ func validateHeaderPair(h HeaderPair) (int, error) {
 
 	if strings.EqualFold(h.Name, headerCanonicalHost) {
 		return 0, &ValidationError{Code: InvalidRequest, Message: "client-supplied Host header is rejected"}
+	}
+
+	if !netpolicy.InboundHeaderAllowed(h.Name) {
+		return 0, &ValidationError{Code: InvalidRequest, Message: "header is not allowed on the inbound path"}
 	}
 
 	if strings.ContainsRune(h.Value, '\r') || strings.ContainsRune(h.Value, '\n') {
