@@ -39,7 +39,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | --- | --- | --- | --- | --- | --- |
 | B1 | sdks/python tests | test-server accept backlog 5 → macOS RSTs under concurrency burst; fixed with 64 | `sdks/python/tests/test_client.py:42` at f01f15e | B1 | **landed ae0032a** |
 | T1+T2 | CI workflow | job-level `paths:` inert (not in Actions schema); `ok` used GHA-only `join(needs.*.result)`; docs asserted false filtering | `ci.yml:34,110,169,189-195`; `README.md:83-85`; Forgejo docs (paths only under triggers) | B2 | **landed b0f7920**; verification = run 83967 (watcher aut_22249a0bf001C99OuFozS8b2uA) |
-| T3 | CI gate | no effective required check on main since 83071 (2026-11-02); branch protection on `CI / ok` not set | API run history; needs one green run first + **user confirmation** (repo policy change) | — | pending confirmation |
+| T3 | CI gate | no effective required check on main since 83071 (2026-11-02); branch protection on `CI / ok` not set | API run history; needs one green run first + **user confirmation** (repo policy change) | — | **set 2026-11-30** (rule on main: status check `CI / ok*`, direct pushes ungated by Gitea 1.22 design — see pending #1 note) |
 | T4 | toolchain script | `install-tools.sh` Linux-only URLs; macOS gets non-executable binaries, fails its own smoke; Go never installed by any script | `scripts/ci/install-tools.sh:32,36,41-51`; lived it on this box 2026-11-28 | B3 | **landed d3f69d4** + review fixes `1c45bf5` + README note `c455af5` (2026-11-30) |
 | T5 | protocol check | `buf breaking` FILE rules declared, invoked nowhere | `proto/buf.yaml:10-12`; zero callers | B4 | **landed ceb6116** — `breaking` target + CI gate in `ci.yml` (2026-11-30) |
 | T6 | changelog discipline | no v0.2.1 section in sdks/python CHANGELOG despite tag; no check ties `<project>/v*` tags to `## v*` headings | `sdks/python/CHANGELOG.md`; noted 2026-11-27, unfixed | B5 | **landed 8c29ab7** (check added; genuine v0.2.1 gap pending user decision) |
@@ -64,21 +64,21 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | queued low |
 | K1 | sdks/go | reply-inbox scoping told three different ways; three helpers dead, doc promises an ACL design nothing implements | `egress/types.go:203,252,255`; `docs/end-users/egress-worker.md:165-170`; `inbox_test.go` | — | **pending confirmation** (product decision) |
 | K2 | sdks/go+server | 15 s frame idle timeout hardcoded on both sides of the protocol boundary, no parity proof | `sdks/go/egress/assignment.go:20` vs `control/dispatch.go:20` | B21 | queued |
-| K3 | sdks both | `replayable` safe-method default at different layers (Go serialization vs Python `Client.do`) | `sdks/go/types.go:311-327` vs `client.py:168,374`; `docs/end-users/request-api.md:43,68` | B22 | queued |
+| K3 | sdks both | `replayable` safe-method default at different layers (Go serialization vs Python `Client.do`) | `sdks/go/types.go:311-327` vs `client.py:168,374`; `docs/end-users/request-api.md:43,68` | B22 | **landed 6c1da4d** (`Request.to_json` owns the safe-method default; explicit `False` still overrides) |
 | K4 | sdks/go | pins `bindings/go v0.5.0`; canonical line is v0.5.1 (diff is CHANGELOG-only) | `sdks/go/go.mod:6`; tags `bindings/go/v0.5.{0,1}` | B17-side | **resolved f05bea5** — no released tag could compile main's sdks/go (Unreleased wire changes), so cut `bindings/go/v0.6.0` (8a4d3db + tag) and bumped the pin to v0.6.0; check-compat-matrix now wired into check-libraries (0806a23) |
 | K5 | sdks+server | response-frame chunking in two layers; same 32 KiB constant in three places | `assignment.go:24`; `executor.go:48,446`; `examples/egress-worker/main.go:59` | B21 | queued |
 | K6 | sdks/go policy | server-consumed shared surface (~30 symbols, Worker alias) has no stability policy | `egress/worker.go:17-18`; `docs/architecture.md:175` | B14 | **landed 7b0265c** (COMPATIBILITY.md "SDK shared surface" section added) |
 | K7 | sdks/go tests | conformance test hand-codes the Control side; no shared session-level fixture | `conformance_test.go:160-297`; fixtures wire-only | later | queued low |
-| K8 | sdks/python | dead exported path constants `REQUESTS_PATH`/`RECEIPTS_PATH`, zero consumers | `client.py:14-15`; `__init__.py:24-25` | B22 | queued (trivial) |
-| K9 | sdks/python | routing hints serialize `null` for `tags=None` (Go can't represent the mistake) | `client.py:130-140`; `test_client.py:107-108` | B22 | queued |
-| K10 | sdks/python tests | `Client(timeout=...)` flows to urlopen but no test exercises it | `client.py:364,446` | B22 | queued |
-| K11 | sdks/python | receipt part upload bytes-only where Go streams; limitation undocumented | `client.py:390` vs `sdks/go/client.go:118` | B22 | queued (document) |
+| K8 | sdks/python | dead exported path constants `REQUESTS_PATH`/`RECEIPTS_PATH`, zero consumers | `client.py:14-15`; `__init__.py:24-25` | B22 | **landed 6c1da4d** (privatized `_REQUESTS_PATH`/`_RECEIPTS_PATH`, exports dropped, no compat alias) |
+| K9 | sdks/python | routing hints serialize `null` for `tags=None` (Go can't represent the mistake) | `client.py:130-140`; `test_client.py:107-108` | B22 | **landed 6c1da4d** (non-list tags no longer serialized; scalar hints still pass through) |
+| K10 | sdks/python tests | `Client(timeout=...)` flows to urlopen but no test exercises it | `client.py:364,446` | B22 | **landed 6c1da4d** (local ThreadingHTTPServer test: timeout fires before a slow handler responds; portable 3.9/3.14 assertion) |
+| K11 | sdks/python | receipt part upload bytes-only where Go streams; limitation undocumented | `client.py:390` vs `sdks/go/client.go:118` | B22 | **landed 6c1da4d** (API.md documents the in-memory buffer + why, points to Go's streaming upload) |
 | K12 | sdks/go docs | AGENTS.md claims "retry types" that do not exist | `sdks/go/AGENTS.md:5` vs `API.md:4` | B13 | **landed 6f0b841** (reworded to "receipt and error types") |
 | K13 | sdks/go example | dead conditional in egress-worker example (`StatusCode < 0 \|\| > 999`) | `examples/egress-worker/main.go:43` | B21 | queued (trivial) |
 | P1 | proto | eleven wire fields have no consumer; several written on every message | `straw.proto:121,150,228,231-232,183,188,389,366,367,370,331`; writers `control/protocol_convert.go:16-20`, `sdks/go/egress/types.go:146,197` | B18 | **landed d9eeee5** (all 11 deleted + reserved; none kept — re-verified at HEAD) |
 | P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | **landed df08cf8** (exhaustive bidirectional source↔descriptor set-equality, both languages; hand-maintained partial list deleted) |
-| P3 | proto | second wire codec (protojson) carries RuntimeConfigSnapshot/Ack outside the Envelope; no fixture, not in COMPATIBILITY.md | `admin.go:379-384` vs `sdks/go/egress/runtime.go:201-254` | B20 | queued |
-| P4 | proto | `"applied"` magic string on untyped proto field compared across modules | `runtime.go:221` vs `admin.go:60-61,238`; field `straw.proto:217` | B20 | queued |
+| P3 | proto | second wire codec (protojson) carries RuntimeConfigSnapshot/Ack outside the Envelope; no fixture, not in COMPATIBILITY.md | `admin.go:379-384` vs `sdks/go/egress/runtime.go:201-254` | B20 | **landed 3722d78** (`runtime_config.json` fixture pins both directions at document level; consumed by Control + Go SDK tests, mutation-proofed) |
+| P4 | proto | `"applied"` magic string on untyped proto field compared across modules | `runtime.go:221` vs `admin.go:60-61,238`; field `straw.proto:217` | B20 | **landed 3722d78** (`egress.RuntimeConfigStatusApplied` single source; Control derives its rollout state from it. Enum rejected: would break published-deps-check against released bindings v0.6.0) |
 | P5 | protocol constants | enum vocabulary projected to strings in 4 places with no parity check | `sdks/go/egress/types.go:160-182`; `control/request.go:69-71`; `worker_registry.go:234-249`; `config/snapshot_validate.go:23-25` | B23 | queued |
 | P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | **landed df08cf8** (all 7 keys wired to live consumers — none deleted: StreamValidator table tests, AssignAckCode set-equality, attempt==1 pin, ErrorRegistry lookup, verifyBodyRef drive) |
 | P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | **landed df08cf8** (new test_contract.py: same proto parser + CopyToProto() set-equality + field-number pins; envelope tests consume fixture ack) |
@@ -135,7 +135,7 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
 
 ## Pending confirmation (product/owner decisions)
 
-1. **Branch protection on `CI / ok`** — repo policy change, ready to set. `ok` needs only `[libraries, server]` and is green for 4+ consecutive runs (#567–#571); `stack` is *advisory* by design (ci.yml:24-26) and does not gate it, so a red stack never blocks this. Awaiting owner go-ahead to set the required check on main.
+1. ~~**Branch protection on `CI / ok`**~~ — **SET 2026-11-30** (owner go-ahead). Rule on `main`: `enable_push: true` (trunk-based direct pushes preserved), `enable_status_check: true`, `status_check_contexts: ["CI / ok*"]` (glob — Gitea compiles each entry as a glob and the registered contexts carry an event suffix, e.g. `CI / ok (push)`; an exact `CI / ok` would match nothing and pend forever), `apply_to_admins: false`. Verified via API list. **Honest semantics on Forgejo 15 / Gitea 1.22** (read from source, v1.22.0): the required-check gate fires only on the *PR-merge* path for non-admins (`hook_pre_receive.go` step 6b; owners bypass via `userPerm.IsAdmin()`). Direct pushes to a protected branch are **not** status-gated in this version — that capability does not exist — so the rule gates PR merges (ci.yml already has a `pull_request: branches: [main]` trigger, so PR heads get real `CI / ok (pull_request)` statuses) and does nothing to direct pushes. It is the maximum gating this Forgejo build offers.
 2. **K1 reply-inbox story** (sdks-map): the docs promise an ACL design (`_INBOX.wrk.<id>` scoped replies) that no
    Straw code implements, and three SDK helpers for it are dead. Decide: wire `nats.CustomInbox` into a documented
    worker setup, or rewrite the doc section to describe actual auto-inbox behavior and delete the helpers + test.
@@ -367,3 +367,44 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   `INSTALL_DOCKER_MULTIARCH=1` (release.sh sets it) and added step markers. Rationale for the runner failure:
   run #568 stack died in ~34s, too fast to be the ~800 MB base-image pull, pointing at an early network pull on a
   LAN-only runner that may not reach Docker Hub (or has only base images cached). Pending next-run confirmation.
+
+- 2026-11-30: **B22 landed** (`6c1da4d`) — Python SDK cleanup (K3+K8–K11). K3: `Request.to_json` now owns the
+  replayable safe-method default at serialization time (matching Go's `MarshalJSON`); the `default_replayable`
+  kwarg is gone, explicit `False` still overrides. K8: `_REQUESTS_PATH`/`_RECEIPTS_PATH` privatized and dropped
+  from the public exports (zero external consumers verified by grep; no compat alias). K9: non-list `tags` are no
+  longer serialized (the `null`-tag mistake Go cannot represent is now unrepresentable in Python too); scalar
+  routing hints still pass through. K10: new timeout test — a local ThreadingHTTPServer handler sleeps 1 s and
+  `Client(timeout=0.2)` must fail before it responds; assertion portable across 3.9 (where socket.timeout ≠
+  TimeoutError) and 3.14. K11: API.md documents why receipt part upload takes in-memory bytes (stdlib urllib has
+  no streaming request body) and points at Go's `UploadReceiptPart(io.Reader, size)`. Source-breaking pre-1.0 for
+  the two dropped exports; CHANGELOG entries added. Verified: full recipe green, Python matrix 3.9/3.14 (27 tests),
+  old-name grep clean.
+
+- 2026-11-30: **B20 landed** (`3722d78`) — runtime-config lifecycle channel (P3+P4). The worker lifecycle channel
+  (`straw.v1.config.snapshot` / `.ack`) travels as protojson over NATS, outside the Envelope binary contract. New
+  `proto/conformance/fixtures/v1/runtime_config.json` pins both directions: Control's published snapshot JSON
+  (default protojson names, uint64-as-string) and the SDK's published ack JSON (proto field names). Pinned at
+  *document* level, not byte level — protojson single-line output inserts unstable whitespace (`detrand.Bool()`
+  seeded from a binary hash in protobuf v1.36.10), verified in source. Both sides consume the fixture: Control's
+  `publishCurrent()` output vs the snapshot document + decode of the ack document through `SetupRolloutAcks`
+  (non-applied status rejected, applied marks the worker); the Go SDK decodes the snapshot through its real
+  unmarshal path and asserts its marshal is document-equivalent. Full 2×2 mutation matrix proven: mutating any of
+  the four fixture cells fails the corresponding test in the consuming module. P4: `egress.RuntimeConfigStatusApplied`
+  ("applied") is now the single source for the closed status vocabulary — Control derives `RolloutApplied` from it
+  and compares acks against it; REST contract unchanged (`TestRolloutStatesKeepExistingJSONValues` untouched). A
+  proto enum was rejected deliberately: published-deps-check compiles sdks/go against released bindings/go v0.6.0,
+  which lacks new symbols, so an enum would force a bindings release for no wire gain. COMPATIBILITY.md documents
+  the channel + closed vocabulary; schema comments added (regenerated bindings carry them). No wire change: field
+  numbers, types, and reservations untouched (breaking gate clean). Verified: full recipe green, published-deps-check
+  green, docs-links green.
+
+- 2026-11-30: **Branch protection set on main** (owner go-ahead; pending #1 closed). POSTed via API and verified
+  by re-listing: `rule_name: main`, `enable_push: true`, `enable_status_check: true`,
+  `status_check_contexts: ["CI / ok*"]`, `apply_to_admins: false`. Source-verified semantics (Gitea v1.22.0, the
+  base of Forgejo 15.0.10): required status checks are enforced only on the PR-merge path for non-admins
+  (`routers/private/hook_pre_receive.go` step 6b → `pull_service.CheckPullBranchProtections`); direct pushes to a
+  protected branch never consult commit statuses in this version, and repo owners bypass even the merge gate
+  (`userPerm.IsAdmin()` early return). Each context entry is compiled as a glob matched against registered status
+  contexts, which carry an event suffix (`CI / ok (push)`, `CI / ok (pull_request)`); an unmatched required context
+  yields *pending* forever, hence the `CI / ok*` glob. ci.yml already triggers on `pull_request: branches: [main]`,
+  so PR heads receive real statuses and the gate is functional for PR merges.
