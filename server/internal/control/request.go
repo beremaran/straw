@@ -9,16 +9,15 @@ import (
 	"io"
 	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
 
 	"golang.org/x/net/http/httpguts"
-	"golang.org/x/net/idna"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
@@ -80,8 +79,6 @@ const (
 	requestBodyExceedsLimit      = "request body exceeds limit"
 	errorDetailDirectionRequest  = "request"
 )
-
-var idnaLookup = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
 const (
 	maxRequestHeaderCount     = 64
@@ -501,22 +498,13 @@ func normalizeParsedURLHost(parsed *url.URL) error {
 }
 
 func normalizeHostname(host string) (string, error) {
-	host = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(host)), ".")
-	if host == "" {
+	if strings.TrimSpace(host) == "" {
 		return "", &ValidationError{Code: InvalidRequest, Message: "url host is empty"}
 	}
 
-	_, err := netip.ParseAddr(host)
-	if err == nil {
-		return host, nil
-	}
-
-	ascii, err := idnaLookup.ToASCII(host)
-	if err != nil {
-		return "", fmt.Errorf("normalize hostname %q: %w", host, err)
-	}
-
-	return strings.ToLower(ascii), nil
+	// Canonical IDNA normalization (shared with PrepareSnapshot): the same
+	// normalized identity flows to deny matching for every host.
+	return config.NormalizeHostPattern(host)
 }
 
 func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {

@@ -88,7 +88,7 @@ func normalizeDestinationRule(rule *DenyRule) error {
 }
 
 func normalizeRawHost(rule *DenyRule, raw string) error {
-	normalized, err := normalizeHostPattern(raw)
+	normalized, err := NormalizeHostPattern(raw)
 	if err != nil {
 		return err
 	}
@@ -111,7 +111,7 @@ func normalizeRawSuffix(rule *DenyRule, raw string) error {
 		return snapshotError("suffix is malformed")
 	}
 
-	normalized, err := normalizeHostPattern(raw)
+	normalized, err := NormalizeHostPattern(raw)
 	if err != nil {
 		return err
 	}
@@ -184,7 +184,7 @@ func validateNormalizedHost(value string, rejectIP bool) error {
 		return snapshotError("hostname normalization is empty")
 	}
 
-	normalized, err := normalizeHostPattern(value)
+	normalized, err := NormalizeHostPattern(value)
 	if err != nil || normalized != value {
 		return snapshotError("hostname normalization is invalid")
 	}
@@ -225,7 +225,14 @@ func validateNormalizedIP(value, ruleType string) error {
 	return nil
 }
 
-func normalizeHostPattern(raw string) (string, error) {
+// NormalizeHostPattern is the single canonical normalizer for raw destination
+// hosts (deny patterns, target hosts, and request URL hosts). It lowercases, trims
+// surrounding space and a single trailing dot, rejects empty hosts or hosts with
+// embedded whitespace/slashes, unmaps IPv4-mapped IPv6 literals, verifies IDNA with
+// a 253-byte cap, and validates hostname labels. The returned string is the exact
+// IDNA identity both the config path (PrepareSnapshot) and the Control path
+// (inbound requests) must normalize to.
+func NormalizeHostPattern(raw string) (string, error) {
 	raw = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
 	if raw == "" || strings.ContainsAny(raw, " /\\\t\r\n") {
 		return "", snapshotError("hostname is empty or contains invalid characters")

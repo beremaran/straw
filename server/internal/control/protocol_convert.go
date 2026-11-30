@@ -48,7 +48,7 @@ func expectedUploadBytes(req *ValidatedRequest) int64 {
 func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cachedSnapshot) time.Time {
 	timeoutMs := req.TimeoutMs
 	if timeoutMs == 0 {
-		timeoutMs = effectiveDefaultTimeout(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
+		timeoutMs = resolveRequestTimeoutMs(d.opts.MaxTimeoutMs, snapshot.config.DefaultTimeoutMs)
 	}
 
 	if timeoutMs > maxTimeoutDurationMs {
@@ -58,7 +58,15 @@ func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cac
 	return time.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
 }
 
-func effectiveDefaultTimeout(staticMax, deploymentDefault uint64) uint64 {
+// resolveRequestTimeoutMs is the request-timeout SSoT shared by the dispatcher's
+// deadline path. It is the single funnel for the two default sources:
+//   - the legacy 60s bare-snapshot fallback (see defaultRequestTimeoutMS), used only
+//     when the snapshot carries no deployment default; and
+//   - the per-deployment static cap — config's Request.MaxTimeoutMs (120s default) in
+//     the control-supported path — which caps the effective deadline.
+//
+// First-class requests with an explicit TimeoutMs bypass this funnel entirely.
+func resolveRequestTimeoutMs(staticMax, deploymentDefault uint64) uint64 {
 	if deploymentDefault == 0 {
 		deploymentDefault = defaultRequestTimeoutMS
 	}

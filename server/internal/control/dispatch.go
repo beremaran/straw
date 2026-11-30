@@ -22,12 +22,17 @@ const (
 	defaultRequestAttempt         = uint32(1)
 	defaultPayloadCaptureDecision = "none"
 	defaultMaxFrameDataBytes      = 1048576
-	defaultRequestTimeoutMS       = 60000
-	maxTimeoutDurationMs          = uint64((1<<63 - 1) / int64(time.Millisecond))
-	responseFrameCheckInterval    = 100 * time.Millisecond
-	timeoutTypeAssignment         = "assignment_timeout"
-	timeoutTypeTotalDeadline      = "total_deadline_timeout"
-	timeoutTypeIdle               = "idle_timeout"
+	// defaultRequestTimeoutMS is the classic 60s legacy fallback. A bare snapshot (a test/
+	// legacy path with no deployment default_timeout_ms) falls back to it until the
+	// deployment supplies a default. The per-deployment static cap — config's
+	// Request.MaxTimeoutMs (120s default) — caps the effective per-request deadline
+	// regardless (see protocol_convert.go).
+	defaultRequestTimeoutMS    = 60000
+	maxTimeoutDurationMs       = uint64((1<<63 - 1) / int64(time.Millisecond))
+	responseFrameCheckInterval = 100 * time.Millisecond
+	timeoutTypeAssignment      = "assignment_timeout"
+	timeoutTypeTotalDeadline   = "total_deadline_timeout"
+	timeoutTypeIdle            = "idle_timeout"
 )
 
 // RequestDispatcher executes a validated decoded HTTP request.

@@ -67,7 +67,14 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		sticky = control.NewSharedStickyBackend(state)
 	}
 
-	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts)
+	// Single config-typed read of the deployment secret: both the receipt
+	// lifecycle and the REST request API share the one value (only-secret).
+	authToken := config.AuthToken()
+	if authToken == "" {
+		slog.Warn("STRAW_AUTH_TOKEN is empty: the request API is running WITHOUT authentication; set STRAW_AUTH_TOKEN to enable it")
+	}
+
+	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts, authToken)
 	if err != nil {
 		return fmt.Errorf("setup control handlers: %w", err)
 	}
@@ -75,7 +82,7 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/v1/requests", requestHandler)
 
-	err = registerReceiptHandlers(mux, receipts, os.Getenv("STRAW_AUTH_TOKEN"))
+	err = registerReceiptHandlers(mux, receipts, authToken)
 	if err != nil {
 		return err
 	}
@@ -136,12 +143,7 @@ func runtimeReadiness(state control.RuntimeState) func(context.Context) bool {
 	}
 }
 
-func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service) (http.Handler, *control.ProxyHandler, error) {
-	token := os.Getenv("STRAW_AUTH_TOKEN")
-	if token == "" {
-		slog.Warn("STRAW_AUTH_TOKEN is empty: the request API is running WITHOUT authentication; set STRAW_AUTH_TOKEN to enable it")
-	}
-
+func newControlHandlers(cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, sticky control.StickyBackend, inflight *control.InFlightRegistry, metrics *control.Metrics, receipts *receipt.Service, token string) (http.Handler, *control.ProxyHandler, error) {
 	authenticator := control.NewDeploymentAuthenticator(token)
 
 	dispatcher, err := control.NewDefaultRequestDispatcher(control.RequestDispatcherOptions{

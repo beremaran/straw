@@ -269,7 +269,7 @@ func validateMatchHost(host string) error {
 
 	pattern := strings.TrimPrefix(host, "*.")
 
-	normalized, err := normalizeHostPattern(pattern)
+	normalized, err := NormalizeHostPattern(pattern)
 	if err != nil {
 		return fmt.Errorf("%w: target_host is invalid: %w", errSnapshotFieldInvalid, err)
 	}
