@@ -216,4 +216,12 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   `RuntimeConfigSnapshot/Ack` travel as **protojson over separate NATS subjects** — a second wire codec no doc
   describes (P3); `contract_test.go` actively pins two dead fields as required (P11). Confirmed non-issues:
   Python SDK does not use the protos; sni/redirect already removed at `fb9ecef`; unknown-field/enum forward-compat
-  tested in both languages. Four maps complete → committing wiki state so docs-links passes.
+  tested in both languages. Four maps complete → committed `7548a5a`, pushed.
+- 2026-11-30: **CHECKPOINT — inference server restart requested by user; work paused.** In flight at pause:
+  B3 (session ses_dd5c69f86ffe3Cx42DJVs3fD3M, worktree `entropy/b3-platform-tools`, fresh-install verification
+  was running) and B4 (session ses_dd5a1d020ffetXgmWZDcTAadyh, worktree `entropy/b4-buf-breaking`). Stop
+  instructions sent to both; on resume: inspect both worktrees (`git status`/`git log`) — if a worker left a
+  complete+verified commit, integrate it (`git merge --ff-only` + push) and record the batch landed; otherwise
+  re-dispatch that batch from this page's brief (B3: platform-aware install-tools.sh per T4; B4: buf breaking
+  per T5 with per-push base-ref strategy — no proto tags exist by design). Main checkout is clean at `7548a5a`;
+  everything else the workstream needs is in this file. Next batches after B3/B4: B5, then B6–B17 order per plan.
