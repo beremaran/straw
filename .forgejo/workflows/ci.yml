@@ -75,6 +75,7 @@ jobs:
             before="${{ github.event.before }}"
             if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
               base="$before"
+              git fetch --depth=1 origin "$before" 2>/dev/null || true
             else
               base="$(git rev-parse HEAD^ 2>/dev/null || true)"
             fi
