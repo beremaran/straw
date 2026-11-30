@@ -1,0 +1,38 @@
+{
+  "snapshot": {
+    "config_version": 7,
+    "worker_settings": [
+      {
+        "worker_id": "worker-a",
+        "enabled": true
+      },
+      {
+        "worker_id": "worker-b",
+        "draining": true
+      }
+    ],
+    "control_json": {
+      "configVersion": "7",
+      "workerSettings": [
+        {
+          "workerId": "worker-a",
+          "enabled": true
+        },
+        {
+          "workerId": "worker-b",
+          "draining": true
+        }
+      ]
+    }
+  },
+  "ack": {
+    "worker_id": "worker-a",
+    "config_version": 7,
+    "status": "applied",
+    "sdk_json": {
+      "worker_id": "worker-a",
+      "config_version": "7",
+      "status": "applied"
+    }
+  }
+}

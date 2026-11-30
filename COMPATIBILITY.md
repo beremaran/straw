@@ -28,6 +28,14 @@ mean that the executable can honor the value; validation accepts only values in 
 
 Sealed-minor-2 contract: `Envelope.attempt` (uint32 attempt field 7) is always exactly 1 — Control rejects any envelope whose attempt is not 1 (`control/dispatch.go`, `protocol_convert.go`), both reply paths in `worker_nats.go` and `assignment.go` copy the attempt through, and the fixture pins `attempt: 1`.
 
+The worker runtime-config lifecycle channel (`straw.v1.config.snapshot` and `straw.v1.config.ack`) carries
+`RuntimeConfigSnapshot` and `RuntimeConfigAck` as protojson over NATS, outside the binary Envelope contract that
+covers all other worker traffic. Control publishes snapshots with default protojson field names while workers
+acknowledge with proto field names; each side's exact published form is pinned by the `runtime_config.json`
+conformance fixture and consumed by tests in both Control and the Go egress SDK. The acknowledgement status is a
+closed vocabulary — only `applied` (exported as `egress.RuntimeConfigStatusApplied`) marks a worker applied;
+Control ignores any other value and derives its REST rollout state from it.
+
 Protocol changes in `proto/` affect every binding, SDK, and runtime. Change the schema, conformance fixtures, and
 `CHANGELOG.md` together, then regenerate the bindings in the same commit. Do not edit generated bindings by hand.
 
@@ -81,6 +89,7 @@ Symbols consumed by non-test server files (as of this commit):
   `FrameAfterTerminal`), `Direction{ControlToExecutor, ExecutorToControl}`
 - Worker + seams: `Worker` (type alias of the SDK's assignment runtime), `NewWorker`, `WorkerOptions`,
   `Identity`, `Capabilities`, `HTTPBodyRefResolver`, `TunnelTarget`, `AssignmentServer`, `Run`
+- Runtime config lifecycle: `RuntimeConfigStatusApplied`
 - Config validation: `ValidateServers`, `ValidateMaxPayload`
 - Root `straw` REST client (CLI + example): `NewClient`, `Request`, `RoutingHints`, `Header`, `RequestBody`,
   `ParseBodyMode`, `BodyMode` (incl. `BodyModeReceipt`, `BodyModeInlineBase`), `APIError`

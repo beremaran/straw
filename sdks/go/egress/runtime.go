@@ -26,6 +26,11 @@ const (
 	runtimeSnapshotAckSubject = "straw.v1.config.ack"
 )
 
+// RuntimeConfigStatusApplied is the only status a worker acknowledges with after applying a runtime config
+// snapshot. Control ignores acknowledgements carrying any other status, and its rollout projection derives
+// from this value, so the lifecycle channel's status vocabulary has one source.
+const RuntimeConfigStatusApplied = "applied"
+
 // NATSConn is the minimal request/reply surface the SDK session runtime needs.
 type NATSConn interface {
 	RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error)
@@ -217,9 +222,7 @@ func runSession(ctx context.Context, conn NATSConn, id Identity, caps Capabiliti
 
 			controller.SetDraining(draining)
 
-			ack, _ := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
-				WorkerId: id.WorkerID, ConfigVersion: snapshot.GetConfigVersion(), Status: "applied",
-			})
+			ack, _ := marshalRuntimeConfigAck(id.WorkerID, snapshot.GetConfigVersion())
 			_ = conn.Publish(runtimeSnapshotAckSubject, ack)
 		})
 		if subErr == nil {
@@ -253,6 +256,14 @@ func unmarshalRuntimeConfigSnapshot(data []byte) (*strawpb.RuntimeConfigSnapshot
 	}
 
 	return &snapshot, nil
+}
+
+// marshalRuntimeConfigAck builds and encodes the acknowledgement a worker publishes after applying a
+// snapshot. The encoding uses proto field names, matching the lifecycle channel's pinned JSON form.
+func marshalRuntimeConfigAck(workerID string, configVersion uint64) ([]byte, error) {
+	return (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
+		WorkerId: workerID, ConfigVersion: configVersion, Status: RuntimeConfigStatusApplied,
+	})
 }
 
 func runHeartbeatLoop(ctx context.Context, conn NATSConn, id Identity, sessionID string, caps Capabilities, worker AssignmentServer, heartbeatInterval time.Duration, ready *atomic.Bool) bool {

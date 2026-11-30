@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Export `egress.RuntimeConfigStatusApplied`, the canonical status value a worker acknowledges with after applying
+  a runtime config snapshot. Control's rollout projection now derives from it, so the lifecycle channel's status
+  vocabulary has one source; the acknowledgement's protojson form is pinned by the `runtime_config` conformance
+  fixture.
 - Remove `Capabilities.SoftwareVersion` and stop stamping worker timestamps on heartbeats and tunnel outbound-start
   frames: the matching wire fields had no consumer and were removed from the protocol. Source-breaking pre-1.0 for
   workers built against the previous bindings.

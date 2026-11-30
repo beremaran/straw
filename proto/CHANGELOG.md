@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Add a `runtime_config` conformance fixture pinning the protojson form of the runtime-config lifecycle channel
+  (`RuntimeConfigSnapshot`, `RuntimeWorkerSetting`, `RuntimeConfigAck`) in both directions: Control's published
+  snapshot JSON (default protojson names) and the SDK's published acknowledgement JSON (proto field names). The
+  fixture is consumed by tests in `server/internal/control` and `sdks/go/egress`. Document the channel as
+  protojson over NATS outside the Envelope binary contract, and the closed `RuntimeConfigAck.status` vocabulary
+  (`applied`, exported as `egress.RuntimeConfigStatusApplied`) on the schema. No wire change: field numbers,
+  types, and reservations are untouched.
 - Remove eleven wire fields with no consumer, plus the single-value `PayloadCaptureDecision` enum and its
   `RequestStart.payload_capture_decision` field: `Envelope.trace_context` (8), `RegisterRequest.software_version` (7),
   `AssignRequest.selected_executor_id` (6), `AssignRequest.max_inflight_upload_bytes` (13),

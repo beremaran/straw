@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
@@ -57,8 +58,9 @@ type RolloutStatus struct {
 type RolloutState string
 
 const (
-	// RolloutApplied means the component applied the active configuration.
-	RolloutApplied RolloutState = "applied"
+	// RolloutApplied means the component applied the active configuration. It mirrors
+	// sdkegress.RuntimeConfigStatusApplied, the status workers acknowledge with on the wire.
+	RolloutApplied RolloutState = sdkegress.RuntimeConfigStatusApplied
 	// RolloutPending means the component has not acknowledged the active configuration.
 	RolloutPending RolloutState = "pending"
 )
@@ -235,7 +237,7 @@ func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 
 		decodeErr := protojson.Unmarshal(msg.Data, &ack)
 
-		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetStatus() != string(RolloutApplied) {
+		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetStatus() != sdkegress.RuntimeConfigStatusApplied {
 			return
 		}
 

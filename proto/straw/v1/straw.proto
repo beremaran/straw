@@ -195,6 +195,9 @@ message HeartbeatAck {
 
 message HeartbeatAckSuccess {}
 
+// The runtime-config lifecycle messages travel as protojson over NATS (subjects
+// straw.v1.config.snapshot and straw.v1.config.ack), outside the Envelope binary
+// contract. Their JSON form is pinned by the runtime_config conformance fixture.
 message RuntimeConfigSnapshot {
   uint64 config_version = 1;
   repeated RuntimeWorkerSetting worker_settings = 2;
@@ -209,6 +212,7 @@ message RuntimeWorkerSetting {
 message RuntimeConfigAck {
   string worker_id = 1;
   uint64 config_version = 2;
+  // Closed vocabulary: "applied" (sdks/go egress.RuntimeConfigStatusApplied). Control ignores any other value.
   string status = 3;
 }
 
