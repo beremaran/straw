@@ -57,7 +57,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S11 | server tests | proxytemplate: 106-line security allowlist, zero direct tests | `internal/proxytemplate/template.go` | B15 | **landed 7b50130** (`template_test.go`: accept/reject/syntax/execution tables) |
 | S12 | server tests | profilecatalog (~5.9k lines) has no data-invariant tests | `internal/egress/profilecatalog/` | B15 | **landed 7b50130** (`profiles_test.go`: 76-name set, spec concreteness, HTTP/2 invariants) |
 | T8 | depguard | rules file-scoped to enumerated dirs; new internal packages unconstrained (test files exempt by design) | `.golangci.yml:44-146` | B14 | **landed 7b0265c** (catch-all deny — leaves `server/internal`, `sdks/go`; allows `egress$` + `egress/profilecatalog`) |
-| T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | queued |
+| T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | **landed a5e24d3** (bidirectional; reverse patterns for route/flag/metric/error-code; JSON fields skipped — documented) |
 | T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | queued (after B2 green) |
 | T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | queued low |
 | T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | queued low |
@@ -297,4 +297,12 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   data invariants pinned: exact 76-name set, `DefaultClientProfile == chrome_146`, every ClientHelloID resolves to a
   concrete spec via the registry's fallback order, settingsOrder/pseudoHeaderOrder structural integrity for all 76.
   Note (not asserted): PSK pairs share Client/Version IDs (72 distinct across 76); uniqueness holds at name level only.
+  `make -C server check` + `make check-generated` green.
+
+- 2026-11-30: **B16 landed a5e24d3.** verify-public-surface.py is now bidirectional: forward (source→docs) unchanged
+  and verified as a strict superset (metric 19→26, error code 0→36 via the new `errorcode` package + table-literal
+  metric forms); reverse fails on stale doc claims — backticked `METHOD /path` routes (path vars normalized), exact
+  flag spans + cli.md fenced options, `straw_*` metric tokens, error-code table columns (GFM-accurate walk).
+  JSON fields deliberately skipped (docs enumerate two different JSON surfaces; no strict pattern avoids false
+  positives — documented in code). No stale claims found in current docs. 12 python unit tests + scratch-firing proof.
   `make -C server check` + `make check-generated` green.
