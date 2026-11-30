@@ -154,8 +154,15 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
      the same latent bug in release.sh's image-build path. `stack` had **never been green in the entire run
      history** — pre-existing, not a regression.
    - Run #567 (`0a1b6b5`): **libraries ✅ server ✅ ok ✅ — first green of the required check.** stack still red at
-     1m4s; local image builds + full `stack-smoke.sh` pass end-to-end, so the remaining failure is runner-env
-     (install-docker.sh / Docker Hub / binfmt territory). Need the run #567 stack log tail to pin it.
+     1m4s; local image builds + full `stack-smoke.sh` pass end-to-end, so the remaining failure is runner-env.
+    - **stack (second fix, `5108d69`)**: the smoke path does a *native* `docker compose up --build`, but
+      install-docker.sh unconditionally pulled `tonistiigi/binfmt` and created a docker-container buildx builder
+      (pulling `moby/buildkit`) from Docker Hub — machinery only release.sh's multiarch builds need. On a LAN-only
+      runner those are gratuitous network dependencies and an early failure point (the run dies in ~34s, too fast to
+      be the ~800 MB base-image pull). Gated binfmt + builder behind `INSTALL_DOCKER_MULTIARCH=1` (only release.sh
+      sets it) and added step markers so any remaining failure names its step. Verification pending on the next run:
+      if stack still red, the log tail now pinpoints the step (base-image pull vs compose). No per-task log endpoint
+      exists in this Forgejo build (`/actions/runs/{id}/logs` → 404), so a runner log line is still the fallback.
 
 ## Environment notes (this machine)
 
@@ -353,3 +360,10 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   lookup, body_reference drives verifyBodyRef against the bytes the valid stream uploads (+negative cases), and
   both languages' envelope tests now read the fixture's assign_ack instead of hardcoding ACCEPTED. Mutation proofs
   in both directions/languages; full recipe + published-deps-check green. Net +963 lines (mostly new test surface).
+
+- 2026-11-30: **CI stack fix #2** (`5108d69`). The smoke job does a native `docker compose up --build` but
+  install-docker.sh always pulled `tonistiigi/binfmt` + created a docker-container buildx builder (pulling
+  `moby/buildkit`) from Docker Hub — only release.sh's multiarch builds need that. Gated it behind
+  `INSTALL_DOCKER_MULTIARCH=1` (release.sh sets it) and added step markers. Rationale for the runner failure:
+  run #568 stack died in ~34s, too fast to be the ~800 MB base-image pull, pointing at an early network pull on a
+  LAN-only runner that may not reach Docker Hub (or has only base images cached). Pending next-run confirmation.
