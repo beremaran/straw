@@ -76,12 +76,12 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | K12 | sdks/go docs | AGENTS.md claims "retry types" that do not exist | `sdks/go/AGENTS.md:5` vs `API.md:4` | B13 | **landed 6f0b841** (reworded to "receipt and error types") |
 | K13 | sdks/go example | dead conditional in egress-worker example (`StatusCode < 0 \|\| > 999`) | `examples/egress-worker/main.go:43` | B21 | queued (trivial) |
 | P1 | proto | eleven wire fields have no consumer; several written on every message | `straw.proto:121,150,228,231-232,183,188,389,366,367,370,331`; writers `control/protocol_convert.go:16-20`, `sdks/go/egress/types.go:146,197` | B18 | **landed d9eeee5** (all 11 deleted + reserved; none kept — re-verified at HEAD) |
-| P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | queued |
+| P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | **landed df08cf8** (exhaustive bidirectional source↔descriptor set-equality, both languages; hand-maintained partial list deleted) |
 | P3 | proto | second wire codec (protojson) carries RuntimeConfigSnapshot/Ack outside the Envelope; no fixture, not in COMPATIBILITY.md | `admin.go:379-384` vs `sdks/go/egress/runtime.go:201-254` | B20 | queued |
 | P4 | proto | `"applied"` magic string on untyped proto field compared across modules | `runtime.go:221` vs `admin.go:60-61,238`; field `straw.proto:217` | B20 | queued |
 | P5 | protocol constants | enum vocabulary projected to strings in 4 places with no parity check | `sdks/go/egress/types.go:160-182`; `control/request.go:69-71`; `worker_registry.go:234-249`; `config/snapshot_validate.go:23-25` | B23 | queued |
-| P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | queued (implement or delete) |
-| P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | queued |
+| P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | **landed df08cf8** (all 7 keys wired to live consumers — none deleted: StreamValidator table tests, AssignAckCode set-equality, attempt==1 pin, ErrorRegistry lookup, verifyBodyRef drive) |
+| P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | **landed df08cf8** (new test_contract.py: same proto parser + CopyToProto() set-equality + field-number pins; envelope tests consume fixture ack) |
 | P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | queued |
 | P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | queued |
 | P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | **landed 6f0b841** (README rewritten to post-`80f0b88` reality) |
@@ -341,3 +341,15 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   py3.9 read fix; `0a1b6b5` Dockerfile go-mod-download scoping. Run #567: first green libraries/server/ok; stack
   red on a runner-env step (log tail pending — see pending item 4). Local proof: both images build and the full
   smoke test passes (REST + proxy + shipped examples).
+
+- 2026-11-30: **B19 landed df08cf8.** Reservations are now enforced exhaustively in BOTH languages: a brace-aware
+  scanner parses every `reserved` statement (numbers, `N to M` ranges, names, nested scopes) out of straw.proto and
+  asserts bidirectional set-equality against the generated descriptor (Go via protodesc.ToFileDescriptorProto,
+  Python via CopyToProto()) — adding or removing a reservation on either side fails. The hand-maintained partial
+  list test is deleted; B18's credit-field pin and other contract tests kept. Every dead fixture key got a live
+  consumer instead of deletion (higher value): valid_stream/invalid_streams drive the real StreamValidator in Go
+  (fixture restructured to protojson frames + initial_credit_bytes), assignment_acknowledgement is set-equal to the
+  non-zero AssignAckCode values, envelope_attempt pins attempt==1 (Go+Py), error drives the server ErrorRegistry
+  lookup, body_reference drives verifyBodyRef against the bytes the valid stream uploads (+negative cases), and
+  both languages' envelope tests now read the fixture's assign_ack instead of hardcoding ACCEPTED. Mutation proofs
+  in both directions/languages; full recipe + published-deps-check green. Net +963 lines (mostly new test surface).
