@@ -79,7 +79,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | **landed df08cf8** (exhaustive bidirectional source↔descriptor set-equality, both languages; hand-maintained partial list deleted) |
 | P3 | proto | second wire codec (protojson) carries RuntimeConfigSnapshot/Ack outside the Envelope; no fixture, not in COMPATIBILITY.md | `admin.go:379-384` vs `sdks/go/egress/runtime.go:201-254` | B20 | **landed 3722d78** (`runtime_config.json` fixture pins both directions at document level; consumed by Control + Go SDK tests, mutation-proofed) |
 | P4 | proto | `"applied"` magic string on untyped proto field compared across modules | `runtime.go:221` vs `admin.go:60-61,238`; field `straw.proto:217` | B20 | **landed 3722d78** (`egress.RuntimeConfigStatusApplied` single source; Control derives its rollout state from it. Enum rejected: would break published-deps-check against released bindings v0.6.0) |
-| P5 | protocol constants | enum vocabulary projected to strings in 4 places with no parity check | `sdks/go/egress/types.go:160-182`; `control/request.go:69-71`; `worker_registry.go:234-249`; `config/snapshot_validate.go:23-25` | B23 | queued |
+| P5 | protocol constants | enum vocabulary projected to strings in 4 places with no parity check | `sdks/go/egress/types.go:160-182`; `control/request.go:69-71`; `worker_registry.go:234-249`; `config/snapshot_validate.go:23-25` | B23 | **landed 42742fb** (`projectEnum` derives one bidirectional map from the generated enum maps in `sdks/go/egress/modes.go`; all four sites read it; exhaustiveness + pinning tests, mutation-proofed) |
 | P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | **landed df08cf8** (all 7 keys wired to live consumers — none deleted: StreamValidator table tests, AssignAckCode set-equality, attempt==1 pin, ErrorRegistry lookup, verifyBodyRef drive) |
 | P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | **landed df08cf8** (new test_contract.py: same proto parser + CopyToProto() set-equality + field-number pins; envelope tests consume fixture ack) |
 | P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | queued |
@@ -408,3 +408,19 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   contexts, which carry an event suffix (`CI / ok (push)`, `CI / ok (pull_request)`); an unmatched required context
   yields *pending* forever, hence the `CI / ok*` glob. ci.yml already triggers on `pull_request: branches: [main]`,
   so PR heads receive real statuses and the gate is functional for PR merges.
+
+- 2026-12-01: **B23 landed** (`42742fb`) — enum string projection (P5). The `IngressMode`/`ExecutorType` enums were
+  re-expressed as lowercase REST strings in four independent places (SDK registration parsing, control
+  `IngressType*` constants, the worker-registry enum→string map, config snapshot validation) agreeing only by
+  convention. New `sdks/go/egress/modes.go` derives one bidirectional projection from the generated `*_value` maps
+  (`projectEnum`: every non-UNSPECIFIED name → its lowercased suffix, both directions). The SDK's `ingressModes` /
+  `executorType` parsers, control's `IngressType*` (now derived vars), the worker-registry serializer, and config
+  validation + capability defaulting all read from it — one source. Four new exported maps (`IngressModeREST` /
+  `FromREST`, `ExecutorTypeREST` / `FromREST`) documented in API.md, CHANGELOG.md, and the COMPATIBILITY.md
+  consumed-surface list (only the two IngressMode maps are consumed by non-test server files). Exhaustiveness tests
+  iterate the generated enum maps asserting every specified value projects uniquely + round-trips (UNSPECIFIED
+  nowhere), plus pinning tests for the current strings; mutation-proofed (dropping one value fails both). Call sites
+  that emit a specific known member (cmd mains, the SDK example) keep their self-documenting literals — they are not
+  vocabulary authorities. No wire change; behavior unchanged. Verified: full recipe green (check-generated,
+  python-lint, all project checks, server check 0 lint issues incl. depguard on the new `config`→egress edge,
+  docs-links).
