@@ -348,6 +348,10 @@ class ReceiptDownload:
         self._response = response
 
     def read(self, size: int = -1) -> bytes:
+        if size < 0:
+            # Older supported Pythons' http.client reject a negative size
+            # instead of reading the remainder, so do it explicitly.
+            return self._response.read()
         return self._response.read(size)
 
     def close(self) -> None:

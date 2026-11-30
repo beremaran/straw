@@ -2,6 +2,8 @@
 
 ## Unreleased (proposed v0.3.0)
 
+- Fix `ReceiptDownload.read(size=-1)` raising `ValueError: negative count` on Python 3.9, where `http.client` rejects a negative size instead of reading the remainder. The documented read-the-remainder behavior now works on every supported Python version.
+
 - **Breaking:** `Client.download_receipt` now streams the body instead of buffering it. It returns a file-like `ReceiptDownload` (supports `read(size=-1)`, `close()`, and use as a context manager) that wraps the open HTTP response, rather than the full body as `bytes`.
 - Export string-backed `BodyMode`, `ReceiptDirection`, and `ReceiptState` enums. JSON keeps the same values, and unknown response values fail to parse.
 - Remove unused worker registration signing helpers and identity key fields.
