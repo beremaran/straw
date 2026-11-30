@@ -135,20 +135,27 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
 
 ## Pending confirmation (product/owner decisions)
 
-1. **Branch protection on `CI / ok`** — repo policy change; actionable once a green run exists. (2026-11-28)
+1. **Branch protection on `CI / ok`** — repo policy change. A green `ok` now exists (run #567, `0a1b6b5`); awaiting owner go-ahead to set it. (2026-11-28; updated 2026-11-30)
 2. **K1 reply-inbox story** (sdks-map): the docs promise an ACL design (`_INBOX.wrk.<id>` scoped replies) that no
    Straw code implements, and three SDK helpers for it are dead. Decide: wire `nats.CustomInbox` into a documented
    worker setup, or rewrite the doc section to describe actual auto-inbox behavior and delete the helpers + test.
    (2026-11-30)
 3. **(NEW) sdks/python v0.2.1 tag** — the tag points at `8606530` ("Make the release script executable", release-tooling only, no feature), and no `## v0.2.1` heading exists anywhere. The drift check now reports it honestly (`check-changelog-tags`); it is NOT wired into `check-libraries` because it would turn today's chains red until the maintainer decides: add a real v0.2.1 section (if it should exist) or bring the documented skip policy to the check.
-4. **CI runner labels / stack job** (2026-11-30): the only registered runner (`forgejo-runner`, instance-scoped,
-   v13.2.2) carries only the `ubuntu-latest` label — no `docker`. The `stack` job (`runs-on: docker`) therefore has
-   no matching runner; run 84016 (workflow_dispatch of ci.yml on b0f7920) terminated `failure` in ~87s, which is only
-   possible if Forgejo fails the unmatched job immediately — so **every ci.yml run will show red until this is
-   resolved**, even when libraries+server pass (`ok` aggregates only those two). Options: (a) give forgejo-runner a
-   Docker socket + `docker` label, (b) move stack to ubuntu-latest with an in-job docker install (needs a daemon —
-   DinD or socket mount), (c) keep stack advisory AND make it skip when no docker runner exists. Needs owner input;
-   local `make check` remains the verification gate meanwhile.
+4. **CI runner labels / stack job** (2026-11-30, updated same day): labels fixed — `forgejo-runner` now carries
+   `docker`, and the jobs run on it. The two failing jobs were diagnosed by local reproduction (no log scraping)
+   and both are fixed:
+   - **libraries "Python bounds the SDK supports"** — a real product bug, not env: `ReceiptDownload.read(size=-1)`
+     passed the negative size straight to `http.client`, which CPython 3.9 rejects (`ValueError: negative count`;
+     4 test errors; 3.14 tolerates it). Fixed in `3c7ec60` (read the remainder explicitly; changelog entry).
+   - **stack** — `RUN go mod download` in both server Dockerfiles ran in workspace mode, which also resolves
+     sdks/go's *released* `bindings/go` pin from the private host (`git.kwilabs.net`) — unreachable/unauthenticated
+     from inside a build. Fixed in `0a1b6b5`: `GOWORK=off go mod download` (the server module has no in-repo
+     requirements, so everything comes from the public proxy; the build still uses the workspace). This also fixed
+     the same latent bug in release.sh's image-build path. `stack` had **never been green in the entire run
+     history** — pre-existing, not a regression.
+   - Run #567 (`0a1b6b5`): **libraries ✅ server ✅ ok ✅ — first green of the required check.** stack still red at
+     1m4s; local image builds + full `stack-smoke.sh` pass end-to-end, so the remaining failure is runner-env
+     (install-docker.sh / Docker Hub / binfmt territory). Need the run #567 stack log tail to pin it.
 
 ## Environment notes (this machine)
 
@@ -329,3 +336,8 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   sdks/go Unreleased entries. Breaking gate (b4) fired as intended with exactly the 14 expected findings (11 fields +
   enum + map-entry byproduct) and nothing else. Full local recipe green; published-deps-check green (SDKs still build
   against released v0.6.0). Net −230 lines.
+
+- 2026-11-30: **CI diagnosis + fixes** (both failures reproduced locally; no logs needed). `3c7ec60` sdks/python
+  py3.9 read fix; `0a1b6b5` Dockerfile go-mod-download scoping. Run #567: first green libraries/server/ok; stack
+  red on a runner-env step (log tail pending — see pending item 4). Local proof: both images build and the full
+  smoke test passes (REST + proxy + shipped examples).
