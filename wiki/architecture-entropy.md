@@ -135,13 +135,13 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
 
 ## Pending confirmation (product/owner decisions)
 
-1. **Branch protection on `CI / ok`** — repo policy change. A green `ok` now exists (run #567, `0a1b6b5`); awaiting owner go-ahead to set it. (2026-11-28; updated 2026-11-30)
+1. **Branch protection on `CI / ok`** — repo policy change, ready to set. `ok` needs only `[libraries, server]` and is green for 4+ consecutive runs (#567–#571); `stack` is *advisory* by design (ci.yml:24-26) and does not gate it, so a red stack never blocks this. Awaiting owner go-ahead to set the required check on main.
 2. **K1 reply-inbox story** (sdks-map): the docs promise an ACL design (`_INBOX.wrk.<id>` scoped replies) that no
    Straw code implements, and three SDK helpers for it are dead. Decide: wire `nats.CustomInbox` into a documented
    worker setup, or rewrite the doc section to describe actual auto-inbox behavior and delete the helpers + test.
    (2026-11-30)
 3. **(NEW) sdks/python v0.2.1 tag** — the tag points at `8606530` ("Make the release script executable", release-tooling only, no feature), and no `## v0.2.1` heading exists anywhere. The drift check now reports it honestly (`check-changelog-tags`); it is NOT wired into `check-libraries` because it would turn today's chains red until the maintainer decides: add a real v0.2.1 section (if it should exist) or bring the documented skip policy to the check.
-4. **CI runner labels / stack job** (2026-11-30, updated same day): labels fixed — `forgejo-runner` now carries
+4. **CI runner labels / stack job** (advisory, non-blocking by design — ci.yml:24-26; 2026-11-30, updated same day): labels fixed — `forgejo-runner` now carries
    `docker`, and the jobs run on it. The two failing jobs were diagnosed by local reproduction (no log scraping)
    and both are fixed:
    - **libraries "Python bounds the SDK supports"** — a real product bug, not env: `ReceiptDownload.read(size=-1)`
