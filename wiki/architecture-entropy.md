@@ -82,7 +82,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | P5 | protocol constants | enum vocabulary projected to strings in 4 places with no parity check | `sdks/go/egress/types.go:160-182`; `control/request.go:69-71`; `worker_registry.go:234-249`; `config/snapshot_validate.go:23-25` | B23 | **landed 42742fb** (`projectEnum` derives one bidirectional map from the generated enum maps in `sdks/go/egress/modes.go`; all four sites read it; exhaustiveness + pinning tests, mutation-proofed) |
 | P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | **landed df08cf8** (all 7 keys wired to live consumers — none deleted: StreamValidator table tests, AssignAckCode set-equality, attempt==1 pin, ErrorRegistry lookup, verifyBodyRef drive) |
 | P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | **landed df08cf8** (new test_contract.py: same proto parser + CopyToProto() set-equality + field-number pins; envelope tests consume fixture ack) |
-| P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | queued |
+| P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | **landed 6116d26** (`check-generated` now scans the whole `bindings/go`+`bindings/python` modules for any modified/deleted/untracked file after regeneration; the maintained 3-file list is gone — adding a `.proto` extends coverage automatically, and a protoc output colliding with a hand-written file surfaces as a modified path) |
 | P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | queued |
 | P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | **landed 6f0b841** (README rewritten to post-`80f0b88` reality) |
 | P11 | proto tests | contract test pins dead fields as required (`TestAssignRequestCreditFieldsExist`) — cements P1 against deletion | `contract_test.go:34-48` | B18 | **landed d9eeee5** (re-pins only consumed credit fields 11/12; asserts 13/14 reserved) |
@@ -424,3 +424,17 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   vocabulary authorities. No wire change; behavior unchanged. Verified: full recipe green (check-generated,
   python-lint, all project checks, server check 0 lint issues incl. depguard on the new `config`→egress edge,
   docs-links).
+
+
+- 2026-12-01: **B24 landed** (`6116d26`) — generated boundary scan (P8). The "generated" set was a maintained list of
+  three named files in the root `Makefile` (`GENERATED_BINDINGS`), and `check-generated`'s diff *and* untracked scan were
+  scoped to exactly that list; adding a second `.proto` required coordinated edits in four files, and until all were
+  updated new generated code was neither generated nor drift-checked. Nothing also guarded a hand-written file from a
+  protoc output name collision. Fix: `check-generated` now regenerates the bindings and fails if *anything* under
+  `bindings/go` or `bindings/python` differs from HEAD (modified, deleted, or untracked), printing the offending paths.
+  The generated set is now a consequence of running generation rather than a maintained list — adding a `.proto` extends
+  coverage automatically, and a protoc output colliding with a hand-written file surfaces as a modified path. Removed the
+  `GENERATED_BINDINGS` variable (only referenced by the two check lines). Behavior on a clean tree is unchanged (idempotent
+  regeneration); proven: an untracked second-proto output (which the old 3-file list would have missed) now fails and is
+  listed, and a temporary `reserved` added to a proto makes both modified bindings fail + get listed, then reverts clean.
+  No code/proto/wire change; full recipe green.
