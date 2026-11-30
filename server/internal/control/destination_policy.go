@@ -340,28 +340,18 @@ func hostMatchesDenyRule(host string, r config.DenyRule) bool {
 // (docs/architecture.md "Dial target invariant"). internal/egress/executor.go's
 // validateResolvedIP (task 26) checks AllowedCidrs first, before denied_cidrs
 // or any default-deny predicate, matching this override precedence exactly.
+// Both paths share netpolicy.IPDenyChainDenied as the canonical implementation
+// (Is4In6 -> allowed -> denied -> metadata/loopback/link-local/multicast/
+// private -> default-denied prefixes).
 func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Prefix) *ValidationError {
-	if addr.Is4In6() {
-		return destinationDeniedError()
-	}
-
-	if prefixesContainAddr(allowedCidrs, addr) {
-		return nil
-	}
-
-	if prefixesContainAddr(deniedCidrs, addr) {
-		return destinationDeniedError()
-	}
-
-	if netpolicy.IsMetadataIP(addr) {
-		return destinationDeniedError()
-	}
-
-	if addr.IsLoopback() || addr.IsLinkLocalUnicast() || addr.IsMulticast() || addr.IsPrivate() {
-		return destinationDeniedError()
-	}
-
-	if netpolicy.IsInDefaultDeniedPrefix(addr) {
+	// Control's fail-fast path is unconditional: it denies metadata/loopback/
+	// link-local/multicast/private ranges unless an allowed CIDR covered the
+	// address (the allowed short-circuit inside the canonical chain already
+	// handles that case).
+	if netpolicy.IPDenyChainDenied(addr, netpolicy.IPDenyChainInput{
+		Allowed: allowedCidrs,
+		Denied:  deniedCidrs,
+	}) {
 		return destinationDeniedError()
 	}
 
@@ -381,16 +371,6 @@ func parseCIDRs(raw []string) []netip.Prefix {
 	}
 
 	return prefixes
-}
-
-func prefixesContainAddr(prefixes []netip.Prefix, addr netip.Addr) bool {
-	for _, p := range prefixes {
-		if p.Contains(addr) {
-			return true
-		}
-	}
-
-	return false
 }
 
 func destinationDeniedError() *ValidationError {

@@ -15,6 +15,9 @@ import (
 // metadata/private/loopback/link-local/multicast -> default-deny prefixes.
 // allowed_cidrs is a true override: a match short-circuits every later check,
 // including denied_cidrs. Is4In6 is never overridable.
+// Both call paths share netpolicy.IPDenyChainDenied as the canonical
+// implementation (Is4In6 -> allowed -> denied -> metadata/loopback/
+// link-local/multicast/private -> default-denied prefixes).
 func validateResolvedIP(policy *strawpb.DestinationPolicy, addr netip.Addr) *executionError {
 	if policy == nil {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidDestinationFact)
@@ -38,11 +41,15 @@ func validateResolvedIP(policy *strawpb.DestinationPolicy, addr netip.Addr) *exe
 		return failure
 	}
 
-	if prefixesContain(denied, addr) {
-		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, dnsDeniedIPFact)
-	}
-
-	if deniedByDefault(policy, addr) {
+	if netpolicy.IPDenyChainDenied(addr, netpolicy.IPDenyChainInput{
+		Allowed:          allowed,
+		Denied:           denied,
+		AllowMetadataIps: policy.GetAllowMetadataIps(),
+		AllowLoopback:    policy.GetAllowLoopback(),
+		AllowLinkLocal:   policy.GetAllowLinkLocal(),
+		AllowMulticast:   policy.GetAllowMulticast(),
+		AllowPrivate:     policy.GetAllowPrivateRanges(),
+	}) {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, dnsDeniedIPFact)
 	}
 
@@ -91,34 +98,6 @@ func matchesAnySuffix(host string, suffixes []string) bool {
 	}
 
 	return false
-}
-
-func deniedByDefault(policy *strawpb.DestinationPolicy, addr netip.Addr) bool {
-	if blockedUnless(policy.GetAllowMetadataIps(), netpolicy.IsMetadataIP(addr)) {
-		return true
-	}
-
-	if blockedUnless(policy.GetAllowLoopback(), addr.IsLoopback()) {
-		return true
-	}
-
-	if blockedUnless(policy.GetAllowLinkLocal(), addr.IsLinkLocalUnicast()) {
-		return true
-	}
-
-	if blockedUnless(policy.GetAllowMulticast(), addr.IsMulticast()) {
-		return true
-	}
-
-	if blockedUnless(policy.GetAllowPrivateRanges(), addr.IsPrivate()) {
-		return true
-	}
-
-	return netpolicy.IsInDefaultDeniedPrefix(addr)
-}
-
-func blockedUnless(allowed bool, blocked bool) bool {
-	return blocked && !allowed
 }
 
 func parsePrefixes(raw []string) ([]netip.Prefix, *executionError) {
