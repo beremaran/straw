@@ -94,6 +94,13 @@ jobs:
           key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
       - run: make check-libraries
+      # Enforce that each public SDK still builds and tests against the tagged,
+      # released versions it pins for in-repo dependencies (outside the Go/uv
+      # workspaces), the way an SDK user installing from the registry gets it.
+      # A bad pin fails here instead of at release time. The step's network
+      # fetches land in GOMODCACHE and ~/.cache/uv, which the cache save steps
+      # below persist for later runs.
+      - run: make published-deps-check
       - name: Python bounds the SDK supports
         run: |
           for python in 3.9 3.14; do
