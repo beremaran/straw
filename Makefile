@@ -5,7 +5,7 @@ GENERATED_BINDINGS := \
 	bindings/python/straw_protos/straw/v1/straw_pb2.pyi
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated python-lint docs-links check-libraries published-deps-check check
+.PHONY: generate check-generated python-lint docs-links check-libraries published-deps-check check-changelog-tags check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -22,6 +22,13 @@ python-lint:
 
 docs-links:
 	scripts/check-doc-links.sh
+
+# check-changelog-tags reports release-convention tags missing a matching
+# `## v<version>` heading in the project CHANGELOG.md. It is intentionally NOT
+# wired into check-libraries/check: today it reports the (real, unresolved)
+# sdks/python v0.2.1 gap, so those chains stay green until it is resolved.
+check-changelog-tags:
+	scripts/check-changelog-tags.sh
 
 check-libraries: check-generated python-lint docs-links
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
