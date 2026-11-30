@@ -75,7 +75,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | K11 | sdks/python | receipt part upload bytes-only where Go streams; limitation undocumented | `client.py:390` vs `sdks/go/client.go:118` | B22 | queued (document) |
 | K12 | sdks/go docs | AGENTS.md claims "retry types" that do not exist | `sdks/go/AGENTS.md:5` vs `API.md:4` | B13 | **landed 6f0b841** (reworded to "receipt and error types") |
 | K13 | sdks/go example | dead conditional in egress-worker example (`StatusCode < 0 \|\| > 999`) | `examples/egress-worker/main.go:43` | B21 | queued (trivial) |
-| P1 | proto | eleven wire fields have no consumer; several written on every message | `straw.proto:121,150,228,231-232,183,188,389,366,367,370,331`; writers `control/protocol_convert.go:16-20`, `sdks/go/egress/types.go:146,197` | B18 | queued — **wire change**, proto CHANGELOG entry |
+| P1 | proto | eleven wire fields have no consumer; several written on every message | `straw.proto:121,150,228,231-232,183,188,389,366,367,370,331`; writers `control/protocol_convert.go:16-20`, `sdks/go/egress/types.go:146,197` | B18 | **landed d9eeee5** (all 11 deleted + reserved; none kept — re-verified at HEAD) |
 | P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | queued |
 | P3 | proto | second wire codec (protojson) carries RuntimeConfigSnapshot/Ack outside the Envelope; no fixture, not in COMPATIBILITY.md | `admin.go:379-384` vs `sdks/go/egress/runtime.go:201-254` | B20 | queued |
 | P4 | proto | `"applied"` magic string on untyped proto field compared across modules | `runtime.go:221` vs `admin.go:60-61,238`; field `straw.proto:217` | B20 | queued |
@@ -85,10 +85,10 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | queued |
 | P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | queued |
 | P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | **landed 6f0b841** (README rewritten to post-`80f0b88` reality) |
-| P11 | proto tests | contract test pins dead fields as required (`TestAssignRequestCreditFieldsExist`) — cements P1 against deletion | `contract_test.go:34-48` | B18 | queued |
+| P11 | proto tests | contract test pins dead fields as required (`TestAssignRequestCreditFieldsExist`) — cements P1 against deletion | `contract_test.go:34-48` | B18 | **landed d9eeee5** (re-pins only consumed credit fields 11/12; asserts 13/14 reserved) |
 | P12 | conformance | monorepo-detection skip logic duplicated across languages (fixture-placement symptom) | `fixture_test.go:67-73`; `test_conformance_fixtures.py:14-15` | B25 | queued (with P9) |
 | P13 | protocol contract | `attempt == 1` invariant is a code constant, not a contract statement in proto/COMPATIBILITY.md | `control/dispatch.go:22`; enforced `protocol_convert.go:113`; `straw.proto:120` | B6 | queued (doc statement) |
-| P14 | proto | `PayloadCaptureDecision` single-value enum sent on every RequestStart; no consumer | `straw.proto:84-87`; always UNSPECIFIED at `control/assignment.go:332` | B18 | queued |
+| P14 | proto | `PayloadCaptureDecision` single-value enum sent on every RequestStart; no consumer | `straw.proto:84-87`; always UNSPECIFIED at `control/assignment.go:332` | B18 | **landed d9eeee5** (field + enum deleted, fb9ecef precedent) |
 | P15 | protocol constants | protocol minor split across modules with no parity check (SDK 2 vs control ceiling 2) | `sdks/go/egress/types.go:24` vs `control/worker_registry.go:23-24`; `COMPATIBILITY.md:12` free text | B21 | queued |
 
 ### Batch plan (order = dispatch order; re-sequenced 2026-11-30 after all four maps merged)
@@ -320,3 +320,12 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
     empty-tags guard added for shallow CI clones. `make published-deps-check` + `make check-libraries` green locally.
   - Pending confirmation: the v0.6.0 release cut is a product decision recorded here; if you want a different version
     number or notes wording, retag and adjust (pre-1.0, LAN-only registry).
+
+- 2026-11-30: **B18 landed d9eeee5.** Removed the dead wire surface (P1+P14): eleven fields + `PayloadCaptureDecision`
+  enum, all re-verified consumer-free at HEAD before deletion; numbers AND names reserved per the fb9ecef pattern.
+  Fixture `streaming.json` trimmed + both `wire_hex` values recomputed (Go marshal cross-validated byte-identical via
+  Python bindings). contract_test re-pins only consumed credit fields (11/12) and asserts 13/14 reserved (P11).
+  Changelogs: proto Unreleased (pre-1.0 wire change, source-breaking for workers on bindings/go v0.6.0), server +
+  sdks/go Unreleased entries. Breaking gate (b4) fired as intended with exactly the 14 expected findings (11 fields +
+  enum + map-entry byproduct) and nothing else. Full local recipe green; published-deps-check green (SDKs still build
+  against released v0.6.0). Net −230 lines.
