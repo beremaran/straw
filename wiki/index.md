@@ -17,6 +17,15 @@ where it concerns code, pinned to a commit. Sources (subagent reports, PRs, issu
 
 - [Sprint 2026-11: improvements](sprint-2026-11-improvements.md) — workstreams addressing the review's defects, status, merge order.
 
+## Architecture entropy reduction (2026-11)
+
+- [Architecture entropy — progress & task pool](architecture-entropy.md) — the convergence workstream: method, conventions, task pool, rounds log.
+- Maps (read-only architecture surveys at baseline `f01f15e`):
+  - [Server map](maps/server-map.md) — server/ packages, dependency graph, state ownership, duplicates.
+  - [Protocol & bindings map](maps/protocol-map.md) — straw.v1 surface, generation pipeline, enforcement inventory.
+  - [SDKs map](maps/sdks-map.md) — sdks/go + sdks/python surface, parity, coupling, pin hygiene.
+  - [Toolchain & CI map](maps/toolchain-ci-map.md) — machine-enforced constraints, CI job graph, gaps.
+
 ## Decisions
 
 - [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions.md) — delivery mode, branch pruning, wiki location, releases deferred.
