@@ -51,7 +51,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | S5 | server normalization | IDNA normalization implemented twice, must stay identical for deny matching soundness | `config/snapshot_destination.go:228`, `control/request.go:513` | B10 | **landed 16e2021** (`config.NormalizeHostPattern` canonical + parity test) |
 | S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | **landed 990e24d** (dead fields removed; local-path bookkeeping kept) |
 | S7 | server tests | three local/HA impl pairs (workerStore, StickyBackend, inflight) with no shared contract tests | interfaces exist; each side tested in isolation | B12 | **landed ef84afa** (3 contract test files, embedded JetStream) |
-| S8 | docs | `docs/architecture.md` source map omits 9 of ~14 internal packages; wiki profile count stale (79 → **76**) | `docs/architecture.md:170-182`; `profilecatalog/profiles.go` | B13 | queued |
+| S8 | docs | `docs/architecture.md` source map omits 9 of ~14 internal packages; wiki profile count stale (79 → **76**) | `docs/architecture.md:170-182`; `profilecatalog/profiles.go` | B13 | **landed 6f0b841** (13 missing internal packages + stale 79 → 76 + README/AGENTS fixes) |
 | S9 | depguard | server→public sdks/go edge (15 files) unregulated by depguard | e.g. `control/worker_registry.go:452` | B14 | queued (with T8) |
 | S10 | server config | STRAW_AUTH_TOKEN read twice, only secret not named in config | `cmd/control/runtime.go:78,140` | B10 | **landed 16e2021** (`config.AuthToken()` single-secret accessor) |
 | S11 | server tests | proxytemplate: 106-line security allowlist, zero direct tests | `internal/proxytemplate/template.go` | B15 | queued (with S12) |
@@ -73,7 +73,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | K9 | sdks/python | routing hints serialize `null` for `tags=None` (Go can't represent the mistake) | `client.py:130-140`; `test_client.py:107-108` | B22 | queued |
 | K10 | sdks/python tests | `Client(timeout=...)` flows to urlopen but no test exercises it | `client.py:364,446` | B22 | queued |
 | K11 | sdks/python | receipt part upload bytes-only where Go streams; limitation undocumented | `client.py:390` vs `sdks/go/client.go:118` | B22 | queued (document) |
-| K12 | sdks/go docs | AGENTS.md claims "retry types" that do not exist | `sdks/go/AGENTS.md:5` vs `API.md:4` | B13 | queued (trivial) |
+| K12 | sdks/go docs | AGENTS.md claims "retry types" that do not exist | `sdks/go/AGENTS.md:5` vs `API.md:4` | B13 | **landed 6f0b841** (reworded to "receipt and error types") |
 | K13 | sdks/go example | dead conditional in egress-worker example (`StatusCode < 0 \|\| > 999`) | `examples/egress-worker/main.go:43` | B21 | queued (trivial) |
 | P1 | proto | eleven wire fields have no consumer; several written on every message | `straw.proto:121,150,228,231-232,183,188,389,366,367,370,331`; writers `control/protocol_convert.go:16-20`, `sdks/go/egress/types.go:146,197` | B18 | queued — **wire change**, proto CHANGELOG entry |
 | P2 | proto check | reserved numbers/names pinned for only 4 of 18 reservation sites, Go-only | `contract_test.go:140-166` vs e.g. `ErrorCode` 2–5 + names (`straw.proto:8-9`), `Envelope` 27/`log_event` (:132-133) | B19 | queued |
@@ -84,7 +84,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | queued |
 | P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | queued |
 | P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | queued |
-| P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | queued (trivial) |
+| P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | **landed 6f0b841** (README rewritten to post-`80f0b88` reality) |
 | P11 | proto tests | contract test pins dead fields as required (`TestAssignRequestCreditFieldsExist`) — cements P1 against deletion | `contract_test.go:34-48` | B18 | queued |
 | P12 | conformance | monorepo-detection skip logic duplicated across languages (fixture-placement symptom) | `fixture_test.go:67-73`; `test_conformance_fixtures.py:14-15` | B25 | queued (with P9) |
 | P13 | protocol contract | `attempt == 1` invariant is a code constant, not a contract statement in proto/COMPATIBILITY.md | `control/dispatch.go:22`; enforced `protocol_convert.go:113`; `straw.proto:120` | B6 | queued (doc statement) |
@@ -279,3 +279,8 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
 
 - 2026-11-30: **B12 landed ef84afa.** New embedded-JetStream contract tests for workerStore/StickyBackend/inflight
   (local vs HA, normal non-expiry path). `make -C server check` + `make check-generated` green.
+
+- 2026-11-30: **B13 landed 6f0b841.** architecture.md source map now lists all 13 missing internal packages (cli,
+  config, errorcode, fingerprint, logging, netpolicy, objectstore, proxytemplate, receipt, testutil, upstreamproxy,
+  profilecatalog, testsupport/wiretest); stale "79" corrected to 76; bindings/go/straw/v1/README.md rewritten to
+  post-`80f0b88` reality; sdks/go/AGENTS.md "retry types" claim fixed. `make docs-links` + `make check-generated` green.
