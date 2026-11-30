@@ -46,7 +46,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T7 | version matrix | COMPATIBILITY.md matrix is free text, hand-fixed once (W1), no tie to tags/manifests | `COMPATIBILITY.md:9-18` | B6 | **landed 22a474b** (matrix assertion + P13 invariant); K4 pin lag honestly reported as pending |
 | S1 | server security | header-deny in 3 implementations with 3 different sets; REST path lets hop-by-hop headers (keep-alive, upgrade, …) through that proxy ingress rejects | `netpolicy/headers.go:25`, `egress/request_validation.go:221`, `control/request.go:544` | B7 | **landed 048cf95** (behavioral — changelog entry added; needs honest behavioral note in user's next release) |
 | S2 | server security | resolved-IP deny precedence chain written twice, coupled by comment only, no parity proof | `control/destination_policy.go:343`, `egress/destination_policy.go:18` | B8 | **landed 798b0ca** (single `netpolicy.IPDenyChainDenied` + parity test) |
-| S3 | server observability | egress metrics re-declare control's error-code strings; "must stay identical" comment, zero enforcement | `egress/metrics.go:14-41` vs `control/errors.go:106` | B9 | queued (shared leaf or parity test) |
+| S3 | server observability | egress metrics re-declare control's error-code strings; "must stay identical" comment, zero enforcement | `egress/metrics.go:14-41` vs `control/errors.go:106` | B9 | **landed 70c8319** (shared `errorcode` leaf, depguard lists updated) |
 | S4 | server config | duplicated defaults, one divergent (60 s private fallback vs 120 s config MaxTimeoutMs) | `control/dispatch.go:24-26` vs `config/config.go:333-339` | B10 | queued (bundle with S5+S10) |
 | S5 | server normalization | IDNA normalization implemented twice, must stay identical for deny matching soundness | `config/snapshot_destination.go:228`, `control/request.go:513` | B10 | queued |
 | S6 | server state | worker cooldown in two storage shapes; `workerSession.cooldownUntil` dead on HA path | `control/worker_registry.go:108,566`; `runtime_state.go:277-305` | B11 | queued (delete) |
@@ -260,3 +260,6 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   (unconditional class denial after allowed CIDR) and the egress path (heuristic Allow* flags); deprecated helpers
   (`prefixesContainAddr`, `deniedByDefault`, `blockedUnless`, `prefixesContain`) deleted; 15-case parity test added.
   Per-path behavior preserved exactly; `make -C server check` + `make check-generated` green.
+
+- 2026-11-30: **B9 landed 70c8319.** New shared leaf `server/internal/errorcode/errorcode.go` exports the 28 canonical
+  code strings; control/errors.go and egress/metrics.go now both reference it (values unchanged). Deliberate: `.golangci.yml` depguard allow-lists extended with `errorcode` for control+egress. `make -C server check` + `make check-generated` green.
