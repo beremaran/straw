@@ -90,6 +90,7 @@ Symbols consumed by non-test server files (as of this commit):
 - Worker + seams: `Worker` (type alias of the SDK's assignment runtime), `NewWorker`, `WorkerOptions`,
   `Identity`, `Capabilities`, `HTTPBodyRefResolver`, `TunnelTarget`, `AssignmentServer`, `Run`
 - Runtime config lifecycle: `RuntimeConfigStatusApplied`
+- Ingress REST vocabulary: `IngressModeREST`, `IngressModeFromREST` (the single-source projection of the protocol's `IngressMode` enum)
 - Config validation: `ValidateServers`, `ValidateMaxPayload`
 - Root `straw` REST client (CLI + example): `NewClient`, `Request`, `RoutingHints`, `Header`, `RequestBody`,
   `ParseBodyMode`, `BodyMode` (incl. `BodyModeReceipt`, `BodyModeInlineBase`), `APIError`

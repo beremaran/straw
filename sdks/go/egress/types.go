@@ -20,8 +20,7 @@ const (
 	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
 	// ProtocolMinor is the worker protocol minor version this SDK speaks.
-	ProtocolMinor      uint32 = 2
-	executorTypeEgress        = "egress"
+	ProtocolMinor uint32 = 2
 )
 
 var (
@@ -156,26 +155,20 @@ func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequ
 }
 
 func executorType(value string) (strawpb.ExecutorType, bool) {
-	if value == executorTypeEgress {
-		return strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, true
-	}
+	executor, ok := ExecutorTypeFromREST[value]
 
-	return strawpb.ExecutorType_EXECUTOR_TYPE_UNSPECIFIED, false
+	return executor, ok
 }
 
 func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
 	modes := make([]strawpb.IngressMode, 0, len(values))
 	for _, value := range values {
-		switch value {
-		case "rest":
-			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_REST)
-		case "http_proxy":
-			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY)
-		case "connect":
-			modes = append(modes, strawpb.IngressMode_INGRESS_MODE_CONNECT)
-		default:
+		mode, ok := IngressModeFromREST[value]
+		if !ok {
 			return nil, false
 		}
+
+		modes = append(modes, mode)
 	}
 
 	return modes, true

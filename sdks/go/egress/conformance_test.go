@@ -141,7 +141,7 @@ func TestSDKConformanceRegistrationHeartbeatAssignmentStreamAndExecutorError(t *
 func conformanceTestIdentity(t *testing.T) Identity {
 	t.Helper()
 
-	return Identity{WorkerID: conformanceWorkerID, ExecutorType: executorTypeEgress}
+	return Identity{WorkerID: conformanceWorkerID, ExecutorType: ExecutorTypeREST[strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS]}
 }
 
 func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {

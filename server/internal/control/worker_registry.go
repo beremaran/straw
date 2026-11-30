@@ -232,18 +232,12 @@ func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMino
 func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {
 	modes := make([]string, 0, len(values))
 	for _, value := range values {
-		switch value {
-		case strawpb.IngressMode_INGRESS_MODE_REST:
-			modes = append(modes, IngressTypeREST)
-		case strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY:
-			modes = append(modes, IngressTypeHTTPProxy)
-		case strawpb.IngressMode_INGRESS_MODE_CONNECT:
-			modes = append(modes, IngressTypeConnect)
-		case strawpb.IngressMode_INGRESS_MODE_UNSPECIFIED:
-			return nil, false
-		default:
+		name, ok := sdkegress.IngressModeREST[value]
+		if !ok {
 			return nil, false
 		}
+
+		modes = append(modes, name)
 	}
 
 	return modes, true

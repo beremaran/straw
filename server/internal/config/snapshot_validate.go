@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
+	egress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
@@ -17,15 +18,12 @@ import (
 var ErrInvalidSnapshot = errors.New("invalid runtime configuration")
 
 const (
-	injectionOpSet           = "set"
-	injectionOpAppend        = "append"
-	injectionOpRemove        = "remove"
-	snapshotIngressConnect   = "connect"
-	snapshotIngressREST      = "rest"
-	snapshotIngressHTTPProxy = "http_proxy"
-	maxSnapshotStringBytes   = 1024
-	maxSnapshotListBytes     = 128
-	maxSnapshotTagBytes      = 64
+	injectionOpSet         = "set"
+	injectionOpAppend      = "append"
+	injectionOpRemove      = "remove"
+	maxSnapshotStringBytes = 1024
+	maxSnapshotListBytes   = 128
+	maxSnapshotTagBytes    = 64
 )
 
 var errSnapshotFieldInvalid = errors.New("invalid runtime snapshot field")
@@ -255,8 +253,10 @@ func validateMatchValues(match MatchConditions) error {
 		}
 	}
 
-	if match.IngressType != "" && match.IngressType != snapshotIngressREST && match.IngressType != snapshotIngressHTTPProxy && match.IngressType != snapshotIngressConnect {
-		return fmt.Errorf("%w: ingress_type is unsupported", errSnapshotFieldInvalid)
+	if match.IngressType != "" {
+		if _, ok := egress.IngressModeFromREST[match.IngressType]; !ok {
+			return fmt.Errorf("%w: ingress_type is unsupported", errSnapshotFieldInvalid)
+		}
 	}
 
 	return nil

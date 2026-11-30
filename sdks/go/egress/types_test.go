@@ -24,7 +24,7 @@ func TestBuildRegisterRequestCarriesCapabilities(t *testing.T) {
 
 	poolRef := &strawpb.RegisterRequest_PoolRef{DeploymentId: testTenantA, PoolId: testPool1, UpstreamProxyId: testUpstreamProxyID}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
+		Identity{WorkerID: testWorker1, ExecutorType: ExecutorTypeREST[strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS]},
 		Capabilities{
 			AllowedPools:          []*strawpb.RegisterRequest_PoolRef{poolRef, nil},
 			Tags:                  []string{"local"},
@@ -62,7 +62,7 @@ func TestBuildRegisterRequestCopiesFingerprintProfiles(t *testing.T) {
 
 	profiles := []string{sdkTypesTestChrome120}
 	req, err := BuildRegisterRequest(
-		Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress},
+		Identity{WorkerID: testWorker1, ExecutorType: ExecutorTypeREST[strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS]},
 		Capabilities{SupportedFingerprintProfiles: profiles},
 	)
 	if err != nil {
@@ -82,7 +82,7 @@ func TestBuildRegisterRequestRejectsUnknownCapabilityLabels(t *testing.T) {
 	if executorErr == nil {
 		t.Fatal("unknown executor type accepted")
 	}
-	_, ingressErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: executorTypeEgress}, Capabilities{SupportedIngressModes: []string{"mitm"}})
+	_, ingressErr := BuildRegisterRequest(Identity{WorkerID: testWorker1, ExecutorType: ExecutorTypeREST[strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS]}, Capabilities{SupportedIngressModes: []string{"mitm"}})
 	if ingressErr == nil {
 		t.Fatal("unknown ingress mode accepted")
 	}

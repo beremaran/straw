@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	egress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
@@ -688,7 +690,11 @@ func (c *EgressCapabilities) applyDefaults() {
 	}
 
 	if len(c.SupportedIngressModes) == 0 {
-		c.SupportedIngressModes = []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
+		c.SupportedIngressModes = []string{
+			egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_REST],
+			egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY],
+			egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_CONNECT],
+		}
 	}
 
 	if len(c.AllowedPools) == 0 {

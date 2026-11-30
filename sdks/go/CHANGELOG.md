@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Export `egress.IngressModeREST`, `egress.IngressModeFromREST`, `egress.ExecutorTypeREST`, and
+  `egress.ExecutorTypeFromREST`: bidirectional projections between the protocol's `IngressMode`/`ExecutorType`
+  enums and their REST string form, derived from the generated enum maps. The SDK's registration parsing now reads
+  its accepted vocabulary from them, so the REST strings have a single source shared with the server.
 - Export `egress.RuntimeConfigStatusApplied`, the canonical status value a worker acknowledges with after applying
   a runtime config snapshot. Control's rollout projection now derives from it, so the lifecycle channel's status
   vocabulary has one source; the acknowledgement's protojson form is pinned by the `runtime_config` conformance

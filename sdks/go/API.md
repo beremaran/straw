@@ -3,8 +3,10 @@
 The root package owns request/response types, receipt operations, and the Control REST client. `ErrorResponse`
 exposes `Retryable` and `RetryAfterMs` fields, but the SDK provides no retry helper. `egress` owns worker
 identity, registration, sessions, heartbeats, assignment admission, streams, credit/backpressure, cancellation,
-body-reference resolution, and public executor seams. Runtime configuration, the official HTTP executor, TLS
-profiles, logging, metrics, and operations remain in `server/`.
+body-reference resolution, and public executor seams. It exposes `IngressModeREST`, `IngressModeFromREST`,
+`ExecutorTypeREST`, and `ExecutorTypeFromREST`: the single source for mapping between the protocol's
+`IngressMode`/`ExecutorType` enums and their REST string form. Runtime configuration, the official HTTP executor,
+TLS profiles, logging, metrics, and operations remain in `server/`.
 
 `NewClient` accepts functional options. `WithTimeout(d)` sets the overall request deadline on the client's internal
 `*http.Client`. `WithHTTPClient(c)` takes precedence over `WithTimeout` regardless of option order: when a caller

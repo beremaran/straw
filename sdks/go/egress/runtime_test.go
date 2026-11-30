@@ -17,7 +17,7 @@ import (
 func runtimeTestIdentity(t *testing.T, workerID string) Identity {
 	t.Helper()
 
-	return Identity{WorkerID: workerID, ExecutorType: executorTypeEgress}
+	return Identity{WorkerID: workerID, ExecutorType: ExecutorTypeREST[strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS]}
 }
 
 type fakeNATSConn struct {

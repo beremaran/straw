@@ -17,6 +17,7 @@ import (
 	"golang.org/x/net/http/httpguts"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
@@ -64,11 +65,12 @@ func projectFingerprintEvidence(value string) string {
 	return value
 }
 
-// Ingress types used in routing and telemetry.
-const (
-	IngressTypeREST      = "rest"
-	IngressTypeHTTPProxy = "http_proxy"
-	IngressTypeConnect   = "connect"
+// Ingress types used in routing and telemetry. Derived from the protocol's IngressMode enum through the shared
+// egress projection, so the REST vocabulary has a single source.
+var (
+	IngressTypeREST      = sdkegress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_REST]
+	IngressTypeHTTPProxy = sdkegress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY]
+	IngressTypeConnect   = sdkegress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_CONNECT]
 )
 
 const (

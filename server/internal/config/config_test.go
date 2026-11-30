@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	egress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 func TestLoadRejectsMaxTimeoutOutsideDurationRange(t *testing.T) {
@@ -90,7 +93,11 @@ func TestLoadMinimalEgress(t *testing.T) {
 	if len(cfg.Capabilities.AllowedPools) != 1 || cfg.Capabilities.AllowedPools[0] != (EgressPoolRef{DeploymentID: DefaultDeploymentID, PoolID: DefaultPoolID}) {
 		t.Fatalf("allowed pools = %+v, want default/default", cfg.Capabilities.AllowedPools)
 	}
-	wantIngress := []string{snapshotIngressREST, snapshotIngressHTTPProxy, snapshotIngressConnect}
+	wantIngress := []string{
+		egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_REST],
+		egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY],
+		egress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_CONNECT],
+	}
 	if strings.Join(cfg.Capabilities.SupportedIngressModes, ",") != strings.Join(wantIngress, ",") {
 		t.Fatalf("supported ingress modes = %v, want %v", cfg.Capabilities.SupportedIngressModes, wantIngress)
 	}
