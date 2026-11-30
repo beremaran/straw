@@ -9,13 +9,13 @@ protocol or configuration incompatibly when release notes identify the change, m
 | Component | Supported version | Compatibility rule |
 | --- | --- | --- |
 | Straw Control/Egress/CLI | same release | Protocol-minor-2 rollout is Control first, then Egress and CLI; follow release-specific ordering |
-| worker protocol and Go binding | `v0.5.1` | Exact tag in `go.mod`; protocol 1.2 adds upstream-proxy claims/instructions while accepting older direct workers |
+| worker protocol and Go binding | `v0.6.0` | Exact tag in `go.mod`; `v0.6.0` carries the pre-1.0 wire changes (enum renames, `RetryInfo`, runtime-config lifecycle messages, removed unused types) — source-breaking for workers built against ≤ `v0.5.x`; protocol minor 2 is unchanged |
 | Go SDK | `v0.5.0` | Exact public tag in `go.mod`; official workers advertise protocol minor 2 |
 | Python SDK and binding | `v0.2.1` / `v0.4.0` | Exact immutable public Git tags in `uv.lock`; the SDK's supported surface is REST, and worker code in `v0.2.1` is unsupported and removed from current source |
 | container images | release tag or digest | Never depend on a moving tag for production rollback |
 
 As of this commit, the released Go SDK `v0.5.0` pins `bindings/go` `v0.5.0` in its `go.mod`. `bindings/go` `v0.5.1`
-is the canonical no-code re-release of the same content; the pin bump to `v0.5.1` rides the next Go SDK release.
+is the canonical line carrying the pre-1.0 wire changes; main's `sdks/go` pin bump to `v0.6.0` rides the next Go SDK release.
 
 ## Wire protocol
 
@@ -44,7 +44,7 @@ Rollback restores the previous binaries and images and, for stateful profiles, t
 
 ## SDK and binding compatibility
 
-The documented dependency release order is protocol source, generated bindings (`bindings/go` `v0.5.1` and
+The documented dependency release order is protocol source, generated bindings (`bindings/go` `v0.6.0` and
 `bindings/python` `v0.4.0`), the Go SDK (`v0.5.0`) and Python SDK (`v0.2.1`), then Straw. The repository records
 public tags directly. Cutting a project's tag updates the supported matrix in the same commit. Local URL rewrites,
 replace directives, and unpublished commits are not supported.

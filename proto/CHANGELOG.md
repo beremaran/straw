@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## bindings/go/v0.6.0
 
 - Remove `DestinationPolicy.sni_host_mismatch_policy` (field 10) and `DestinationPolicy.redirect_policy` (field 11)
   along with the `SniHostMismatchPolicy` and `RedirectPolicy` enums. Reserve the removed field numbers and names.
