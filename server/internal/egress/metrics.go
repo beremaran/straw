@@ -8,6 +8,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	"git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 )
 
@@ -23,28 +24,6 @@ const (
 	// back from it. Both are named from the worker's point of view.
 	directionOut = "out"
 	directionIn  = "in"
-
-	// Egress cannot import internal/control because that would reverse the dependency direction,
-	// so the canonical error_code strings a label may carry are repeated here.
-	// They must stay identical to internal/control/errors.go: a dashboard is
-	// expected to select the same code across both jobs.
-	errorCodeInvalidRequest            = "invalid_request"
-	errorCodeDestinationDenied         = "destination_denied"
-	errorCodeHeaderInjectionFailed     = "header_injection_failed"
-	errorCodeWorkerDisconnected        = "worker_disconnected"
-	errorCodeTransportUnavailable      = "transport_unavailable"
-	errorCodeTimeoutExceeded           = "timeout_exceeded"
-	errorCodeUnsupportedFingerprint    = "unsupported_fingerprint"
-	errorCodeUpstreamDNSFailure        = "upstream_dns_failure"
-	errorCodeUpstreamTLSFailure        = "upstream_tls_failure"
-	errorCodeUpstreamConnectionRefused = "upstream_connection_refused"
-	errorCodeUpstreamConnectTimeout    = "upstream_connect_timeout"
-	errorCodeUpstreamReset             = "upstream_reset"
-	errorCodeUpstreamProxyFailure      = "upstream_proxy_failure"
-	errorCodeBodyRefUnavailable        = "body_ref_unavailable"
-	errorCodeBodyTooLarge              = "body_too_large"
-	errorCodeExecutorInternalError     = "executor_internal_error"
-	errorCodeCancelled                 = "cancelled"
 )
 
 // Metrics contains Egress's bounded-cardinality Prometheus metrics.
@@ -139,27 +118,27 @@ func (m *Metrics) observeOutcome(errorCode string) {
 // enum member cannot silently widen the series. An unlisted code is reported
 // as an executor internal error, which is what an unrecognized failure is.
 var upstreamErrorCodes = map[strawpb.ErrorCode]string{
-	strawpb.ErrorCode_ERROR_CODE_INVALID_REQUEST:             errorCodeInvalidRequest,
-	strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED:          errorCodeDestinationDenied,
-	strawpb.ErrorCode_ERROR_CODE_HEADER_INJECTION_FAILED:     errorCodeHeaderInjectionFailed,
-	strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED:            errorCodeTimeoutExceeded,
-	strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT:     errorCodeUnsupportedFingerprint,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE:        errorCodeUpstreamDNSFailure,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_TLS_FAILURE:        errorCodeUpstreamTLSFailure,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED: errorCodeUpstreamConnectionRefused,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT:    errorCodeUpstreamConnectTimeout,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET:              errorCodeUpstreamReset,
-	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE:      errorCodeUpstreamProxyFailure,
-	strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE:        errorCodeBodyRefUnavailable,
-	strawpb.ErrorCode_ERROR_CODE_BODY_TOO_LARGE:              errorCodeBodyTooLarge,
-	strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR:     errorCodeExecutorInternalError,
-	strawpb.ErrorCode_ERROR_CODE_CANCELLED:                   errorCodeCancelled,
+	strawpb.ErrorCode_ERROR_CODE_INVALID_REQUEST:             errorcode.InvalidRequest,
+	strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED:          errorcode.DestinationDenied,
+	strawpb.ErrorCode_ERROR_CODE_HEADER_INJECTION_FAILED:     errorcode.HeaderInjectionFailed,
+	strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED:            errorcode.TimeoutExceeded,
+	strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT:     errorcode.UnsupportedFingerprint,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE:        errorcode.UpstreamDNSFailure,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_TLS_FAILURE:        errorcode.UpstreamTLSFailure,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED: errorcode.UpstreamConnectionRefused,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT:    errorcode.UpstreamConnectTimeout,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET:              errorcode.UpstreamReset,
+	strawpb.ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE:      errorcode.UpstreamProxyFailure,
+	strawpb.ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE:        errorcode.BodyRefUnavailable,
+	strawpb.ErrorCode_ERROR_CODE_BODY_TOO_LARGE:              errorcode.BodyTooLarge,
+	strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR:     errorcode.ExecutorInternalError,
+	strawpb.ErrorCode_ERROR_CODE_CANCELLED:                   errorcode.Cancelled,
 }
 
 func errorCodeLabel(code strawpb.ErrorCode) string {
 	label, ok := upstreamErrorCodes[code]
 	if !ok {
-		return errorCodeExecutorInternalError
+		return errorcode.ExecutorInternalError
 	}
 
 	return label
@@ -284,11 +263,11 @@ func RegisterNATSErrorHandlers(conn *natsx.Connection, metrics *Metrics) {
 
 	conn.SetDisconnectErrHandler(func(_ *nats.Conn, err error) {
 		if err != nil {
-			metrics.IncNATSError(errorCodeWorkerDisconnected)
+			metrics.IncNATSError(errorcode.WorkerDisconnected)
 		}
 	})
 
 	conn.SetErrorHandler(func(_ *nats.Conn, _ *nats.Subscription, _ error) {
-		metrics.IncNATSError(errorCodeTransportUnavailable)
+		metrics.IncNATSError(errorcode.TransportUnavailable)
 	})
 }

@@ -92,6 +92,7 @@ linters:
           deny: *server-internal-deny
           allow:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/config
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode
             - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
             - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
@@ -102,6 +103,7 @@ linters:
           deny: *server-internal-deny
           allow:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
+            - git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode
             - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
             - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
             - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
