@@ -83,10 +83,10 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | P6 | proto fixtures | 6 of 7 streaming.json keys + envelope.json `assign_ack` have zero consumers (planned validator suite never landed) | `proto/conformance/fixtures/v1/streaming.json:2,9,37,55,93,100` | B19 | **landed df08cf8** (all 7 keys wired to live consumers — none deleted: StreamValidator table tests, AssignAckCode set-equality, attempt==1 pin, ErrorRegistry lookup, verifyBodyRef drive) |
 | P7 | python conformance | Python suite thin/one-directional vs Go: no reserved pins, no StreamFrame shapes; wire-shape change passes it | `test_conformance_fixtures.py` (4 tests) vs `contract_test.go` | B19 | **landed df08cf8** (new test_contract.py: same proto parser + CopyToProto() set-equality + field-number pins; envelope tests consume fixture ack) |
 | P8 | generation | generated boundary enforced for exactly 3 named files; protoc input hardcoded in 2 Makefiles + root list | `Makefile:2-5,16-17`; `bindings/{go,python}/Makefile:12` | B24 | **landed 6116d26** (`check-generated` now scans the whole `bindings/go`+`bindings/python` modules for any modified/deleted/untracked file after regeneration; the maintained 3-file list is gone — adding a `.proto` extends coverage automatically, and a protoc output colliding with a hand-written file surfaces as a modified path) |
-| P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | queued |
+| P9 | python bindings | zero in-repo consumers; wire-shape tests skip outside the monorepo → broken gencode could publish green | `test_conformance_fixtures.py:14-15`; grep-verified no importers | B25 | **landed 2103633** (fixtures vendored into `tests/fixtures/` via generate; tests run in isolation — proven by hiding proto/) |
 | P10 | docs | stale README inside generated package claims deleted hand-written helpers (stale since `80f0b88`) | `bindings/go/straw/v1/README.md:3-4` | B13 | **landed 6f0b841** (README rewritten to post-`80f0b88` reality) |
 | P11 | proto tests | contract test pins dead fields as required (`TestAssignRequestCreditFieldsExist`) — cements P1 against deletion | `contract_test.go:34-48` | B18 | **landed d9eeee5** (re-pins only consumed credit fields 11/12; asserts 13/14 reserved) |
-| P12 | conformance | monorepo-detection skip logic duplicated across languages (fixture-placement symptom) | `fixture_test.go:67-73`; `test_conformance_fixtures.py:14-15` | B25 | queued (with P9) |
+| P12 | conformance | monorepo-detection skip logic duplicated across languages (fixture-placement symptom) | `fixture_test.go:67-73`; `test_conformance_fixtures.py:14-15` | B25 | **landed 2103633** (both cited skip sites removed; fixtures vendored per-module) |
 | P13 | protocol contract | `attempt == 1` invariant is a code constant, not a contract statement in proto/COMPATIBILITY.md | `control/dispatch.go:22`; enforced `protocol_convert.go:113`; `straw.proto:120` | B6 | queued (doc statement) |
 | P14 | proto | `PayloadCaptureDecision` single-value enum sent on every RequestStart; no consumer | `straw.proto:84-87`; always UNSPECIFIED at `control/assignment.go:332` | B18 | **landed d9eeee5** (field + enum deleted, fb9ecef precedent) |
 | P15 | protocol constants | protocol minor split across modules with no parity check (SDK 2 vs control ceiling 2) | `sdks/go/egress/types.go:24` vs `control/worker_registry.go:23-24`; `COMPATIBILITY.md:12` free text | B21 | queued |
@@ -438,3 +438,18 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   regeneration); proven: an untracked second-proto output (which the old 3-file list would have missed) now fails and is
   listed, and a temporary `reserved` added to a proto makes both modified bindings fail + get listed, then reverts clean.
   No code/proto/wire change; full recipe green.
+
+
+- 2026-12-02: **B25 landed** (`2103633`, `bb3b26d`) — vendored conformance fixtures (P9+P12). The Go and Python
+  bindings' conformance tests read from `proto/conformance/fixtures/v1`, which only exists in the monorepo
+  checkout; published consumers had the tests skip silently, so a stale or broken generated file could pass green.
+  Each module now copies the two fixtures it consumes (`envelope.json`, `streaming.json`) into its own testdata
+  directory (`bindings/go/straw/v1/testdata/`, `bindings/python/tests/fixtures/`) as part of `make generate`, and its
+  tests read from there directly. The canonical source remains in `proto/conformance`; B24's whole-module scan
+  ensures the copies regenerate identically to HEAD (mutation-proofed: trailing-whitespace mutation of the canonical
+  fixture fails check-generated, listing both vendored copies as modified). Both monorepo-skip guards are removed.
+  Proven: with `proto/` hidden, all 4 Python conformance tests + the Go bindings' fixture tests still run and pass.
+  No wire change; behavior unchanged. Residual noted separately: `sdks/go/egress/fixture_test.go` still has its own
+  monorepo-skip for `streaming.json` (third instance of the P12 pattern, out of scope for P9/P12 findings).
+  gosec G304 (file inclusion via variable) required keeping the switch-on-literal-paths pattern rather than
+  parameterizing the ReadFile call — documented in the second commit.
