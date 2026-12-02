@@ -60,7 +60,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | **landed a5e24d3** (bidirectional; reverse patterns for route/flag/metric/error-code; JSON fields skipped — documented) |
 | T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | **landed 2e070ba** (CI libraries job; not in local `check` — offline-tolerant, release.sh covers release path) |
 | T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | queued low |
-| T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | queued low |
+| T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | **landed 3101af4** (check-generated hook fires on proto/binding file changes; proven with mutation test) |
 | T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | queued low |
 | K1 | sdks/go | reply-inbox scoping told three different ways; three helpers dead, doc promises an ACL design nothing implements | `egress/types.go:203,252,255`; `docs/end-users/egress-worker.md:165-170`; `inbox_test.go` | — | **pending confirmation** (product decision) |
 | K2 | sdks/go+server | 15 s frame idle timeout hardcoded on both sides of the protocol boundary, no parity proof | `sdks/go/egress/assignment.go:20` vs `control/dispatch.go:20` | B21 | queued |
@@ -453,3 +453,10 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   monorepo-skip for `streaming.json` (third instance of the P12 pattern, out of scope for P9/P12 findings).
   gosec G304 (file inclusion via variable) required keeping the switch-on-literal-paths pattern rather than
   parameterizing the ReadFile call — documented in the second commit.
+
+
+- 2026-12-02: **T12 landed** (`3101af4`) — pre-commit hook for generated-code drift. Added a `check-generated`
+  pre-commit hook to `.pre-commit-config.yaml` that runs `make check-generated` when proto/ or bindings/ files
+  are staged. The hook fires only on actual changes (not on clean staging), runs the expensive buf/protoc regeneration,
+  and fails if the generated bindings don't match HEAD. Proven by mutation: a trivial proto comment edit triggered
+  the hook, which ran check-generated and failed (as expected — proto changed without regenerating bindings).
