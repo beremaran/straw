@@ -18,3 +18,8 @@ repos:
         entry: scripts/check-doc-links.sh
         language: system
         files: \.md$
+      - id: check-generated
+        name: check-generated
+        entry: make check-generated
+        language: system
+        files: ^(proto|bindings)
