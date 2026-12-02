@@ -68,7 +68,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | K4 | sdks/go | pins `bindings/go v0.5.0`; canonical line is v0.5.1 (diff is CHANGELOG-only) | `sdks/go/go.mod:6`; tags `bindings/go/v0.5.{0,1}` | B17-side | **resolved f05bea5** — no released tag could compile main's sdks/go (Unreleased wire changes), so cut `bindings/go/v0.6.0` (8a4d3db + tag) and bumped the pin to v0.6.0; check-compat-matrix now wired into check-libraries (0806a23) |
 | K5 | sdks+server | response-frame chunking in two layers; same 32 KiB constant in three places | `assignment.go:24`; `executor.go:48,446`; `examples/egress-worker/main.go:59` | B21 | queued |
 | K6 | sdks/go policy | server-consumed shared surface (~30 symbols, Worker alias) has no stability policy | `egress/worker.go:17-18`; `docs/architecture.md:175` | B14 | **landed 7b0265c** (COMPATIBILITY.md "SDK shared surface" section added) |
-| K7 | sdks/go tests | conformance test hand-codes the Control side; no shared session-level fixture | `conformance_test.go:160-297`; fixtures wire-only | later | queued low |
+| K7 | sdks/go tests | conformance test hand-codes the Control side; no shared session-level fixture | `conformance_test.go:160-297`; fixtures wire-only | later | **resolved by design** (single e2e test; hand-coded Control side is intentional test setup, not a bug — makes the test self-contained and transparent; no other test needs to share this fixture) |
 | K8 | sdks/python | dead exported path constants `REQUESTS_PATH`/`RECEIPTS_PATH`, zero consumers | `client.py:14-15`; `__init__.py:24-25` | B22 | **landed 6c1da4d** (privatized `_REQUESTS_PATH`/`_RECEIPTS_PATH`, exports dropped, no compat alias) |
 | K9 | sdks/python | routing hints serialize `null` for `tags=None` (Go can't represent the mistake) | `client.py:130-140`; `test_client.py:107-108` | B22 | **landed 6c1da4d** (non-list tags no longer serialized; scalar hints still pass through) |
 | K10 | sdks/python tests | `Client(timeout=...)` flows to urlopen but no test exercises it | `client.py:364,446` | B22 | **landed 6c1da4d** (local ThreadingHTTPServer test: timeout fires before a slow handler responds; portable 3.9/3.14 assertion) |
@@ -126,7 +126,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 22. **B23**: enum string projection (P5): one derived projection from generated enum maps + exhaustiveness test.
 23. **B24**: generated boundary scan (P8): check-generated scans module dirs post-regeneration instead of a list.
 24. **B25**: vendor fixtures into the Python wheel (P9+P12) so published builds self-check wire shape.
-25. Later/low: T11, T12, T15/T16, K7.
+25. Later/low: T11, T12, T15/T16, K7 (resolved by design).
 
 Notes from the run history (observed 2026-11-28 via API): the pre-W6 workflow had *working* change-based
 routing ("ci: route tool version changes to straw checks", many green runs; a `changed.sh` mechanism per
