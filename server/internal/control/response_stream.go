@@ -81,7 +81,7 @@ func newResponseStreamState(d *DefaultRequestDispatcher, route RouteOutcome, dea
 
 	return responseStreamState{
 		dispatcher: d,
-		validator:  sdkegress.NewStreamValidator(d.initialDownloadCredit(), defaultFrameIdleTimeout, time.Now),
+		validator:  sdkegress.NewStreamValidator(d.initialDownloadCredit(), sdkegress.FrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,

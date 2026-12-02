@@ -20,8 +20,6 @@ import (
 const (
 	// ProtocolMajor is the Control-to-worker protocol major version.
 	ProtocolMajor uint32 = 1
-	// ControlSupportedMinor is the highest worker protocol minor Control supports.
-	ControlSupportedMinor uint32 = 2
 
 	workerAvailabilityTimeout  = 15 * time.Second
 	workerDeadTimeout          = 30 * time.Second
@@ -162,7 +160,7 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 
 // Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
-	return registerWithProtocol(ctx, r, req, ProtocolMajor, ControlSupportedMinor)
+	return registerWithProtocol(ctx, r, req, ProtocolMajor, sdkegress.ProtocolMinor)
 }
 
 func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.RegisterRequest, protocolMajor, protocolMinor uint32) (RegisterOutcome, error) {
@@ -170,7 +168,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if protocolMajor != ProtocolMajor || protocolMinor > ControlSupportedMinor {
+	if protocolMajor != ProtocolMajor || protocolMinor > sdkegress.ProtocolMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
@@ -195,7 +193,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 
 	session := &workerSession{
 		SessionID: sessionID, ExecutorType: errorCategoryEgress,
-		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(ControlSupportedMinor, protocolMinor),
+		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(sdkegress.ProtocolMinor, protocolMinor),
 		Pools: pools, Tags: append([]string(nil), req.GetTags()...), Countries: append([]string(nil), req.GetCountries()...),
 		Regions: append([]string(nil), req.GetRegions()...), IPTypes: append([]string(nil), req.GetIpTypes()...),
 		IngressModes:                 ingressModes,

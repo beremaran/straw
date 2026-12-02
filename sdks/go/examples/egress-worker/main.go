@@ -52,9 +52,7 @@ func (e httpExecutor) Execute(ctx context.Context, start *strawpb.RequestStart, 
 		Headers: headers,
 	}}})
 
-	const dataFrameBytes = 32 << 10
-
-	buf := make([]byte, dataFrameBytes)
+	buf := make([]byte, egress.ResponseFrameDataBytes)
 	offset := uint64(0)
 
 	for {

@@ -17,7 +17,6 @@ const (
 	defaultAssignmentAckTimeout   = 2 * time.Second
 	defaultInitialStreamCredit    = 8 << 20
 	defaultMaxInflightStreamBytes = 16 << 20
-	defaultFrameIdleTimeout       = 15 * time.Second
 	defaultRequestFrameBuffer     = 32
 	defaultRequestAttempt         = uint32(1)
 	defaultPayloadCaptureDecision = "none"

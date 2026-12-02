@@ -45,7 +45,7 @@ const (
 	opRemove                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
-	responseFrameDataBytes  = 32 << 10
+	responseFrameDataBytes  = sdkegress.ResponseFrameDataBytes
 	profileHTTP11           = "http/1.1"
 	httpProtocol11          = "HTTP/1.1"
 	httpProtocol20          = "HTTP/2.0"

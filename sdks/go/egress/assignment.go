@@ -16,12 +16,17 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
+// FrameIdleTimeout is the maximum interval without frames before an assignment times out.
+// Control and workers must agree on this value.
+const FrameIdleTimeout = 15 * time.Second
+
+// ResponseFrameDataBytes is the maximum data payload per stream frame.
+const ResponseFrameDataBytes = 32 << 10
+
 const (
-	frameIdleTimeout         = 15 * time.Second
 	idleCheckInterval        = 500 * time.Millisecond
 	workerDrainTimeout       = 60 * time.Second
 	streamFrameChannelBuffer = 32
-	responseFrameDataBytes   = 32 << 10
 	rawTunnelEstablished     = 200
 
 	upstreamResetBeforeHeaders = "upstream_reset_before_headers"
@@ -288,7 +293,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 
 	validator := NewStreamValidatorWithOptions(StreamValidatorOptions{
 		InitialCredit: req.GetInitialUploadCreditBytes(),
-		IdleTimeout:   frameIdleTimeout,
+		IdleTimeout:   FrameIdleTimeout,
 		AllowBodyRef:  w.bodyRefs != nil,
 	})
 
@@ -365,7 +370,7 @@ func (w *Worker) publishResponseData(ctx context.Context, subject string, env *s
 	remaining := data.GetData()
 
 	for len(remaining) > 0 {
-		n, ok := credit.takeAvailable(ctx, min(len(remaining), responseFrameDataBytes))
+		n, ok := credit.takeAvailable(ctx, min(len(remaining), ResponseFrameDataBytes))
 		if !ok {
 			return seq
 		}
@@ -506,7 +511,7 @@ func (s rawTunnelStream) publishOne(frame *strawpb.StreamFrame) {
 }
 
 func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCreditGate, builder *tunnelFrameBuilder, publish func(*strawpb.StreamFrame), done chan<- error) {
-	buf := make([]byte, responseFrameDataBytes)
+	buf := make([]byte, ResponseFrameDataBytes)
 	offset := uint64(0)
 
 	for {

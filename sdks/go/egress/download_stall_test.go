@@ -10,7 +10,7 @@ import (
 
 // bodyStreamExecutor streams size bytes through send in chunk-sized frames,
 // the way the real executor streams an upstream response body. chunk is well
-// under responseFrameDataBytes because a real body.Read returns whatever the
+// under ResponseFrameDataBytes because a real body.Read returns whatever the
 // socket has, not a full frame.
 type bodyStreamExecutor struct {
 	size  int
