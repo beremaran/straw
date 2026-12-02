@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
-	"path/filepath"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -115,7 +114,16 @@ func TestEnvelopeAttemptIsPinnedToFirst(t *testing.T) {
 
 func readFixture(t *testing.T, name string, target any) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("testdata", name))
+	var data []byte
+	var err error
+	switch name {
+	case "envelope.json":
+		data, err = os.ReadFile("testdata/envelope.json")
+	case "streaming.json":
+		data, err = os.ReadFile("testdata/streaming.json")
+	default:
+		t.Fatalf("unknown fixture %q", name)
+	}
 	if err != nil {
 		t.Fatalf("read fixture %s: %v", name, err)
 	}
