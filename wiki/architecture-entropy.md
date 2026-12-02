@@ -61,7 +61,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | **landed 2e070ba** (CI libraries job; not in local `check` — offline-tolerant, release.sh covers release path) |
 | T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | **landed a21a9cc** (streaming.json vendored into sdks/go/egress/testdata/; stream-validator tests run without proto/ — proven by hiding it) |
 | T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | **landed 3101af4** (check-generated hook fires on proto/binding file changes; proven with mutation test) |
-| T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | queued low |
+| T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | **T16 landed 97df31c** (doc-link fragments now validated against actual headings — all 15 existing anchor links verified correct); **T15 deferred** (runner-liveness detection exists in `scripts/ci/runner-status.sh` — alerting/scheduling is operational, not code) |
 | K1 | sdks/go | reply-inbox scoping told three different ways; three helpers dead, doc promises an ACL design nothing implements | `egress/types.go:203,252,255`; `docs/end-users/egress-worker.md:165-170`; `inbox_test.go` | — | **pending confirmation** (product decision) |
 | K2 | sdks/go+server | 15 s frame idle timeout hardcoded on both sides of the protocol boundary, no parity proof | `sdks/go/egress/assignment.go:20` vs `control/dispatch.go:20` | B21 | queued |
 | K3 | sdks both | `replayable` safe-method default at different layers (Go serialization vs Python `Client.do`) | `sdks/go/types.go:311-327` vs `client.py:168,374`; `docs/end-users/request-api.md:43,68` | B22 | **landed 6c1da4d** (`Request.to_json` owns the safe-method default; explicit `False` still overrides) |
@@ -468,3 +468,11 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   `sdks/go/egress/testdata/` and updated `readStreamingFixture` to read from there directly; skip logic removed.
   Proven: with `proto/` hidden, all stream-validator fixture tests (accepts valid stream, rejects 4 invalid
   patterns) still run and pass. No wire change; behavior unchanged.
+- 2026-12-02: **T16 landed** (`97df31c`) — doc-link fragments now validated. Rewrote `scripts/check-doc-links.sh`
+  to not only check that link targets exist but also that `#heading` fragments resolve to actual markdown
+  headings in those files. Path normalization resolves `../` components correctly. All 15 existing anchor
+  links in the repo validated against actual headings (they were all correct). Proven by mutation test:
+  a deliberately broken anchor (`#nonexistent-heading`) is detected and reported. T15 (runner-liveness
+  alerting) is deferred: the detection script (`scripts/ci/runner-status.sh`) already exists; the remaining
+  gap (scheduling + notification delivery) is operational, not code.
+
