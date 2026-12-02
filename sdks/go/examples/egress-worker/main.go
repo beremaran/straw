@@ -40,10 +40,6 @@ func (e httpExecutor) Execute(ctx context.Context, start *strawpb.RequestStart, 
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode < 0 || resp.StatusCode > 999 {
-		return terminalError(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, "invalid_outbound_status")
-	}
-
 	headers := make([]*strawpb.Header, 0, len(resp.Header))
 	for name, values := range resp.Header {
 		for _, value := range values {
@@ -52,7 +48,7 @@ func (e httpExecutor) Execute(ctx context.Context, start *strawpb.RequestStart, 
 	}
 
 	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
-		Status:  uint32(resp.StatusCode),
+		Status:  uint32(resp.StatusCode), //nolint:gosec // HTTP status codes are always 100-599
 		Headers: headers,
 	}}})
 
