@@ -59,7 +59,7 @@ closed loop (baseline → migrate all callers → delete → review → verify �
 | T8 | depguard | rules file-scoped to enumerated dirs; new internal packages unconstrained (test files exempt by design) | `.golangci.yml:44-146` | B14 | **landed 7b0265c** (catch-all deny — leaves `server/internal`, `sdks/go`; allows `egress$` + `egress/profilecatalog`) |
 | T9 | docs check | public-surface check one-way (source→docs); stale doc claims rot silently | `server/scripts/verify-public-surface.py:33-40` | B16 | **landed a5e24d3** (bidirectional; reverse patterns for route/flag/metric/error-code; JSON fields skipped — documented) |
 | T10 | CI coverage | `published-deps-check` in neither CI nor root `check`; bad pin lands green, fails at release | `Makefile:29-33`, `ci.yml:79` | B17 | **landed 2e070ba** (CI libraries job; not in local `check` — offline-tolerant, release.sh covers release path) |
-| T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | queued low |
+| T11 | protocol check | conformance fixtures syntax-only; out-of-workspace Go consumers skip them | `proto/Makefile:6`; `fixture_test.go:70-78` | later | **landed a21a9cc** (streaming.json vendored into sdks/go/egress/testdata/; stream-validator tests run without proto/ — proven by hiding it) |
 | T12 | pre-commit | no hook for generated-code drift (highest-value local check) | `.pre-commit-config.yaml` | later | **landed 3101af4** (check-generated hook fires on proto/binding file changes; proven with mutation test) |
 | T15/T16 | CI observability | no runner-liveness alerting (26-day blackout unnoticed); doc-link anchors unvalidated | `scripts/ci/runner-status.sh`; `check-doc-links.sh:46-49` | later | queued low |
 | K1 | sdks/go | reply-inbox scoping told three different ways; three helpers dead, doc promises an ACL design nothing implements | `egress/types.go:203,252,255`; `docs/end-users/egress-worker.md:165-170`; `inbox_test.go` | — | **pending confirmation** (product decision) |
@@ -460,3 +460,11 @@ wanted again, the supported shape is trigger-level `on.push.paths` (whole-workfl
   are staged. The hook fires only on actual changes (not on clean staging), runs the expensive buf/protoc regeneration,
   and fails if the generated bindings don't match HEAD. Proven by mutation: a trivial proto comment edit triggered
   the hook, which ran check-generated and failed (as expected — proto changed without regenerating bindings).
+
+
+- 2026-12-02: **T11 landed** (`a21a9cc`) — stream fixture consumer no longer skips outside workspace. The Go SDK's
+  stream-validator tests (`stream_fixture_test.go`, `bodyref_test.go`) read `streaming.json` via
+  `readStreamingFixture`, which previously skipped outside the monorepo. Vendored `streaming.json` into
+  `sdks/go/egress/testdata/` and updated `readStreamingFixture` to read from there directly; skip logic removed.
+  Proven: with `proto/` hidden, all stream-validator fixture tests (accepts valid stream, rejects 4 invalid
+  patterns) still run and pass. No wire change; behavior unchanged.
