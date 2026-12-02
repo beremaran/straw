@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -114,31 +115,12 @@ func TestEnvelopeAttemptIsPinnedToFirst(t *testing.T) {
 
 func readFixture(t *testing.T, name string, target any) {
 	t.Helper()
-	var (
-		data []byte
-		err  error
-	)
-	switch name {
-	case "envelope.json":
-		data, err = os.ReadFile("../../../../proto/conformance/fixtures/v1/envelope.json")
-	case "streaming.json":
-		data, err = os.ReadFile("../../../../proto/conformance/fixtures/v1/streaming.json")
-	default:
-		t.Fatalf("unknown fixture %q", name)
-	}
+	data, err := os.ReadFile(filepath.Join("testdata", name))
 	if err != nil {
-		if os.IsNotExist(err) {
-			_, workspaceErr := os.Stat("../../../../go.work")
-			if os.IsNotExist(workspaceErr) {
-				t.Skipf("canonical conformance fixture %s is available only in the monorepo checkout", name)
-			}
-		}
-		t.Fatalf("read %s: %v", name, err)
+		t.Fatalf("read fixture %s: %v", name, err)
 	}
-
-	err = json.Unmarshal(data, target)
-	if err != nil {
-		t.Fatalf("decode %s: %v", name, err)
+	if err := json.Unmarshal(data, target); err != nil {
+		t.Fatalf("decode fixture %s: %v", name, err)
 	}
 }
 

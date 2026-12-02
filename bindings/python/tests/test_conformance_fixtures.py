@@ -5,14 +5,11 @@ import unittest
 from straw_protos.straw.v1 import straw_pb2 as pb
 
 
-REPO_ROOT = Path(__file__).parents[3]
-FIXTURES = REPO_ROOT / "proto" / "conformance" / "fixtures" / "v1"
+FIXTURES = Path(__file__).parent / "fixtures"
 
 
 class ConformanceFixtureTests(unittest.TestCase):
     def load(self, name):
-        if not FIXTURES.is_dir() and not (REPO_ROOT / "go.work").is_file():
-            self.skipTest("canonical conformance fixtures are available only in the monorepo checkout")
         return json.loads((FIXTURES / name).read_text())
 
     def test_envelope_unknown_field_and_enum(self):
