@@ -1,0 +1,7 @@
+# CI-only: layers the local dev NATS config onto the stock nats image so the
+# smoke stack needs no bind mounts (the Forgejo runner's job workdir is a
+# named Docker volume that does not exist on the host). max_payload has no
+# CLI flag, so the config file is the only way to raise it above the 1 MiB
+# default that Control's startup validation rejects (see nats-server.conf).
+FROM nats:2-alpine@sha256:c11af972c99ae542de8925e6a7d9c533aa1eb039660420d2074beed6089b3bf0
+COPY server/deploy/local/nats-server.conf /etc/nats/nats-server.conf

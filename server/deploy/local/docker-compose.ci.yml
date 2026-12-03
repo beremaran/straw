@@ -1,0 +1,60 @@
+# CI variant of docker-compose.yml for scripts/ci/stack-smoke.sh. It defines
+# the same stack with one difference: no bind mounts. The Forgejo runner's
+# job workdir is a named Docker volume that does not exist on the host, so
+# relative bind mounts resolve to nonexistent host paths, Docker auto-creates
+# directories there, and the OCI mount fails with "not a directory". Builds
+# are unaffected because they stream the context through the Docker API.
+#
+# The config files are baked in at build time instead: server/deploy/ci/
+# Dockerfile.nats layers nats-server.conf onto the stock nats image (max_payload
+# has no CLI flag), and Dockerfile.control / Dockerfile.egress layer their JSON
+# configs onto the regular images built from server/deploy/docker/Dockerfile.*.
+# Keep this file in sync with docker-compose.yml when the stack changes.
+services:
+  nats:
+    build:
+      context: ../../..
+      dockerfile: server/deploy/ci/Dockerfile.nats
+    command: ["--config", "/etc/nats/nats-server.conf"]
+    ports:
+      - "${STRAW_NATS_PORT:-4222}:4222"
+      - "${STRAW_NATS_MONITOR_PORT:-8222}:8222"
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8222/healthz"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+
+  control:
+    build:
+      context: ../../..
+      dockerfile: server/deploy/ci/Dockerfile.control
+    ports:
+      - "${STRAW_CONTROL_API_PORT:-8080}:8080"
+      - "${STRAW_CONTROL_METRICS_PORT:-9090}:9090"
+    depends_on:
+      nats:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/control", "-config", "/etc/straw/control.json", "-healthcheck"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped
+
+  egress:
+    build:
+      context: ../../..
+      dockerfile: server/deploy/ci/Dockerfile.egress
+    depends_on:
+      nats:
+        condition: service_healthy
+      control:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/egress", "-config", "/etc/straw/egress.json", "-healthcheck"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    restart: unless-stopped

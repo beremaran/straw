@@ -1,0 +1,9 @@
+# CI-only: layers the local dev config onto the regular egress image so the
+# smoke stack needs no bind mounts. The Forgejo runner's job workdir is a
+# named Docker volume that does not exist on the host, where relative bind
+# mounts resolve and fail; builds are unaffected because they stream the
+# context through the Docker API. The base image must be built first;
+# scripts/ci/stack-smoke.sh does that with server/deploy/docker/Dockerfile.egress.
+ARG BASE_IMAGE=straw-smoke-egress-base
+FROM ${BASE_IMAGE}
+COPY server/deploy/local/egress.json /etc/straw/egress.json

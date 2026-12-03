@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
 # Smoke-tests the local Compose stack end to end: it builds and starts
-# server/deploy/local/docker-compose.yml, waits for the Control health
-# endpoint and for a registered egress worker, then sends one request
-# through the REST API, one through the forward-proxy ingress, and runs the
-# shipped curl and CLI examples (server/examples/README.md) against the
-# stack. It always tears the stack down again, including on failure.
+# server/deploy/local/docker-compose.ci.yml, a mount-free variant of
+# docker-compose.yml with the same services and behavior, waits for the
+# Control health endpoint and for a registered egress worker, then sends one
+# request through the REST API, one through the forward-proxy ingress, and
+# runs the shipped curl and CLI examples (server/examples/README.md) against
+# the stack. It always tears the stack down again, including on failure.
+#
+# The mount-free variant exists because the Forgejo runner's job workdir is a
+# named Docker volume that does not exist on the host, so relative bind
+# mounts cannot resolve there. Instead, all three services get their config
+# files baked in by thin CI images (server/deploy/ci/Dockerfile.*) built on
+# top of the regular ones.
 #
 # The ports default to a block that stays clear of the developer stack's
 # 4222/8222/8080/9090; each can be overridden with the same environment
@@ -23,7 +30,9 @@ export STRAW_CONTROL_METRICS_PORT="${STRAW_CONTROL_METRICS_PORT:-19090}"
 
 api_url="http://127.0.0.1:${STRAW_CONTROL_API_PORT}"
 metrics_url="http://127.0.0.1:${STRAW_CONTROL_METRICS_PORT}"
-compose=(docker compose -f server/deploy/local/docker-compose.yml -p straw-smoke)
+# The CI variant of the local stack: same services, no bind mounts (see the
+# file header). docker-compose.yml itself is left for `make dev`.
+compose=(docker compose -f server/deploy/local/docker-compose.ci.yml -p straw-smoke)
 
 teardown() {
   "${compose[@]}" down -v --remove-orphans
@@ -49,6 +58,14 @@ if ! docker compose version >/dev/null 2>&1; then
   chmod 0755 ~/.docker/cli-plugins/docker-compose
 fi
 docker compose version
+
+# The CI Dockerfiles for control and egress layer onto the regular images,
+# so build those first under the tags the layering Dockerfiles expect. The
+# nats image layers directly onto the pinned registry image, so compose
+# builds it as part of up.
+echo "building base images for the CI config layers"
+docker build -q -f server/deploy/docker/Dockerfile.control -t straw-smoke-control-base .
+docker build -q -f server/deploy/docker/Dockerfile.egress -t straw-smoke-egress-base .
 
 echo "starting the smoke stack: api=${STRAW_CONTROL_API_PORT} metrics=${STRAW_CONTROL_METRICS_PORT} nats=${STRAW_NATS_PORT}"
 "${compose[@]}" up -d --build
