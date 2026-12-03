@@ -68,6 +68,9 @@ are tagged.
 - Reject request timeout caps that exceed the range supported by `time.Duration` during config loading.
 - Control logs a prominent startup warning when `STRAW_AUTH_TOKEN` is empty, so an unauthenticated request API is no
   longer silent.
+- Fix the production example's NATS startup: `max_payload` is only settable in the nats-server config file, so the
+  `--max_payload=2MB` flag made the server exit immediately. The port, monitor port, and payload limit now come from a
+  mounted `nats-server.conf`, matching the local stack; credentials stay command-line flags.
 
 ## 0.3.1 - 2026-10-31
 
