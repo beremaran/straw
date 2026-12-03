@@ -5,6 +5,8 @@ are tagged.
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-03
+
 ### Changed
 
 - Unify header-deny handling in `netpolicy` for inbound requests: the REST path and the Egress wire
