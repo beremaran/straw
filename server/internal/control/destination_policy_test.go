@@ -99,8 +99,8 @@ func TestResolveDestinationPolicy_DefaultAliasUsesBaselineWithDisabledDurableRow
 func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example.com"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, Normalized: "blocked.example.com"},
 		},
 	}
 
@@ -121,8 +121,8 @@ func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 func TestResolveDestinationPolicy_IDNAHostDenyNormalization(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "xn--pple-43d.com"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, Normalized: "xn--pple-43d.com"},
 		},
 	}
 
@@ -149,9 +149,9 @@ func TestValidateRequestRejectsInvalidIDNAHost(t *testing.T) {
 func TestResolveDestinationPolicy_HostAllowOverride(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "shared.example.com"},
-			{RuleType: denyRuleTypeHost, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.com"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, Normalized: "shared.example.com"},
+			{RuleType: destinationRuleTypeHost, Action: destinationRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.com"},
 		},
 	}
 
@@ -192,8 +192,8 @@ func TestResolveDestinationPolicy_PrivateRangeDefaultDenied(t *testing.T) {
 func TestResolveDestinationPolicy_CIDRAllowOverridesPrivateDefault(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCIDR, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "10.0.0.0/8"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeCIDR, Action: destinationRuleActionAllowOverride, Enabled: true, Normalized: "10.0.0.0/8"},
 		},
 	}
 
@@ -225,8 +225,8 @@ func TestResolveDestinationPolicy_IPv4MappedIPv6Denied(t *testing.T) {
 func TestResolveDestinationPolicy_CNameRuleCompiledNotEvaluated(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeCNAMESuffix, Action: destinationRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
 		},
 	}
 
@@ -248,8 +248,8 @@ func TestResolveDestinationPolicy_CNameRuleCompiledNotEvaluated(t *testing.T) {
 func TestResolveDestinationPolicy_HostSuffixDeniesSubdomain(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example.net"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeHostSuffix, Action: destinationRuleActionDeny, Enabled: true, Normalized: "blocked.example.net"},
 		},
 	}
 
@@ -264,9 +264,9 @@ func TestResolveDestinationPolicy_HostSuffixDeniesSubdomain(t *testing.T) {
 func TestResolveDestinationPolicy_HostSuffixAllowOverrideCancelsBundleEntry(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: "shared.example.net"},
-			{RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.net"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeHostSuffix, Action: destinationRuleActionDeny, Enabled: true, Normalized: "shared.example.net"},
+			{RuleType: destinationRuleTypeHostSuffix, Action: destinationRuleActionAllowOverride, Enabled: true, Normalized: "shared.example.net"},
 		},
 	}
 
@@ -285,9 +285,9 @@ func TestResolveDestinationPolicy_HostSuffixAllowOverrideCancelsBundleEntry(t *t
 func TestResolveDestinationPolicy_CnameSuffixAllowOverrideCancelsBundleEntry(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
-			{RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: testCNAMESuffix},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeCNAMESuffix, Action: destinationRuleActionDeny, Enabled: true, Normalized: testCNAMESuffix},
+			{RuleType: destinationRuleTypeCNAMESuffix, Action: destinationRuleActionAllowOverride, Enabled: true, Normalized: testCNAMESuffix},
 		},
 	}
 
@@ -306,8 +306,8 @@ func TestResolveDestinationPolicy_CnameSuffixAllowOverrideCancelsBundleEntry(t *
 func TestResolveDestinationPolicy_MetadataIPTypeCompilesToDeniedCidrs(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, Normalized: "169.254.169.254"},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypeMetadataIP, Action: destinationRuleActionDeny, Enabled: true, Normalized: "169.254.169.254"},
 		},
 	}
 
@@ -322,8 +322,8 @@ func TestResolveDestinationPolicy_MetadataIPTypeCompilesToDeniedCidrs(t *testing
 func TestResolveDestinationPolicy_PrivateRangeAllowOverrideCompilesToAllowedCidrs(t *testing.T) {
 	snap := config.Snapshot{
 		FingerprintProfiles: fingerprintSnapshot(),
-		DenyRules: []config.DenyRule{
-			{RuleType: denyRuleTypePrivateRange, Action: denyRuleActionAllowOverride, Enabled: true, Normalized: testPrivateRange},
+		DestinationRules: []config.DestinationRule{
+			{RuleType: destinationRuleTypePrivateRange, Action: destinationRuleActionAllowOverride, Enabled: true, Normalized: testPrivateRange},
 		},
 	}
 

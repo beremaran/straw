@@ -20,7 +20,7 @@ type Snapshot struct {
 	MaxTimeoutMs        uint64               `json:"max_timeout_ms"`
 	RoutingRules        []RoutingRule        `json:"routing_rules"`
 	ExecutorPools       []ExecutorPool       `json:"executor_pools"`
-	DenyRules           []DenyRule           `json:"destination_policy"`
+	DestinationRules    []DestinationRule    `json:"destination_policy"`
 	InjectionPolicies   []InjectionPolicy    `json:"injection_policies"`
 	FingerprintProfiles []FingerprintProfile `json:"fingerprint_profiles"`
 	WorkerSettings      []WorkerSetting      `json:"worker_settings"`
@@ -66,8 +66,8 @@ type ExecutorPoolUpstreamProxy struct {
 	TrustedRemoteResolution bool   `json:"trusted_remote_resolution"`
 }
 
-// DenyRule blocks or explicitly allows a destination pattern.
-type DenyRule struct {
+// DestinationRule blocks or explicitly allows a destination pattern.
+type DestinationRule struct {
 	ID         string `json:"id"`
 	RuleType   string `json:"rule_type"`
 	Action     string `json:"action"`
@@ -151,7 +151,7 @@ func (s Snapshot) Clone() Snapshot {
 	out := s
 	out.RoutingRules = cloneRoutingRules(s.RoutingRules)
 	out.ExecutorPools = cloneExecutorPools(s.ExecutorPools)
-	out.DenyRules = append([]DenyRule(nil), s.DenyRules...)
+	out.DestinationRules = append([]DestinationRule(nil), s.DestinationRules...)
 	out.InjectionPolicies = cloneInjectionPolicies(s.InjectionPolicies)
 	out.FingerprintProfiles = append([]FingerprintProfile(nil), s.FingerprintProfiles...)
 	out.WorkerSettings = append([]WorkerSetting(nil), s.WorkerSettings...)

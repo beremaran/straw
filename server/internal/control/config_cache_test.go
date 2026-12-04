@@ -22,14 +22,14 @@ func TestConfigCacheSnapshotAndPreparedPolicyAreIsolated(t *testing.T) {
 	snapshot.RoutingRules = []config.RoutingRule{{
 		ID: "route-a", Enabled: true, TargetPoolID: configCachePoolA, Match: config.MatchConditions{Tags: []string{configCacheOriginal}},
 	}}
-	snapshot.DenyRules = []config.DenyRule{{
-		ID: "deny-cidr", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, Normalized: configCacheCIDR,
+	snapshot.DestinationRules = []config.DestinationRule{{
+		ID: "deny-cidr", RuleType: destinationRuleTypeCIDR, Action: destinationRuleActionDeny, Enabled: true, Normalized: configCacheCIDR,
 	}}
 	cache := NewConfigCache(snapshot)
 
 	snapshot.ExecutorPools[0].Tags[0] = "caller"
 	snapshot.RoutingRules[0].Match.Tags[0] = "caller"
-	snapshot.DenyRules[0].Normalized = "203.0.113.0/24"
+	snapshot.DestinationRules[0].Normalized = "203.0.113.0/24"
 	if got := cache.Snapshot().ExecutorPools[0].Tags[0]; got != configCacheOriginal {
 		t.Fatalf("cached pool tag = %q, want original", got)
 	}
@@ -50,7 +50,7 @@ func TestConfigCacheSnapshotAndPreparedPolicyAreIsolated(t *testing.T) {
 	}
 	resolve := func() *DestinationPolicyResult {
 		result, verr := ResolveDestinationPolicy(DestinationPolicyRequest{
-			Snapshot: cache.Snapshot(), compiledDeny: &cache.load().deny, TargetURL: target,
+			Snapshot: cache.Snapshot(), compiledPolicy: &cache.load().destinationPolicy, TargetURL: target,
 		})
 		if verr != nil {
 			t.Fatalf("resolve destination policy: %v", verr)

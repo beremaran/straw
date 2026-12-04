@@ -42,7 +42,7 @@ func wrapSnapshotError(err error) error {
 func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	out := s.Clone()
 
-	err := normalizeDestinationRules(out.DenyRules)
+	err := normalizeDestinationRules(out.DestinationRules)
 	if err != nil {
 		return Snapshot{}, err
 	}
@@ -74,7 +74,7 @@ func validateSnapshot(s Snapshot) error {
 		return err
 	}
 
-	err = validateDestinationRules(s.DenyRules)
+	err = validateDestinationRules(s.DestinationRules)
 	if err != nil {
 		return err
 	}

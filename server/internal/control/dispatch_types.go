@@ -25,7 +25,7 @@ type cachedSnapshot struct {
 	config              config.Snapshot
 	routingRules        []RoutingRule
 	poolPolicies        map[string]PoolPolicy
-	deny                compiledDenyPolicy
+	destinationPolicy   compiledDestinationPolicy
 	injectionOperations []strawpb.InjectionOperation
 }
 
@@ -35,7 +35,7 @@ func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
 		config:              cloned,
 		routingRules:        make([]RoutingRule, 0, len(cloned.RoutingRules)),
 		poolPolicies:        make(map[string]PoolPolicy, len(cloned.ExecutorPools)),
-		deny:                compileDenyRules(cloned.DenyRules),
+		destinationPolicy:   compileDestinationRules(cloned.DestinationRules),
 		injectionOperations: prepareCachedInjectionOperations(cloned.InjectionPolicies),
 	}
 

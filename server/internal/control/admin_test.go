@@ -383,7 +383,7 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	peerSnapshot := adminTestSnapshot()
 	peerSnapshot.ConfigVersion = 2
 	peerSnapshot.DefaultTimeoutMs = 0
-	peerSnapshot.DenyRules = []config.DenyRule{{
+	peerSnapshot.DestinationRules = []config.DestinationRule{{
 		ID: "blocked", RuleType: "host", Action: "deny", Enabled: true,
 		RawPattern: "Blocked.Example.", Normalized: testCNAMESuffix,
 	}}
@@ -398,7 +398,7 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	subscriber.handler(&nats.Msg{Data: raw})
 
 	active := fixture.admin.cache.Snapshot()
-	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DenyRules[0].Normalized != testCNAMESuffix {
+	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DestinationRules[0].Normalized != testCNAMESuffix {
 		t.Fatalf("active peer snapshot = %+v", active)
 	}
 	if got := string(fixture.admin.cache.load().injectionOperations[0].Value); got != "peer-value" {
@@ -458,21 +458,21 @@ func TestAdminUpdatePersistsNormalizedRulesAndRollbackRemainsValid(t *testing.T)
 	fixture := newTestAdmin(t)
 	current, _ := fixture.store.Current()
 	next := current.Snapshot.Clone()
-	next.DenyRules = []config.DenyRule{{ID: "blocked", RuleType: "host", Action: "deny", Enabled: true, RawPattern: "Blocked.Example.", Normalized: "stale.example"}}
+	next.DestinationRules = []config.DestinationRule{{ID: "blocked", RuleType: "host", Action: "deny", Enabled: true, RawPattern: "Blocked.Example.", Normalized: "stale.example"}}
 	next.InjectionPolicies = []config.InjectionPolicy{{ID: "headers", Enabled: true, Operations: []config.InjectionOperation{{Op: "set", HeaderName: testTraceHeaderName, ValueBase64: base64.StdEncoding.EncodeToString([]byte("one"))}}}}
 
 	updated, err := fixture.admin.Update(current.Revision, next, "operator", ConfigAction{Kind: ConfigActionUpdate})
 	if err != nil {
 		t.Fatalf("Update() error = %v", err)
 	}
-	if got := updated.Snapshot.DenyRules[0].Normalized; got != "blocked.example" {
+	if got := updated.Snapshot.DestinationRules[0].Normalized; got != "blocked.example" {
 		t.Fatalf("persisted normalized destination = %q", got)
 	}
 	rolled, err := fixture.admin.Rollback(updated.Revision, current.Snapshot.ConfigVersion, "operator")
 	if err != nil {
 		t.Fatalf("Rollback() error = %v", err)
 	}
-	if rolled.Snapshot.ConfigVersion != updated.Snapshot.ConfigVersion+1 || len(rolled.Snapshot.DenyRules) != 0 {
+	if rolled.Snapshot.ConfigVersion != updated.Snapshot.ConfigVersion+1 || len(rolled.Snapshot.DestinationRules) != 0 {
 		t.Fatalf("rollback = %+v, want valid prior snapshot as a new version", rolled)
 	}
 	_, err = config.PrepareSnapshot(rolled.Snapshot)

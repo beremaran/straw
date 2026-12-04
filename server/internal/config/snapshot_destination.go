@@ -11,20 +11,20 @@ import (
 )
 
 const (
-	denyRuleTypeHost         = "host"
-	denyRuleTypeHostSuffix   = "host_suffix"
-	denyRuleTypeCIDR         = "cidr"
-	denyRuleTypeIP           = "ip"
-	denyRuleTypeCNAMESuffix  = "cname_suffix"
-	denyRuleTypeMetadataIP   = "metadata_ip"
-	denyRuleTypePrivateRange = "private_range"
-	denyRuleActionDeny       = "deny"
-	denyRuleActionAllow      = "allow_override"
+	destinationRuleTypeHost            = "host"
+	destinationRuleTypeHostSuffix      = "host_suffix"
+	destinationRuleTypeCIDR            = "cidr"
+	destinationRuleTypeIP              = "ip"
+	destinationRuleTypeCNAMESuffix     = "cname_suffix"
+	destinationRuleTypeMetadataIP      = "metadata_ip"
+	destinationRuleTypePrivateRange    = "private_range"
+	destinationRuleActionDeny          = "deny"
+	destinationRuleActionAllowOverride = "allow_override"
 )
 
 var snapshotIDNA = idna.New(idna.MapForLookup(), idna.VerifyDNSLength(true))
 
-func validateDestinationRules(rules []DenyRule) error {
+func validateDestinationRules(rules []DestinationRule) error {
 	ids := make(map[string]struct{}, len(rules))
 	for _, rule := range rules {
 		if rule.ID == "" || !validSnapshotID(rule.ID) {
@@ -36,7 +36,7 @@ func validateDestinationRules(rules []DenyRule) error {
 		}
 
 		ids[rule.ID] = struct{}{}
-		if rule.Action != denyRuleActionDeny && rule.Action != denyRuleActionAllow {
+		if rule.Action != destinationRuleActionDeny && rule.Action != destinationRuleActionAllowOverride {
 			return fmt.Errorf("%w: destination rule %q has unsupported action", ErrInvalidSnapshot, rule.ID)
 		}
 
@@ -53,7 +53,7 @@ func validateDestinationRules(rules []DenyRule) error {
 	return nil
 }
 
-func normalizeDestinationRules(rules []DenyRule) error {
+func normalizeDestinationRules(rules []DestinationRule) error {
 	for i := range rules {
 		rule := &rules[i]
 
@@ -66,7 +66,7 @@ func normalizeDestinationRules(rules []DenyRule) error {
 	return nil
 }
 
-func normalizeDestinationRule(rule *DenyRule) error {
+func normalizeDestinationRule(rule *DestinationRule) error {
 	raw := strings.TrimSpace(rule.RawPattern)
 	if raw == "" {
 		return snapshotError("raw_pattern is required")
@@ -74,20 +74,20 @@ func normalizeDestinationRule(rule *DenyRule) error {
 
 	rule.Normalized = ""
 	switch rule.RuleType {
-	case denyRuleTypeHost:
+	case destinationRuleTypeHost:
 		return normalizeRawHost(rule, raw)
-	case denyRuleTypeHostSuffix, denyRuleTypeCNAMESuffix:
+	case destinationRuleTypeHostSuffix, destinationRuleTypeCNAMESuffix:
 		return normalizeRawSuffix(rule, raw)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
+	case destinationRuleTypeCIDR, destinationRuleTypePrivateRange:
 		return normalizeRawCIDR(rule, raw)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
+	case destinationRuleTypeIP, destinationRuleTypeMetadataIP:
 		return normalizeRawIP(rule, raw)
 	default:
 		return snapshotError("unsupported rule_type")
 	}
 }
 
-func normalizeRawHost(rule *DenyRule, raw string) error {
+func normalizeRawHost(rule *DestinationRule, raw string) error {
 	normalized, err := NormalizeHostPattern(raw)
 	if err != nil {
 		return err
@@ -103,7 +103,7 @@ func normalizeRawHost(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func normalizeRawSuffix(rule *DenyRule, raw string) error {
+func normalizeRawSuffix(rule *DestinationRule, raw string) error {
 	raw = strings.TrimPrefix(raw, "*.")
 
 	raw = strings.TrimPrefix(raw, ".")
@@ -126,14 +126,14 @@ func normalizeRawSuffix(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func normalizeRawCIDR(rule *DenyRule, raw string) error {
+func normalizeRawCIDR(rule *DestinationRule, raw string) error {
 	prefix, err := netip.ParsePrefix(raw)
 	if err != nil {
 		return wrapSnapshotError(err)
 	}
 
 	prefix = prefix.Masked()
-	if rule.RuleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
+	if rule.RuleType == destinationRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
 		return snapshotError("private_range must be a private CIDR")
 	}
 
@@ -142,14 +142,14 @@ func normalizeRawCIDR(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func normalizeRawIP(rule *DenyRule, raw string) error {
+func normalizeRawIP(rule *DestinationRule, raw string) error {
 	addr, err := netip.ParseAddr(raw)
 	if err != nil {
 		return wrapSnapshotError(err)
 	}
 
 	addr = addr.Unmap()
-	if rule.RuleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
+	if rule.RuleType == destinationRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("metadata_ip is not a recognized metadata address")
 	}
 
@@ -158,21 +158,21 @@ func normalizeRawIP(rule *DenyRule, raw string) error {
 	return nil
 }
 
-func validateNormalizedDestination(rule DenyRule) error {
+func validateNormalizedDestination(rule DestinationRule) error {
 	if rule.Normalized == "" {
 		return snapshotError("normalized destination is empty")
 	}
 
 	switch rule.RuleType {
-	case denyRuleTypeHost:
+	case destinationRuleTypeHost:
 		return validateNormalizedHost(rule.Normalized, true)
-	case denyRuleTypeHostSuffix:
+	case destinationRuleTypeHostSuffix:
 		return validateNormalizedHost(rule.Normalized, false)
-	case denyRuleTypeCNAMESuffix:
+	case destinationRuleTypeCNAMESuffix:
 		return validateNormalizedHost(rule.Normalized, false)
-	case denyRuleTypeCIDR, denyRuleTypePrivateRange:
+	case destinationRuleTypeCIDR, destinationRuleTypePrivateRange:
 		return validateNormalizedCIDR(rule.Normalized, rule.RuleType)
-	case denyRuleTypeIP, denyRuleTypeMetadataIP:
+	case destinationRuleTypeIP, destinationRuleTypeMetadataIP:
 		return validateNormalizedIP(rule.Normalized, rule.RuleType)
 	default:
 		return snapshotError("unsupported rule_type")
@@ -205,7 +205,7 @@ func validateNormalizedCIDR(value, ruleType string) error {
 		return snapshotError("CIDR normalization is invalid")
 	}
 
-	if ruleType == denyRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
+	if ruleType == destinationRuleTypePrivateRange && !prefix.Addr().IsPrivate() {
 		return snapshotError("private_range must be a private CIDR")
 	}
 
@@ -218,7 +218,7 @@ func validateNormalizedIP(value, ruleType string) error {
 		return snapshotError("IP normalization is invalid")
 	}
 
-	if ruleType == denyRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
+	if ruleType == destinationRuleTypeMetadataIP && !netpolicy.IsMetadataIP(addr) {
 		return snapshotError("IP normalization is invalid")
 	}
 
@@ -226,7 +226,7 @@ func validateNormalizedIP(value, ruleType string) error {
 }
 
 // NormalizeHostPattern is the single canonical normalizer for raw destination
-// hosts (deny patterns, target hosts, and request URL hosts). It lowercases, trims
+// hosts (destination rule patterns, target hosts, and request URL hosts). It lowercases, trims
 // surrounding space and a single trailing dot, rejects empty hosts or hosts with
 // embedded whitespace/slashes, unmaps IPv4-mapped IPv6 literals, verifies IDNA with
 // a 253-byte cap, and validates hostname labels. The returned string is the exact

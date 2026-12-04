@@ -52,7 +52,7 @@ const (
 	AuthFailure ErrorCode = 1
 	// InvalidRequest is returned when the request is malformed or incomplete.
 	InvalidRequest ErrorCode = 6
-	// DestinationDenied is returned when a deny rule matches the request.
+	// DestinationDenied is returned when a destination rule denies the request.
 	DestinationDenied ErrorCode = 7
 	// HeaderInjectionFailed is returned when a Control-resolved injection operation is invalid.
 	HeaderInjectionFailed ErrorCode = 8

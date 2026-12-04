@@ -45,7 +45,7 @@ const (
 	routingSessionID     = "session-1"
 	routingFallbackID    = "fallback"
 	routingPreferredID   = "preferred"
-	routingHostPoolID    = denyRuleTypeHost
+	routingHostPoolID    = destinationRuleTypeHost
 	routingCountryID     = "country"
 	routingRegionTag     = "region:au"
 	routingWorkerB       = "worker-b"

@@ -11,23 +11,23 @@ import (
 )
 
 const (
-	denyRuleTypeHost            = "host"
-	denyRuleTypeHostSuffix      = "host_suffix"
-	denyRuleTypeCIDR            = "cidr"
-	denyRuleTypeIP              = "ip"
-	denyRuleTypeCNAMESuffix     = "cname_suffix"
-	denyRuleTypeMetadataIP      = "metadata_ip"
-	denyRuleTypePrivateRange    = "private_range"
-	denyRuleActionDeny          = "deny"
-	denyRuleActionAllowOverride = "allow_override"
-	injectionOpSet              = "set"
-	injectionOpAppend           = "append"
-	injectionOpRemove           = "remove"
+	destinationRuleTypeHost            = "host"
+	destinationRuleTypeHostSuffix      = "host_suffix"
+	destinationRuleTypeCIDR            = "cidr"
+	destinationRuleTypeIP              = "ip"
+	destinationRuleTypeCNAMESuffix     = "cname_suffix"
+	destinationRuleTypeMetadataIP      = "metadata_ip"
+	destinationRuleTypePrivateRange    = "private_range"
+	destinationRuleActionDeny          = "deny"
+	destinationRuleActionAllowOverride = "allow_override"
+	injectionOpSet                     = "set"
+	injectionOpAppend                  = "append"
+	injectionOpRemove                  = "remove"
 )
 
 var (
-	denyRuleCIDRTypes = map[string]bool{denyRuleTypeCIDR: true, denyRuleTypeIP: true, denyRuleTypeMetadataIP: true, denyRuleTypePrivateRange: true}
-	denyRuleHostTypes = map[string]bool{denyRuleTypeHost: true, denyRuleTypeHostSuffix: true}
+	destinationRuleCIDRTypes = map[string]bool{destinationRuleTypeCIDR: true, destinationRuleTypeIP: true, destinationRuleTypeMetadataIP: true, destinationRuleTypePrivateRange: true}
+	destinationRuleHostTypes = map[string]bool{destinationRuleTypeHost: true, destinationRuleTypeHostSuffix: true}
 )
 
 // This file resolves the static deployment's destination safety policy.
@@ -43,7 +43,7 @@ const (
 // is captured at request start. TargetURL must already be validated.
 type DestinationPolicyRequest struct {
 	Snapshot                    config.Snapshot
-	compiledDeny                *compiledDenyPolicy
+	compiledPolicy              *compiledDestinationPolicy
 	normalizedTargetHost        string
 	TargetURL                   *url.URL
 	RequestedFingerprintProfile string // empty means baseline transport
@@ -72,7 +72,7 @@ type DestinationPolicyResult struct {
 	FingerprintProfile  string
 }
 
-// ResolveDestinationPolicy validates the target host against deny rules,
+// ResolveDestinationPolicy validates the target host against destination rules,
 // resolves ordered header-injection operations, validates the fingerprint
 // profile, and selects a destination-resolution mode. It returns a
 // *ValidationError using the canonical registry codes (invalid_request,
@@ -89,9 +89,9 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		return nil, verr
 	}
 
-	compiled := denyPolicyForRequest(req)
+	compiled := destinationPolicyForRequest(req)
 
-	verr = evaluateHostDeny(host, compiled.hostRules)
+	verr = evaluateHostRules(host, compiled.hostRules)
 	if verr != nil {
 		return nil, verr
 	}
@@ -144,12 +144,12 @@ func destinationRequestHost(req DestinationPolicyRequest) (string, netip.Addr, b
 	return req.normalizedTargetHost, addr, err == nil, nil
 }
 
-func denyPolicyForRequest(req DestinationPolicyRequest) *compiledDenyPolicy {
-	if req.compiledDeny != nil {
-		return req.compiledDeny
+func destinationPolicyForRequest(req DestinationPolicyRequest) *compiledDestinationPolicy {
+	if req.compiledPolicy != nil {
+		return req.compiledPolicy
 	}
 
-	prepared := compileDenyRules(req.Snapshot.DenyRules)
+	prepared := compileDestinationRules(req.Snapshot.DestinationRules)
 
 	return &prepared
 }
@@ -178,18 +178,18 @@ func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError
 	return hostname, parsed, isLiteralIP, nil
 }
 
-// compiledDenyPolicy holds deny data compiled for one cache generation.
-type compiledDenyPolicy struct {
+// compiledDestinationPolicy holds destination-rule data compiled for one cache generation.
+type compiledDestinationPolicy struct {
 	deniedCIDRs         []string
 	allowedCIDRs        []string
 	deniedCIDRPrefixes  []netip.Prefix
 	allowedCIDRPrefixes []netip.Prefix
 	deniedHostSuffixes  []string
 	deniedCNAMESuffixes []string
-	hostRules           []config.DenyRule
+	hostRules           []config.DestinationRule
 }
 
-// compileDenyRules partitions deployment deny rules into the bundle fields
+// compileDestinationRules partitions deployment destination rules into the bundle fields
 // Egress consumes. cidr/metadata_ip/private_range all compile into the same
 // denied/allowed CIDR sets (docs/architecture.md: they differ from "cidr" only in
 // admin-facing label, not enforcement). host/host_suffix and cname_suffix
@@ -199,9 +199,9 @@ type compiledDenyPolicy struct {
 // concept (docs/architecture.md "Egress performs final resolved-IP validation" —
 // cname can only be evaluated post-resolution, so cname_suffix rules are
 // never evaluated Control-side the way host/host_suffix are in
-// evaluateHostDeny).
-func compileDenyRules(rules []config.DenyRule) compiledDenyPolicy {
-	compiled := compiledDenyPolicy{}
+// evaluateHostRules).
+func compileDestinationRules(rules []config.DestinationRule) compiledDestinationPolicy {
+	compiled := compiledDestinationPolicy{}
 
 	var deniedCidrs, allowedCidrs []string
 
@@ -213,17 +213,17 @@ func compileDenyRules(rules []config.DenyRule) compiledDenyPolicy {
 		}
 
 		switch {
-		case denyRuleCIDRTypes[r.RuleType]:
-			deniedCidrs, allowedCidrs = compileCIDRDenyRule(r, deniedCidrs, allowedCidrs)
-		case denyRuleHostTypes[r.RuleType]:
+		case destinationRuleCIDRTypes[r.RuleType]:
+			deniedCidrs, allowedCidrs = compileCIDRRule(r, deniedCidrs, allowedCidrs)
+		case destinationRuleHostTypes[r.RuleType]:
 			compiled.hostRules = append(compiled.hostRules, r)
-			if r.Action == denyRuleActionAllowOverride {
+			if r.Action == destinationRuleActionAllowOverride {
 				allowedHostVals = append(allowedHostVals, r.Normalized)
 			} else {
 				deniedHostVals = append(deniedHostVals, r.Normalized)
 			}
-		case r.RuleType == denyRuleTypeCNAMESuffix:
-			if r.Action == denyRuleActionAllowOverride {
+		case r.RuleType == destinationRuleTypeCNAMESuffix:
+			if r.Action == destinationRuleActionAllowOverride {
 				allowedCnameVals = append(allowedCnameVals, r.Normalized)
 			} else {
 				deniedCnameVals = append(deniedCnameVals, r.Normalized)
@@ -272,13 +272,13 @@ func subtractOverrides(denied, allowed []string) []string {
 	return out
 }
 
-func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) ([]string, []string) {
+func compileCIDRRule(r config.DestinationRule, deniedCidrs, allowedCidrs []string) ([]string, []string) {
 	value := r.Normalized
 	if value == "" {
 		return deniedCidrs, allowedCidrs
 	}
 
-	if r.RuleType == denyRuleTypeIP {
+	if r.RuleType == destinationRuleTypeIP {
 		addr, err := netip.ParseAddr(value)
 		if err != nil {
 			return deniedCidrs, allowedCidrs
@@ -287,28 +287,29 @@ func compileCIDRDenyRule(r config.DenyRule, deniedCidrs, allowedCidrs []string) 
 		value = netip.PrefixFrom(addr, addr.BitLen()).String()
 	}
 
-	if r.Action == denyRuleActionAllowOverride {
+	if r.Action == destinationRuleActionAllowOverride {
 		return deniedCidrs, append(allowedCidrs, value)
 	}
 
 	return append(deniedCidrs, value), allowedCidrs
 }
 
-// evaluateHostDeny rejects the request when host matches an enabled
-// host/host_suffix deny rule that has no matching enabled allow_override rule
-// (docs/architecture.md "Destination Deny Normalization"). host matches exactly;
+// evaluateHostRules rejects the request when the host matches an enabled
+// host/host_suffix rule with a deny action and no matching enabled
+// allow_override rule (docs/architecture.md "Destination Deny Normalization").
+// host matches exactly;
 // host_suffix additionally matches subdomains through the shared netpolicy
 // suffix predicate.
-func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
+func evaluateHostRules(host string, rules []config.DestinationRule) *ValidationError {
 	denied := false
 	allowed := false
 
 	for _, r := range rules {
-		if !r.Enabled || !denyRuleHostTypes[r.RuleType] || !hostMatchesDenyRule(host, r) {
+		if !r.Enabled || !destinationRuleHostTypes[r.RuleType] || !hostMatchesRule(host, r) {
 			continue
 		}
 
-		if r.Action == denyRuleActionAllowOverride {
+		if r.Action == destinationRuleActionAllowOverride {
 			allowed = true
 		} else {
 			denied = true
@@ -322,8 +323,8 @@ func evaluateHostDeny(host string, rules []config.DenyRule) *ValidationError {
 	return nil
 }
 
-func hostMatchesDenyRule(host string, r config.DenyRule) bool {
-	if r.RuleType == denyRuleTypeHostSuffix {
+func hostMatchesRule(host string, r config.DestinationRule) bool {
+	if r.RuleType == destinationRuleTypeHostSuffix {
 		return netpolicy.HostMatchesSuffix(host, r.Normalized)
 	}
 

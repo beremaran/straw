@@ -505,7 +505,7 @@ func normalizeHostname(host string) (string, error) {
 	}
 
 	// Canonical IDNA normalization (shared with PrepareSnapshot): the same
-	// normalized identity flows to deny matching for every host.
+	// normalized identity flows to destination-rule matching for every host.
 	return config.NormalizeHostPattern(host)
 }
 

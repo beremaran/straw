@@ -145,21 +145,21 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndReplacesDerivedValues(t *te
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
-	s.DenyRules = []DenyRule{
-		{ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", Normalized: "stale"},
-		{ID: "suffix-rule", RuleType: denyRuleTypeHostSuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: "*.Example.COM"},
-		{ID: "cidr-rule", RuleType: denyRuleTypeCIDR, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.168.1.42/24"},
-		{ID: "ip-rule", RuleType: denyRuleTypeIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "192.0.2.1"},
-		{ID: "cname-rule", RuleType: denyRuleTypeCNAMESuffix, Action: denyRuleActionDeny, Enabled: true, RawPattern: ".Cdn.Example"},
-		{ID: "private-rule", RuleType: denyRuleTypePrivateRange, Action: denyRuleActionDeny, Enabled: true, RawPattern: "10.0.0.0/8"},
-		{ID: "metadata-rule", RuleType: denyRuleTypeMetadataIP, Action: denyRuleActionDeny, Enabled: true, RawPattern: "169.254.169.254"},
+	s.DestinationRules = []DestinationRule{
+		{ID: testDestinationHostRuleID, RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "BÜCHER.Example.", Normalized: "stale"},
+		{ID: "suffix-rule", RuleType: destinationRuleTypeHostSuffix, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "*.Example.COM"},
+		{ID: "cidr-rule", RuleType: destinationRuleTypeCIDR, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "192.168.1.42/24"},
+		{ID: "ip-rule", RuleType: destinationRuleTypeIP, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "192.0.2.1"},
+		{ID: "cname-rule", RuleType: destinationRuleTypeCNAMESuffix, Action: destinationRuleActionDeny, Enabled: true, RawPattern: ".Cdn.Example"},
+		{ID: "private-rule", RuleType: destinationRuleTypePrivateRange, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "10.0.0.0/8"},
+		{ID: "metadata-rule", RuleType: destinationRuleTypeMetadataIP, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "169.254.169.254"},
 	}
 
 	prepared, err := PrepareSnapshot(s)
 	if err != nil {
 		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
-	want := []DenyRule{
+	want := []DestinationRule{
 		{ID: testDestinationHostRuleID, Normalized: "xn--bcher-kva.example"},
 		{ID: "suffix-rule", Normalized: "example.com"},
 		{ID: "cidr-rule", Normalized: "192.168.1.0/24"},
@@ -168,7 +168,7 @@ func TestPrepareSnapshotNormalizesDestinationRulesAndReplacesDerivedValues(t *te
 		{ID: "private-rule", Normalized: "10.0.0.0/8"},
 		{ID: "metadata-rule", Normalized: "169.254.169.254"},
 	}
-	for i, rule := range prepared.DenyRules {
+	for i, rule := range prepared.DestinationRules {
 		if rule.ID != want[i].ID || rule.Normalized != want[i].Normalized {
 			t.Fatalf("rule %q = %+v, want derived value from %+v", rule.ID, rule, want[i])
 		}
@@ -179,8 +179,8 @@ func TestPrepareSnapshotRejectsNormalizedOnlyDestinationInput(t *testing.T) {
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
-	s.DenyRules = []DenyRule{{
-		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, Normalized: "blocked.example",
+	s.DestinationRules = []DestinationRule{{
+		ID: testDestinationHostRuleID, RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, Normalized: "blocked.example",
 	}}
 
 	_, err := PrepareSnapshot(s)
@@ -204,8 +204,8 @@ func TestPreparedDestinationRuleUsesSingleNormalizedJSONField(t *testing.T) {
 	t.Parallel()
 
 	s := validRuntimeSnapshot()
-	s.DenyRules = []DenyRule{{
-		ID: testDestinationHostRuleID, RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, Enabled: true, RawPattern: "Blocked.Example.",
+	s.DestinationRules = []DestinationRule{{
+		ID: testDestinationHostRuleID, RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, Enabled: true, RawPattern: "Blocked.Example.",
 	}}
 
 	prepared, err := PrepareSnapshot(s)
@@ -219,20 +219,20 @@ func TestPreparedDestinationRuleUsesSingleNormalizedJSONField(t *testing.T) {
 	}
 
 	var wire struct {
-		DenyRules []map[string]json.RawMessage `json:"destination_policy"`
+		DestinationRules []map[string]json.RawMessage `json:"destination_policy"`
 	}
 	err = json.Unmarshal(raw, &wire)
 	if err != nil {
 		t.Fatalf("json.Unmarshal() error = %v", err)
 	}
-	if len(wire.DenyRules) != 1 {
-		t.Fatalf("destination_policy count = %d, want 1", len(wire.DenyRules))
+	if len(wire.DestinationRules) != 1 {
+		t.Fatalf("destination_policy count = %d, want 1", len(wire.DestinationRules))
 	}
-	if got := string(wire.DenyRules[0]["normalized"]); got != `"blocked.example"` {
+	if got := string(wire.DestinationRules[0]["normalized"]); got != `"blocked.example"` {
 		t.Fatalf("normalized JSON value = %s, want %q", got, "blocked.example")
 	}
 	for _, oldField := range []string{"normalized_host", "normalized_cidr", "normalized_ip", "normalized_name"} {
-		if _, exists := wire.DenyRules[0][oldField]; exists {
+		if _, exists := wire.DestinationRules[0][oldField]; exists {
 			t.Errorf("destination_policy still contains legacy field %q", oldField)
 		}
 	}
@@ -256,13 +256,13 @@ func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 		"sticky coherence": func(s *Snapshot) { s.RoutingRules[0].AllowStickyFallback = true },
 		"pool semantics":   func(s *Snapshot) { s.ExecutorPools[0].AllowedCountries = []string{"AU", "AU"} },
 		"destination host": func(s *Snapshot) {
-			s.DenyRules = []DenyRule{{ID: "d", RuleType: denyRuleTypeHost, Action: denyRuleActionDeny, RawPattern: "https://bad.example"}}
+			s.DestinationRules = []DestinationRule{{ID: "d", RuleType: destinationRuleTypeHost, Action: destinationRuleActionDeny, RawPattern: "https://bad.example"}}
 		},
 		"destination cidr": func(s *Snapshot) {
-			s.DenyRules = []DenyRule{{ID: "d", RuleType: "cidr", Action: "deny", RawPattern: "not-a-cidr"}}
+			s.DestinationRules = []DestinationRule{{ID: "d", RuleType: "cidr", Action: "deny", RawPattern: "not-a-cidr"}}
 		},
 		"destination metadata": func(s *Snapshot) {
-			s.DenyRules = []DenyRule{{ID: "d", RuleType: "metadata_ip", Action: "deny", RawPattern: "not-an-ip"}}
+			s.DestinationRules = []DestinationRule{{ID: "d", RuleType: "metadata_ip", Action: "deny", RawPattern: "not-an-ip"}}
 		},
 		"injection operation": func(s *Snapshot) {
 			s.InjectionPolicies = []InjectionPolicy{{ID: "p", Enabled: true, Operations: []InjectionOperation{{Op: "replace", HeaderName: testSnapshotInjectionHeaderName}}}}
