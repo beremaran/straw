@@ -89,8 +89,8 @@ The supported development stack is in `deploy/local`; `deploy/production` is an 
 ## Project status
 
 Straw is pre-1.0. The REST request API and HTTP/HTTPS proxy ingress are the primary supported surfaces; custom-worker
-protocol packages are more likely to change between minor releases. See [ROADMAP.md](ROADMAP.md) and
-[CHANGELOG.md](CHANGELOG.md).
+protocol packages are more likely to change between minor releases. See [ROADMAP.md](ROADMAP.md) and the
+root [CHANGELOG.md](../CHANGELOG.md).
 
 ## License
 

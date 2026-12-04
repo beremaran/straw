@@ -44,8 +44,8 @@ published libraries.
 
 A change to `proto/` reaches every consumer in the same commit.
 
-The protocol and generated Go and Python binding release history is in
-[`proto/CHANGELOG.md`](proto/CHANGELOG.md). Binding packages do not ship separate changelogs.
+All release history is in [`CHANGELOG.md`](CHANGELOG.md), one section per project. Binding packages do not ship
+separate changelogs.
 
 Compatibility rules for protocol, SDK, and runtime releases live in [COMPATIBILITY.md](COMPATIBILITY.md).
 
@@ -118,8 +118,8 @@ dependency pins with `scripts/check-published-deps.sh`. Release bindings before
 an SDK when its pinned dependency changes. Cutting a project's tag updates the
 supported matrix in [COMPATIBILITY.md](COMPATIBILITY.md) in the same commit. The
 server release uses workspace
-sources, so it does not depend on released SDK or bindings tags. Record protocol
-and binding release notes in [`proto/CHANGELOG.md`](proto/CHANGELOG.md).
+sources, so it does not depend on released SDK or bindings tags. Record release notes in
+[`CHANGELOG.md`](CHANGELOG.md).
 
 To install:
 

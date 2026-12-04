@@ -28,7 +28,7 @@ required backing service; do not add tenants, RBAC, quotas, billing, or required
 - Keep changes inside the requested outcome and existing package boundaries.
 - Prefer the standard library and existing dependencies. Stop before adding a dependency.
 - Add the smallest test that fails for real behavior, then the smallest implementation that passes.
-- Update public docs and `CHANGELOG.md` when behavior changes.
+- Update public docs and the root `CHANGELOG.md` when behavior changes.
 - Preserve user changes in a dirty worktree.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 

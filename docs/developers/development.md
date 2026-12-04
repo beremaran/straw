@@ -100,7 +100,7 @@ verification, and the compatibility or operational effects. Never bypass hooks w
 
 A change to `proto/` reaches every consumer in the same commit:
 
-1. Edit the protocol in `proto/` — schema, conformance fixtures, and `proto/CHANGELOG.md`
+1. Edit the protocol in `proto/` — schema, conformance fixtures, and the root `CHANGELOG.md`
    together.
 2. Regenerate the bindings from the repository root: `make generate`.
 3. Commit the regenerated bindings in the same commit. Never edit generated files

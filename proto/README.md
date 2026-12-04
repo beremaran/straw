@@ -21,4 +21,4 @@ gate skips with a message instead of failing.
 `v0.x` tags are reproducible source snapshots; compatibility rules and the supported matrix are documented in
 [root compatibility policy](../COMPATIBILITY.md).
 
-Protocol and generated Go and Python binding release history is in [`CHANGELOG.md`](CHANGELOG.md).
+Protocol and generated Go and Python binding release history is in the root [`CHANGELOG.md`](../CHANGELOG.md).
