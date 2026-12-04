@@ -24,9 +24,9 @@ commit pushed with the checks green.
 
 ## Recorded decisions and reference pages
 
-- [ADR 0001: one deployment is one trust boundary](decisions/0001-deployment-trust-boundary.md)
-- [ADR 0002: NATS is the only required service](decisions/0002-required-and-optional-services.md)
-- [ADR 0003: ordered headers and bounded protocol streams](decisions/0003-protocol-and-stream-invariants.md)
-- [ADR 0004: JetStream runtime state and receipt verification](decisions/0004-runtime-state-and-receipts.md)
+- [ADR 0001: one deployment is one trust boundary](../adr/0001-deployment-trust-boundary.md)
+- [ADR 0002: NATS is the only required service](../adr/0002-required-and-optional-services.md)
+- [ADR 0003: ordered headers and bounded protocol streams](../adr/0003-protocol-and-stream-invariants.md)
+- [ADR 0004: JetStream runtime state and receipt verification](../adr/0004-runtime-state-and-receipts.md)
 - [Verification strategy](test-strategy.md) — CI jobs and manual checks
 - [Documentation policy](documentation-policy.md) — reporting documentation issues and the analytics policy

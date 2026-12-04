@@ -83,9 +83,9 @@ the operator.
 - [Development and contribution guide](developers/development.md) — setup, workflow, and cross-project flow
 - [Verification strategy](developers/test-strategy.md) — what the CI checks prove
 - [Documentation policy](developers/documentation-policy.md) — reporting documentation issues
-- [ADR 0001: one deployment is one trust boundary](developers/decisions/0001-deployment-trust-boundary.md)
-- [ADR 0002: NATS is the only required service](developers/decisions/0002-required-and-optional-services.md)
-- [ADR 0003: ordered headers and bounded protocol streams](developers/decisions/0003-protocol-and-stream-invariants.md)
-- [ADR 0004: JetStream runtime state and receipt verification](developers/decisions/0004-runtime-state-and-receipts.md)
+- [ADR 0001: one deployment is one trust boundary](adr/0001-deployment-trust-boundary.md)
+- [ADR 0002: NATS is the only required service](adr/0002-required-and-optional-services.md)
+- [ADR 0003: ordered headers and bounded protocol streams](adr/0003-protocol-and-stream-invariants.md)
+- [ADR 0004: JetStream runtime state and receipt verification](adr/0004-runtime-state-and-receipts.md)
 
 The source is available under the [MIT License](../LICENSE).
