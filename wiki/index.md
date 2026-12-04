@@ -26,6 +26,11 @@ where it concerns code, pinned to a commit. Sources (subagent reports, PRs, issu
   - [SDKs map](maps/sdks-map.md) — sdks/go + sdks/python surface, parity, coupling, pin hygiene.
   - [Toolchain & CI map](maps/toolchain-ci-map.md) — machine-enforced constraints, CI job graph, gaps.
 
+## Triage
+
+- [Triage index](triage/index.md) — tracker access rules, including the label-filter trap, plus standing facts about the triage surface.
+- [Triage pass 2026-12-04](triage/2026-12-04.md) — first full pass over the `needs-triage` backlog: 15 issues, six area workers, outcomes and environment findings.
+
 ## Decisions
 
 - [2026-11-27 sprint decisions](decisions/2026-11-27-sprint-decisions.md) — delivery mode, branch pruning, wiki location, releases deferred.
