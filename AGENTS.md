@@ -44,3 +44,17 @@ Tag `<project-path>/v<version>` on `main`. Release `bindings/*`, then `sdks/*`, 
 - Never edit generated files (`*.pb.go`, `*_pb2.py`, `*_pb2.pyi`). Change `proto/` and regenerate.
 - Never use `git commit --no-verify`, lint suppressions, or `.golangci.yml` changes to evade findings.
 - Report vulnerabilities through `SECURITY.md`, never a public issue.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live on Forgejo (`straw/straw-monorepo` at git.kwilabs.net), driven by the `fj` CLI; labels go through the Forgejo REST API. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
