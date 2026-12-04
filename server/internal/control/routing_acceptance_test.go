@@ -60,7 +60,7 @@ func (d *ingressRouteAcceptanceDispatcher) decide(ctx context.Context, in Dispat
 	return outcome
 }
 
-func TestIngressAdaptersUseEquivalentRoutingDecisions(t *testing.T) {
+func TestIngressAdaptersProduceEquivalentAssignments(t *testing.T) {
 	snapshot := config.NewSnapshot(7)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: routingSharedPoolID, ExecutorType: errorCategoryEgress, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{
