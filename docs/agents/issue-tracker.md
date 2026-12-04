@@ -47,6 +47,7 @@ TOKEN=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['hosts'][
 - `fj issue edit <n> labels --add` fails on a label that does not exist — create it via the API first, then add.
 - `fj issue view <n>` shows no comment bodies; read them with `GET /api/v1/repos/straw/straw-monorepo/issues/<n>/comments`.
 - `fj issue search -l <label>` with a label that does not exist returns every issue (a false count). Check the label exists before trusting the count.
+- With a YAML template, `fj issue create --template <name> --body-file <file>` expects the generated *form* format — textareas as `~~~~~ markdown … ~~~~~` blocks, checkbox lines verbatim including `(required)` — not the final rendered markdown; anything else fails with "unexpected content on line N / modified content". Capture the form by running create without a body under an `EDITOR` that copies its argument file and exits nonzero (aborts, no issue created), then fill only the entry fields.
 
 ## Pull requests as a triage surface
 
