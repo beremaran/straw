@@ -6,6 +6,18 @@ run from inside a clone (`fj` infers the repo from `git remote`).
 
 Labels are managed via the Forgejo REST API: the `fj` CLI has no label subcommand.
 
+## Authentication for the REST API
+
+The `fj` CLI stores one token per host in its config file. Read it and pass it as `Authorization: token <TOKEN>`:
+
+- **macOS**: `~/Library/Application Support/forgejo-cli.forgejo-cli/keys.json` → `.hosts["git.kwilabs.net"].token`
+- **Linux**: `<TODO — unverified; expected at $XDG_DATA_HOME (default ~/.local/share)/forgejo-cli.forgejo-cli/keys.json, same JSON shape>`
+
+```sh
+FJ_KEYS="$HOME/Library/Application Support/forgejo-cli.forgejo-cli/keys.json"  # macOS path; on Linux see above
+TOKEN=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['hosts']['git.kwilabs.net']['token'])" "$FJ_KEYS")
+```
+
 ## Conventions
 
 - **Create an issue**: `fj issue create "Title" --body "..."` (or `--body-file <file>` for long bodies).
