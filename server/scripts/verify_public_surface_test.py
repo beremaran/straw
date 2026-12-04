@@ -88,6 +88,27 @@ class ForwardProblemTest(unittest.TestCase):
         self.assertEqual(CHECK.forward_problems("docs mention url", {"flag": {"url"}, "metric": set()}), [])
 
 
+class AgentDocsScopeTest(unittest.TestCase):
+    def test_agent_docs_are_out_of_scope(self):
+        import tempfile
+
+        original = CHECK.DOCS_ROOT
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "agents").mkdir()
+            (root / "operators").mkdir()
+            (root / "agents" / "tracker.md").write_text("Use `--add` and `GET /api/v1/external/x`.\n")
+            (root / "operators" / "ops.md").write_text("Operate the stack day to day.\n")
+
+            CHECK.DOCS_ROOT = root
+            try:
+                self.assertEqual([path.name for path in sorted(CHECK.doc_paths())], ["ops.md"])
+                # The agent doc's external-tool claims must not reach the claim parsers.
+                self.assertEqual(CHECK.reverse_problems(CHECK.read_docs(), {}, set()), [])
+            finally:
+                CHECK.DOCS_ROOT = original
+
+
 class ConsistencyTest(unittest.TestCase):
     def test_current_tree_is_consistent(self):
         CHECK.main()

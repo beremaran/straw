@@ -19,8 +19,14 @@ FLAG_ALLOWLIST = {"help", "h", "no-verify", "proxy-header", "data-binary", "v"}
 TOKEN = r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*"  # snake_case convention for metric and error-code names
 
 
+def doc_paths():
+    # docs/agents documents external tooling (the fj CLI, the Forgejo REST API) for agents,
+    # not Straw's public surface; its backticked flags and routes must not be checked.
+    return [path for path in DOCS_ROOT.rglob("*.md") if "agents" not in path.relative_to(DOCS_ROOT).parts]
+
+
 def read_docs():
-    return "\n".join(path.read_text() for path in DOCS_ROOT.rglob("*.md"))
+    return "\n".join(path.read_text() for path in doc_paths())
 
 
 def read_sources():
