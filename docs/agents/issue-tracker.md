@@ -35,6 +35,7 @@ TOKEN=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['hosts'][
 - **Labels — list / create (API)**:
   - List: `GET https://git.kwilabs.net/api/v1/repos/straw/straw-monorepo/labels`
   - Create: `POST https://git.kwilabs.net/api/v1/repos/straw/straw-monorepo/labels` with JSON body `{"name": "...", "color": "..."}`.
+  - Apply via API (when `fj` is unavailable): `POST .../repos/straw/straw-monorepo/issues/<n>/labels` with `{"labels": ["a", "b"]}` replaces the set. Verified: the `labels` field on `PATCH .../issues/<n>` is silently ignored.
 - **Blocking**: Forgejo issue dependencies, the canonical UI-visible representation.
   Add an edge with `fj issue depend add <child> <blocker>` (or from the blocker's side,
   `fj issue block add <blocker> <child>`). Inspect with `fj issue depend list <n>`.
