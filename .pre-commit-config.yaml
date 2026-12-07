@@ -18,3 +18,8 @@ repos:
         entry: make check-generated
         language: system
         files: ^(proto|bindings)
+      - id: no-comments
+        name: no comments allowed
+        entry: python3 scripts/check-no-comments.py
+        language: system
+        pass_filenames: false
