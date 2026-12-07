@@ -5,11 +5,6 @@ check:
 	buf lint
 	@for fixture in conformance/fixtures/v1/*.json; do python3 -m json.tool "$$fixture" >/dev/null; done
 
-# breaking: enforce the declared FILE breaking rules against a base state of
-# proto/. No proto tags exist (proto ships inside bindings), so BASE is always
-# a git ref: it defaults to HEAD^ (the commit before HEAD). When the base ref
-# is unavailable (first push / first commit), the gate skips with a message
-# instead of failing.
 breaking:
 	@if [ "$(origin BASE)" = "command line" ] && [ -z "$(BASE)" ]; then \
 		echo "proto: BASE is explicitly empty — pass a real git ref (BASE=<ref>)" >&2; \

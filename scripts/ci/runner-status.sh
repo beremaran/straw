@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# Report the Forgejo Actions runner state for this repository from the
-# anonymous read API (no token needed). The instance does not expose a
-# runners endpoint anonymously, so the state is inferred from the ten
-# newest runs: a run in "running", "success", or "failure" whose updated
-# timestamp is within the last 24 hours is evidence of an active runner.
-# Stale runs (including ones left "running" by a dead runner) do not count.
-# The API ignores its limit parameter, so the newest ten are taken client-side.
 set -euo pipefail
 
 BASE_URL="${FORGEJO_URL:-https://git.kwilabs.net}/api/v1"

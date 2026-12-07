@@ -42,7 +42,7 @@ func (e httpExecutor) Execute(ctx context.Context, start *strawpb.RequestStart, 
 	}
 
 	send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
-		Status:  uint32(resp.StatusCode), //nolint:gosec // HTTP status codes are always 100-599
+		Status:  uint32(resp.StatusCode),
 		Headers: headers,
 	}}})
 

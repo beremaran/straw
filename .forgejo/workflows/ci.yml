@@ -5,7 +5,6 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # Manual dispatch for on-demand runs (e.g. re-testing `stack`).
   workflow_dispatch:
 
 permissions:
@@ -16,31 +15,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # All three check jobs run on every push, pull request, and manual dispatch.
-  # Path filters exist only under the top-level triggers in the Actions
-  # schema; a job-level `paths:` key is not part of it and was silently
-  # ignored here (a wiki-only push still dispatched all three jobs), so no
-  # path filtering is attempted. The repo is small enough that a full run on
-  # every change is acceptable. `ok` aggregates only the `libraries` and
-  # `server` jobs, treats a skipped job as a pass, and stays the required
-  # check; `stack` is advisory until it proves stable on the live runner, so
-  # its result does not reach `ok`.
-  #
-  # The `libraries` job also runs a proto FILE breaking gate (see its "Proto
-  # FILE breaking gate" step): on pushes it compares against the event
-  # before-sha (falling back to HEAD^), on pull requests against the
-  # merge-base with the base branch, skipping when no base exists.
-  #
-  # Restore runs on every job. Save runs only on pushes to main: on this
-  # runner a save took 3 to 8 minutes, and a restore took 1 to 3 seconds.
   libraries:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 2
-      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: .tool-versions
           cache: false
@@ -48,7 +30,7 @@ jobs:
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
       - id: go-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ${{ env.GOCACHE }}
@@ -56,15 +38,11 @@ jobs:
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
       - id: tools-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - run: scripts/ci/install-tools.sh
-      # Enforce proto/ FILE breaking rules: on pushes, compare against the event
-      # before-sha (falling back to HEAD^ — fetch-depth is >= 2); on pull
-      # requests, compare against the merge-base with the base branch. Skips
-      # when the base is unavailable (e.g. the first push).
       - name: Proto FILE breaking gate
         run: |
           base=""
@@ -86,7 +64,7 @@ jobs:
             echo "proto: no base ref available (first push?) — skipping breaking gate"
           fi
       - id: uv-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ~/.cache/uv
@@ -94,12 +72,6 @@ jobs:
           key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
       - run: make check-libraries
-      # Enforce that each public SDK still builds and tests against the tagged,
-      # released versions it pins for in-repo dependencies (outside the Go/uv
-      # workspaces), the way an SDK user installing from the registry gets it.
-      # A bad pin fails here instead of at release time. The step's network
-      # fetches land in GOMODCACHE and ~/.cache/uv, which the cache save steps
-      # below persist for later runs.
       - run: make published-deps-check
       - name: Python bounds the SDK supports
         run: |
@@ -109,19 +81,19 @@ jobs:
             done
           done
       - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ${{ env.GOCACHE }}
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
       - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ~/.cache/uv
@@ -132,8 +104,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: .tool-versions
           cache: false
@@ -141,7 +113,7 @@ jobs:
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
       - id: go-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ${{ env.GOCACHE }}
@@ -149,7 +121,7 @@ jobs:
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
       - id: tools-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
@@ -159,31 +131,24 @@ jobs:
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
       - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: |
             ${{ env.GOCACHE }}
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
       - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f # v3.4.3
+        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
           path: ~/.local/bin
           key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
-  # Boots the local Compose stack and exercises real traffic: one request
-  # through the REST API, one CONNECT tunnel through the forward-proxy
-  # ingress, and the shipped curl and CLI examples from server/examples. The
-  # docker runner mounts the host Docker socket but ships no Docker CLI or
-  # Go; install-docker.sh adds the Docker CLI, the setup-go action adds Go
-  # (the CLI example builds server/cmd/straw), and stack-smoke.sh provides
-  # the compose plugin.
   stack:
     runs-on: docker
     timeout-minutes: 20
     steps:
-      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+      - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
         with:
           go-version-file: .tool-versions
           cache-dependency-path: '**/go.sum'

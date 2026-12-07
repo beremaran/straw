@@ -1,16 +1,12 @@
 import json
-import os
 import socket
-import sys
 import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
-from straw import (  # noqa: E402
+from straw import (
     APIError,
     BodyMode,
     Client,

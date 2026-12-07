@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# Checks and publishes the project named by a release tag,
-# <project-path>/v<version>, to the straw package registry on git.kwilabs.net.
-# A tag must sit on main, and the project's own checks must pass on it,
-# including an SDK build against the in-repo versions it pins.
-# Usage: release.sh <tag>
 set -euo pipefail
 
 tag=$1
@@ -26,14 +21,10 @@ require_version() {
 }
 
 docker_login() {
-  # Release images are multiarch, so this also sets up binfmt + a builder.
   INSTALL_DOCKER_MULTIARCH=1 "$root/scripts/ci/install-docker.sh"
   echo "$PACKAGES_TOKEN" | docker login "$host" -u "$PACKAGES_USER" --password-stdin
 }
 
-# Go modules are fetched from the tag itself. git.kwilabs.net has no public DNS
-# record, so the public proxy and checksum database cannot reach it. Fetching
-# the version directly proves the tag resolves as a module.
 publish_go() {
   make -C "$project" check
   scripts/check-published-deps.sh "$project"

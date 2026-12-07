@@ -1,15 +1,3 @@
-# CI variant of docker-compose.yml for scripts/ci/stack-smoke.sh. It defines
-# the same stack with one difference: no bind mounts. The Forgejo runner's
-# job workdir is a named Docker volume that does not exist on the host, so
-# relative bind mounts resolve to nonexistent host paths, Docker auto-creates
-# directories there, and the OCI mount fails with "not a directory". Builds
-# are unaffected because they stream the context through the Docker API.
-#
-# The config files are baked in at build time instead: server/deploy/ci/
-# Dockerfile.nats layers nats-server.conf onto the stock nats image (max_payload
-# has no CLI flag), and Dockerfile.control / Dockerfile.egress layer their JSON
-# configs onto the regular images built from server/deploy/docker/Dockerfile.*.
-# Keep this file in sync with docker-compose.yml when the stack changes.
 services:
   nats:
     build:

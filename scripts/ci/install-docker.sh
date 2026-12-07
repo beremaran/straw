@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# The runner mounts the host Docker socket into job containers but ships no
-# Docker CLI. Installs a pinned CLI and buildx. When INSTALL_DOCKER_MULTIARCH=1
-# (release builds only) it also registers arm64 emulation and creates a
-# multiarch builder; the stack smoke test does a native build and needs neither,
-# so by default those image pulls are skipped to keep the smoke path light.
 set -euo pipefail
 
 docker_version=28.5.1

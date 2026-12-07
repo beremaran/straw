@@ -18,8 +18,6 @@ http_status() {
   printf '%s' "$status"
 }
 
-# This is deliberately an allowlist, not a log/config sanitizer. Never add raw
-# environment, configuration, metrics, logs, request data, or command arguments.
 printf 'collected_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf 'profile=%s\n' "$profile"
 printf 'straw_revision=%s\n' "$(git rev-parse --verify HEAD 2>/dev/null || printf 'unavailable')"

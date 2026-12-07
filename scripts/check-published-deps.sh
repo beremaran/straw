@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Builds and tests public SDKs against the versions they pin for in-repo
-# dependencies, the way an SDK user who installs it from the registry gets it.
-# Usage: check-published-deps.sh [project...]   (default: sdks/go sdks/python)
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)

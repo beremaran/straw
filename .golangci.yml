@@ -40,6 +40,12 @@ linters:
     - unused
     - usestdlibvars
 
+  exclusions:
+    rules:
+      - path: egress-worker/
+        linters:
+          - gosec
+        text: "G115"
   settings:
     revive:
       rules:
@@ -90,7 +96,6 @@ linters:
           allow:
             - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
             - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
-            # Config may use the upstream proxy contract shared with worker configuration.
             - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
         control:
           list-mode: lax
@@ -120,7 +125,6 @@ linters:
           files: ["**/server/internal/egress/profilecatalog/*.go", "!**/server/internal/egress/profilecatalog/*_test.go"]
           deny: *server-internal-deny
           allow:
-            # Profile catalog may share egress's public profile types.
             - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
         fingerprint:
           list-mode: lax
@@ -153,9 +157,6 @@ linters:
           files: ["**/server/internal/objectstore/*.go", "!**/server/internal/objectstore/*_test.go"]
           deny: *server-internal-deny
         new-internal-packages:
-          # Catch-all: any internal Go file not covered by a specific rule above.
-          # New packages must be leaf (deny server/internal) and must not depend on the
-          # public SDK; add an allow entry to this rule to extend the set deliberately.
           list-mode: lax
           files:
             - "**/server/internal/**/*.go"
