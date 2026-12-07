@@ -68,6 +68,12 @@ The local stack contains exactly NATS, Control, and one Egress worker. It needs 
 
 ## Documentation
 
+- [Full documentation](../docs/index.md) and [quickstart](../docs/end-users/quickstart.md)
+- [Request API](../docs/end-users/request-api.md), [proxy ingress](../docs/end-users/proxy-ingress.md), [Go SDK](../docs/end-users/sdk-go.md), and [Python SDK](../docs/end-users/sdk-python.md)
+- [Install and release](../docs/operators/installation.md)
+- [Deployment and operations](../docs/operators/operations.md)
+- [Security and threat model](../docs/operators/security.md)
+- [Development and contribution guide](../docs/developers/development.md)
 - [Compatibility](../COMPATIBILITY.md) and [security reporting](../SECURITY.md)
 
 ## Development
@@ -78,7 +84,7 @@ make production-deploy-check
 ```
 
 The supported development stack is in `deploy/local`; `deploy/production` is an adaptable example. See the
-root [agent guide](../AGENTS.md) for working conventions.
+[Development and contribution guide](../docs/developers/development.md) for setup and contribution conventions.
 
 ## Project status
 

@@ -1,3 +1,3 @@
 # Contributing to Straw
 
-See the repository root [CONTRIBUTING.md](../CONTRIBUTING.md) and [AGENTS.md](../AGENTS.md).
+The contributor handbook is maintained in the [Development and contribution guide](../docs/developers/development.md).

@@ -10,4 +10,4 @@ deployment. Successful examples print upstream status `200`. Stop the local stac
 - `../../sdks/python/examples/request.py`: Python client request and API error handling.
 
 Never retry a non-idempotent upstream request unless application semantics make replay safe. Receipt workflows are
-not shown here because they require the optional object-storage profile.
+maintained in `docs/operators/object-storage-receipts.md` because they require the optional profile.
