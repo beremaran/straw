@@ -51,13 +51,7 @@ check-changelog-tags:
 check-compat-matrix:
 	scripts/check-compat-matrix.sh
 
-# glossary-check enforces GLOSSARY.md's avoid-list vocabulary in Go identifier form under
-# server/ and sdks/go/. The unittest run includes a live-tree consistency test, so the target
-# is green only while the current tree passes.
-glossary-check:
-	python3 scripts/check_glossary_vocab_test.py
-
-check-libraries: check-generated python-lint docs-links check-compat-matrix check-changelog-tags glossary-check
+check-libraries: check-generated python-lint docs-links check-compat-matrix check-changelog-tags
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

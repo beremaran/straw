@@ -24,4 +24,4 @@ before considering a history rewrite.
 
 Straw can originate requests to network destinations. Operators must authenticate and encrypt Control access, secure
 NATS, restrict service listeners, manage outbound network policy, and isolate deployments with different trust
-requirements. See the [deployment security guide](docs/operators/security.md).
+requirements.

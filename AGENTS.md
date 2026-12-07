@@ -49,12 +49,8 @@ Tag `<project-path>/v<version>` on `main`. Release `bindings/*`, then `sdks/*`, 
 
 ### Issue tracker
 
-Issues live on Forgejo (`straw/straw-monorepo` at git.kwilabs.net), driven by the `fj` CLI; labels go through the Forgejo REST API. See `docs/agents/issue-tracker.md`.
+Issues live on Forgejo (`straw/straw-monorepo` at git.kwilabs.net), driven by the `fj` CLI; labels go through the Forgejo REST API.
 
 ### Triage labels
 
-The five canonical triage roles, each label string equal to its name. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+The five canonical triage roles, each label string equal to its name.

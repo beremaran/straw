@@ -23,10 +23,3 @@ repos:
         entry: make check-generated
         language: system
         files: ^(proto|bindings)
-      - id: glossary-vocab
-        name: glossary vocab
-        # make target, not the script directly: pre-commit appends staged filenames to the
-        # entry, and unittest would take them as test selectors; make ignores them.
-        entry: make glossary-check
-        language: system
-        files: \.go$

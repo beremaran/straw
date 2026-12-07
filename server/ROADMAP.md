@@ -20,7 +20,5 @@ billing, multi-deployment administration platforms, and required databases are o
 - add optional telemetry exporters and community-maintained deployment integrations without expanding required state;
 - prepare a deliberate 1.0 compatibility commitment after pre-1.0 users validate the stable surfaces.
 
-Delivered behavior belongs in the root [CHANGELOG.md](../CHANGELOG.md), public documentation, and architecture
-decisions. The
-[release checklist](../docs/operators/installation.md#release-checklist) defines promotion criteria; this roadmap describes only future
+Delivered behavior belongs in the root [CHANGELOG.md](../CHANGELOG.md). This roadmap describes only future
 outcomes and is not evidence that a feature has shipped.

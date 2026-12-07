@@ -4,28 +4,17 @@ Straw is a self-hosted egress proxy. This monorepo holds the server, its protoco
 generated bindings, and the Go and Python SDKs; the root [README](README.md) maps every
 project.
 
-## Which path are you on?
-
-- **End user** (routing your application's traffic): start with the manual at
-  [`docs/index.md`](docs/index.md) — clone, `make dev`, first
-  request.
-- **Operator** (deploying and running Straw): read the
-  [operations guide](docs/operators/operations.md).
-- **Developer** (contributing to Straw): read the
-  [development and contribution guide](docs/developers/development.md).
-
 ## Working agreement
 
 - **Trunk-based development:** commit and push directly to `main`. Do not create feature
   branches or pull requests; pull requests remain an optional mechanism for out-of-tree
   changes.
 - Run `make check` from the repository root before you commit.
-- Add a `CHANGELOG.md` entry when public behavior changes, and keep `docs` current.
+- Add a `CHANGELOG.md` entry when public behavior changes.
 - Never edit generated files (`*.pb.go`, `*_pb2.py`, `*_pb2.pyi`). Change `proto/` and
   regenerate with `make generate`.
 - Report vulnerabilities through [SECURITY.md](SECURITY.md), never a public issue.
 
-The full working agreement — including the cross-project contract-change flow and the
-release order — is in the [development and contribution guide](docs/developers/development.md);
-the root [agent guide](AGENTS.md) states it for agents, and
+The root [agent guide](AGENTS.md) states the working agreement — including the cross-project
+contract-change flow and the release order — for agents, and
 [COMPATIBILITY.md](COMPATIBILITY.md) is the canonical compatibility policy.

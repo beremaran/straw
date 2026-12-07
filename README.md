@@ -21,11 +21,6 @@ The import scripts, `repos.tsv`, and `branches.tsv` live in the history before
 they were removed. Imported tags keep the `<old-repo>/<tag>` names. Imported
 branches are named `<old-repo>/<branch>`.
 
-## Documentation
-
-The Straw manual — end-user, operator, and developer paths, plus the full page
-map — starts at [docs/index.md](docs/index.md).
-
 ## How the parts connect
 
 Workspace builds use local sources from this checkout. Go uses the modules in
