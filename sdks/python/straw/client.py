@@ -128,9 +128,6 @@ class RoutingHints:
     sticky_session_id: str = ""
 
     def to_json(self) -> Dict[str, Any]:
-        # Tags serialize only as a non-empty list; an empty or non-list value
-        # is omitted so Python cannot emit what Go's omitempty []string cannot
-        # represent. Control validates the remaining scalar routing values.
         data: Dict[str, Any] = {}
         if isinstance(self.tags, list) and self.tags:
             data["tags"] = list(self.tags)
@@ -167,9 +164,6 @@ class Request:
         self.response_body_mode = _parse_enum(BodyMode, self.response_body_mode, "response body mode")
 
     def to_json(self) -> Dict[str, Any]:
-        # The safe-method default is applied at serialization, matching the Go
-        # SDK's MarshalJSON, so any serialization of a GET/HEAD/OPTIONS request
-        # carries replayable=true unless the caller set it explicitly.
         replayable = self.replayable
         if replayable is None and self.method.upper() in _REPLAYABLE_METHODS:
             replayable = True
@@ -353,8 +347,6 @@ class ReceiptDownload:
 
     def read(self, size: int = -1) -> bytes:
         if size < 0:
-            # Older supported Pythons' http.client reject a negative size
-            # instead of reading the remainder, so do it explicitly.
             return self._response.read()
         return self._response.read(size)
 

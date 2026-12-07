@@ -117,7 +117,7 @@ def parse_proto_reservations(src):
     fails loudly instead of being silently ignored.
     """
     reserved = {}
-    stack = []  # innermost scope last; None marks a block that carries no scope (oneof and friends)
+    stack = []
     scope_name = ""
     want_scope_name = False
 
@@ -182,14 +182,14 @@ def descriptor_reservations():
             path = prefix + m.name
             numbers = set()
             for r in m.reserved_range:
-                numbers.update(range(r.start, r.end))  # message ranges are [start, end)
+                numbers.update(range(r.start, r.end))
             add(path, numbers, set(m.reserved_name))
             walk_messages(path + ".", m.nested_type)
 
     for e in fdp.enum_type:
         numbers = set()
         for r in e.reserved_range:
-            numbers.update(range(r.start, r.end + 1))  # enum ranges are [start, end]
+            numbers.update(range(r.start, r.end + 1))
         add(e.name, numbers, set(e.reserved_name))
 
     walk_messages("", fdp.message_type)

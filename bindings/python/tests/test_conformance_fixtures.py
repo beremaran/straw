@@ -32,7 +32,6 @@ class ConformanceFixtureTests(unittest.TestCase):
         self.assertEqual(unknown_ack.code, fixture["unknown_enum_number"])
 
     def test_attempt_is_owned_by_the_envelope(self):
-        # Every envelope in both conformance fixtures is the first attempt.
         self.assertEqual(self.load("envelope.json")["attempt"], 1)
         self.assertEqual(self.load("streaming.json")["envelope_attempt"], 1)
         self.assertIn("attempt", pb.Envelope.DESCRIPTOR.fields_by_name)
@@ -62,10 +61,6 @@ class ConformanceFixtureTests(unittest.TestCase):
         self.assertEqual(inst.ip_type, want["ip_type"])
 
     def test_old_decoder_ignores_upstream_proxy_instruction(self):
-        # Emulate the previous tagged decoder by stripping field 16 (tag
-        # 0x82 0x01, the trailing field in the deterministic encoding) from
-        # the wire form: every known field must be retained and the new
-        # decoder must accept the old wire form.
         fixture = self.load("streaming.json")["request_start"]
         wire = bytes.fromhex(fixture["upstream_proxy"]["wire_hex"])
         idx = wire.rfind(b"\x82\x01")

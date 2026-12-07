@@ -41,10 +41,6 @@ class _Server:
             setattr(_Handler, f"do_{method}", _Handler._handle)
 
         class _ThreadingHTTPServer(ThreadingHTTPServer):
-            # The default request_queue_size (5) is too small for concurrent
-            # connection bursts: macOS resets connections that overflow the
-            # accept queue, while Linux silently drops the SYN. A larger
-            # backlog keeps the concurrency tests stable on both.
             request_queue_size = 64
 
         self.httpd = _ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
@@ -98,8 +94,6 @@ class ClientTests(unittest.TestCase):
         self.assertNotIn("replayable", Request(method="DELETE", url="https://example.com").to_json())
 
     def test_safe_method_serialization_applies_replayable_default(self):
-        # Direct serialization applies the safe-method default, matching Go's
-        # MarshalJSON, without going through Client.do.
         for method in ("GET", "HEAD", "OPTIONS"):
             self.assertIs(Request(method=method, url="https://example.com").to_json()["replayable"], True)
 
@@ -108,8 +102,6 @@ class ClientTests(unittest.TestCase):
         self.assertIs(request.to_json()["replayable"], False)
 
     def test_routing_values_are_serialized_for_control_validation(self):
-        # Non-list tags are omitted because Go's omitempty []string cannot
-        # represent them; scalar values still pass through for Control.
         self.assertEqual(RoutingHints(tags="premium", region=123).to_json(), {"region": 123})
         self.assertEqual(RoutingHints(tags=None).to_json(), {})
         with self.assertRaises(TypeError):
@@ -480,9 +472,6 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(requests[1][2:], (b"body", "sum"))
 
     def test_download_receipt_streams_chunked_body(self):
-        # A multi-chunk body sent with chunked transfer encoding. Read sizes
-        # deliberately cross chunk boundaries to prove reads are served
-        # incrementally rather than from a fully buffered body.
         chunks = [b"first-chunk-bytes", b"second-chunk-bytes", b"final-chunk"]
         expected = b"".join(chunks)
         server_finished = threading.Event()
@@ -579,8 +568,6 @@ class ClientTests(unittest.TestCase):
 
     def test_client_timeout_fails_before_the_handler_responds(self):
         def handler(request):
-            # Sleep well past the client's 0.2s timeout so no response can
-            # arrive in time, then finish so server shutdown can return.
             time.sleep(1)
             request.send_response(200)
             request.end_headers()
@@ -590,8 +577,7 @@ class ClientTests(unittest.TestCase):
         start = time.monotonic()
         with self.assertRaises(OSError) as error:
             Client(server.url, timeout=0.2).do(Request(method="GET", url="https://example.com"))
-        # socket.timeout is TimeoutError itself on 3.10+; on 3.9 it is a
-        # distinct class sharing only the OSError base, so check for both.
+
         self.assertIsInstance(error.exception, (socket.timeout, TimeoutError))
         self.assertLess(time.monotonic() - start, 0.9, "client waited out the handler instead of timing out")
 
