@@ -148,7 +148,6 @@ func stringList(message proto.Message, field protoreflect.FieldDescriptor) []str
 	return values
 }
 
-// protoReservationSet holds the reserved numbers and names declared for one message or enum scope.
 type protoReservationSet struct {
 	numbers map[int]bool
 	names   map[string]bool
@@ -157,16 +156,11 @@ type protoReservationSet struct {
 func (s *protoReservationSet) addNumber(n int)     { s.numbers[n] = true }
 func (s *protoReservationSet) addName(name string) { s.names[name] = true }
 
-// parseProtoReservations extracts every reserved number and name from a proto source file, keyed by the
-// dot-separated message or enum scope that declares them (for example "RegisterRequest.PoolRef"). Ranges are
-// expanded to individual values: "reserved 2 to 5" yields 2, 3, 4, and 5. The scanner tracks braces to keep
-// the current scope and skips comments and string literals; anything it cannot understand inside a reserved
-// statement is an error, so new proto syntax fails loudly instead of being silently ignored.
 func parseProtoReservations(src string) (map[string]*protoReservationSet, error) {
 	reserved := map[string]*protoReservationSet{}
 
-	var stack []string // innermost scope last; "" marks a block that carries no scope (oneof and friends)
-	scopeName := ""    // name of the message or enum whose opening brace has not been seen yet
+	var stack []string
+	scopeName := ""
 	wantScopeName := false
 
 	i := 0
@@ -232,7 +226,6 @@ func parseProtoReservations(src string) (map[string]*protoReservationSet, error)
 	return reserved, nil
 }
 
-// scopeReservation returns the reservation set for the innermost named scope on stack, creating it if needed.
 func scopeReservation(reserved map[string]*protoReservationSet, stack []string) (*protoReservationSet, bool) {
 	var path strings.Builder
 	for _, name := range stack {
@@ -257,9 +250,6 @@ func scopeReservation(reserved map[string]*protoReservationSet, stack []string) 
 	return set, true
 }
 
-// parseProtoReservedStatement parses the body of a reserved statement (the text after the keyword, up to and
-// including its semicolon) into set. Numbers may be single values or inclusive "start to end" ranges; names
-// are double-quoted literals.
 func parseProtoReservedStatement(src string, pos int, set *protoReservationSet) (int, error) {
 	i := pos
 	for i < len(src) {
@@ -326,7 +316,6 @@ func skipProtoComment(src string, i int) (int, error) {
 	return i + end + 2, nil
 }
 
-// skipProtoString advances past the double-quoted literal starting at src[i] == '"'.
 func skipProtoString(src string, i int) (int, error) {
 	for j := i + 1; j < len(src); j++ {
 		switch src[j] {
@@ -362,7 +351,6 @@ func skipProtoTrivia(src string, i int) int {
 	return i
 }
 
-// readProtoInt consumes a run of digits starting at src[i], which must be a digit.
 func readProtoInt(src string, i int) (int, int) {
 	j := i
 	for j < len(src) && isDigit(src[j]) {
@@ -373,7 +361,6 @@ func readProtoInt(src string, i int) (int, int) {
 	return value, j
 }
 
-// mustReadProtoInt consumes a run of digits starting at i and reports an error when i is not a digit.
 func mustReadProtoInt(src string, i int) (int, int, error) {
 	if i >= len(src) || !isDigit(src[i]) {
 		return 0, i, errors.New("expected a number in reserved range")
@@ -384,7 +371,6 @@ func mustReadProtoInt(src string, i int) (int, int, error) {
 	return value, j, nil
 }
 
-// protoIdentAt reports the identifier starting at i, if any, and the index just past it.
 func protoIdentAt(src string, i int) (string, int, bool) {
 	if i >= len(src) || !isProtoIdentChar(src[i]) {
 		return "", i, false
@@ -407,11 +393,6 @@ func isProtoSpace(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }
 
-// TestEveryReservationMatchesGeneratedDescriptor pins straw.proto against the generated descriptor in both
-// directions: every reserved number and name declared for a message or enum must appear in the generated
-// bindings, and every reservation carried by the generated bindings must be declared in straw.proto. The
-// expectations are parsed out of the proto source, so adding or removing a reserved statement is covered
-// without updating this test.
 func TestEveryReservationMatchesGeneratedDescriptor(t *testing.T) {
 	src, err := os.ReadFile("../../../../proto/straw/v1/straw.proto")
 	if err != nil {
@@ -437,7 +418,7 @@ func TestEveryReservationMatchesGeneratedDescriptor(t *testing.T) {
 			path := prefix + m.GetName()
 			set := &protoReservationSet{numbers: map[int]bool{}, names: map[string]bool{}}
 			for _, r := range m.GetReservedRange() {
-				for n := int(r.GetStart()); n < int(r.GetEnd()); n++ { // message ranges are [start, end)
+				for n := int(r.GetStart()); n < int(r.GetEnd()); n++ {
 					set.addNumber(n)
 				}
 			}
@@ -453,7 +434,7 @@ func TestEveryReservationMatchesGeneratedDescriptor(t *testing.T) {
 	for _, e := range fdp.GetEnumType() {
 		set := &protoReservationSet{numbers: map[int]bool{}, names: map[string]bool{}}
 		for _, r := range e.GetReservedRange() {
-			for n := int(r.GetStart()); n <= int(r.GetEnd()); n++ { // enum ranges are [start, end]
+			for n := int(r.GetStart()); n <= int(r.GetEnd()); n++ {
 				set.addNumber(n)
 			}
 		}

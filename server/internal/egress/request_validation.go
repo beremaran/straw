@@ -40,8 +40,6 @@ func validateStart(start *strawpb.RequestStart, mode strawpb.RequestMode) *execu
 	return validateModeFields(start, mode)
 }
 
-// validateModeFields applies the rules that differ between decoded HTTP and raw
-// tunnel starts. An unknown mode fails closed.
 func validateModeFields(start *strawpb.RequestStart, mode strawpb.RequestMode) *executionError {
 	switch mode {
 	case strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP:

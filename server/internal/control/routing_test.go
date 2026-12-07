@@ -12,18 +12,15 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
-// StaticRuleProvider serves rules from memory in tests.
 type StaticRuleProvider struct {
 	mu    sync.Mutex
 	rules []RoutingRule
 }
 
-// NewStaticRuleProvider builds a StaticRuleProvider from a flat rule list.
 func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
 	return &StaticRuleProvider{rules: append([]RoutingRule(nil), rules...)}
 }
 
-// Rules returns a copy of the registered rules.
 func (p *StaticRuleProvider) Rules() []RoutingRule {
 	p.mu.Lock()
 	defer p.mu.Unlock()

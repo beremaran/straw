@@ -26,12 +26,8 @@ const (
 	runtimeSnapshotAckSubject = "straw.v1.config.ack"
 )
 
-// RuntimeConfigStatusApplied is the only status a worker acknowledges with after applying a runtime config
-// snapshot. Control ignores acknowledgements carrying any other status, and its rollout projection derives
-// from this value, so the lifecycle channel's status vocabulary has one source.
 const RuntimeConfigStatusApplied = "applied"
 
-// NATSConn is the minimal request/reply surface the SDK session runtime needs.
 type NATSConn interface {
 	RequestWithContext(ctx context.Context, subject string, data []byte) (*nats.Msg, error)
 	Subscribe(subject string, cb nats.MsgHandler) (*nats.Subscription, error)
@@ -39,7 +35,6 @@ type NATSConn interface {
 	Publish(subject string, data []byte) error
 }
 
-// AssignmentServer serves per-session assignments and reports active requests.
 type AssignmentServer interface {
 	ActiveRequests() uint32
 	Serve(stop <-chan struct{}) error
@@ -50,11 +45,8 @@ type runtimeController interface {
 	Draining() bool
 }
 
-// AssignmentFactory builds an assignment server for a registered session.
 type AssignmentFactory func(sessionID string, maxConcurrency uint32) (AssignmentServer, error)
 
-// Register sends a worker registration request over NATS and returns the
-// Control-assigned session id.
 func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities) (string, error) {
 	req, err := BuildRegisterRequest(id, caps)
 	if err != nil {
@@ -99,7 +91,6 @@ func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities
 	return sessionID, nil
 }
 
-// Heartbeat sends a worker heartbeat request over NATS.
 func Heartbeat(ctx context.Context, conn NATSConn, args HeartbeatArgs) error {
 	hb := BuildHeartbeat(args)
 
@@ -136,7 +127,6 @@ func Heartbeat(ctx context.Context, conn NATSConn, args HeartbeatArgs) error {
 	return nil
 }
 
-// Run keeps the worker registered and heartbeating until ctx is canceled.
 func Run(ctx context.Context, conn NATSConn, id Identity, caps Capabilities, heartbeatInterval time.Duration, ready *atomic.Bool, newAssignmentServer AssignmentFactory) error {
 	if heartbeatInterval <= 0 {
 		heartbeatInterval = defaultHeartbeatInterval
@@ -258,8 +248,6 @@ func unmarshalRuntimeConfigSnapshot(data []byte) (*strawpb.RuntimeConfigSnapshot
 	return &snapshot, nil
 }
 
-// marshalRuntimeConfigAck builds and encodes the acknowledgement a worker publishes after applying a
-// snapshot. The encoding uses proto field names, matching the lifecycle channel's pinned JSON form.
 func marshalRuntimeConfigAck(workerID string, configVersion uint64) ([]byte, error) {
 	return (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
 		WorkerId: workerID, ConfigVersion: configVersion, Status: RuntimeConfigStatusApplied,

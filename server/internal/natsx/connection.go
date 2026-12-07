@@ -1,4 +1,3 @@
-// Package natsx manages the server's live NATS connection.
 package natsx
 
 import (
@@ -12,14 +11,12 @@ import (
 	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
-// Connection wraps a live NATS connection for Straw services.
 type Connection struct {
 	*nats.Conn
 }
 
 var errNATSMaxPayloadNegative = errors.New("nats max payload must be non-negative")
 
-// ConnectOptions configures a Straw NATS client connection.
 type ConnectOptions struct {
 	Servers             []string
 	UserCredentialsFile string
@@ -31,7 +28,6 @@ type ConnectOptions struct {
 	MaxPingFailures     int
 }
 
-// Connect dials the configured NATS servers and returns a live connection.
 func Connect(opts ConnectOptions) (*Connection, error) {
 	natsOpts := []nats.Option{
 		nats.DontRandomize(),
@@ -57,8 +53,6 @@ func Connect(opts ConnectOptions) (*Connection, error) {
 	return &Connection{Conn: conn}, nil
 }
 
-// ValidateConnectedMaxPayload checks the live server-advertised payload limit
-// against Straw's configured frame and body limits.
 func ValidateConnectedMaxPayload(conn *Connection, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
 	maxPayload := conn.MaxPayload()
 	if maxPayload < 0 {

@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -10,7 +9,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
-// Cleanup expires stale records and deletes their payloads.
 func (s *Service) Cleanup(ctx context.Context) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -73,7 +71,6 @@ func readCleanupRecord(ctx context.Context, s *Service, key string) (Record, boo
 	return record, record.DeploymentID != ""
 }
 
-// RunCleanup periodically performs receipt retention cleanup.
 func (s *Service) RunCleanup(ctx context.Context, interval time.Duration) {
 	if interval <= 0 {
 		interval = time.Hour

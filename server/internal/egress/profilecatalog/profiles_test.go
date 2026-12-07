@@ -10,8 +10,6 @@ import (
 	"golang.org/x/net/http2"
 )
 
-// documentedProfileNames is the pinned tls-client@v1.15.1 catalogue snapshot:
-// 76 profiles, one entry per advertised fingerprint name.
 var documentedProfileNames = []string{
 	"brave_146", "brave_146_PSK",
 	"chrome_103", "chrome_104", "chrome_105", "chrome_106", "chrome_107",
@@ -78,9 +76,6 @@ func TestEveryProfileClientHelloResolvesToConcreteSpec(t *testing.T) {
 			continue
 		}
 
-		// Same resolution order the egress registry uses: the pinned snapshot
-		// carries inline spec factories for custom profiles and delegates the
-		// browser constants to the pinned utls fork.
 		spec, err := id.ToSpec()
 		if err != nil {
 			spec, err = tls.UTLSIdToSpec(id)

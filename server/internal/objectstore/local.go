@@ -18,11 +18,8 @@ const (
 	copyBufferBytes      = 64 << 10
 )
 
-// Local stores objects under a private directory. It is intended for the
-// single-Control development profile or a shared filesystem operators manage.
 type Local struct{ Root string }
 
-// Put atomically writes an object beneath the configured root.
 func (s Local) Put(ctx context.Context, key string, body io.Reader, size int64, metadata map[string]string) error {
 	clean, err := s.cleanKey(key)
 	if err != nil {
@@ -96,7 +93,6 @@ func writeObjectMetadata(path string, metadata map[string]string) error {
 	return nil
 }
 
-// Open opens an object for streaming reads.
 func (s Local) Open(_ context.Context, key string) (io.ReadCloser, Object, error) {
 	root, clean, err := s.openRoot(key)
 	if errors.Is(err, os.ErrNotExist) {
@@ -135,7 +131,6 @@ func (s Local) Open(_ context.Context, key string) (io.ReadCloser, Object, error
 	return file, Object{Key: key, Size: info.Size(), LastModified: info.ModTime(), Metadata: metadata}, nil
 }
 
-// Delete removes an object and its metadata. Missing objects are ignored.
 func (s Local) Delete(_ context.Context, key string) error {
 	root, clean, err := s.openRoot(key)
 	if errors.Is(err, os.ErrNotExist) {
@@ -158,7 +153,6 @@ func (s Local) Delete(_ context.Context, key string) error {
 	return nil
 }
 
-// List returns objects with the requested key prefix.
 func (s Local) List(_ context.Context, prefix string) ([]Object, error) {
 	_, err := s.cleanKey(prefix)
 	if err != nil {

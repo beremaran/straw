@@ -25,8 +25,6 @@ type runtimeConfigFixture struct {
 	} `json:"ack"`
 }
 
-// readRuntimeConfigFixture loads the canonical runtime-config lifecycle conformance fixture from the monorepo
-// checkout. Outside the workspace (published module checkout) the fixture is unavailable and tests skip.
 func readRuntimeConfigFixture(t *testing.T) runtimeConfigFixture {
 	t.Helper()
 	var fixture runtimeConfigFixture
@@ -46,8 +44,6 @@ func readRuntimeConfigFixture(t *testing.T) runtimeConfigFixture {
 	return fixture
 }
 
-// TestRuntimeConfigSnapshotFixtureDecodes pins the snapshot side of the lifecycle channel: the protojson
-// document Control publishes must decode through the SDK's real path into the struct the runtime sees.
 func TestRuntimeConfigSnapshotFixtureDecodes(t *testing.T) {
 	fixture := readRuntimeConfigFixture(t)
 
@@ -72,10 +68,6 @@ func TestRuntimeConfigSnapshotFixtureDecodes(t *testing.T) {
 	}
 }
 
-// TestRuntimeConfigAckFixturePinsSDKMarshal pins the acknowledgement side of the lifecycle channel: the
-// fixture's status must be the SDK's canonical applied status, and the document the SDK publishes must be
-// JSON-equivalent to the fixture (protojson's single-line output carries unstable whitespace, so pinning is
-// at document level).
 func TestRuntimeConfigAckFixturePinsSDKMarshal(t *testing.T) {
 	fixture := readRuntimeConfigFixture(t)
 

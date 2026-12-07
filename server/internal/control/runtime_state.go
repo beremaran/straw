@@ -28,7 +28,6 @@ var (
 	errRuntimeStateKeyTTLInvalid     = errors.New("runtime-state TTL must be at least one second")
 )
 
-// RuntimeState is the shared coordination boundary for multi-Control deployments.
 type RuntimeState interface {
 	Ping(ctx context.Context) error
 	workerStore
@@ -42,7 +41,6 @@ type RuntimeState interface {
 	touchInstance(ctx context.Context, instanceID, state string, ttl time.Duration) error
 }
 
-// JetStreamRuntimeState stores expiring coordination records in JetStream KV.
 type JetStreamRuntimeState struct {
 	kv     jetstream.KeyValue
 	js     jetstream.JetStream
@@ -51,7 +49,6 @@ type JetStreamRuntimeState struct {
 
 var _ RuntimeState = (*JetStreamRuntimeState)(nil)
 
-// NewJetStreamRuntimeState opens the expiring runtime-state bucket.
 func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, prefix string) (*JetStreamRuntimeState, error) {
 	if conn == nil {
 		return nil, errors.New("nats connection is required")
@@ -86,7 +83,6 @@ func NewJetStreamRuntimeState(ctx context.Context, conn *nats.Conn, bucket, pref
 	return &JetStreamRuntimeState{kv: kv, js: js, prefix: strings.TrimSuffix(prefix, ".") + "."}, nil
 }
 
-// Ping verifies that the runtime-state bucket is reachable.
 func (s *JetStreamRuntimeState) Ping(ctx context.Context) error {
 	_, err := s.kv.Status(ctx)
 	if err != nil {
@@ -169,7 +165,6 @@ func (s *JetStreamRuntimeState) update(ctx context.Context, key string, value []
 		return 0, err
 	}
 
-	// KeyTTL is only available on Create, so publish updates with a fresh Nats-TTL.
 	ack, err := s.js.PublishMsg(ctx, &nats.Msg{
 		Subject: "$KV." + s.kv.Bucket() + "." + key,
 		Data:    value,
@@ -398,7 +393,6 @@ func (s *JetStreamRuntimeState) setSticky(ctx context.Context, sessionID, worker
 
 type sharedStickyBackend struct{ state RuntimeState }
 
-// NewSharedStickyBackend adapts shared runtime state to the routing interface.
 func NewSharedStickyBackend(state RuntimeState) StickyBackend {
 	return sharedStickyBackend{state: state}
 }
@@ -556,7 +550,6 @@ func (s *JetStreamRuntimeState) touchInstance(ctx context.Context, id, state str
 	return s.put(ctx, s.key("instance", id), []byte(state), ttl)
 }
 
-// NewRuntimeInstanceID generates a process-unique fencing identity.
 func NewRuntimeInstanceID() (string, error) {
 	b := make([]byte, runtimeInstanceIDBytes)
 
@@ -568,7 +561,6 @@ func NewRuntimeInstanceID() (string, error) {
 	return "control-" + hex.EncodeToString(b), nil
 }
 
-// RunInstanceLease advertises active/draining lifecycle with an expiring KV entry.
 func RunInstanceLease(ctx context.Context, state RuntimeState, instanceID string, ttl time.Duration) {
 	touch := func(ctx context.Context, status string) { _ = state.touchInstance(ctx, instanceID, status, ttl) }
 	touch(ctx, "active")

@@ -225,13 +225,6 @@ func validateNormalizedIP(value, ruleType string) error {
 	return nil
 }
 
-// NormalizeHostPattern is the single canonical normalizer for raw destination
-// hosts (destination rule patterns, target hosts, and request URL hosts). It lowercases, trims
-// surrounding space and a single trailing dot, rejects empty hosts or hosts with
-// embedded whitespace/slashes, unmaps IPv4-mapped IPv6 literals, verifies IDNA with
-// a 253-byte cap, and validates hostname labels. The returned string is the exact
-// IDNA identity both the config path (PrepareSnapshot) and the Control path
-// (inbound requests) must normalize to.
 func NormalizeHostPattern(raw string) (string, error) {
 	raw = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
 	if raw == "" || strings.ContainsAny(raw, " /\\\t\r\n") {

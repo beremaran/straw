@@ -167,9 +167,6 @@ func (staticBodyRefResolver) DownloadBodyRef(context.Context, *strawpb.BodyRefFr
 	return []byte("unused"), nil
 }
 
-// TestBodyReferenceFixtureVerifiesUploadedBody drives the live body-ref verification with the fixture: the
-// receipt must match the bytes the fixture's valid stream uploads, and its expiry pins must bound the
-// resolver's validity window.
 func TestBodyReferenceFixtureVerifiesUploadedBody(t *testing.T) {
 	var fixture struct {
 		ValidStream   []json.RawMessage `json:"valid_stream"`

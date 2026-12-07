@@ -17,7 +17,6 @@ const (
 	receiptsPath = "/api/v1/receipts"
 )
 
-// Client submits requests to Straw's public API.
 type Client struct {
 	baseURL          string
 	apiKey           string
@@ -25,7 +24,6 @@ type Client struct {
 	callerHTTPClient bool
 }
 
-// NewClient returns a minimal Straw API client.
 func NewClient(baseURL, apiKey string, opts ...Option) *Client {
 	client := &Client{
 		baseURL:    strings.TrimRight(baseURL, "/"),
@@ -44,15 +42,8 @@ func NewClient(baseURL, apiKey string, opts ...Option) *Client {
 	return client
 }
 
-// Option configures a Client.
 type Option func(*Client)
 
-// WithHTTPClient sets the HTTP client used for API requests.
-//
-// A caller-supplied client takes precedence over WithTimeout: when this
-// option is provided, the client is used as-is and its own timeout,
-// transport, and dial behavior apply. WithTimeout only configures the
-// internal *http.Client when no caller client is supplied.
 func WithHTTPClient(httpClient *http.Client) Option {
 	return func(client *Client) {
 		client.httpClient = httpClient
@@ -60,14 +51,6 @@ func WithHTTPClient(httpClient *http.Client) Option {
 	}
 }
 
-// WithTimeout sets the overall deadline applied to every API request by the
-// client's internal *http.Client. The deadline is applied to the full request,
-// including TLS handshake, response headers, and body read.
-//
-// This option only takes effect when the caller has not provided an HTTP
-// client through WithHTTPClient. When both options are supplied, the
-// caller-supplied client is used unchanged and WithTimeout has no effect,
-// regardless of the order the options are passed.
 func WithTimeout(timeout time.Duration) Option {
 	return func(client *Client) {
 		if client.callerHTTPClient {
@@ -80,7 +63,6 @@ func WithTimeout(timeout time.Duration) Option {
 	}
 }
 
-// Do submits a REST request and returns the Straw success envelope.
 func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 	raw, err := json.Marshal(request)
 	if err != nil {
@@ -97,7 +79,6 @@ func (c *Client) Do(ctx context.Context, request Request) (*Response, error) {
 	return &response, nil
 }
 
-// CreateReceipt creates or idempotently returns a durable upload receipt.
 func (c *Client) CreateReceipt(ctx context.Context, input CreateReceiptInput) (*Receipt, error) {
 	raw, err := json.Marshal(input)
 	if err != nil {
@@ -114,7 +95,6 @@ func (c *Client) CreateReceipt(ctx context.Context, input CreateReceiptInput) (*
 	return &receipt, nil
 }
 
-// UploadReceiptPart uploads or replaces one resumable, one-based part.
 func (c *Client) UploadReceiptPart(ctx context.Context, receiptID string, part int, body io.Reader, size int64, checksum string) (*Receipt, error) {
 	path := fmt.Sprintf("%s/%s/parts/%d", receiptsPath, url.PathEscape(receiptID), part)
 
@@ -148,7 +128,6 @@ func (c *Client) UploadReceiptPart(ctx context.Context, receiptID string, part i
 	return &receipt, nil
 }
 
-// CompleteReceipt verifies all uploaded parts and makes the receipt eligible.
 func (c *Client) CompleteReceipt(ctx context.Context, receiptID string) (*Receipt, error) {
 	var receipt Receipt
 
@@ -160,7 +139,6 @@ func (c *Client) CompleteReceipt(ctx context.Context, receiptID string) (*Receip
 	return &receipt, nil
 }
 
-// GetReceipt returns the current durable state.
 func (c *Client) GetReceipt(ctx context.Context, receiptID string) (*Receipt, error) {
 	var receipt Receipt
 
@@ -172,7 +150,6 @@ func (c *Client) GetReceipt(ctx context.Context, receiptID string) (*Receipt, er
 	return &receipt, nil
 }
 
-// DownloadReceipt opens an authorized stored response body. The caller closes it.
 func (c *Client) DownloadReceipt(ctx context.Context, receiptID string) (io.ReadCloser, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+receiptsPath+"/"+url.PathEscape(receiptID)+"/content", nil)
 	if err != nil {

@@ -1,4 +1,3 @@
-// Package proxytemplate parses the constrained upstream-proxy credential templates.
 package proxytemplate
 
 import (
@@ -9,10 +8,8 @@ import (
 	"text/template/parse"
 )
 
-// ErrUnsupportedFunction reports a function outside the fixed proxy template allowlist.
 var ErrUnsupportedFunction = errors.New("unsupported proxy template function")
 
-// Parse parses a proxy credential template with only the supported functions.
 func Parse(name, raw string) (*template.Template, error) {
 	parsed, err := template.New(name).
 		Option("missingkey=error").

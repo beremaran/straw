@@ -41,6 +41,12 @@ linters:
     - usestdlibvars
 
   settings:
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
     depguard:
       rules:
         control-command:

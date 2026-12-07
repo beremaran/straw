@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -10,7 +9,6 @@ import (
 	"strings"
 )
 
-// Complete composes and verifies all uploaded parts.
 func (s *Service) Complete(ctx context.Context, deploymentID, id string) (Record, error) {
 	if !validID(id) {
 		return Record{}, ErrInvalid
@@ -123,5 +121,3 @@ func finalizeVerifiedReceipt(ctx context.Context, s *Service, deploymentID, id s
 
 	return record, s.records.Save(ctx, record)
 }
-
-// Get returns durable receipt status.

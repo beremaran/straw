@@ -1,4 +1,3 @@
-// Package netpolicy defines shared destination policy predicates for network addresses and request headers.
 package netpolicy
 
 import "net/netip"
@@ -28,7 +27,6 @@ var defaultDeniedPrefixes = [...]netip.Prefix{
 	netip.MustParsePrefix("::ffff:0:0/96"),
 }
 
-// IsMetadataIP reports whether addr is a recognized cloud metadata address.
 func IsMetadataIP(addr netip.Addr) bool {
 	for _, metadataIP := range metadataIPs {
 		if addr == metadataIP {
@@ -39,7 +37,6 @@ func IsMetadataIP(addr netip.Addr) bool {
 	return false
 }
 
-// IsInDefaultDeniedPrefix reports whether addr is in a default-denied prefix.
 func IsInDefaultDeniedPrefix(addr netip.Addr) bool {
 	for _, prefix := range defaultDeniedPrefixes {
 		if prefix.Contains(addr) {
@@ -50,7 +47,6 @@ func IsInDefaultDeniedPrefix(addr netip.Addr) bool {
 	return false
 }
 
-// HostMatchesSuffix reports whether host equals suffix or is below it at a label boundary.
 func HostMatchesSuffix(host, suffix string) bool {
 	if suffix == "" {
 		return false

@@ -21,11 +21,7 @@ const (
 	defaultRequestAttempt         = uint32(1)
 	defaultPayloadCaptureDecision = "none"
 	defaultMaxFrameDataBytes      = 1048576
-	// defaultRequestTimeoutMS is the classic 60s legacy fallback. A bare snapshot (a test/
-	// legacy path with no deployment default_timeout_ms) falls back to it until the
-	// deployment supplies a default. The per-deployment static cap — config's
-	// Request.MaxTimeoutMs (120s default) — caps the effective per-request deadline
-	// regardless (see protocol_convert.go).
+
 	defaultRequestTimeoutMS    = 60000
 	maxTimeoutDurationMs       = uint64((1<<63 - 1) / int64(time.Millisecond))
 	responseFrameCheckInterval = 100 * time.Millisecond
@@ -34,32 +30,26 @@ const (
 	timeoutTypeIdle            = "idle_timeout"
 )
 
-// RequestDispatcher executes a validated decoded HTTP request.
 type RequestDispatcher interface {
 	Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError)
 }
 
-// RawResponseDispatcher streams a decoded request's upstream response directly
-// to an HTTP client without the REST JSON envelope.
 type RawResponseDispatcher interface {
 	DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool)
 }
 
-// TunnelDispatcher carries raw CONNECT tunnel bytes over the request stream.
 type TunnelDispatcher interface {
 	DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError)
 }
 
-// DispatchInput is the authenticated, validated request context.
 type DispatchInput struct {
 	RequestID string
 	Identity  Identity
 	Request   *ValidatedRequest
-	// ProtocolMinor is set per selected route before assignment/streaming.
+
 	ProtocolMinor uint32
 }
 
-// PipelineError is a canonical dispatch failure.
 type PipelineError struct {
 	Code           ErrorCode
 	Message        string
@@ -67,8 +57,7 @@ type PipelineError struct {
 	RetryAfterMs   int64
 	TimeoutType    string
 	UpstreamStatus *uint32
-	// RoutingMs/AssignmentMs/EgressMs/TotalMs carry whatever partial phase
-	// timing the dispatcher measured before the failure, so a failed
+
 	RoutingMs                  int64
 	AssignmentMs               int64
 	EgressMs                   int64
@@ -77,7 +66,6 @@ type PipelineError struct {
 	ExecutedFingerprintProfile string
 }
 
-// RequestDispatcherOptions wires the Control request pipeline.
 type RequestDispatcherOptions struct {
 	ConfigCache                *ConfigCache
 	Workers                    CandidateSource
@@ -86,15 +74,14 @@ type RequestDispatcherOptions struct {
 	MaxInlineResponseBodyBytes uint64
 	MaxFrameDataBytes          uint64
 	MaxTimeoutMs               uint64
-	// InFlight tracks request-scoped cancellation and client disconnects.
+
 	InFlight *InFlightRegistry
-	// Metrics records Prometheus request and transport series.
+
 	Metrics *Metrics
-	// Receipts stores opt-in response bodies without retaining them in Control memory.
+
 	Receipts *receipt.Service
 }
 
-// DefaultRequestDispatcher is the P0 Control dispatch pipeline.
 type DefaultRequestDispatcher struct {
 	opts   RequestDispatcherOptions
 	cursor *roundRobinCursor
@@ -102,7 +89,6 @@ type DefaultRequestDispatcher struct {
 
 var errRequestDispatcherDependencies = errors.New("request dispatcher dependencies are required")
 
-// NewDefaultRequestDispatcher builds the real Control request dispatcher.
 func NewDefaultRequestDispatcher(opts RequestDispatcherOptions) (*DefaultRequestDispatcher, error) {
 	if missingRequestDispatcherDependencies(opts) {
 		return nil, errRequestDispatcherDependencies
@@ -129,29 +115,18 @@ func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
 	return opts.ConfigCache == nil || opts.Workers == nil || opts.NATS == nil || opts.InFlight == nil || opts.Metrics == nil
 }
 
-// Dispatch runs admission, routing, assignment, streaming, and response
-// buffering for one REST request, recording the straw_active_requests,
-// straw_requests_total, and straw_request_duration_seconds metrics
-// (docs/architecture.md) around the request.
 func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
 	resp, perr, _ := d.dispatchMeasured(ctx, in, bufferedStreamer{})
 
 	return resp, perr
 }
 
-// DispatchRaw runs the same Control pipeline as Dispatch, but writes upstream
-// response headers and DataFrames to w as they arrive. It returns whether any
-// upstream response header has been written, so callers do not try to render a
-// second HTTP error after a partial raw response.
 func (d *DefaultRequestDispatcher) DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool) {
 	resp, perr, wroteHeader := d.dispatchMeasured(ctx, in, rawStreamer{writer: w})
 
 	return resp, perr, wroteHeader
 }
 
-// DispatchTunnel runs the Control pipeline for one raw CONNECT byte stream.
-// The CONNECT success response is written only after Egress has opened the
-// validated upstream socket.
 func (d *DefaultRequestDispatcher) DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
 	resp, perr, _ := d.dispatchMeasured(ctx, in, tunnelStreamer{rw: rw})
 
@@ -285,7 +260,6 @@ func (tunnelStreamer) response(id string, result dispatchResult, routingMs, assi
 func (tunnelStreamer) includeResponseOnError() bool { return true }
 func (tunnelStreamer) returnCommit(bool) bool       { return false }
 
-// withTiming annotates perr with whatever partial phase timing the dispatcher measured before the failure.
 func (d *DefaultRequestDispatcher) withTiming(perr *PipelineError, routingMs, assignmentMs int64, started time.Time) *PipelineError {
 	perr.RoutingMs = routingMs
 	perr.AssignmentMs = assignmentMs

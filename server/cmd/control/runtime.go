@@ -24,8 +24,6 @@ const defaultRoutePriority = 100
 
 var errS3CredentialsRequired = errors.New("S3 credentials are required")
 
-// runDeploymentControl wires the self-hosted deployment runtime. Runtime state
-// is local by default and shared through JetStream in the opt-in HA profile.
 func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection) error {
 	state, instanceID, err := setupSharedRuntimeState(ctx, cfg, natsConn)
 	if err != nil {
@@ -67,8 +65,6 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		sticky = control.NewSharedStickyBackend(state)
 	}
 
-	// Single config-typed read of the deployment secret: both the receipt
-	// lifecycle and the REST request API share the one value (only-secret).
 	authToken := config.AuthToken()
 	if authToken == "" {
 		slog.Warn("STRAW_AUTH_TOKEN is empty: the request API is running WITHOUT authentication; set STRAW_AUTH_TOKEN to enable it")

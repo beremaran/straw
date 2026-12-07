@@ -6,32 +6,28 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// FrameOutcome is the result of validating one StreamFrame.
 type FrameOutcome int
 
 const (
-	// FrameAccepted means the next frame was accepted.
 	FrameAccepted FrameOutcome = iota
-	// FrameDuplicate means the frame was already accepted.
+
 	FrameDuplicate
-	// FrameAfterTerminal means a frame arrived after termination.
+
 	FrameAfterTerminal
-	// FrameSequenceGap means the frame sequence skipped a value.
+
 	FrameSequenceGap
-	// FrameOffsetMismatch means a data offset did not match accepted bytes.
+
 	FrameOffsetMismatch
-	// FrameCreditExhausted means a data frame exceeded granted credit.
+
 	FrameCreditExhausted
-	// FrameInvalid means the frame was nil or had no valid payload.
+
 	FrameInvalid
 )
 
-// IsProtocolError reports whether the outcome is a hard protocol violation.
 func (o FrameOutcome) IsProtocolError() bool {
 	return o == FrameSequenceGap || o == FrameOffsetMismatch || o == FrameCreditExhausted || o == FrameInvalid
 }
 
-// StreamValidatorOptions configures a stream validator.
 type StreamValidatorOptions struct {
 	InitialCredit uint64
 	IdleTimeout   time.Duration
@@ -39,8 +35,6 @@ type StreamValidatorOptions struct {
 	AllowBodyRef  bool
 }
 
-// StreamValidator validates ordering, offsets, credit, and terminal rules for one stream direction.
-// Credit applies to DataFrame payload bytes only. Callers validate Envelope.attempt before passing frames here.
 type StreamValidator struct {
 	expectedSeq  uint64
 	offset       uint64
@@ -52,7 +46,6 @@ type StreamValidator struct {
 	allowBodyRef bool
 }
 
-// NewStreamValidator builds a validator for one stream direction.
 func NewStreamValidator(initialCredit uint64, idleTimeout time.Duration, now func() time.Time) *StreamValidator {
 	return NewStreamValidatorWithOptions(StreamValidatorOptions{
 		InitialCredit: initialCredit,
@@ -61,7 +54,6 @@ func NewStreamValidator(initialCredit uint64, idleTimeout time.Duration, now fun
 	})
 }
 
-// NewStreamValidatorWithOptions builds a validator. AllowBodyRef enables BodyRef frames on prepared receive paths.
 func NewStreamValidatorWithOptions(opts StreamValidatorOptions) *StreamValidator {
 	now := opts.Now
 	if now == nil {
@@ -78,13 +70,10 @@ func NewStreamValidatorWithOptions(opts StreamValidatorOptions) *StreamValidator
 	}
 }
 
-// GrantCredit adds data-byte credit for the sender.
 func (v *StreamValidator) GrantCredit(bytes uint64) { v.credit += bytes }
 
-// Terminated reports whether a terminal frame has been accepted.
 func (v *StreamValidator) Terminated() bool { return v.terminal }
 
-// Accept validates f and advances stream state only when the frame is accepted.
 func (v *StreamValidator) Accept(f *strawpb.StreamFrame) FrameOutcome {
 	if outcome := v.validateFrameShell(f); outcome != FrameAccepted {
 		return outcome
@@ -116,7 +105,6 @@ func (v *StreamValidator) Accept(f *strawpb.StreamFrame) FrameOutcome {
 	return FrameAccepted
 }
 
-// IdleExpired reports whether the frame idle timeout elapsed. It is never true after termination.
 func (v *StreamValidator) IdleExpired() bool {
 	return v.idleTimeout > 0 && !v.terminal && v.now().Sub(v.lastActivity) >= v.idleTimeout
 }
@@ -157,7 +145,6 @@ func (v *StreamValidator) acceptData(data *strawpb.DataFrame) FrameOutcome {
 	return FrameAccepted
 }
 
-// isTerminalFrame reports whether f carries a terminal payload.
 func isTerminalFrame(f *strawpb.StreamFrame) bool {
 	switch f.GetPayload().(type) {
 	case *strawpb.StreamFrame_End, *strawpb.StreamFrame_Error, *strawpb.StreamFrame_Cancelled:

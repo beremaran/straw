@@ -18,7 +18,6 @@ import (
 )
 
 const (
-	// ProtocolMajor is the Control-to-worker protocol major version.
 	ProtocolMajor uint32 = 1
 
 	workerAvailabilityTimeout  = 15 * time.Second
@@ -35,10 +34,8 @@ const (
 	rejectInvalidPool       = "invalid_pool_membership"
 )
 
-// WorkerRuntimeState is the worker's current availability state.
 type WorkerRuntimeState string
 
-// Worker runtime states used by routing and metrics.
 const (
 	RuntimeRegistered  WorkerRuntimeState = "registered"
 	RuntimeReady       WorkerRuntimeState = "ready"
@@ -50,7 +47,6 @@ const (
 	RuntimeDisabled    WorkerRuntimeState = "disabled"
 )
 
-// WorkerTimings controls liveness and failure cooldown thresholds.
 type WorkerTimings struct {
 	AvailabilityTimeout  time.Duration
 	DeadTimeout          time.Duration
@@ -59,7 +55,6 @@ type WorkerTimings struct {
 	CooldownDuration     time.Duration
 }
 
-// DefaultWorkerTimings returns conservative local worker thresholds.
 func DefaultWorkerTimings() WorkerTimings {
 	return WorkerTimings{
 		AvailabilityTimeout:  workerAvailabilityTimeout,
@@ -70,14 +65,12 @@ func DefaultWorkerTimings() WorkerTimings {
 	}
 }
 
-// RegisterOutcome is returned to a worker registration request.
 type RegisterOutcome struct {
 	OK        bool
 	SessionID string
 	Reason    string
 }
 
-// AllowedPool identifies one worker pool.
 type AllowedPool struct {
 	PoolID          string `json:"pool_id"`
 	UpstreamProxyID string `json:"upstream_proxy_id,omitempty"`
@@ -122,7 +115,6 @@ func (s *workerSession) lastSeen() time.Time {
 	return s.RegisteredAt
 }
 
-// WorkerRegistry exposes worker sessions from its configured store.
 type WorkerRegistry struct {
 	mu       sync.Mutex
 	now      func() time.Time
@@ -134,7 +126,6 @@ type WorkerRegistry struct {
 	ctx      context.Context
 }
 
-// NewDeploymentWorkerRegistry creates the in-process worker registry.
 func NewDeploymentWorkerRegistry(timings WorkerTimings, now func() time.Time) *WorkerRegistry {
 	if now == nil {
 		now = time.Now
@@ -148,8 +139,6 @@ func NewDeploymentWorkerRegistry(timings WorkerTimings, now func() time.Time) *W
 	}
 }
 
-// NewSharedWorkerRegistry creates a registry whose ephemeral worker sessions,
-// heartbeats, capacity and cooldowns are visible to every Control instance.
 func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now func() time.Time, store workerStore, ttl time.Duration) *WorkerRegistry {
 	r := NewDeploymentWorkerRegistry(timings, now)
 	r.store, r.storeTTL = store, ttl
@@ -158,7 +147,6 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 	return r
 }
 
-// Register creates or replaces one worker session.
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
 	return registerWithProtocol(ctx, r, req, ProtocolMajor, sdkegress.ProtocolMinor)
 }
@@ -341,7 +329,6 @@ func configuredUpstreamProxyID(pool config.ExecutorPool) string {
 	return pool.UpstreamProxy.ID
 }
 
-// Heartbeat refreshes one current worker session.
 func (r *WorkerRegistry) Heartbeat(ctx context.Context, hb *strawpb.HeartbeatRequest) (bool, error) {
 	if hb == nil {
 		return false, nil
@@ -384,12 +371,10 @@ func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now ti
 	session.Draining = hb.GetDraining()
 }
 
-// RecordFailure contributes to a worker's short cooldown circuit breaker.
 func (r *WorkerRegistry) RecordFailure(workerID string) {
 	_ = r.store.recordWorkerFailure(r.ctx, workerID, r.timings)
 }
 
-// PoolCandidate is a live worker eligible for routing.
 type PoolCandidate struct {
 	WorkerID                     string
 	SessionID                    string
@@ -410,7 +395,6 @@ type PoolCandidate struct {
 	AvailableCap                 uint32
 }
 
-// CandidatesForPool returns live workers advertising the requested pool.
 func (r *WorkerRegistry) CandidatesForPool(poolID string) []PoolCandidate {
 	workers, err := r.store.workers(r.ctx)
 	if err != nil {
@@ -458,7 +442,6 @@ func candidateFromSession(workerID, subject string, session *workerSession, pool
 	}
 }
 
-// ApplySnapshot replaces durable worker lifecycle overrides atomically with routing reads.
 func (r *WorkerRegistry) ApplySnapshot(snapshot config.Snapshot) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -474,7 +457,6 @@ func (r *WorkerRegistry) ApplySnapshot(snapshot config.Snapshot) {
 	}
 }
 
-// WorkerInfo is the administrative view of a registered worker.
 type WorkerInfo struct {
 	WorkerID          string             `json:"worker_id"`
 	SessionID         string             `json:"session_id"`
@@ -489,7 +471,6 @@ type WorkerInfo struct {
 	Pools             []string           `json:"pools"`
 }
 
-// Workers returns a stable administrative snapshot of all registered workers.
 func (r *WorkerRegistry) Workers() []WorkerInfo {
 	workers, err := r.store.workers(r.ctx)
 	if err != nil {
@@ -567,7 +548,6 @@ func healthRuntimeState(health strawpb.WorkerHealth) WorkerRuntimeState {
 	}
 }
 
-// WorkerRegistryStats is an aggregate metrics snapshot.
 type WorkerRegistryStats struct {
 	Sessions               int
 	Available              int
@@ -577,7 +557,6 @@ type WorkerRegistryStats struct {
 	AvailableCapacity      uint64
 }
 
-// Stats returns current aggregate worker counts and capacity.
 func (r *WorkerRegistry) Stats() WorkerRegistryStats {
 	workers, err := r.store.workers(r.ctx)
 	if err != nil {

@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// readStreamingFixture loads the vendored streaming conformance fixture from testdata/.
 func readStreamingFixture(t *testing.T, target any) {
 	t.Helper()
 

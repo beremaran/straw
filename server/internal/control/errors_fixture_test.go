@@ -10,9 +10,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// TestErrorFixtureMatchesRegistry pins the streaming fixture's error entry against the live error registry:
-// the fixture must parse as a real ErrorFrame, and its code must resolve to a registry entry that carries the
-// fixture's fact in the egress category.
 func TestErrorFixtureMatchesRegistry(t *testing.T) {
 	var fixture struct {
 		Error json.RawMessage `json:"error"`

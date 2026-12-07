@@ -1,7 +1,5 @@
 package receipt
 
-// legalTransitions is the single lifecycle policy. Persistence and object
-// composition code may request a transition but must not invent one.
 var legalTransitions = map[State]map[State]struct{}{
 	StateUploading: {
 		StateVerifying: {}, StateCancelled: {}, StateExpired: {},

@@ -20,7 +20,6 @@ const (
 	receiptFinishTimeout = 5 * time.Second
 )
 
-// RequestHandler handles POST /api/v1/requests.
 type RequestHandler struct {
 	maxRequestBodyBytes uint64
 	maxTimeoutMs        uint64
@@ -30,7 +29,6 @@ type RequestHandler struct {
 	receipts            RequestReceiptPreparer
 }
 
-// RequestReceiptPreparer claims and releases verified request receipts.
 type RequestReceiptPreparer interface {
 	PrepareRequest(ctx context.Context, deploymentID, receiptID, requestID string) (*strawpb.BodyRefFrame, error)
 	FinishRequest(ctx context.Context, deploymentID, receiptID, requestID string, consumed bool) error
@@ -38,7 +36,6 @@ type RequestReceiptPreparer interface {
 
 var errRequestHandlerDependencies = errors.New("request handler dependencies are required")
 
-// NewRequestHandler creates the REST request handler.
 func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authenticator, dispatcher RequestDispatcher, cache *ConfigCache, receipts RequestReceiptPreparer) (*RequestHandler, error) {
 	if auth == nil || dispatcher == nil || cache == nil {
 		return nil, errRequestHandlerDependencies
@@ -54,7 +51,6 @@ func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authentic
 	}, nil
 }
 
-// ServeHTTP validates, dispatches, and returns one upstream response envelope.
 func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	requestID := generateRequestID()
 
@@ -216,7 +212,6 @@ func pipelineHTTPError(requestID string, err *PipelineError) (int, ErrorResponse
 	return status, response
 }
 
-// SuccessResponse is the JSON envelope for a successful upstream response.
 type SuccessResponse struct {
 	RequestID string        `json:"request_id"`
 	Status    int           `json:"status"`
@@ -229,7 +224,6 @@ type SuccessResponse struct {
 	ExecutedFingerprintProfile string `json:"-"`
 }
 
-// ResponseBody carries the base64-encoded upstream response body.
 type ResponseBody struct {
 	Mode       BodyMode `json:"mode"`
 	DataBase64 string   `json:"data_base64,omitempty"`
@@ -238,7 +232,6 @@ type ResponseBody struct {
 	SHA256Hex  string   `json:"sha256_hex,omitempty"`
 }
 
-// RequestTiming reports request pipeline phases in milliseconds.
 type RequestTiming struct {
 	RoutingMs    int64 `json:"routing_ms"`
 	AssignmentMs int64 `json:"assignment_ms"`

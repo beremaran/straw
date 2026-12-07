@@ -30,55 +30,31 @@ var (
 	destinationRuleHostTypes = map[string]bool{destinationRuleTypeHost: true, destinationRuleTypeHostSuffix: true}
 )
 
-// This file resolves the static deployment's destination safety policy.
-// Egress remains responsible for final resolved-IP validation immediately
-// before connect.
-
 const (
 	defaultFingerprintProfileName  = "default"
 	baselineFingerprintProfileName = "baseline"
 )
 
-// DestinationPolicyRequest is the input to ResolveDestinationPolicy. Snapshot
-// is captured at request start. TargetURL must already be validated.
 type DestinationPolicyRequest struct {
 	Snapshot                    config.Snapshot
 	compiledPolicy              *compiledDestinationPolicy
 	normalizedTargetHost        string
 	TargetURL                   *url.URL
-	RequestedFingerprintProfile string // empty means baseline transport
+	RequestedFingerprintProfile string
 
-	// UpstreamProxyEnabled/UpstreamProxyTrusted describe deployment config;
-	// P0 has no upstream-proxy config surface anywhere in this repo, so P0
-	// callers always pass UpstreamProxyEnabled=false and always get
-	// DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL.
 	UpstreamProxyEnabled bool
 	UpstreamProxyTrusted bool
 
-	// MaxInjectedHeaderBytes bounds the aggregate injected header name+value
-	// bytes (docs/architecture.md "Maximum injected header bytes is bounded by
-	// control.transport.max_frame_data_bytes"); callers pass
-	// ControlConfig.Transport.MaxFrameDataBytes.
 	MaxInjectedHeaderBytes uint64
 	injectionOperations    []strawpb.InjectionOperation
 }
 
-// DestinationPolicyResult is the resolved bundle RequestStart carries to
-// Egress (docs/architecture.md RequestStart fields
-// destination_policy, injection_operations, fingerprint_instruction).
 type DestinationPolicyResult struct {
 	Policy              *strawpb.DestinationPolicy
 	InjectionOperations []*strawpb.InjectionOperation
 	FingerprintProfile  string
 }
 
-// ResolveDestinationPolicy validates the target host against destination rules,
-// resolves ordered header-injection operations, validates the fingerprint
-// profile, and selects a destination-resolution mode. It returns a
-// *ValidationError using the canonical registry codes (invalid_request,
-// destination_denied, header_injection_failed, unsupported_fingerprint) on
-// rejection; error messages/details never include the raw target URL/host,
-// worker IDs, session IDs, or NATS subjects.
 func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyResult, *ValidationError) {
 	if req.TargetURL == nil {
 		return nil, &ValidationError{Code: InvalidRequest, Message: "target url is required"}
@@ -164,8 +140,6 @@ func allowedPrefixesContain(prefixes []netip.Prefix, match func(netip.Addr) bool
 	return false
 }
 
-// normalizeTargetHost lowercases, IDNA-normalizes, and trims the trailing dot
-// from the URL host. It reports whether the normalized host is an IP literal.
 func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError) {
 	hostname, err := normalizeHostname(u.Hostname())
 	if err != nil {
@@ -178,7 +152,6 @@ func normalizeTargetHost(u *url.URL) (string, netip.Addr, bool, *ValidationError
 	return hostname, parsed, isLiteralIP, nil
 }
 
-// compiledDestinationPolicy holds destination-rule data compiled for one cache generation.
 type compiledDestinationPolicy struct {
 	deniedCIDRs         []string
 	allowedCIDRs        []string
@@ -189,17 +162,6 @@ type compiledDestinationPolicy struct {
 	hostRules           []config.DestinationRule
 }
 
-// compileDestinationRules partitions deployment destination rules into the bundle fields
-// Egress consumes. cidr/metadata_ip/private_range all compile into the same
-// denied/allowed CIDR sets (docs/architecture.md: they differ from "cidr" only in
-// admin-facing label, not enforcement). host/host_suffix and cname_suffix
-// compile into suffix lists; an allow_override rule for the same normalized
-// value cancels the matching deny entry out of the compiled list, since
-// Egress's suffix lists (unlike allowed_cidrs) have no separate override
-// concept (docs/architecture.md "Egress performs final resolved-IP validation" —
-// cname can only be evaluated post-resolution, so cname_suffix rules are
-// never evaluated Control-side the way host/host_suffix are in
-// evaluateHostRules).
 func compileDestinationRules(rules []config.DestinationRule) compiledDestinationPolicy {
 	compiled := compiledDestinationPolicy{}
 
@@ -247,10 +209,6 @@ func compileDestinationRules(rules []config.DestinationRule) compiledDestination
 	return compiled
 }
 
-// subtractOverrides removes any denied value also present in allowed,
-// implementing allow_override precedence for the flat suffix lists Egress
-// enforces (no per-request evaluation available for host_suffix/cname_suffix
-// there, unlike allowed_cidrs).
 func subtractOverrides(denied, allowed []string) []string {
 	if len(allowed) == 0 {
 		return denied
@@ -294,12 +252,6 @@ func compileCIDRRule(r config.DestinationRule, deniedCidrs, allowedCidrs []strin
 	return append(deniedCidrs, value), allowedCidrs
 }
 
-// evaluateHostRules rejects the request when the host matches an enabled
-// host/host_suffix rule with a deny action and no matching enabled
-// allow_override rule (docs/architecture.md "Destination Deny Normalization").
-// host matches exactly;
-// host_suffix additionally matches subdomains through the shared netpolicy
-// suffix predicate.
 func evaluateHostRules(host string, rules []config.DestinationRule) *ValidationError {
 	denied := false
 	allowed := false
@@ -331,22 +283,7 @@ func hostMatchesRule(host string, r config.DestinationRule) bool {
 	return host == r.Normalized
 }
 
-// evaluateLiteralIPDeny is Control's fail-fast pre-dispatch check for
-// IP-literal targets: private/link-local/multicast/metadata/default-denied
-// ranges are denied unless an explicit allowed CIDR covers the address. This
-// is a pre-dispatch optimization only — Egress still
-// performs the authoritative resolved-IP check after DNS resolution
-// (docs/architecture.md "Dial target invariant"). internal/egress/executor.go's
-// validateResolvedIP (task 26) checks AllowedCidrs first, before denied_cidrs
-// or any default-deny predicate, matching this override precedence exactly.
-// Both paths share netpolicy.IPDenyChainDenied as the canonical implementation
-// (Is4In6 -> allowed -> denied -> metadata/loopback/link-local/multicast/
-// private -> default-denied prefixes).
 func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Prefix) *ValidationError {
-	// Control's fail-fast path is unconditional: it denies metadata/loopback/
-	// link-local/multicast/private ranges unless an allowed CIDR covered the
-	// address (the allowed short-circuit inside the canonical chain already
-	// handles that case).
 	if netpolicy.IPDenyChainDenied(addr, netpolicy.IPDenyChainInput{
 		Allowed: allowedCidrs,
 		Denied:  deniedCidrs,
@@ -376,9 +313,6 @@ func destinationDeniedError() *ValidationError {
 	return &ValidationError{Code: DestinationDenied, Message: ErrorRegistry[DestinationDenied].Message}
 }
 
-// resolveDestinationMode selects DIRECT_LOCAL or UPSTREAM_PROXY_REMOTE per
-// deployment config (docs/architecture.md "SSRF Enforcement by Resolution Mode").
-// Untrusted upstream-proxy remote resolution is rejected before dispatch.
 func resolveDestinationMode(upstreamProxyEnabled, upstreamProxyTrusted bool) (strawpb.DestinationResolutionMode, *ValidationError) {
 	if !upstreamProxyEnabled {
 		return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL, nil
@@ -391,11 +325,6 @@ func resolveDestinationMode(upstreamProxyEnabled, upstreamProxyTrusted bool) (st
 	return strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE, nil
 }
 
-// resolveFingerprintProfile validates the requested (or deployment-default)
-// fingerprint profile against the snapshot's enabled catalog entries. Worker
-// capability is deliberately not consulted here: routing must first compute
-// the ordinary route/session candidate set and then apply the exact
-// capability filter so route, sticky, and capacity errors retain precedence.
 func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested string) (string, *ValidationError) {
 	name := requested
 	if name == "" {
@@ -415,7 +344,6 @@ func resolveFingerprintProfile(profiles []config.FingerprintProfile, requested s
 	return "", &ValidationError{Code: UnsupportedFingerprint, Message: ErrorRegistry[UnsupportedFingerprint].Message}
 }
 
-// resolveInjectionOperations copies prepared operations into a request-owned result.
 func resolveInjectionOperations(operations []strawpb.InjectionOperation, maxBytes uint64) ([]*strawpb.InjectionOperation, *ValidationError) {
 	out := make([]*strawpb.InjectionOperation, 0, len(operations))
 

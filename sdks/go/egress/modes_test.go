@@ -6,10 +6,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// TestIngressModeProjectionIsExhaustive asserts the REST projection covers exactly the specified IngressMode
-// values: every non-UNSPECIFIED generated value projects to a unique, round-tripping string, and UNSPECIFIED
-// projects nowhere. The test iterates the generated value map, so a new enum value in straw.proto is covered
-// automatically.
 func TestIngressModeProjectionIsExhaustive(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]strawpb.IngressMode)
@@ -37,8 +33,6 @@ func TestIngressModeProjectionIsExhaustive(t *testing.T) {
 	}
 }
 
-// TestIngressModeProjectionPinsCurrentVocabulary pins the user-visible REST strings and asserts the projection
-// holds no entries beyond them.
 func TestIngressModeProjectionPinsCurrentVocabulary(t *testing.T) {
 	t.Parallel()
 	vocabulary := map[string]strawpb.IngressMode{
@@ -56,7 +50,6 @@ func TestIngressModeProjectionPinsCurrentVocabulary(t *testing.T) {
 	}
 }
 
-// TestExecutorTypeProjectionIsExhaustive is the ExecutorType analogue of TestIngressModeProjectionIsExhaustive.
 func TestExecutorTypeProjectionIsExhaustive(t *testing.T) {
 	t.Parallel()
 	seen := make(map[string]strawpb.ExecutorType)
@@ -84,8 +77,6 @@ func TestExecutorTypeProjectionIsExhaustive(t *testing.T) {
 	}
 }
 
-// TestExecutorTypeProjectionPinsCurrentVocabulary pins the user-visible REST string and asserts the projection
-// holds no entries beyond it.
 func TestExecutorTypeProjectionPinsCurrentVocabulary(t *testing.T) {
 	t.Parallel()
 	const rest = "egress"

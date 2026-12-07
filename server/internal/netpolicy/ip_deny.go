@@ -2,8 +2,6 @@ package netpolicy
 
 import "net/netip"
 
-// IPDenyChainInput carries the compiled inputs to the resolved-IP deny
-// precedence chain shared by the Control and Egress call paths.
 type IPDenyChainInput struct {
 	Allowed          []netip.Prefix
 	Denied           []netip.Prefix
@@ -14,11 +12,6 @@ type IPDenyChainInput struct {
 	AllowPrivate     bool
 }
 
-// IPDenyChainDenied implements the canonical resolved-IP deny precedence
-// chain: Is4In6 (unconditional) -> allowed_cidrs (override) -> denied_cidrs ->
-// metadata/loopback/link-local/multicast/private (respecting the allow
-// flags) -> default-denied prefixes. A match in Allowed short-circuits every
-// later check, including denied_cidrs. Is4In6 is never overridable.
 func IPDenyChainDenied(addr netip.Addr, input IPDenyChainInput) bool {
 	if addr.Is4In6() {
 		return true

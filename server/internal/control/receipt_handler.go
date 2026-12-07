@@ -17,8 +17,6 @@ const (
 	maxReceiptMetadataBytes = 64 << 10
 )
 
-// ReceiptHandler exposes the deployment-authenticated receipt lifecycle and
-// the separately signed assignment download endpoint used by Egress.
 type ReceiptHandler struct {
 	service *receipt.Service
 	auth    *Authenticator
@@ -26,7 +24,6 @@ type ReceiptHandler struct {
 
 var errReceiptHandlerDependencies = errors.New("receipt handler dependencies are required")
 
-// NewReceiptHandler creates the deployment-authenticated receipt API.
 func NewReceiptHandler(service *receipt.Service, auth *Authenticator) (*ReceiptHandler, error) {
 	if service == nil || auth == nil {
 		return nil, errReceiptHandlerDependencies
@@ -35,7 +32,6 @@ func NewReceiptHandler(service *receipt.Service, auth *Authenticator) (*ReceiptH
 	return &ReceiptHandler{service: service, auth: auth}, nil
 }
 
-// Register adds receipt lifecycle and signed-object routes to mux.
 func (h *ReceiptHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/v1/receipts", h.create)
 	mux.HandleFunc("GET /api/v1/receipts/{id}", h.get)

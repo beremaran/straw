@@ -1,7 +1,3 @@
-// Command egress-worker runs a minimal custom Straw egress worker: it
-// connects to NATS, registers with one allowed pool, performs plain outbound
-// HTTP requests for decoded-HTTP assignments, and runs until a termination
-// signal cancels its context.
 package main
 
 import (
@@ -22,8 +18,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
-// httpExecutor performs a plain outbound HTTP request for each assignment
-// and streams the response back as response-start, data, and terminal frames.
 type httpExecutor struct {
 	client *http.Client
 }

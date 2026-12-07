@@ -154,8 +154,6 @@ func (e excludeWorkers) CandidatesForPool(poolID string) []PoolCandidate {
 	return out
 }
 
-// poolPoliciesFromSnapshot converts the config snapshot's executor pools
-// into the flat list StaticPoolPolicyProvider expects.
 func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
 	out := make([]PoolPolicy, 0, len(pools))
 	for _, p := range pools {
@@ -180,7 +178,6 @@ func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
 	return out
 }
 
-// executeAttempt runs one assignment-and-stream attempt and records its duration.
 func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time, streamer responseStreamer) attemptOutcome {
 	assignmentStarted := time.Now()
 	outcome := attemptOutcome{route: route}
@@ -314,10 +311,6 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 	return reply.GetAssignAck(), nil
 }
 
-// sendRequestStart publishes RequestStart and either a receipt reference or
-// inline body DataFrames on the c2e
-// subject and returns the next c2e stream_seq (i.e. the seq a subsequent
-// CancelFrame should use).
 func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time) (uint64, error) {
 	start := &strawpb.RequestStart{
 		Method:                 in.Request.Method,

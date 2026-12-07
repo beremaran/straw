@@ -17,9 +17,8 @@ import (
 const (
 	payloadSafetyMargin = 64 * 1024
 
-	// ProtocolMajor is the worker protocol major version this SDK speaks.
 	ProtocolMajor uint32 = 1
-	// ProtocolMinor is the worker protocol minor version this SDK speaks.
+
 	ProtocolMinor uint32 = 2
 )
 
@@ -36,41 +35,33 @@ var (
 	errUnsupportedIngressMode     = errors.New("unsupported ingress mode")
 )
 
-// Executor is the public execution seam for SDK-built workers.
 type Executor interface {
 	Execute(ctx context.Context, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame
 }
 
-// DeploymentExecutor receives the deployment scope used for connection reuse.
 type DeploymentExecutor interface {
 	ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame
 }
 
-// BodyRefResolver downloads a request body reference. It is optional and only
-// used when Control sends BodyRef frames.
 type BodyRefResolver interface {
 	DownloadBodyRef(ctx context.Context, frame *strawpb.BodyRefFrame) ([]byte, *strawpb.ErrorFrame)
 }
 
-// TunnelOpener validates and opens raw CONNECT tunnel upstream connections.
 type TunnelOpener interface {
 	OpenTunnel(ctx context.Context, start *strawpb.RequestStart) (net.Conn, TunnelTarget, *strawpb.ErrorFrame)
 }
 
-// TunnelTarget is the already-validated raw tunnel destination.
 type TunnelTarget struct {
 	Host            string
 	Port            uint32
 	UpstreamProxyID string
 }
 
-// Identity holds the stable identity a worker registers with.
 type Identity struct {
 	WorkerID     string
 	ExecutorType string
 }
 
-// Capabilities are the capability claims a worker advertises at registration.
 type Capabilities struct {
 	AllowedPools                 []*strawpb.RegisterRequest_PoolRef
 	Tags                         []string
@@ -83,18 +74,14 @@ type Capabilities struct {
 	InitialDraining              bool
 }
 
-// Capacity describes the executor's current admission state when an
-// AssignRequest arrives.
 type Capacity struct {
 	Draining       bool
 	ActiveRequests uint32
 	MaxConcurrency uint32
-	// SupportedModes lists the RequestModes this executor accepts. An empty
-	// list means "any valid mode".
+
 	SupportedModes []strawpb.RequestMode
 }
 
-// HeartbeatArgs holds the worker state sent with a heartbeat.
 type HeartbeatArgs struct {
 	Identity          Identity
 	SessionID         string
@@ -105,17 +92,14 @@ type HeartbeatArgs struct {
 	Draining          bool
 }
 
-// StreamDirection identifies the direction of a stream subject.
 type StreamDirection string
 
 const (
-	// DirectionControlToExecutor marks control-to-executor stream subjects.
 	DirectionControlToExecutor StreamDirection = "c2e"
-	// DirectionExecutorToControl marks executor-to-control stream subjects.
+
 	DirectionExecutorToControl StreamDirection = "e2c"
 )
 
-// BuildRegisterRequest assembles a RegisterRequest for the worker.
 func BuildRegisterRequest(id Identity, caps Capabilities) (*strawpb.RegisterRequest, error) {
 	executorType, ok := executorType(id.ExecutorType)
 	if !ok {
@@ -174,7 +158,6 @@ func ingressModes(values []string) ([]strawpb.IngressMode, bool) {
 	return modes, true
 }
 
-// BuildHeartbeat assembles a HeartbeatRequest for the given active session.
 func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
 	return &strawpb.HeartbeatRequest{
 		WorkerId:          args.Identity.WorkerID,
@@ -187,8 +170,6 @@ func BuildHeartbeat(args HeartbeatArgs) *strawpb.HeartbeatRequest {
 	}
 }
 
-// InboxPrefix returns the scoped reply-inbox prefix this worker must configure
-// on its NATS request/reply client.
 func (id Identity) InboxPrefix() (string, error) {
 	return WorkerInboxPrefix(id.WorkerID)
 }
@@ -209,8 +190,6 @@ func (c Capacity) supportsMode(mode strawpb.RequestMode) bool {
 	return slices.Contains(c.SupportedModes, mode)
 }
 
-// EvaluateAssignment implements the executor-side admission decision for an
-// AssignRequest.
 func EvaluateAssignment(req *strawpb.AssignRequest, capacity Capacity) strawpb.AssignAckCode {
 	if ValidateAssignRequest(req) != nil {
 		return strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR
@@ -231,16 +210,12 @@ func EvaluateAssignment(req *strawpb.AssignRequest, capacity Capacity) strawpb.A
 	return strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED
 }
 
-// RegistrationSubject returns the NATS subject for worker registration.
 func RegistrationSubject() string { return "straw.v1.control.register" }
 
-// HeartbeatSubject returns the NATS subject for worker heartbeats.
 func HeartbeatSubject() string { return "straw.v1.control.heartbeat" }
 
-// ControlInboxPrefix returns the reply-inbox prefix used by control clients.
 func ControlInboxPrefix() string { return "_INBOX.ctl" }
 
-// WorkerInboxPrefix returns the worker-specific reply inbox prefix.
 func WorkerInboxPrefix(workerID string) (string, error) {
 	err := ValidateSubjectToken(workerID)
 	if err != nil {
@@ -250,7 +225,6 @@ func WorkerInboxPrefix(workerID string) (string, error) {
 	return "_INBOX.wrk." + workerID, nil
 }
 
-// ValidateSubjectToken reports whether token is a safe NATS subject token.
 func ValidateSubjectToken(token string) error {
 	if token == "" {
 		return errSubjectTokenRequired
@@ -267,7 +241,6 @@ func ValidateSubjectToken(token string) error {
 	return nil
 }
 
-// AssignmentSubject returns the assignment subject for a worker session.
 func AssignmentSubject(workerID, sessionID string) (string, error) {
 	err := ValidateSubjectToken(workerID)
 	if err != nil {
@@ -282,7 +255,6 @@ func AssignmentSubject(workerID, sessionID string) (string, error) {
 	return fmt.Sprintf("straw.v1.executor.%s.%s.assign", workerID, sessionID), nil
 }
 
-// StreamSubject returns the stream subject for a request, worker, and session.
 func StreamSubject(requestID, workerID, sessionID string, direction StreamDirection) (string, error) {
 	err := ValidateSubjectToken(requestID)
 	if err != nil {
@@ -307,7 +279,6 @@ func StreamSubject(requestID, workerID, sessionID string, direction StreamDirect
 	}
 }
 
-// ValidateMaxPayload checks the configured NATS payload limits.
 func ValidateMaxPayload(maxPayloadBytes *uint64, maxFrameDataBytes, maxInlineRequestBodyBytes, maxInlineResponseBodyBytes uint64) error {
 	if maxPayloadBytes == nil {
 		return nil
@@ -327,7 +298,6 @@ func ValidateMaxPayload(maxPayloadBytes *uint64, maxFrameDataBytes, maxInlineReq
 	return nil
 }
 
-// ValidateServers validates the configured NATS server list.
 func ValidateServers(servers []string) error {
 	if len(servers) == 0 {
 		return errNATSServersRequired
@@ -342,7 +312,6 @@ func ValidateServers(servers []string) error {
 	return nil
 }
 
-// MarshalEnvelope encodes a Straw protobuf Envelope for NATS transport.
 func MarshalEnvelope(env *strawpb.Envelope) ([]byte, error) {
 	if env == nil {
 		return nil, errNilEnvelope
@@ -356,7 +325,6 @@ func MarshalEnvelope(env *strawpb.Envelope) ([]byte, error) {
 	return raw, nil
 }
 
-// UnmarshalEnvelope decodes a Straw protobuf Envelope from NATS transport.
 func UnmarshalEnvelope(raw []byte) (*strawpb.Envelope, error) {
 	env := &strawpb.Envelope{}
 

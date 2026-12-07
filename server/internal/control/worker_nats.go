@@ -20,8 +20,6 @@ var (
 	errSetupRegRequired  = errors.New("worker registry is required")
 )
 
-// SetupWorkerDiscoverySubscriptions wires the live NATS worker discovery
-// subjects into the registry and flushes the subscriptions before returning.
 func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connection, reg *WorkerRegistry) error {
 	if conn == nil {
 		return fmt.Errorf("setup worker discovery: %w", errSetupConnRequired)

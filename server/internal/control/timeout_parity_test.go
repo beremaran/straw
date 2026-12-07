@@ -2,10 +2,6 @@ package control
 
 import "testing"
 
-// TestRequestTimeoutResolvesConfigCapAndLegacyFallback pins the S4 contract:
-// the per-deployment config MaxTimeoutMs (120s via applyDefaults) is the
-// static cap in the control-supported path, while the classic 60s fallback
-// applies only when a bare snapshot carries no deployment default.
 func TestRequestTimeoutResolvesConfigCapAndLegacyFallback(t *testing.T) {
 	tests := []struct {
 		name          string

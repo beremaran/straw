@@ -1,4 +1,3 @@
-// Package cli implements the straw command-line client.
 package cli
 
 import (
@@ -38,7 +37,6 @@ var (
 	errBodyConflict = errors.New("--body-file and --receipt-id are mutually exclusive")
 )
 
-// Run executes the CLI and returns a process exit code.
 func Run(ctx context.Context, args []string, _ io.Reader, stdout, stderr io.Writer) int {
 	err := run(ctx, args, stdout)
 	if err != nil {

@@ -10,13 +10,11 @@ import (
 
 const embeddedNATSReadyTimeout = 5 * time.Second
 
-// FakeNATSServer starts an embedded Core NATS server for tests.
 type FakeNATSServer struct {
 	server *natsserver.Server
 	once   sync.Once
 }
 
-// NewFakeNATSServer starts a server on a loopback port and registers cleanup with t.
 func NewFakeNATSServer(t testing.TB, maxPayload int32) *FakeNATSServer {
 	t.Helper()
 
@@ -45,12 +43,10 @@ func NewFakeNATSServer(t testing.TB, maxPayload int32) *FakeNATSServer {
 	return fake
 }
 
-// URL returns the server URL for NATS clients.
 func (s *FakeNATSServer) URL() string {
 	return s.server.ClientURL()
 }
 
-// Close shuts down the server and its active clients.
 func (s *FakeNATSServer) Close() {
 	s.once.Do(func() {
 		s.server.Shutdown()

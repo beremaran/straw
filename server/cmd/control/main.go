@@ -1,4 +1,3 @@
-// Package main runs the Straw control service.
 package main
 
 import (

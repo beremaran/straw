@@ -609,16 +609,16 @@ var cloudflareCustom = ClientProfile{
 					&tls.SNIExtension{},
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,
-						1, // ansiX962_compressed_prime
-						2, // ansiX962_compressed_char2
+						1,
+						2,
 					}},
 					&tls.SupportedCurvesExtension{Curves: []tls.CurveID{
 						tls.CurveID(tls.CurveP256),
 					}},
 					&tls.SessionTicketExtension{},
-					// due to that we do not care about http2 frame settings
+
 					&tls.ALPNExtension{AlpnProtocols: []string{alpnHTTP11}},
-					&tls.GenericExtension{Id: encryptThenMACExtensionID}, // encrypt_then_mac
+					&tls.GenericExtension{Id: encryptThenMACExtensionID},
 					&tls.ExtendedMasterSecretExtension{},
 					&tls.SignatureAlgorithmsExtension{SupportedSignatureAlgorithms: []tls.SignatureScheme{
 						tls.ECDSAWithP256AndSHA256,
@@ -650,7 +650,6 @@ var cloudflareCustom = ClientProfile{
 		},
 	},
 
-	// actually the h2 settings are not relevant, because this client does only support http1
 	settings: map[http2.SettingID]uint32{
 		http2.SettingHeaderTableSize:      headerTableSize4KiB,
 		http2.SettingMaxConcurrentStreams: math.MaxUint32,
@@ -1115,7 +1114,7 @@ var meshAndroid2 = ClientProfile{
 						tls.PKCS1WithSHA1,
 					}},
 					&tls.StatusRequestExtension{},
-					// due to that we do not care about http2 frame settings
+
 					&tls.ALPNExtension{AlpnProtocols: []string{alpnHTTP11}},
 					&tls.SupportedPointsExtension{SupportedPoints: []uint8{
 						tls.PointFormatUncompressed,

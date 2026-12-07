@@ -16,11 +16,8 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// FrameIdleTimeout is the maximum interval without frames before an assignment times out.
-// Control and workers must agree on this value.
 const FrameIdleTimeout = 15 * time.Second
 
-// ResponseFrameDataBytes is the maximum data payload per stream frame.
 const ResponseFrameDataBytes = 32 << 10
 
 const (
@@ -34,7 +31,6 @@ const (
 
 var errExecutorRequired = errors.New("executor is required")
 
-// Worker runs the public SDK assignment stream runtime for one registered session.
 type Worker struct {
 	conn      NATSConn
 	id        Identity
@@ -54,7 +50,6 @@ type Worker struct {
 	wg sync.WaitGroup
 }
 
-// WorkerOptions configures a Worker.
 type WorkerOptions struct {
 	Conn           NATSConn
 	Identity       Identity
@@ -66,7 +61,6 @@ type WorkerOptions struct {
 	SupportedModes []strawpb.RequestMode
 }
 
-// NewWorker builds a Worker bound to a registered session.
 func NewWorker(opts WorkerOptions) (*Worker, error) {
 	if opts.Conn == nil {
 		return nil, errConnRequired
@@ -99,7 +93,6 @@ func NewWorker(opts WorkerOptions) (*Worker, error) {
 	}, nil
 }
 
-// ActiveRequests reports the number of assignments currently executing.
 func (w *Worker) ActiveRequests() uint32 {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -107,15 +100,12 @@ func (w *Worker) ActiveRequests() uint32 {
 	return w.active
 }
 
-// SetDraining applies a runtime-administration lifecycle decision. Existing
-// requests continue; new assignments are rejected.
 func (w *Worker) SetDraining(draining bool) {
 	w.mu.Lock()
 	w.draining = draining
 	w.mu.Unlock()
 }
 
-// Draining reports the current runtime-administration lifecycle decision.
 func (w *Worker) Draining() bool {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -123,7 +113,6 @@ func (w *Worker) Draining() bool {
 	return w.draining
 }
 
-// Serve subscribes to the exact-session assignment subject until stop closes.
 func (w *Worker) Serve(stop <-chan struct{}) error {
 	subject, err := AssignmentSubject(w.id.WorkerID, w.sessionID)
 	if err != nil {
@@ -714,17 +703,6 @@ func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawp
 	}
 }
 
-// responseCreditGate is the sender side of download flow control: the executor
-// takes credit before it publishes a data frame, and Control grants credit back
-// as it releases received bytes.
-//
-// The counter is guarded by a mutex rather than being a channel of grants,
-// because grant() runs on the goroutine that also carries Cancel frames and the
-// executor's terminal frames. A grant that blocks stops that goroutine, and the
-// End frame it would have published never reaches Control -- which then waits
-// out its 15s frame idle timeout on a response whose bytes all arrived. wake
-// only signals that credit became available; the balance itself is never
-// carried on the channel, so a grant can always complete.
 type responseCreditGate struct {
 	mu     sync.Mutex
 	credit uint64
@@ -739,9 +717,6 @@ func newResponseCreditGate(initial uint64) *responseCreditGate {
 	return &responseCreditGate{credit: initial, wake: make(chan struct{}, 1)}
 }
 
-// grant adds credit and never blocks. The wake channel holds at most one
-// pending signal: a waiter re-reads the balance under the lock, so collapsing
-// several grants into one signal loses nothing.
 func (g *responseCreditGate) grant(bytes uint64) {
 	if g == nil || bytes == 0 {
 		return
@@ -757,9 +732,6 @@ func (g *responseCreditGate) grant(bytes uint64) {
 	}
 }
 
-// takeAvailable reserves up to limit bytes, blocking while the balance is zero.
-// It returns however much credit is available rather than insisting on the full
-// limit, so a partial balance sends a short frame instead of trickling.
 func (g *responseCreditGate) takeAvailable(ctx context.Context, limit int) (int, bool) {
 	if g == nil {
 		return limit, true

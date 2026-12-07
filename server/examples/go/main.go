@@ -1,4 +1,3 @@
-// Package main demonstrates the tagged Straw Go client.
 package main
 
 import (

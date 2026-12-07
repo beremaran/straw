@@ -55,14 +55,6 @@ func (d *DefaultRequestDispatcher) deadline(req *ValidatedRequest, snapshot *cac
 	return time.Now().Add(time.Duration(timeoutMs) * time.Millisecond)
 }
 
-// resolveRequestTimeoutMs is the request-timeout SSoT shared by the dispatcher's
-// deadline path. It is the single funnel for the two default sources:
-//   - the legacy 60s bare-snapshot fallback (see defaultRequestTimeoutMS), used only
-//     when the snapshot carries no deployment default; and
-//   - the per-deployment static cap — config's Request.MaxTimeoutMs (120s default) in
-//     the control-supported path — which caps the effective deadline.
-//
-// First-class requests with an explicit TimeoutMs bypass this funnel entirely.
 func resolveRequestTimeoutMs(staticMax, deploymentDefault uint64) uint64 {
 	if deploymentDefault == 0 {
 		deploymentDefault = defaultRequestTimeoutMS
@@ -123,9 +115,6 @@ func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame 
 }
 
 func dispatchEnvelopeMinorCompatible(actual, negotiated uint32) bool {
-	// Published minor-1 workers omitted protocol_minor from assignment replies
-	// and response envelopes. Keep that direct-only compatibility exception;
-	// minor 2 and future negotiated versions remain exact.
 	return actual == negotiated || actual == 0 && negotiated == 1
 }
 

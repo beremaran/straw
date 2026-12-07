@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -10,7 +9,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
-// Receipt directions and lifecycle states are stable public values.
 type partReader struct {
 	ctx     context.Context
 	store   objectstore.Store

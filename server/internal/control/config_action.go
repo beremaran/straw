@@ -10,10 +10,8 @@ import (
 
 var errConfigAction = errors.New("invalid configuration action")
 
-// WorkerAction is one supported worker lifecycle operation.
 type WorkerAction string
 
-// Worker action values accepted by ParseWorkerAction.
 const (
 	WorkerActionDrain   WorkerAction = "drain"
 	WorkerActionUndrain WorkerAction = "undrain"
@@ -21,7 +19,6 @@ const (
 	WorkerActionEnable  WorkerAction = "enable"
 )
 
-// ParseWorkerAction validates an action received from the admin API.
 func ParseWorkerAction(value string) (WorkerAction, error) {
 	action := WorkerAction(value)
 	switch action {
@@ -32,10 +29,8 @@ func ParseWorkerAction(value string) (WorkerAction, error) {
 	}
 }
 
-// ConfigActionKind identifies an auditable configuration activation operation.
 type ConfigActionKind string
 
-// Configuration action kinds stored in audit records.
 const (
 	ConfigActionInitialize ConfigActionKind = "initialize"
 	ConfigActionUpdate     ConfigActionKind = "update"
@@ -43,7 +38,6 @@ const (
 	ConfigActionWorker     ConfigActionKind = "worker"
 )
 
-// ConfigAction stores audit meaning separately from its persisted string form.
 type ConfigAction struct {
 	Kind          ConfigActionKind
 	ConfigVersion uint64
@@ -103,7 +97,6 @@ func parseWorkerConfigAction(value string) (ConfigAction, bool) {
 	return ConfigAction{Kind: ConfigActionWorker, WorkerAction: action, WorkerID: workerID}, true
 }
 
-// MarshalJSON writes a ConfigAction as its existing audit string.
 func (a ConfigAction) MarshalJSON() ([]byte, error) {
 	value, err := a.value()
 	if err != nil {
@@ -118,7 +111,6 @@ func (a ConfigAction) MarshalJSON() ([]byte, error) {
 	return raw, nil
 }
 
-// UnmarshalJSON parses an existing audit string into a ConfigAction.
 func (a *ConfigAction) UnmarshalJSON(data []byte) error {
 	var value string
 

@@ -22,13 +22,11 @@ const (
 
 const bodyRefRequestTimeout = 30 * time.Second
 
-// HTTPBodyRefResolver downloads and verifies S3 BodyRef request bodies.
 type HTTPBodyRefResolver struct {
 	Client *http.Client
 	Now    func() time.Time
 }
 
-// DownloadBodyRef implements BodyRefResolver.
 func (r HTTPBodyRefResolver) DownloadBodyRef(ctx context.Context, frame *strawpb.BodyRefFrame) ([]byte, *strawpb.ErrorFrame) {
 	ref, failure := r.validate(frame)
 	if failure != nil {

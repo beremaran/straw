@@ -1,11 +1,3 @@
-// Package upstreamproxy defines the static upstream proxy configuration
-// contract shared by configuration validation, dispatch-time request
-// validation, and worker composition.
-//
-// It owns the upstream proxy identifier grammar, the wire instruction
-// constraints, and the resolution of environment-backed credentials into
-// immutable profiles. The dial and CONNECT behaviour that consumes resolved
-// profiles lives in the egress executor.
 package upstreamproxy
 
 import (
@@ -57,14 +49,11 @@ const (
 	reasonCredentialTooLarge      = "rendered upstream proxy credential too large"
 )
 
-// AuthNone and AuthBasic name the supported upstream proxy auth types.
 const (
 	AuthNone  = "none"
 	AuthBasic = "basic"
 )
 
-// ProfileError reports a configuration or rendering failure for an upstream
-// proxy profile.
 type ProfileError struct {
 	ProfileID string
 	Reason    string
@@ -88,14 +77,10 @@ func (e *ProfileError) Unwrap() error {
 	return e.Cause
 }
 
-// NewProfileError builds a ProfileError scoped to profileID, or empty for
-// failures outside a single profile.
 func NewProfileError(profileID, reason string, cause error) *ProfileError {
 	return &ProfileError{ProfileID: profileID, Reason: reason, Cause: cause}
 }
 
-// Config is the static, secret-name-only profile input supplied by worker
-// composition.
 type Config struct {
 	ID       string     `json:"id"`
 	Endpoint string     `json:"endpoint"`
@@ -103,7 +88,6 @@ type Config struct {
 	Defaults Defaults   `json:"defaults,omitzero"`
 }
 
-// AuthConfig configures none or environment-backed Basic auth.
 type AuthConfig struct {
 	Type             string `json:"type"`
 	UsernameEnv      string `json:"username_env,omitempty"`
@@ -111,23 +95,18 @@ type AuthConfig struct {
 	UsernameTemplate string `json:"username_template,omitempty"`
 }
 
-// Defaults supplies provider routing values when instructions omit them.
 type Defaults struct {
 	Country string `json:"country,omitempty"`
 	Region  string `json:"region,omitempty"`
 	IPType  string `json:"ip_type,omitempty"`
 }
 
-// Capabilities holds worker routing values used to validate profile defaults.
 type Capabilities struct {
 	Countries []string
 	Regions   []string
 	IPTypes   []string
 }
 
-// Profile is an immutable, environment-resolved upstream proxy profile
-// suitable for passing from worker composition into the executor. Its
-// credential-bearing fields are deliberately package-private.
 type Profile struct {
 	id              string
 	endpointScheme  string
@@ -138,22 +117,18 @@ type Profile struct {
 	defaults        defaults
 }
 
-// ID returns the profile identifier.
 func (p Profile) ID() string {
 	return p.id
 }
 
-// EndpointAddress returns the host:port address to dial.
 func (p Profile) EndpointAddress() string {
 	return p.endpointAddress
 }
 
-// IsTLS reports whether the endpoint requires a TLS upgrade before CONNECT.
 func (p Profile) IsTLS() bool {
 	return p.endpointScheme == "https"
 }
 
-// ServerName returns the TLS server name for the endpoint.
 func (p Profile) ServerName() string {
 	return p.endpointHost
 }
@@ -179,8 +154,6 @@ type usernameData struct {
 	IPType   string
 }
 
-// Resolve resolves environment-backed credentials once and validates each
-// profile at the worker composition boundary.
 func Resolve(configs []Config, capabilities Capabilities) (map[string]Profile, error) {
 	profiles := make(map[string]Profile, len(configs))
 	for _, configured := range configs {
@@ -457,8 +430,6 @@ func (p Profile) renderUsername(instruction *strawpb.UpstreamProxyInstruction) (
 	return username, nil
 }
 
-// ProxyAuthorization renders the basic-auth Proxy-Authorization header value
-// for the instruction, applying the profile's credential defaults.
 func (p Profile) ProxyAuthorization(instruction *strawpb.UpstreamProxyInstruction) (string, error) {
 	if !p.auth.basic {
 		return "", nil
@@ -521,8 +492,6 @@ func (b *boundedCredentialBuffer) String() string {
 	return string(b.value)
 }
 
-// ValidID reports whether an upstream proxy identifier uses the server's
-// bounded ASCII identifier format.
 func ValidID(value string) bool {
 	if len(value) == 0 || len(value) > maxIDBytes {
 		return false
@@ -537,9 +506,6 @@ func ValidID(value string) bool {
 	return true
 }
 
-// ValidInstruction reports whether a wire upstream proxy instruction carries
-// the bounded identifier, provider session, and routing values the server
-// accepts.
 func ValidInstruction(instruction *strawpb.UpstreamProxyInstruction) bool {
 	if instruction == nil || !ValidID(instruction.GetUpstreamProxyId()) {
 		return false

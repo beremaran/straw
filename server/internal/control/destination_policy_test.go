@@ -104,8 +104,6 @@ func TestResolveDestinationPolicy_HostDenyNormalization(t *testing.T) {
 		},
 	}
 
-	// The stored rule is already normalized (lowercase, no trailing dot); the
-	// incoming request host must be normalized the same way before matching.
 	req := DestinationPolicyRequest{
 		Snapshot:               snap,
 		TargetURL:              mustURL(t, "https://Blocked.Example.Com./path"),
@@ -230,9 +228,6 @@ func TestResolveDestinationPolicy_CNameRuleCompiledNotEvaluated(t *testing.T) {
 		},
 	}
 
-	// Control cannot resolve DNS/CNAME chains, so a request whose *host* is
-	// not itself denied must pass Control-side evaluation; the cname rule is
-	// only compiled into the bundle for Egress to enforce post-resolution.
 	req := DestinationPolicyRequest{Snapshot: snap, TargetURL: mustURL(t, "https://public.example.com/"), MaxInjectedHeaderBytes: 1024}
 
 	result, verr := ResolveDestinationPolicy(req)
@@ -499,8 +494,6 @@ func TestResolveDestinationPolicy_NonASCIIHostRejected(t *testing.T) {
 	}
 }
 
-// PublicSafeErrorDetails: errors returned by the resolver must never embed
-// the raw target URL/host in their message or details.
 func TestResolveDestinationPolicy_PublicSafeErrorDetails(t *testing.T) {
 	req := DestinationPolicyRequest{
 		Snapshot:               config.Snapshot{FingerprintProfiles: fingerprintSnapshot()},

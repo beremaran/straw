@@ -326,10 +326,6 @@ func TestClientWithTimeoutAppliesDeadline(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		// Sleep well past the client's 200ms deadline so no response can arrive
-		// in time, then finish so server.Close() can return. A handler that
-		// blocks on r.Context().Done() would hang server.Close(), because the
-		// server does not cancel that context while idle.
 		time.Sleep(time.Second)
 		_, _ = w.Write([]byte("late"))
 	}))

@@ -519,8 +519,8 @@ var firefox148 = ClientProfile{
 					tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
 					tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
 					tls.TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA,
-					0x0033, // TLS_DHE_RSA_WITH_AES_128_CBC_SHA
-					0x0039, // TLS_DHE_RSA_WITH_AES_256_CBC_SHA
+					0x0033,
+					0x0039,
 					tls.TLS_RSA_WITH_AES_128_GCM_SHA256,
 					tls.TLS_RSA_WITH_AES_256_GCM_SHA384,
 					tls.TLS_RSA_WITH_AES_128_CBC_SHA,
@@ -1155,7 +1155,7 @@ var firefox135 = ClientProfile{
 								AeadId: dicttls.AEAD_CHACHA20_POLY1305,
 							},
 						},
-						CandidatePayloadLens: []uint16{128, 223}, // +16: 144, 239
+						CandidatePayloadLens: []uint16{128, 223},
 					},
 				},
 			}, nil
@@ -1284,7 +1284,7 @@ var firefox133 = ClientProfile{
 								AeadId: dicttls.AEAD_CHACHA20_POLY1305,
 							},
 						},
-						CandidatePayloadLens: []uint16{128, 223}, // +16: 144, 239
+						CandidatePayloadLens: []uint16{128, 223},
 					},
 				},
 			}, nil
@@ -1413,7 +1413,7 @@ var firefox132 = ClientProfile{
 								AeadId: dicttls.AEAD_CHACHA20_POLY1305,
 							},
 						},
-						CandidatePayloadLens: []uint16{128, 223}, // +16: 144, 239
+						CandidatePayloadLens: []uint16{128, 223},
 					},
 				},
 			}, nil

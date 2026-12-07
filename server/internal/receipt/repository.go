@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (

@@ -1,4 +1,3 @@
-// Package profilecatalog contains TLS and HTTP/2 profiles for supported clients.
 package profilecatalog
 
 import (
@@ -89,7 +88,7 @@ var chrome146PSK = ClientProfile{
 						"h2",
 						alpnHTTP11,
 					}},
-					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
+					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}},
 					&tls.UtlsGREASEExtension{},
 					&tls.UtlsPreSharedKeyExtension{},
 				},
@@ -200,7 +199,7 @@ var chrome146 = ClientProfile{
 					&tls.PSKKeyExchangeModesExtension{Modes: []uint8{
 						tls.PskModeDHE,
 					}},
-					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}}, // https://source.chromium.org/search?q=TLSEXT_TYPE_trust_anchors https://issues.chromium.org/issues/398275713
+					&tls.GenericExtension{Id: trustAnchorsExtensionID, Data: []byte{0x00, 0x00}},
 					&tls.UtlsGREASEExtension{},
 				},
 			}, nil
@@ -1338,12 +1337,6 @@ var opera89 = ClientProfile{
 	connectionFlow: connectionFlow15663105,
 }
 
-// brave146 is a TLS client profile for Brave Browser v146 (Chromium 146 based).
-// Captured from tls.peet.ws/api/all on 2026-03-27 (5 samples verified).
-// NOTE: Brave randomizes TLS extension order on every connection (anti-fingerprinting).
-// JA3 hash: varies per connection (extension order changes)
-// JA4: t13d1516h2_8daaf6152771_d8a2da3f94cd (consistent - JA4 sorts extensions)
-// Peetprint hash: 1d4ffe9b0e34acac0bd883fa7f79d7b5 (consistent)..
 var brave146 = ClientProfile{
 	clientHelloID: tls.ClientHelloID{
 		Client:               "Brave",
@@ -1374,8 +1367,6 @@ var brave146 = ClientProfile{
 					tls.CompressionNone,
 				},
 				Extensions: []tls.TLSExtension{
-					// Brave randomizes extension order each connection (RandomExtensionOrder=true).
-					// GREASE bookends (first+last) stay fixed; inner extensions are shuffled.
 					&tls.UtlsGREASEExtension{},
 					&tls.SessionTicketExtension{},
 					&tls.SupportedVersionsExtension{Versions: []uint16{
@@ -1460,9 +1451,6 @@ var brave146 = ClientProfile{
 	connectionFlow: connectionFlow15663105,
 }
 
-// brave146PSK is a TLS client profile for Brave Browser v146 with PSK (Pre-Shared Key)
-// for subsequent TLS 1.3 connections where session resumption is available.
-// Extension order is randomized like the non-PSK variant.
 var brave146PSK = ClientProfile{
 	clientHelloID: tls.ClientHelloID{
 		Client:               "Brave",
@@ -1493,8 +1481,6 @@ var brave146PSK = ClientProfile{
 					tls.CompressionNone,
 				},
 				Extensions: []tls.TLSExtension{
-					// Brave randomizes extension order each connection (RandomExtensionOrder=true).
-					// GREASE bookends (first+last) stay fixed; inner extensions are shuffled.
 					&tls.UtlsGREASEExtension{},
 					&tls.SessionTicketExtension{},
 					&tls.SupportedVersionsExtension{Versions: []uint16{

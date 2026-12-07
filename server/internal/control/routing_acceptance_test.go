@@ -12,10 +12,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
-// ingressRouteAcceptanceDispatcher keeps the real DefaultRequestDispatcher
-// route evaluator while providing bounded success responses for the three
-// public ingress adapters. This exercises request parsing and ingress
-// normalization without requiring an outbound destination.
 type ingressRouteAcceptanceDispatcher struct {
 	routing   *DefaultRequestDispatcher
 	snapshot  config.Snapshot

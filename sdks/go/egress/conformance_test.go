@@ -1,12 +1,5 @@
 package egress
 
-// SDK-only conformance test (../../../docs/architecture.md): proves the public sdk/egress
-// API — Register, Heartbeat, NewWorker/Serve — speaks the real NATS wire
-// protocol against a stub executor with no internal/* imports. It plays the
-// Control role by hand (subscribe/reply, exact-session assign, c2e/e2c
-// streams) against the fake wire broker in conformance_wire_test.go, since a
-// genuine *nats.Conn is required for Worker's msg.Respond to work.
-
 import (
 	"context"
 	"testing"
@@ -23,8 +16,6 @@ const (
 	conformanceDeploymentID = "ten_conformance"
 )
 
-// conformanceExecutor is the stub Executor: a static-response page, or a
-// scripted executor error when errorMode is set.
 type conformanceExecutor struct {
 	errorMode bool
 }
@@ -157,8 +148,6 @@ func mustConnectConformanceNATS(t *testing.T, url string) *nats.Conn {
 	return conn
 }
 
-// registerAndHeartbeatOnControl plays the Control side of registration and
-// heartbeat: subscribe, validate the subject, and reply with a fixed session.
 func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 	t.Helper()
 
@@ -200,10 +189,6 @@ func registerAndHeartbeatOnControl(t *testing.T, controlConn *nats.Conn) {
 	}
 }
 
-// runAssignment plays the Control side of one decoded-HTTP assignment: it
-// subscribes to e2c before assigning (per the subscription ordering in
-// ../../../docs/architecture.md), sends AssignRequest, waits for ACCEPTED, publishes
-// RequestStart, and collects the response StreamFrames.
 func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionID, requestID string) []*strawpb.StreamFrame {
 	t.Helper()
 
@@ -296,9 +281,6 @@ func runAssignment(t *testing.T, controlConn *nats.Conn, assignSubject, sessionI
 	return collectUntilTerminal(t, received)
 }
 
-// waitForAssignAck retries the exact-session assign request until the
-// executor's assignment subscription is live; the fake broker delivers
-// reliably, so a request only fails while Worker.Serve hasn't subscribed yet.
 func waitForAssignAck(t *testing.T, controlConn *nats.Conn, subject string, raw []byte) *strawpb.AssignAck {
 	t.Helper()
 

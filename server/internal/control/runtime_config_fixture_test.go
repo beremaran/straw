@@ -47,9 +47,6 @@ func readRuntimeConfigFixture(t *testing.T) runtimeConfigFixture {
 	return fixture
 }
 
-// compareJSONDocuments reports whether two JSON documents are equivalent: same keys, values, and
-// nesting. Protojson's single-line output inserts unstable whitespace between fields, so the lifecycle
-// channel is pinned at document level rather than byte level.
 func compareJSONDocuments(t *testing.T, gotRaw []byte, wantRaw json.RawMessage) {
 	t.Helper()
 	var got, want any
@@ -64,8 +61,6 @@ func compareJSONDocuments(t *testing.T, gotRaw []byte, wantRaw json.RawMessage) 
 	}
 }
 
-// TestPublishCurrentPinsLifecycleSnapshotJSON pins Control's published form of the runtime-config lifecycle
-// channel: the actual publish path must emit a protojson document equivalent to the conformance fixture.
 func TestPublishCurrentPinsLifecycleSnapshotJSON(t *testing.T) {
 	t.Parallel()
 	fixture := readRuntimeConfigFixture(t)
@@ -89,9 +84,6 @@ func TestPublishCurrentPinsLifecycleSnapshotJSON(t *testing.T) {
 	compareJSONDocuments(t, messages[RuntimeSnapshotSubject], fixture.Snapshot.ControlJSON)
 }
 
-// TestRolloutAcksPinLifecycleAckJSON pins the acknowledgement side of the lifecycle channel: Control must
-// decode the exact document the SDK publishes, accept only the applied status, and mark the worker applied
-// at the acknowledged version.
 func TestRolloutAcksPinLifecycleAckJSON(t *testing.T) {
 	t.Parallel()
 	fixture := readRuntimeConfigFixture(t)

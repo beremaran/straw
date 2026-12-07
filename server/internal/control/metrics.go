@@ -10,7 +10,6 @@ import (
 
 const metricLabelErrorCode = "error_code"
 
-// Metrics contains Control's bounded-cardinality Prometheus metrics.
 type Metrics struct {
 	requestsTotal      *prometheus.CounterVec
 	requestDuration    prometheus.Histogram
@@ -23,7 +22,6 @@ type Metrics struct {
 
 type receiptStatsSource interface{ Stats() receipt.Stats }
 
-// RegisterReceiptCollector exposes bounded receipt lifecycle counters.
 func RegisterReceiptCollector(registerer prometheus.Registerer, source receiptStatsSource) {
 	metrics := []struct {
 		name, help string
@@ -43,7 +41,6 @@ func RegisterReceiptCollector(registerer prometheus.Registerer, source receiptSt
 	}
 }
 
-// NewMetrics registers and returns the Control metrics set.
 func NewMetrics(registerer prometheus.Registerer) *Metrics {
 	m := &Metrics{
 		requestsTotal: prometheus.NewCounterVec(prometheus.CounterOpts{
@@ -76,38 +73,31 @@ func NewMetrics(registerer prometheus.Registerer) *Metrics {
 	return m
 }
 
-// IncActiveRequests increments the number of requests currently being handled.
 func (m *Metrics) IncActiveRequests() {
 	m.activeRequests.Inc()
 }
 
-// DecActiveRequests decrements the number of requests currently being handled.
 func (m *Metrics) DecActiveRequests() {
 	m.activeRequests.Dec()
 }
 
-// ObserveRequest records a completed request and its end-to-end duration.
 func (m *Metrics) ObserveRequest(errorCode string, duration time.Duration) {
 	m.requestsTotal.WithLabelValues(errorCode).Inc()
 	m.requestDuration.Observe(duration.Seconds())
 }
 
-// ObserveRouting records how long worker selection took.
 func (m *Metrics) ObserveRouting(duration time.Duration) {
 	m.routingDuration.Observe(duration.Seconds())
 }
 
-// ObserveAssignment records how long worker assignment took.
 func (m *Metrics) ObserveAssignment(duration time.Duration) {
 	m.assignmentDuration.Observe(duration.Seconds())
 }
 
-// ObserveNATSRequest records a NATS request/reply duration.
 func (m *Metrics) ObserveNATSRequest(duration time.Duration) {
 	m.natsDuration.Observe(duration.Seconds())
 }
 
-// IncNATSError records a NATS transport error.
 func (m *Metrics) IncNATSError(errorCode string) {
 	m.natsErrors.WithLabelValues(errorCode).Inc()
 }
@@ -124,7 +114,6 @@ type workerStatsSource interface {
 	Stats() WorkerRegistryStats
 }
 
-// RegisterWorkerCollector exposes aggregate live-worker gauges.
 func RegisterWorkerCollector(registerer prometheus.Registerer, source workerStatsSource) {
 	registerer.MustRegister(prometheus.NewGaugeFunc(prometheus.GaugeOpts{
 		Name: "straw_worker_sessions", Help: "Registered worker sessions.",

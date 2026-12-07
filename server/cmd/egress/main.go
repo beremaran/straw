@@ -1,4 +1,3 @@
-// Package main runs the Straw egress worker.
 package main
 
 import (
@@ -95,9 +94,6 @@ func run() error {
 	return runWorker(ctx, natsConn, egressConfig, upstreamProfiles)
 }
 
-// loadEgressConfig parses flags and loads the egress config, returning
-// whether -healthcheck was requested (for container healthchecks against the
-// distroless image, mirroring cmd/control/main.go).
 func loadEgressConfig() (config.EgressConfig, bool, error) {
 	configPath := flag.String("config", "", "path to the egress config file")
 	healthcheck := flag.Bool("healthcheck", false, "probe the local /readyz endpoint and exit (for container healthchecks)")
@@ -116,8 +112,6 @@ func loadEgressConfig() (config.EgressConfig, bool, error) {
 	return egressConfig, *healthcheck, nil
 }
 
-// runHealthcheck probes the local /readyz endpoint on the health port and
-// returns nil only on a 2xx.
 func runHealthcheck(cfg config.EgressConfig) error {
 	url := fmt.Sprintf("http://127.0.0.1:%d/readyz", cfg.HealthPort)
 
@@ -143,9 +137,6 @@ func runHealthcheck(cfg config.EgressConfig) error {
 	return nil
 }
 
-// serveHealthHTTP starts the /healthz, /readyz and /metrics server on the
-// health port (docs/architecture.md, docs/operators/operations.md) and
-// returns a stop function that shuts it down.
 func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic.Bool, reg *prometheus.Registry) func() {
 	addr := fmt.Sprintf(":%d", cfg.HealthPort)
 	server := &http.Server{Addr: addr, Handler: newHealthMux(ready, reg), ReadHeaderTimeout: readHeaderTimeout}
@@ -170,9 +161,6 @@ func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic
 	}
 }
 
-// buildCapabilities maps the loaded egress static config onto the capability
-// claims sent in the worker's RegisterRequest
-// (docs/architecture.md `egress.capabilities.*`).
 func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 	allowedPools := make([]*strawpb.RegisterRequest_PoolRef, 0, len(cfg.Capabilities.AllowedPools))
 	for _, pool := range cfg.Capabilities.AllowedPools {
@@ -195,9 +183,6 @@ func buildCapabilities(cfg config.EgressConfig) sdkegress.Capabilities {
 	}
 }
 
-// newMetricsRegistry builds the worker's private scrape registry, mirroring
-// cmd/control/runtime.go. It is private rather than prometheus.DefaultRegisterer
-// so a worker exposes only the documented straw_egress_* series.
 func newMetricsRegistry(ready *atomic.Bool, sessions *internalegress.SessionTracker) (*prometheus.Registry, *internalegress.Metrics) {
 	metricsRegistry := prometheus.NewRegistry()
 	metrics := internalegress.NewMetrics(metricsRegistry)
@@ -267,8 +252,6 @@ var runSDKWorker = func(ctx context.Context, natsConn *natsx.Connection, id sdke
 			return nil, fmt.Errorf("new session worker: %w", err)
 		}
 
-		// The factory is the only per-session hook the SDK exposes, so the
-		// live worker is handed to the collectors here.
 		sessions.Track(worker, maxConcurrency)
 
 		return worker, nil

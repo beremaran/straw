@@ -14,7 +14,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
-// ErrInvalidSnapshot indicates that runtime configuration cannot be activated.
 var ErrInvalidSnapshot = errors.New("invalid runtime configuration")
 
 const (
@@ -36,9 +35,6 @@ func wrapSnapshotError(err error) error {
 	return fmt.Errorf("%w: %w", errSnapshotFieldInvalid, err)
 }
 
-// PrepareSnapshot returns the canonical, immutable input used for validation,
-// persistence, publication, and activation. Normalized destination fields are
-// derived from RawPattern; caller-supplied normalized values are never trusted.
 func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 	out := s.Clone()
 

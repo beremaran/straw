@@ -13,7 +13,6 @@ import (
 
 var stickyHACounter atomic.Int64
 
-// startStickyHAState opens an embedded JetStream-backed RuntimeState for sticky contract tests.
 func startStickyHAState(t *testing.T) *JetStreamRuntimeState {
 	t.Helper()
 
@@ -54,20 +53,17 @@ func startStickyHAState(t *testing.T) *JetStreamRuntimeState {
 	return state
 }
 
-// runStickyBackendContract verifies the StickyBackend contract on any implementation.
 func runStickyBackendContract(t *testing.T, name string, newBackend func(t *testing.T) StickyBackend) {
 	t.Run(name, func(t *testing.T) {
 		ctx := context.Background()
 		backend := newBackend(t)
 		const ttl = time.Hour
 
-		// Unpinned sessions stay unpinned.
 		got, found, err := backend.Get(ctx, "session-a")
 		if err != nil || found || got != "" {
 			t.Fatalf("Get() = %q, %v, %v", got, found, err)
 		}
 
-		// Set pins the session, and Get returns that pin.
 		if err := backend.Set(ctx, "session-a", "worker-a", ttl); err != nil {
 			t.Fatalf("Set() = %v", err)
 		}
@@ -76,7 +72,6 @@ func runStickyBackendContract(t *testing.T, name string, newBackend func(t *test
 			t.Fatalf("Get() = %q, %v, %v", got, found, err)
 		}
 
-		// Re-Set overwrites the previous pin.
 		if err := backend.Set(ctx, "session-a", "worker-b", ttl); err != nil {
 			t.Fatalf("Set() = %v", err)
 		}
@@ -85,7 +80,6 @@ func runStickyBackendContract(t *testing.T, name string, newBackend func(t *test
 			t.Fatalf("Get() = %q, %v, %v", got, found, err)
 		}
 
-		// Sessions are independent: a new session stays unpinned.
 		got, found, err = backend.Get(ctx, "session-b")
 		if err != nil || found || got != "" {
 			t.Fatalf("Get() = %q, %v, %v", got, found, err)

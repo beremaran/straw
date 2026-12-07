@@ -1,4 +1,3 @@
-// Command client sends one GET request through a local Straw Control API.
 package main
 
 import (

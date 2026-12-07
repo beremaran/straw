@@ -8,9 +8,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
 )
 
-// prepareRuntimeSnapshot is the single runtime-admin snapshot boundary. The
-// config package validates and canonicalizes the data shape; Control then
-// checks that the records name executable runtime capabilities.
 func prepareRuntimeSnapshot(snapshot config.Snapshot) (config.Snapshot, error) {
 	prepared, err := config.PrepareSnapshot(snapshot)
 	if err != nil {

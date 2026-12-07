@@ -51,16 +51,12 @@ const (
 	httpProtocol20          = "HTTP/2.0"
 )
 
-// Resolver is the DNS boundary Egress uses before validating resolved IPs.
 type Resolver interface {
 	LookupIPAddr(ctx context.Context, host string) ([]net.IPAddr, error)
 
-	// LookupCNAME returns canonical names for host (lowercase, trailing dot
-	// stripped). The default resolver returns the final canonical name.
 	LookupCNAME(ctx context.Context, host string) ([]string, error)
 }
 
-// ExecutorOptions configures the P0 outbound executor.
 type ExecutorOptions struct {
 	Resolver              Resolver
 	DialContext           func(context.Context, string, string) (net.Conn, error)
@@ -76,7 +72,6 @@ type ExecutorOptions struct {
 	UpstreamProxyPools    map[string]string
 }
 
-// Executor performs P0 decoded HTTP/HTTPS outbound execution.
 type Executor struct {
 	resolver              Resolver
 	dialContext           func(context.Context, string, string) (net.Conn, error)
@@ -95,8 +90,6 @@ type Executor struct {
 	metrics               *Metrics
 }
 
-// UpstreamConnectionPoolOptions configures optional direct-local HTTP
-// connection reuse. Zero values keep pooling disabled.
 type UpstreamConnectionPoolOptions struct {
 	Enabled             bool
 	MaxIdleConnsPerHost int
@@ -104,7 +97,6 @@ type UpstreamConnectionPoolOptions struct {
 	MaxLifetime         time.Duration
 }
 
-// NewExecutor constructs the official HTTP/HTTPS request executor.
 func NewExecutor(opts ExecutorOptions) *Executor {
 	resolver := opts.Resolver
 	if resolver == nil {
@@ -147,8 +139,6 @@ func NewExecutor(opts ExecutorOptions) *Executor {
 	return exec
 }
 
-// NewP0Transport returns the official P0 HTTP transport defaults: no HTTP/2
-// and no upstream keep-alives.
 func NewP0Transport(dialContext func(context.Context, string, string) (net.Conn, error)) *http.Transport {
 	if dialContext == nil {
 		dialContext = (&net.Dialer{}).DialContext
@@ -163,8 +153,6 @@ func NewP0Transport(dialContext func(context.Context, string, string) (net.Conn,
 	}
 }
 
-// NewPooledTransport returns the P1 pooled transport defaults: HTTP/2 remains
-// disabled, but HTTP/1.1 keep-alives are allowed for a bounded exact-key pool.
 func NewPooledTransport(dialContext func(context.Context, string, string) (net.Conn, error), maxIdle int, idleTimeout time.Duration) *http.Transport {
 	tr := NewP0Transport(dialContext)
 	tr.DisableKeepAlives = false
@@ -174,8 +162,6 @@ func NewPooledTransport(dialContext func(context.Context, string, string) (net.C
 	return tr
 }
 
-// CloseIdleConnections closes any reusable upstream connections owned by this
-// executor.
 func (e *Executor) CloseIdleConnections() {
 	if e.pool == nil {
 		return
@@ -184,25 +170,10 @@ func (e *Executor) CloseIdleConnections() {
 	e.pool.closeIdleConnections()
 }
 
-// Execute performs one outbound request from a Control-resolved RequestStart
-// and returns the e2c stream frames for the attempt.
-//
-// send, when non-nil, is called with the OutboundStartFrame before DNS/connect
-// so Control can stamp the egress phase start in real time (docs/architecture.md
-// step 19); a frame passed to send is excluded from the returned batch. With a
-// nil send every frame, OutboundStart included, is returned in the batch.
 func (e *Executor) Execute(ctx context.Context, start *strawpb.RequestStart, body []byte, attempt uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	return e.ExecuteWithDeployment(ctx, "", start, body, attempt, send)
 }
 
-// ExecuteWithDeployment performs one outbound request with the deployment
-// scope included in the optional upstream connection-pool key.
-//
-// Instrumentation lives in this wrapper rather than inside the execution body
-// because the body has eight failure returns; classifying the terminal frame
-// once here keeps every one of them counted without a metrics call per return.
-// Request bytes are the body handed to the executor, so they are counted for
-// an attempt that failed before reaching the wire too.
 func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, _ uint32, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	started := e.now()
 	frames := e.executeWithDeployment(ctx, deploymentID, start, body, send)
@@ -394,8 +365,6 @@ func (e *Executor) handleDoError(ctx context.Context, err error, host string, at
 	return false, execErr
 }
 
-// openTunnel validates and opens one raw CONNECT upstream connection using
-// the same destination-policy resolver/dialer path as decoded HTTP.
 func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) (net.Conn, target, string, *executionError) {
 	target, failure := parseTarget(start)
 	if failure != nil {
@@ -453,8 +422,6 @@ func (e *Executor) streamResponseBody(ctx context.Context, body io.Reader, trail
 			emit = emitOrAppend(emit, frames.data(offset, chunk), send)
 			offset += uint64FromInt(n)
 
-			// Counted per chunk so an aborted download still reports what it
-			// managed to pull down before the failure.
 			e.metrics.AddResponseBytes(uint64FromInt(n))
 		}
 

@@ -9,15 +9,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
-// validateResolvedIP applies the precedence order Control's resolver promises
-// (internal/control/destination_policy.go evaluateLiteralIPDeny):
-// Is4In6 (unconditional) -> allowed_cidrs override -> denied_cidrs ->
-// metadata/private/loopback/link-local/multicast -> default-deny prefixes.
-// allowed_cidrs is a true override: a match short-circuits every later check,
-// including denied_cidrs. Is4In6 is never overridable.
-// Both call paths share netpolicy.IPDenyChainDenied as the canonical
-// implementation (Is4In6 -> allowed -> denied -> metadata/loopback/
-// link-local/multicast/private -> default-denied prefixes).
 func validateResolvedIP(policy *strawpb.DestinationPolicy, addr netip.Addr) *executionError {
 	if policy == nil {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR, invalidDestinationFact)
@@ -56,8 +47,6 @@ func validateResolvedIP(policy *strawpb.DestinationPolicy, addr netip.Addr) *exe
 	return nil
 }
 
-// validateHostSuffixPolicy rejects a request whose target host matches a
-// denied_host_suffixes entry as an exact match or dot-boundary suffix.
 func validateHostSuffixPolicy(host string, policy *strawpb.DestinationPolicy) *executionError {
 	if matchesAnySuffix(host, policy.GetDeniedHostSuffixes()) {
 		return executorFailure(strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED, hostDeniedSuffixFact)
@@ -66,8 +55,6 @@ func validateHostSuffixPolicy(host string, policy *strawpb.DestinationPolicy) *e
 	return nil
 }
 
-// validateCNAMESuffixPolicy rejects a request when a canonical name returned
-// by the resolver matches a denied_cname_suffixes entry.
 func validateCNAMESuffixPolicy(ctx context.Context, resolver Resolver, host string, policy *strawpb.DestinationPolicy) *executionError {
 	suffixes := policy.GetDeniedCnameSuffixes()
 	if len(suffixes) == 0 {

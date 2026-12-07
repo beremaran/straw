@@ -13,7 +13,6 @@ import (
 
 var workerStoreHACounter atomic.Int64
 
-// startWorkerStoreHAState opens an embedded JetStream-backed RuntimeState for contract tests.
 func startWorkerStoreHAState(t *testing.T) *JetStreamRuntimeState {
 	t.Helper()
 
@@ -54,7 +53,6 @@ func startWorkerStoreHAState(t *testing.T) *JetStreamRuntimeState {
 	return state
 }
 
-// runWorkerStoreContract verifies the shared workerStore contract on any implementation.
 func runWorkerStoreContract(t *testing.T, name string, newStore func(t *testing.T) workerStore) {
 	t.Run(name, func(t *testing.T) {
 		ctx := context.Background()

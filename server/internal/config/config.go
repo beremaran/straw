@@ -18,7 +18,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
 )
 
-// Version is the supported configuration format version.
 const (
 	Version                         = "v1"
 	defaultEgressHealthPort         = 8090
@@ -33,7 +32,6 @@ const (
 	defaultReceiptCleanupSeconds    = int64(3600)
 )
 
-// MaxRequestTimeoutMS is the largest whole-millisecond timeout representable by time.Duration.
 const MaxRequestTimeoutMS = uint64(math.MaxInt64 / int64(time.Millisecond))
 
 const maxConfigFileBytes = 4 << 20
@@ -59,14 +57,12 @@ var (
 	errInvalidUpstreamProxy   = errors.New("invalid egress upstream proxy configuration")
 )
 
-// File is the versioned top-level JSON configuration envelope.
 type File struct {
 	ConfigVersion string         `json:"config_version"`
 	Control       *ControlConfig `json:"control,omitempty"`
 	Egress        *EgressConfig  `json:"egress,omitempty"`
 }
 
-// ControlConfig configures the Control service.
 type ControlConfig struct {
 	Server        ControlServerConfig    `json:"server"`
 	Request       ControlRequestConfig   `json:"request"`
@@ -77,8 +73,6 @@ type ControlConfig struct {
 	ObjectStorage ObjectStorageConfig    `json:"object_storage"`
 }
 
-// ObjectStorageConfig enables durable request and response receipts. Secrets
-// are named by environment variable and never stored in the JSON file.
 type ObjectStorageConfig struct {
 	Enabled                bool   `json:"enabled"`
 	Backend                string `json:"backend"`
@@ -100,7 +94,6 @@ type ObjectStorageConfig struct {
 	KMSKeyID               string `json:"kms_key_id,omitempty"`
 }
 
-// RuntimeStateConfig selects local development state or shared JetStream coordination.
 type RuntimeStateConfig struct {
 	Backend            string `json:"backend"`
 	Bucket             string `json:"bucket"`
@@ -112,7 +105,6 @@ type RuntimeStateConfig struct {
 	OperationTimeoutMS int    `json:"operation_timeout_ms"`
 }
 
-// RuntimeAdminConfig enables the optional durable runtime-administration profile.
 type RuntimeAdminConfig struct {
 	Enabled      bool   `json:"enabled"`
 	TokenEnv     string `json:"token_env"`
@@ -120,26 +112,22 @@ type RuntimeAdminConfig struct {
 	HistoryLimit uint8  `json:"history_limit"`
 }
 
-// ControlServerConfig configures Control's HTTP listeners.
 type ControlServerConfig struct {
 	Host        string `json:"host"`
 	APIPort     int    `json:"api_port"`
 	MetricsPort int    `json:"metrics_port"`
 }
 
-// ControlRequestConfig configures request limits.
 type ControlRequestConfig struct {
 	MaxInlineRequestBodyBytes  uint64 `json:"max_inline_request_body_bytes"`
 	MaxInlineResponseBodyBytes uint64 `json:"max_inline_response_body_bytes"`
 	MaxTimeoutMs               uint64 `json:"max_timeout_ms"`
 }
 
-// ControlTransportConfig configures internal stream frames.
 type ControlTransportConfig struct {
 	MaxFrameDataBytes uint64 `json:"max_frame_data_bytes"`
 }
 
-// NATSConfig configures a NATS connection.
 type NATSConfig struct {
 	Servers             []string `json:"servers"`
 	UserCredentialsFile string   `json:"user_credentials_file,omitempty"`
@@ -152,7 +140,6 @@ type NATSConfig struct {
 	MaxPayloadBytes     *uint64  `json:"max_payload_bytes,omitempty"`
 }
 
-// EgressConfig configures an Egress worker.
 type EgressConfig struct {
 	WorkerID               string                             `json:"worker_id"`
 	HeartbeatIntervalMs    int                                `json:"heartbeat_interval_ms"`
@@ -164,7 +151,6 @@ type EgressConfig struct {
 	HTTP2                  EgressHTTP2Config                  `json:"http2"`
 }
 
-// EgressCapabilities describes a worker's routing capabilities.
 type EgressCapabilities struct {
 	AllowedPools          []EgressPoolRef `json:"allowed_pools,omitempty"`
 	Tags                  []string        `json:"tags,omitempty"`
@@ -175,15 +161,12 @@ type EgressCapabilities struct {
 	MaxConcurrency        uint32          `json:"max_concurrency,omitempty"`
 }
 
-// EgressPoolRef identifies a deployment pool the official worker claims.
-// DeploymentID defaults to the current deployment's internal identifier.
 type EgressPoolRef struct {
 	DeploymentID    string `json:"deployment_id,omitempty"`
 	PoolID          string `json:"pool_id"`
 	UpstreamProxyID string `json:"upstream_proxy_id,omitempty"`
 }
 
-// EgressUpstreamConnectionPoolConfig configures optional upstream reuse.
 type EgressUpstreamConnectionPoolConfig struct {
 	Enabled             bool `json:"enabled"`
 	MaxIdleConnsPerHost int  `json:"max_idle_conns_per_host"`
@@ -191,13 +174,11 @@ type EgressUpstreamConnectionPoolConfig struct {
 	MaxLifetimeMS       int  `json:"max_lifetime_ms"`
 }
 
-// EgressHTTP2Config configures outbound HTTP/2.
 type EgressHTTP2Config struct {
 	Enabled            bool `json:"enabled"`
 	FallbackCacheTTLMS int  `json:"fallback_cache_ttl_ms"`
 }
 
-// LoadControl reads a Control JSON configuration file.
 func LoadControl(path string) (ControlConfig, error) {
 	file, err := loadFile(path)
 	if err != nil {
@@ -218,7 +199,6 @@ func LoadControl(path string) (ControlConfig, error) {
 	return *file.Control, nil
 }
 
-// DefaultControl returns the local Control defaults.
 func DefaultControl() ControlConfig {
 	cfg := ControlConfig{}
 	cfg.applyDefaults()
@@ -226,7 +206,6 @@ func DefaultControl() ControlConfig {
 	return cfg
 }
 
-// LoadEgress reads an Egress JSON configuration file.
 func LoadEgress(path string) (EgressConfig, error) {
 	file, err := loadFile(path)
 	if err != nil {
@@ -247,7 +226,6 @@ func LoadEgress(path string) (EgressConfig, error) {
 	return *file.Egress, nil
 }
 
-// DefaultEgress returns the local worker defaults.
 func DefaultEgress() EgressConfig {
 	cfg := EgressConfig{}
 	cfg.applyDefaults()

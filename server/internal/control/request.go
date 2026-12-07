@@ -28,10 +28,8 @@ const (
 	maxFingerprintEvidenceBytes = 64
 )
 
-// BodyMode selects how a request or response body is transported.
 type BodyMode string
 
-// Body mode values accepted by the REST request API.
 const (
 	BodyModeInlineBase64 BodyMode = "inline_base64"
 	BodyModeReceipt      BodyMode = "receipt"
@@ -65,8 +63,6 @@ func projectFingerprintEvidence(value string) string {
 	return value
 }
 
-// Ingress types used in routing and telemetry. Derived from the protocol's IngressMode enum through the shared
-// egress projection, so the REST vocabulary has a single source.
 var (
 	IngressTypeREST      = sdkegress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_REST]
 	IngressTypeHTTPProxy = sdkegress.IngressModeREST[strawpb.IngressMode_INGRESS_MODE_HTTP_PROXY]
@@ -89,7 +85,6 @@ const (
 	minRequestTimeoutMs       = 1000
 )
 
-// RequestEnvelope is the JSON shape for POST /api/v1/requests.
 type RequestEnvelope struct {
 	Method           string                  `json:"method"`
 	URL              string                  `json:"url"`
@@ -145,21 +140,17 @@ func (profile fingerprintProfileInput) MarshalJSON() ([]byte, error) {
 	return data, nil
 }
 
-// HeaderPair preserves header order and duplicates.
 type HeaderPair struct {
 	Name  string `json:"name"`
 	Value string `json:"value_base64"`
 }
 
-// RequestBody carries an inline body or a previously verified receipt.
 type RequestBody struct {
 	Mode       BodyMode `json:"mode"`
 	DataBase64 string   `json:"data_base64,omitempty"`
 	ReceiptID  string   `json:"receipt_id,omitempty"`
 }
 
-// RoutingHints is the public per-request routing constraint object and the
-// internal routing input used by the static deployment.
 type RoutingHints struct {
 	Tags            []string `json:"tags,omitempty"`
 	Country         string   `json:"country,omitempty"`
@@ -168,7 +159,6 @@ type RoutingHints struct {
 	StickySessionID string   `json:"sticky_session_id,omitempty"`
 }
 
-// ValidatedRequest is the internal representation after validation.
 type ValidatedRequest struct {
 	Method           string
 	URL              *url.URL
@@ -187,7 +177,6 @@ type ValidatedRequest struct {
 	ResponseBodyMode BodyMode
 }
 
-// ValidateRequest parses and validates a RequestEnvelope against config limits.
 func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*ValidatedRequest, error) {
 	if !utf8.Valid(raw) {
 		return nil, invalidUTF8RequestError()
@@ -504,8 +493,6 @@ func normalizeHostname(host string) (string, error) {
 		return "", &ValidationError{Code: InvalidRequest, Message: "url host is empty"}
 	}
 
-	// Canonical IDNA normalization (shared with PrepareSnapshot): the same
-	// normalized identity flows to destination-rule matching for every host.
 	return config.NormalizeHostPattern(host)
 }
 
@@ -641,7 +628,6 @@ func validateTimeout(timeoutMs, maxTimeoutMs uint64) (uint64, error) {
 	return timeoutMs, nil
 }
 
-// ValidationError is a structured validation error.
 type ValidationError struct {
 	Code                        ErrorCode         `json:"-"`
 	Message                     string            `json:"message"`

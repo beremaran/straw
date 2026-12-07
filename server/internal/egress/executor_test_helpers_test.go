@@ -34,9 +34,6 @@ func (r staticResolver) LookupCNAME(_ context.Context, host string) ([]string, e
 	return []string{host}, nil
 }
 
-// cnameResolver wraps staticResolver's IP lookups and returns a fixed
-// canonical name regardless of the requested host, for denied_cname_suffixes
-// tests.
 type cnameResolver struct {
 	staticResolver
 	cnames []string

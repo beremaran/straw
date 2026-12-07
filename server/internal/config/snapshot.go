@@ -5,7 +5,6 @@ import (
 	"fmt"
 )
 
-// Default deployment identifiers keep the existing wire protocol internal.
 const (
 	DefaultDeploymentID = "default"
 	DefaultPoolID       = "default"
@@ -13,7 +12,6 @@ const (
 	maximumTimeoutMS    = 300_000
 )
 
-// Snapshot is the immutable policy used by one Straw deployment.
 type Snapshot struct {
 	ConfigVersion       uint64               `json:"config_version"`
 	DefaultTimeoutMs    uint64               `json:"default_timeout_ms"`
@@ -26,7 +24,6 @@ type Snapshot struct {
 	WorkerSettings      []WorkerSetting      `json:"worker_settings"`
 }
 
-// MatchConditions determines whether a route applies.
 type MatchConditions struct {
 	Tags        []string `json:"tags,omitempty"`
 	Country     string   `json:"country,omitempty"`
@@ -36,7 +33,6 @@ type MatchConditions struct {
 	TargetHost  string   `json:"target_host,omitempty"`
 }
 
-// RoutingRule selects a worker pool for matching requests.
 type RoutingRule struct {
 	ID                      string          `json:"id"`
 	Priority                int             `json:"priority"`
@@ -47,7 +43,6 @@ type RoutingRule struct {
 	AllowStickyFallback     bool            `json:"allow_sticky_fallback,omitempty"`
 }
 
-// ExecutorPool describes an eligible worker group.
 type ExecutorPool struct {
 	ID                   string                     `json:"id"`
 	ExecutorType         string                     `json:"executor_type"`
@@ -60,13 +55,11 @@ type ExecutorPool struct {
 	UpstreamProxy        *ExecutorPoolUpstreamProxy `json:"upstream_proxy,omitempty"`
 }
 
-// ExecutorPoolUpstreamProxy selects trusted remote resolution for a pool.
 type ExecutorPoolUpstreamProxy struct {
 	ID                      string `json:"id"`
 	TrustedRemoteResolution bool   `json:"trusted_remote_resolution"`
 }
 
-// DestinationRule blocks or explicitly allows a destination pattern.
 type DestinationRule struct {
 	ID         string `json:"id"`
 	RuleType   string `json:"rule_type"`
@@ -77,7 +70,6 @@ type DestinationRule struct {
 	Normalized string `json:"normalized,omitempty"`
 }
 
-// InjectionOperation changes one upstream request header.
 type InjectionOperation struct {
 	Op          string `json:"op"`
 	HeaderName  string `json:"header_name"`
@@ -86,12 +78,10 @@ type InjectionOperation struct {
 	valueReady  bool
 }
 
-// PreparedValue returns an isolated copy of the value decoded during snapshot validation.
 func (op InjectionOperation) PreparedValue() []byte {
 	return append([]byte(nil), op.value...)
 }
 
-// PrepareInjectionValues decodes values from a trusted, already-validated peer snapshot.
 func PrepareInjectionValues(s Snapshot) (Snapshot, error) {
 	out := s.Clone()
 	for i := range out.InjectionPolicies {
@@ -115,14 +105,12 @@ func PrepareInjectionValues(s Snapshot) (Snapshot, error) {
 	return out, nil
 }
 
-// InjectionPolicy is an ordered group of header operations.
 type InjectionPolicy struct {
 	ID         string               `json:"id"`
 	Enabled    bool                 `json:"enabled"`
 	Operations []InjectionOperation `json:"operations"`
 }
 
-// FingerprintProfile describes a supported outbound TLS profile.
 type FingerprintProfile struct {
 	Name              string `json:"name"`
 	ScopeType         string `json:"scope_type,omitempty"`
@@ -133,20 +121,16 @@ type FingerprintProfile struct {
 	ContractRevision  string `json:"contract_revision,omitempty"`
 }
 
-// WorkerSetting is the durable administrative override for one worker.
-// Draining and disabled workers finish existing requests but receive no new assignments.
 type WorkerSetting struct {
 	WorkerID string `json:"worker_id"`
 	Enabled  bool   `json:"enabled"`
 	Draining bool   `json:"draining"`
 }
 
-// NewSnapshot creates deployment policy with default timeouts.
 func NewSnapshot(version uint64) Snapshot {
 	return Snapshot{ConfigVersion: version, DefaultTimeoutMs: defaultTimeoutMS, MaxTimeoutMs: maximumTimeoutMS}
 }
 
-// Clone returns a deep copy of the policy.
 func (s Snapshot) Clone() Snapshot {
 	out := s
 	out.RoutingRules = cloneRoutingRules(s.RoutingRules)

@@ -14,18 +14,15 @@ import (
 
 const adminItemsKey = "items"
 
-// AdminHandler exposes the deployment-scoped runtime administration surface.
 type AdminHandler struct {
 	service *AdminService
 	auth    *Authenticator
 }
 
-// NewAdminHandler binds a service to its dedicated authenticator.
 func NewAdminHandler(service *AdminService, auth *Authenticator) *AdminHandler {
 	return &AdminHandler{service: service, auth: auth}
 }
 
-// Register adds every documented Admin/Config API and dashboard route.
 func (h *AdminHandler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /admin/", h.dashboard)
 	mux.HandleFunc("GET /api/v1/admin/config", h.getConfig)

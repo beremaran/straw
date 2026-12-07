@@ -21,8 +21,7 @@ func TestParseAcceptsAllowedTemplates(t *testing.T) {
 		"variableReuse":    "{{$x := .Username}}{{ $x | upper }}",
 		"fieldChain":       "{{.User.Name | lower}}",
 		"ifElse":           "{{if .Flag}}a{{else}}b{{end}}",
-		// break and continue are control keywords, not functions: the parser
-		// emits Break/Continue nodes that pass the allowlist default case.
+
 		"breakInRange":    "{{range .Items}}{{break}}{{end}}",
 		"continueInRange": "{{range .Items}}{{continue}}{{end}}",
 		"rangeWithVars":   "{{range $i, $v := .Items}}{{ $v }}{{end}}",
@@ -73,8 +72,7 @@ func TestParseReportsSyntaxErrors(t *testing.T) {
 		"unbalancedAction": "{{.Username",
 		"loneEnd":          "{{end}}",
 		"bareOpen":         "{{",
-		// The standard parser rejects unknown function identifiers at parse
-		// time; the allowlist never sees them.
+
 		"unknownFunction": `{{nosuchfn "x"}}`,
 	} {
 		t.Run(name, func(t *testing.T) {

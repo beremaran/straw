@@ -31,8 +31,6 @@ type profiledTLSConfig struct {
 
 var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
 
-// profiledDial selects the dial hook for a profiled request: the upstream proxy
-// when resolution is remote, otherwise the first validated IP.
 func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) (func(context.Context, string, string) (net.Conn, error), *executionError) {
 	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
 		return e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy()), nil
@@ -50,9 +48,6 @@ func (e *Executor) profiledDial(ctx context.Context, target target, start *straw
 	return e.profiledDialContext(ctx, target, ips[0]), nil
 }
 
-// doProfiledRequest executes one named profile request. Resolution is done by
-// Straw before the profile dial hook is installed; the hook only accepts
-// the original host/port and always dials the selected validated IP.
 func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *strawpb.RequestStart, body []byte) (profiledResponse, func(), *executionError) {
 	profileName := start.GetFingerprintInstruction().GetProfileName()
 

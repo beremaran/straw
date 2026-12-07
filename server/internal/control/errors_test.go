@@ -63,9 +63,6 @@ func TestUint64FromIntPreservesNonnegativeSizes(t *testing.T) {
 	}
 }
 
-// TestErrorRegistryRows pins the canonical category/HTTP/retryable mapping for
-// every row in docs/architecture.md REST uses 404 for
-// route_no_match and 499 for cancelled.
 func TestErrorRegistryRows(t *testing.T) {
 	rows := []struct {
 		code       ErrorCode
@@ -169,9 +166,6 @@ func TestWriteValidationErrorUsesRegistryCodeAndStatus(t *testing.T) {
 	}
 }
 
-// TestErrorResponseIsPublicSafe checks that the ErrorResponse envelope never
-// carries worker_id or session_id, that details are string-valued, and that
-// request_id is always present (docs/architecture.md "ErrorResponse JSON Format").
 func TestErrorResponseIsPublicSafe(t *testing.T) {
 	resp := ErrorResponseFromCode(BodyTooLarge, "req_abc123", map[string]string{
 		errorDetailDirectionKey:  errorDetailDirectionRequest,
@@ -212,9 +206,6 @@ func TestErrorResponseIsPublicSafe(t *testing.T) {
 	}
 }
 
-// TestErrorResponseOmitsZeroRetryAfter verifies retry_after_ms is not emitted
-// and that unknown codes fall back to control_internal_error rather than
-// leaking an empty envelope.
 func TestErrorResponseFallbackAndOmissions(t *testing.T) {
 	resp := ErrorResponseFromCode(ErrorCode(99999), "req_x", nil)
 	if resp.Code != ErrorRegistry[ControlInternalError].Code || resp.Category != errorCategoryControl {
@@ -242,10 +233,6 @@ func TestErrorResponseFallbackAndOmissions(t *testing.T) {
 	}
 }
 
-// TestOriginStatusPassthroughIsNotErrorResponse asserts that upstream 4xx/5xx
-// origin statuses are carried in the SuccessResponse envelope's status field
-// and are never converted into a Straw ErrorResponse (docs/architecture.md
-// "Origin Status Passthrough", docs/architecture.md "REST outcome" row).
 func TestOriginStatusPassthroughIsNotErrorResponse(t *testing.T) {
 	for _, originStatus := range []int{404, 429, 500, 502} {
 		envelope := SuccessResponse{
@@ -270,8 +257,6 @@ func TestOriginStatusPassthroughIsNotErrorResponse(t *testing.T) {
 			t.Errorf("envelope status = %d, want %d", got, originStatus)
 		}
 
-		// A success envelope must not look like an ErrorResponse: it carries no
-		// category/code/retryable fields.
 		for _, errField := range []string{"category", "code", "retryable"} {
 			if _, present := decoded[errField]; present {
 				t.Errorf("origin %d envelope leaked ErrorResponse field %q", originStatus, errField)
@@ -280,10 +265,6 @@ func TestOriginStatusPassthroughIsNotErrorResponse(t *testing.T) {
 	}
 }
 
-// TestExecutorEmittableSetMatchesContract pins the executor-emittable code set
-// to exactly the list in docs/architecture.md "Executor Error Reporting". Any code
-// outside the set maps to executor_internal_error and is flagged as a protocol
-// violation for cooldown accounting (docs/architecture.md "Error mapping" row).
 func TestExecutorEmittableSetMatchesContract(t *testing.T) {
 	want := map[strawpb.ErrorCode]struct{}{
 		strawpb.ErrorCode_ERROR_CODE_DESTINATION_DENIED:          {},
@@ -302,7 +283,6 @@ func TestExecutorEmittableSetMatchesContract(t *testing.T) {
 		strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR:     {},
 	}
 
-	// Every code in the contract set passes validation unchanged.
 	for code := range want {
 		mapped, violation := ValidateExecutorError(code)
 		if violation || mapped != code {
@@ -310,8 +290,6 @@ func TestExecutorEmittableSetMatchesContract(t *testing.T) {
 		}
 	}
 
-	// Every non-emittable canonical code is a protocol violation mapped to
-	// executor_internal_error.
 	for num := range strawpb.ErrorCode_name {
 		code := strawpb.ErrorCode(num)
 		if _, emittable := want[code]; emittable {

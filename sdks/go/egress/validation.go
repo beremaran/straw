@@ -8,7 +8,6 @@ import (
 
 var errAssignRequestInvalid = errors.New("invalid assign request")
 
-// ValidateAssignRequest checks fields required for assignment execution.
 func ValidateAssignRequest(m *strawpb.AssignRequest) error {
 	if m == nil {
 		return errAssignRequestInvalid

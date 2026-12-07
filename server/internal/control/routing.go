@@ -13,21 +13,15 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
-// MatchConditions is a routing rule's match shape
-// (docs/architecture.md). Any non-empty field is a hard
-// constraint against the corresponding request hint; missing hints (empty
-// request field) mean no preference and always pass.
 type MatchConditions struct {
 	Tags        []string
 	Country     string
 	Region      string
 	IPType      string
 	IngressType string
-	TargetHost  string // exact host, or "*.example.com" suffix wildcard
+	TargetHost  string
 }
 
-// RoutingRule is one rule from the immutable snapshot
-// evaluated at request start.
 type RoutingRule struct {
 	ID                      string
 	Priority                int
@@ -38,12 +32,6 @@ type RoutingRule struct {
 	AllowStickyFallback     bool
 }
 
-// PoolPolicy is the per-pool routing policy (docs/architecture.md: "health is
-// ready or degraded with pool policy allow_degraded_workers=true").
-// AllowedCountries/AllowedRegions/AllowedIPTypes are the pool's P0 capability
-// restrictions (docs/architecture.md): a non-empty list requires every one of a
-// candidate's claimed capability values to be in the list; empty means
-// unrestricted.
 type PoolPolicy struct {
 	PoolID                  string
 	Enabled                 bool
@@ -57,9 +45,6 @@ type PoolPolicy struct {
 	TrustedRemoteResolution bool
 }
 
-// RouteRequest is the evaluated request context: client hints plus
-// request-derived attributes (ingress_type is always "rest" for P0 REST
-// transport; target_host comes from the request URL).
 type RouteRequest struct {
 	Tags            []string
 	Country         string
@@ -68,13 +53,10 @@ type RouteRequest struct {
 	IngressType     string
 	TargetHost      string
 	StickySessionID string
-	// FingerprintProfile is the raw request intent. Empty and "default" are
-	// baseline compatibility values; every other non-empty value requires an
-	// exact capability match after ordinary eligibility filtering.
+
 	FingerprintProfile string
 }
 
-// RouteOutcome is the result of evaluating one RouteRequest.
 type RouteOutcome struct {
 	OK                      bool
 	ErrorCode               ErrorCode
@@ -91,27 +73,19 @@ type RouteOutcome struct {
 	ProtocolMinor           uint32
 }
 
-// RuleProvider returns the immutable routing-rule snapshot,
-// captured once at request start (docs/architecture.md).
 type RuleProvider interface {
 	Rules() []RoutingRule
 }
 
-// PoolPolicyProvider returns the routing policy for a pool. Unknown
-// pools default to AllowDegradedWorkers=false.
 type PoolPolicyProvider interface {
 	PoolPolicy(poolID string) PoolPolicy
 }
 
-// CandidateSource provides routing candidates and records execution failures.
-// WorkerRegistry implements it in production.
 type CandidateSource interface {
 	CandidatesForPool(poolID string) []PoolCandidate
 	RecordFailure(workerID string)
 }
 
-// roundRobinCursor rotates tied candidates across calls. Share one cursor
-// across requests; a cursor created per request restarts the tie order.
 type roundRobinCursor struct {
 	mu    sync.Mutex
 	index map[string]int
@@ -131,7 +105,6 @@ func (c *roundRobinCursor) next(key string, tiedCount int) int {
 	return i
 }
 
-// Router evaluates routing rules and selects an eligible executor.
 type Router struct {
 	rules      RuleProvider
 	policies   PoolPolicyProvider
@@ -149,8 +122,6 @@ type ruleEvaluation struct {
 	capacityExhausted bool
 }
 
-// NewRouter builds a Router. sticky may be an in-process StickyStore; now may
-// be nil and defaults to time.Now.
 func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
 	if now == nil {
 		now = time.Now
@@ -170,8 +141,6 @@ func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates Candi
 	}
 }
 
-// Evaluate selects a rule and eligible executor for req, in ascending
-// priority order, applying sticky-session pinning when requested.
 func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	rules := rt.matchingRules(req)
 	if len(rules) == 0 {
@@ -257,10 +226,6 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 	return out
 }
 
-// evaluateSticky handles one rule under a sticky session ID. handled=false
-// means "no usable pin under this rule, fall through to the next rule" — it
-// does not fall through once a rule has attempted a pin and exhausted
-// fallback; that returns a final outcome.
 func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
 	pinned, ok, err := rt.sticky.Get(ctx, req.StickySessionID)
 	if err != nil {
@@ -278,11 +243,11 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 				return successfulRouteOutcome(rule, policy, c, true), true
 			}
 		}
-		// Pinned target not in this rule's eligible pool: unavailable.
+
 		if !rule.AllowStickyFallback {
 			return RouteOutcome{ErrorCode: StickySessionUnavailable}, true
 		}
-		// Fallback permitted: fall through to a fresh selection below.
+
 	}
 
 	picked, ok := rt.selectExecutor(rule.TargetPoolID, candidates)
@@ -326,8 +291,6 @@ func deriveProviderSessionID(route RouteOutcome, country, region, ipType, sticky
 	return hex.EncodeToString(sum[:16])
 }
 
-// matchingRules returns enabled rules for the deployment whose match conditions
-// are satisfied by req, in ascending priority order.
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 	all := rt.rules.Rules()
 
@@ -362,9 +325,6 @@ func matches(m MatchConditions, req RouteRequest) bool {
 	})
 }
 
-// matchesField reports whether an exact-match constraint is satisfied. A
-// configured constraint is not a wildcard: the request must supply the value
-// and the values must match.
 func matchesField(want, got string) bool {
 	return want == "" || (got != "" && want == got)
 }
@@ -389,7 +349,7 @@ func allTrue(checks []bool) bool {
 
 func hostMatches(pattern, host string) bool {
 	if len(pattern) > 2 && pattern[:2] == "*." {
-		suffix := pattern[1:] // ".example.com"
+		suffix := pattern[1:]
 
 		return len(host) > len(suffix) && host[len(host)-len(suffix):] == suffix
 	}
@@ -397,9 +357,6 @@ func hostMatches(pattern, host string) bool {
 	return pattern == host
 }
 
-// eligibleCandidates filters a pool's candidates by degraded policy and
-// request capability constraints (docs/architecture.md "capabilities satisfy
-// all request constraints").
 func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy PoolPolicy) ([]PoolCandidate, bool) {
 	if policy.PoolID != "" && !policy.Enabled {
 		return nil, false
@@ -425,9 +382,6 @@ func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy 
 
 		capacityEligible++
 
-		// AvailableCap is the worker's authoritative admission signal. A
-		// zero value means the session cannot accept an assignment even when
-		// the reported active/max pair has not caught up yet.
 		if c.AvailableCap == 0 {
 			continue
 		}
@@ -450,11 +404,6 @@ func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 	return allTrue(checks)
 }
 
-// poolAllows reports whether a candidate's claimed capabilities fall within
-// the pool's restrictions (docs/architecture.md allowed_ip_types/allowed_countries/
-// allowed_regions): a non-empty restriction requires every value the
-// candidate claims for that dimension to be in the allowed list; an empty
-// restriction is unrestricted regardless of what the candidate claims.
 func poolAllows(c PoolCandidate, policy PoolPolicy) bool {
 	if policy.PoolID != "" && !poolClaimsAllowed(c, policy) {
 		return false
@@ -485,8 +434,6 @@ func poolClaimsAllowed(c PoolCandidate, policy PoolPolicy) bool {
 	return subset(policy.Tags, c.Tags)
 }
 
-// selectExecutor picks the least-loaded eligible candidate, with a
-// round-robin tie breaker per pool.
 func (rt *Router) selectExecutor(poolID string, candidates []PoolCandidate) (PoolCandidate, bool) {
 	if len(candidates) == 0 {
 		return PoolCandidate{}, false
@@ -515,7 +462,6 @@ func (rt *Router) selectExecutor(poolID string, candidates []PoolCandidate) (Poo
 	return tied[idx], true
 }
 
-// load is a lower-is-less-loaded metric: fraction of capacity in use.
 func load(c PoolCandidate) float64 {
 	if c.MaxConcurrency == 0 {
 		return 0
@@ -524,16 +470,11 @@ func load(c PoolCandidate) float64 {
 	return float64(c.ActiveRequests) / float64(c.MaxConcurrency)
 }
 
-// ---- rule/policy providers (P0 in-memory) ----
-
-// StaticPoolPolicyProvider serves an in-memory pool-policy set.
 type StaticPoolPolicyProvider struct {
 	mu       sync.Mutex
-	policies map[string]PoolPolicy // key: pool ID
+	policies map[string]PoolPolicy
 }
 
-// NewStaticPoolPolicyProvider builds a StaticPoolPolicyProvider from a flat
-// policy list.
 func NewStaticPoolPolicyProvider(policies []PoolPolicy) *StaticPoolPolicyProvider {
 	p := &StaticPoolPolicyProvider{policies: make(map[string]PoolPolicy)}
 	for _, pol := range policies {
@@ -543,8 +484,6 @@ func NewStaticPoolPolicyProvider(policies []PoolPolicy) *StaticPoolPolicyProvide
 	return p
 }
 
-// PoolPolicy returns the registered policy for poolID, or the zero
-// value (AllowDegradedWorkers=false) if none was registered.
 func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -552,11 +491,8 @@ func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
 	return p.policies[poolID]
 }
 
-// ---- sticky session store ----
-
 const stickySweepInterval = time.Minute
 
-// StickyBackend stores optional session-to-worker pins.
 type StickyBackend interface {
 	Get(ctx context.Context, sessionID string) (string, bool, error)
 	Set(ctx context.Context, sessionID, workerID string, ttl time.Duration) error
@@ -567,7 +503,6 @@ type stickyEntry struct {
 	expiresAt time.Time
 }
 
-// StickyStore keeps optional session-to-worker pins in process.
 type StickyStore struct {
 	mu        sync.Mutex
 	now       func() time.Time
@@ -575,8 +510,6 @@ type StickyStore struct {
 	nextSweep time.Time
 }
 
-// NewStickyStore builds a sticky store. now may be nil (defaults to
-// time.Now).
 func NewStickyStore(now func() time.Time) *StickyStore {
 	if now == nil {
 		now = time.Now
@@ -589,7 +522,6 @@ func stickyKey(sessionID string) string {
 	return "straw:sticky:" + config.DefaultDeploymentID + ":" + sessionID
 }
 
-// Get returns the pinned worker_id if present and unexpired.
 func (s *StickyStore) Get(_ context.Context, sessionID string) (string, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -613,7 +545,6 @@ func (s *StickyStore) Get(_ context.Context, sessionID string) (string, bool, er
 	return e.workerID, true, nil
 }
 
-// Set pins sessionID to workerID with the given TTL.
 func (s *StickyStore) Set(_ context.Context, sessionID, workerID string, ttl time.Duration) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -626,8 +557,6 @@ func (s *StickyStore) Set(_ context.Context, sessionID, workerID string, ttl tim
 	return nil
 }
 
-// sweepExpiredLocked rebuilds the map periodically so expired entries release
-// both their values and the map storage that held them.
 func (s *StickyStore) sweepExpiredLocked(now time.Time) {
 	if now.Before(s.nextSweep) {
 		return

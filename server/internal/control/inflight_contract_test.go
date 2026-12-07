@@ -13,7 +13,6 @@ import (
 
 var inflightHACounter atomic.Int64
 
-// startInFlightHAState opens an embedded JetStream-backed RuntimeState for inflight contract tests.
 func startInFlightHAState(t *testing.T) *JetStreamRuntimeState {
 	t.Helper()
 
@@ -54,7 +53,6 @@ func startInFlightHAState(t *testing.T) *JetStreamRuntimeState {
 	return state
 }
 
-// runInFlightContract verifies the InFlightRegistry contract on any implementation.
 func runInFlightContract(t *testing.T, name string, newRegistry func(t *testing.T) *InFlightRegistry) {
 	t.Run(name, func(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
@@ -62,7 +60,6 @@ func runInFlightContract(t *testing.T, name string, newRegistry func(t *testing.
 
 		registry := newRegistry(t)
 
-		// Register lists the request until Deregister removes it.
 		registry.Register(ctx, "req-a", cancel)
 		found := false
 		for _, entry := range registry.Requests(ctx) {
@@ -74,7 +71,6 @@ func runInFlightContract(t *testing.T, name string, newRegistry func(t *testing.
 			t.Fatalf("Requests() missing req-a after Register(): %+v", registry.Requests(ctx))
 		}
 
-		// Cancel reports liveness for a registered request and never for an unknown one.
 		if !registry.Cancel(ctx, "req-a") {
 			t.Fatal("Cancel() = false for registered request")
 		}
@@ -82,7 +78,6 @@ func runInFlightContract(t *testing.T, name string, newRegistry func(t *testing.
 			t.Fatal("Cancel() = true for unknown request")
 		}
 
-		// Deregister removes the request from the view.
 		registry.Deregister(ctx, "req-a")
 		for _, entry := range registry.Requests(ctx) {
 			if entry.RequestID == "req-a" {
@@ -97,7 +92,6 @@ func TestInFlightContractMemoryAndShared(t *testing.T) {
 		return NewInFlightRegistry()
 	})
 	runInFlightContract(t, "shared", func(_ *testing.T) *InFlightRegistry {
-		// Shared path claims requests in shared state; renews are lease-scoped.
 		return NewSharedInFlightRegistry(startInFlightHAState(t), "control-test", time.Hour, nil)
 	})
 }

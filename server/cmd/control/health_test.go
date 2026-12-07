@@ -14,7 +14,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
 )
 
-// TestHealthzAlwaysOK proves /healthz reports liveness regardless of readiness.
 func TestHealthzAlwaysOK(t *testing.T) {
 	t.Parallel()
 
@@ -33,8 +32,6 @@ func TestHealthzAlwaysOK(t *testing.T) {
 	}
 }
 
-// TestReadyzReflectsReadiness proves /readyz is 200 when ready and flips to 503
-// once drain clears the flag (docs/architecture.md).
 func TestReadyzReflectsReadiness(t *testing.T) {
 	t.Parallel()
 
@@ -76,18 +73,12 @@ func TestReadyzReflectsSharedState(t *testing.T) {
 	}
 }
 
-// TestMetricsServesRegisteredSeries proves /metrics on the metrics port
-// (docs/architecture.md) returns 200 with the registered P0
-// series exposed in Prometheus text format.
 func TestMetricsServesRegisteredSeries(t *testing.T) {
 	t.Parallel()
 
 	reg := prometheus.NewRegistry()
 	metrics := control.NewMetrics(reg)
-	// straw_active_requests has no labels, so it is always present; verify
-	// via a metric with no dynamic labels rather than one of the
-	// unbounded request-label series, which (correctly, per Prometheus
-	// client behavior) carry no series until first observed.
+
 	metrics.IncActiveRequests()
 
 	mux := newMetricsMux(&atomic.Bool{}, reg)

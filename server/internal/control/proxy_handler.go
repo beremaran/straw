@@ -18,8 +18,6 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
 )
 
-// ProxyHandler accepts ordinary absolute-form HTTP proxy requests and
-// authority-form CONNECT requests on Control's API listener.
 type ProxyHandler struct {
 	maxRequestBodyBytes uint64
 	authenticator       *Authenticator
@@ -29,7 +27,6 @@ type ProxyHandler struct {
 
 var errProxyHandlerDependencies = errors.New("proxy handler dependencies are required")
 
-// NewProxyHandler builds Control's forward-proxy ingress.
 func NewProxyHandler(maxRequestBodyBytes uint64, auth *Authenticator, raw RawResponseDispatcher, tunnels TunnelDispatcher) (*ProxyHandler, error) {
 	if auth == nil || raw == nil || tunnels == nil {
 		return nil, errProxyHandlerDependencies
@@ -43,8 +40,6 @@ func NewProxyHandler(maxRequestBodyBytes uint64, auth *Authenticator, raw RawRes
 	}, nil
 }
 
-// Wrap selects proxy ingress by request-target form before an API mux can
-// interpret the destination path as a Control API route.
 func (h *ProxyHandler) Wrap(api http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodConnect || (r.URL != nil && r.URL.IsAbs()) {
@@ -57,8 +52,6 @@ func (h *ProxyHandler) Wrap(api http.Handler) http.Handler {
 	})
 }
 
-// ServeHTTP dispatches forward-proxy traffic and leaves origin-form requests
-// outside the public API as ordinary 404 responses.
 func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodConnect {
 		h.serveConnect(w, r)
@@ -226,10 +219,6 @@ const (
 	proxyHeaderRouteStickySession = "x-straw-route-sticky-session"
 )
 
-// proxyRequestHeadersAndRouting separates the authenticated proxy control
-// contract from destination headers. All X-Straw-* headers are control-plane
-// input and are removed from decoded upstream forwarding, including unknown
-// future control headers.
 func proxyRequestHeadersAndRouting(header http.Header) ([]HeaderPair, RoutingHints, error) {
 	routing, err := proxyRoutingHints(header)
 	if err != nil {

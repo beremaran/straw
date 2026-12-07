@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -10,13 +9,10 @@ import (
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
 )
 
-// Direction identifies whether a receipt stores a request or response body.
 type Direction string
 
-// State identifies one valid receipt lifecycle state.
 type State string
 
-// Receipt direction values accepted by the service.
 const (
 	DirectionRequest        Direction = "request"
 	DirectionResponse       Direction = "response"
@@ -36,7 +32,6 @@ const (
 	hexCharsPerByte                   = 2
 )
 
-// ParseDirection validates a direction received at the receipt API boundary.
 func ParseDirection(value string) (Direction, error) {
 	direction := Direction(value)
 	switch direction {
@@ -47,7 +42,6 @@ func ParseDirection(value string) (Direction, error) {
 	}
 }
 
-// ParseState validates a state read from receipt persistence or an API response.
 func ParseState(value string) (State, error) {
 	state := State(value)
 	switch state {
@@ -59,17 +53,15 @@ func ParseState(value string) (State, error) {
 }
 
 var (
-	// ErrNotFound reports an unknown receipt.
 	ErrNotFound = errors.New("receipt not found")
-	// ErrConflict reports an invalid lifecycle transition.
+
 	ErrConflict = errors.New("receipt state conflict")
-	// ErrInvalid reports malformed receipt input.
+
 	ErrInvalid = errors.New("invalid receipt")
-	// ErrUnauthorized reports an invalid assignment download capability.
+
 	ErrUnauthorized = errors.New("receipt download unauthorized")
 )
 
-// Config defines receipt limits, retention, signing, and time behavior.
 type Config struct {
 	DownloadBaseURL string
 	SigningKey      []byte
@@ -80,14 +72,12 @@ type Config struct {
 	Now             func() time.Time
 }
 
-// Part records one durable upload part.
 type Part struct {
 	Number    int    `json:"number"`
 	SizeBytes int64  `json:"size_bytes"`
 	SHA256Hex string `json:"sha256_hex"`
 }
 
-// Record is the durable, client-visible receipt state.
 type Record struct {
 	ID                  string    `json:"receipt_id"`
 	DeploymentID        string    `json:"-"`
@@ -105,14 +95,12 @@ type Record struct {
 	IdempotencyKey      string    `json:"-"`
 }
 
-// CreateInput declares the immutable final object properties.
 type CreateInput struct {
 	Direction                 Direction
 	SizeBytes                 int64
 	SHA256Hex, IdempotencyKey string
 }
 
-// Service manages durable receipt records and bodies.
 type Service struct {
 	store                                                                objectstore.Store
 	records                                                              objectRecordRepository
@@ -121,17 +109,14 @@ type Service struct {
 	created, parts, verified, rejected, assigned, consumed, expiredCount atomic.Uint64
 }
 
-// Stats contains process-lifetime receipt lifecycle counters.
 type Stats struct {
 	Created, Parts, Verified, Rejected, Assigned, Consumed, Expired uint64
 }
 
-// Stats returns current lifecycle counters.
 func (s *Service) Stats() Stats {
 	return Stats{Created: s.created.Load(), Parts: s.parts.Load(), Verified: s.verified.Load(), Rejected: s.rejected.Load(), Assigned: s.assigned.Load(), Consumed: s.consumed.Load(), Expired: s.expiredCount.Load()}
 }
 
-// New constructs a receipt service over the supplied durable object store.
 func New(store objectstore.Store, cfg Config) (*Service, error) {
 	if store == nil {
 		return nil, errors.New("receipt object store is required")
@@ -151,5 +136,3 @@ func New(store objectstore.Store, cfg Config) (*Service, error) {
 
 	return &Service{store: store, records: objectRecordRepository{store: store}, cfg: cfg}, nil
 }
-
-// Create creates or idempotently returns an uploading receipt.

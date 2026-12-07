@@ -9,14 +9,6 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// newMetricsMux serves liveness/readiness probes and the Prometheus scrape
-// endpoint on the metrics port (docs/architecture.md, port 9090). /healthz
-// reports process liveness and is 200 for as long as the process runs.
-// /readyz reports readiness and flips to 503 once ready is cleared, which
-// happens when shutdown drain begins (docs/architecture.md step 1: "marks
-// readiness false"), so orchestrators and compose healthchecks stop routing
-// to a draining Control. /metrics serves the P0 series
-// (docs/architecture.md) registered against reg.
 func newMetricsMux(ready *atomic.Bool, reg *prometheus.Registry) *http.ServeMux {
 	return newMetricsMuxWithCheck(ready, reg, nil)
 }

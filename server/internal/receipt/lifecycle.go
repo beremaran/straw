@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -14,7 +13,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// Get returns a deployment-scoped receipt record.
 func (s *Service) Get(ctx context.Context, deploymentID, id string) (Record, error) {
 	if !validID(id) {
 		return Record{}, ErrInvalid
@@ -26,7 +24,6 @@ func (s *Service) Get(ctx context.Context, deploymentID, id string) (Record, err
 	return s.records.Load(ctx, deploymentID, id)
 }
 
-// Cancel marks an eligible receipt cancelled and deletes its payload.
 func (s *Service) Cancel(ctx context.Context, deploymentID, id string) (Record, error) {
 	if !validID(id) {
 		return Record{}, ErrInvalid
@@ -51,8 +48,6 @@ func (s *Service) Cancel(ctx context.Context, deploymentID, id string) (Record, 
 	return record, s.records.Save(ctx, record)
 }
 
-// PrepareRequest atomically claims a verified request receipt and returns the
-// assignment-scoped reference sent to Egress.
 func (s *Service) PrepareRequest(ctx context.Context, deploymentID, id, requestID string) (*strawpb.BodyRefFrame, error) {
 	if !validAssignmentInput(id, deploymentID, requestID) {
 		return nil, ErrInvalid
@@ -112,7 +107,6 @@ func assignmentEligible(s *Service, record Record) bool {
 	return record.Direction == DirectionRequest && record.State == StateVerified && !s.expired(record)
 }
 
-// FinishRequest consumes a successful request receipt or releases a failed assignment.
 func (s *Service) FinishRequest(ctx context.Context, deploymentID, id, requestID string, consumed bool) error {
 	if !validID(id) || requestID == "" {
 		return ErrInvalid
@@ -145,7 +139,6 @@ func (s *Service) FinishRequest(ctx context.Context, deploymentID, id, requestID
 	return s.records.Save(ctx, record)
 }
 
-// OpenAssigned validates and opens an assignment-scoped request body.
 func (s *Service) OpenAssigned(ctx context.Context, id, deploymentID, requestID, expires, signature string) (io.ReadCloser, Record, error) {
 	expiresMS, err := validateAssignmentSignature(s, id, deploymentID, requestID, expires, signature)
 	if err != nil {
@@ -194,7 +187,6 @@ func validAssignmentInput(id, deploymentID, requestID string) bool {
 	return validID(id) && deploymentID != "" && requestID != ""
 }
 
-// OpenResponse opens an authorized verified response receipt.
 func (s *Service) OpenResponse(ctx context.Context, deploymentID, id string) (io.ReadCloser, Record, error) {
 	if !validID(id) {
 		return nil, Record{}, ErrInvalid
@@ -219,5 +211,3 @@ func (s *Service) OpenResponse(ctx context.Context, deploymentID, id string) (io
 
 	return r, record, nil
 }
-
-// Cleanup expires old receipts and releases stale assignments.

@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -11,7 +10,6 @@ import (
 	"strings"
 )
 
-// Create creates or idempotently returns an uploading receipt.
 func (s *Service) Create(ctx context.Context, deploymentID string, in CreateInput) (Record, error) {
 	err := validateCreateInput(s, deploymentID, in)
 	if err != nil {
@@ -97,7 +95,6 @@ func resolveCreateIdempotency(ctx context.Context, s *Service, deploymentID stri
 	return existing, true, nil
 }
 
-// PutPart uploads or replaces one numbered receipt part.
 func (s *Service) PutPart(ctx context.Context, deploymentID, id string, number int, body io.Reader, size int64, checksum string) (Record, error) {
 	err := validatePartInput(s, id, number, size, checksum)
 	if err != nil {
@@ -168,5 +165,3 @@ func upsertPart(record *Record, part Part) {
 
 	record.Parts = append(record.Parts, part)
 }
-
-// Complete composes and verifies all contiguous upload parts.

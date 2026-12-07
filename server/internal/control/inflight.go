@@ -11,8 +11,6 @@ import (
 
 const leaseRefreshDivisor = 3
 
-// InFlightRegistry owns local cancellation functions and optionally publishes
-// cross-instance cancellations using shared ownership records.
 type InFlightRegistry struct {
 	mu         sync.Mutex
 	entries    map[string]inFlightEntry
@@ -26,17 +24,14 @@ type inFlightEntry struct {
 	cancel func()
 }
 
-// NewInFlightRegistry creates an empty in-process request registry.
 func NewInFlightRegistry() *InFlightRegistry {
 	return &InFlightRegistry{entries: make(map[string]inFlightEntry)}
 }
 
-// NewSharedInFlightRegistry coordinates ownership and remote cancellation.
 func NewSharedInFlightRegistry(state RuntimeState, instanceID string, ttl time.Duration, publisher snapshotPublisher) *InFlightRegistry {
 	return &InFlightRegistry{entries: make(map[string]inFlightEntry), shared: state, instanceID: instanceID, ttl: ttl, publisher: publisher}
 }
 
-// SetupRemoteCancellation subscribes this instance before it becomes ready.
 func (r *InFlightRegistry) SetupRemoteCancellation(conn *nats.Conn) error {
 	if r.shared == nil {
 		return nil
@@ -59,12 +54,10 @@ func remoteCancelSubject(instanceID string) string {
 	return "straw.v1.control." + instanceID + ".cancel"
 }
 
-// InFlightRequest is the safe administrative view of an active request.
 type InFlightRequest struct {
 	RequestID string `json:"request_id"`
 }
 
-// Register records one running request.
 func (r *InFlightRegistry) Register(ctx context.Context, requestID string, cancel func()) {
 	r.mu.Lock()
 	r.entries[requestID] = inFlightEntry{cancel: cancel}
@@ -82,7 +75,6 @@ func (r *InFlightRegistry) Register(ctx context.Context, requestID string, cance
 	}
 }
 
-// Cancel safely propagates cancellation through the existing request stream.
 func (r *InFlightRegistry) Cancel(ctx context.Context, requestID string) bool {
 	if cancelLocal(r, requestID) {
 		return true
@@ -100,7 +92,6 @@ func (r *InFlightRegistry) Cancel(ctx context.Context, requestID string) bool {
 	return r.publisher.Publish(remoteCancelSubject(owner), []byte(requestID)) == nil
 }
 
-// Requests lists active request identifiers without exposing request contents.
 func (r *InFlightRegistry) Requests(ctx context.Context) []InFlightRequest {
 	if r.shared != nil {
 		out, err := r.shared.requests(ctx)
@@ -122,7 +113,6 @@ func (r *InFlightRegistry) Requests(ctx context.Context) []InFlightRequest {
 	return out
 }
 
-// Deregister removes a completed request.
 func (r *InFlightRegistry) Deregister(ctx context.Context, requestID string) {
 	r.mu.Lock()
 	delete(r.entries, requestID)

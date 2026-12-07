@@ -51,18 +51,13 @@ const (
 	fakeRecordSizeLimit       = 0x4001
 )
 
-// DefaultClientProfile is the default TLS profile for new clients.
 var DefaultClientProfile = chrome146
 
-// Priority is the wire-level HTTP/2 priority frame metadata used by the
-// pinned tls-client catalogue. x/net/http2 exposes PriorityParam but not the
-// transport-specific wrapper that fhttp used.
 type Priority struct {
 	PriorityParam http2.PriorityParam
 	StreamID      uint32
 }
 
-// MappedTLSClients maps public fingerprint names to their TLS and HTTP/2 profiles.
 var MappedTLSClients = map[string]ClientProfile{
 	"chrome_103":             chrome103,
 	"chrome_104":             chrome104,
@@ -142,7 +137,6 @@ var MappedTLSClients = map[string]ClientProfile{
 	"okhttp4_android_13":     okhttp4Android13,
 }
 
-// ClientProfile stores the TLS ClientHello and HTTP/2 settings for one client.
 type ClientProfile struct {
 	clientHelloID     tls.ClientHelloID
 	headerPriority    *http2.PriorityParam
@@ -155,7 +149,6 @@ type ClientProfile struct {
 	allowHTTP         bool
 }
 
-// NewClientProfile creates a profile from its TLS and HTTP/2 settings.
 func NewClientProfile(clientHelloID tls.ClientHelloID, settings map[http2.SettingID]uint32, settingsOrder []http2.SettingID, pseudoHeaderOrder []string, connectionFlow uint32, priorities []Priority, headerPriority *http2.PriorityParam, streamID uint32, allowHTTP bool) ClientProfile {
 	return ClientProfile{
 		clientHelloID:     clientHelloID,
@@ -170,7 +163,6 @@ func NewClientProfile(clientHelloID tls.ClientHelloID, settings map[http2.Settin
 	}
 }
 
-// GetClientHelloSpec returns this profile's TLS ClientHello specification.
 func (c ClientProfile) GetClientHelloSpec() (tls.ClientHelloSpec, error) {
 	spec, err := c.clientHelloID.ToSpec()
 	if err != nil {
@@ -180,47 +172,38 @@ func (c ClientProfile) GetClientHelloSpec() (tls.ClientHelloSpec, error) {
 	return spec, nil
 }
 
-// GetSettings returns this profile's HTTP/2 settings.
 func (c ClientProfile) GetSettings() map[http2.SettingID]uint32 {
 	return c.settings
 }
 
-// GetSettingsOrder returns the order of this profile's HTTP/2 settings.
 func (c ClientProfile) GetSettingsOrder() []http2.SettingID {
 	return c.settingsOrder
 }
 
-// GetConnectionFlow returns this profile's HTTP/2 connection flow value.
 func (c ClientProfile) GetConnectionFlow() uint32 {
 	return c.connectionFlow
 }
 
-// GetPseudoHeaderOrder returns this profile's HTTP/2 pseudo-header order.
 func (c ClientProfile) GetPseudoHeaderOrder() []string {
 	return c.pseudoHeaderOrder
 }
 
-// GetHeaderPriority returns this profile's HTTP/2 header priority.
 func (c ClientProfile) GetHeaderPriority() *http2.PriorityParam {
 	return c.headerPriority
 }
 
-// GetClientHelloID returns this profile's TLS ClientHello identifier.
 func (c ClientProfile) GetClientHelloID() tls.ClientHelloID {
 	return c.clientHelloID
 }
 
-// GetPriorities returns this profile's HTTP/2 stream priorities.
 func (c ClientProfile) GetPriorities() []Priority {
 	return c.priorities
 }
 
-// GetStreamID returns this profile's HTTP/2 stream identifier.
 func (c ClientProfile) GetStreamID() uint32 {
 	return c.streamID
 }
 
-// GetAllowHTTP reports whether this profile permits HTTP.
 func (c ClientProfile) GetAllowHTTP() bool {
 	return c.allowHTTP
 }

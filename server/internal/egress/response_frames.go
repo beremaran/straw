@@ -26,8 +26,6 @@ func (b *frameBuilder) outboundStart(host string, port uint32, executedProfile, 
 	}
 }
 
-// emitOrBatch delivers frame through send when one is provided, otherwise
-// returns it as the start of the batched frame slice.
 func emitOrBatch(frame *strawpb.StreamFrame, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if send != nil {
 		send(frame)

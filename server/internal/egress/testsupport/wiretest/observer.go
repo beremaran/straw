@@ -32,13 +32,11 @@ var (
 	errInvalidClientPreface   = errors.New("invalid HTTP/2 client preface")
 )
 
-// Setting is one HTTP/2 setting sent by the observed client.
 type Setting struct {
 	ID    string `json:"id"`
 	Value uint32 `json:"value"`
 }
 
-// Observation contains the normalized TLS and HTTP/2 details captured from a client.
 type Observation struct {
 	Hello                  ClientHello
 	ServerName             string
@@ -50,7 +48,6 @@ type Observation struct {
 	PrioritySeen           bool
 }
 
-// Observer captures a client handshake and its first HTTP request on a local listener.
 type Observer struct {
 	listener    net.Listener
 	config      *tls.Config
@@ -64,7 +61,6 @@ type observerResult struct {
 	err         error
 }
 
-// NewObserver starts a local TLS observer for the requested number of connections.
 func NewObserver(t testing.TB, connections int, nextProtos []string) *Observer {
 	t.Helper()
 
@@ -104,7 +100,6 @@ func NewObserver(t testing.TB, connections int, nextProtos []string) *Observer {
 	return observer
 }
 
-// Port returns the observer's local TCP port.
 func (o *Observer) Port() int {
 	_, port, err := net.SplitHostPort(o.listener.Addr().String())
 	if err != nil {
@@ -121,7 +116,6 @@ func (o *Observer) Port() int {
 	return value
 }
 
-// Wait returns the next captured observation or fails the test on timeout or observer error.
 func (o *Observer) Wait(t testing.TB) Observation {
 	t.Helper()
 

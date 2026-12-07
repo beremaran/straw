@@ -21,8 +21,6 @@ const (
 	maxS3ErrorBodyBytes = 4 << 10
 )
 
-// S3 is a dependency-free, path-style S3-compatible Store. Endpoint should
-// include the scheme and host; Bucket is appended as the first path segment.
 type S3 struct {
 	Endpoint, Bucket, Region, AccessKey, SecretKey, SessionToken string
 	ServerSideEncryption, KMSKeyID                               string
@@ -30,7 +28,6 @@ type S3 struct {
 	Now                                                          func() time.Time
 }
 
-// Put writes an object using an authenticated S3 PUT request.
 func (s S3) Put(ctx context.Context, key string, body io.Reader, size int64, metadata map[string]string) error {
 	req, err := s.request(ctx, http.MethodPut, key, nil, body)
 	if err != nil {
@@ -58,7 +55,6 @@ func (s S3) Put(ctx context.Context, key string, body io.Reader, size int64, met
 	return s.doNoBody(req)
 }
 
-// Open opens an object using an authenticated S3 GET request.
 func (s S3) Open(ctx context.Context, key string) (io.ReadCloser, Object, error) {
 	req, err := s.request(ctx, http.MethodGet, key, nil, nil)
 	if err != nil {
@@ -99,7 +95,6 @@ func (s S3) Open(ctx context.Context, key string) (io.ReadCloser, Object, error)
 	return resp.Body, object, nil
 }
 
-// Delete removes an S3 object. Missing objects are ignored.
 func (s S3) Delete(ctx context.Context, key string) error {
 	req, err := s.request(ctx, http.MethodDelete, key, nil, nil)
 	if err != nil {
@@ -109,7 +104,6 @@ func (s S3) Delete(ctx context.Context, key string) error {
 	return s.doNoBody(req)
 }
 
-// List returns S3 objects with the requested key prefix.
 func (s S3) List(ctx context.Context, prefix string) ([]Object, error) {
 	var out []Object
 

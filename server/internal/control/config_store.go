@@ -14,10 +14,8 @@ import (
 
 const runtimeConfigKey = "deployment"
 
-// ErrConfigConflict indicates a failed optimistic-concurrency comparison.
 var ErrConfigConflict = errors.New("runtime configuration revision conflict")
 
-// ConfigRecord is one durable, auditable activation of deployment configuration.
 type ConfigRecord struct {
 	Snapshot  config.Snapshot `json:"snapshot"`
 	Actor     string          `json:"actor"`
@@ -26,18 +24,14 @@ type ConfigRecord struct {
 	Revision  uint64          `json:"revision,omitempty"`
 }
 
-// RuntimeConfigStore persists deployment configuration with optimistic concurrency.
 type RuntimeConfigStore interface {
 	Current() (ConfigRecord, error)
 	Save(expectedRevision uint64, record ConfigRecord) (ConfigRecord, error)
 	History() ([]ConfigRecord, error)
 }
 
-// NATSConfigStore uses a file-backed JetStream KV bucket. It adds no backing
-// service beyond the NATS deployment Straw already requires.
 type NATSConfigStore struct{ kv nats.KeyValue }
 
-// NewNATSConfigStore opens or initializes the configured JetStream KV bucket.
 func NewNATSConfigStore(conn *nats.Conn, bucket string, history uint8, initial config.Snapshot) (*NATSConfigStore, error) {
 	if conn == nil {
 		return nil, errors.New("nats connection is required")
@@ -78,7 +72,6 @@ func NewNATSConfigStore(conn *nats.Conn, bucket string, history uint8, initial c
 	return store, nil
 }
 
-// Current returns the newest durable configuration record.
 func (s *NATSConfigStore) Current() (ConfigRecord, error) {
 	entry, err := s.kv.Get(runtimeConfigKey)
 	if err != nil {
@@ -88,7 +81,6 @@ func (s *NATSConfigStore) Current() (ConfigRecord, error) {
 	return decodeConfigRecord(entry)
 }
 
-// Save updates the current record only when expectedRevision is current.
 func (s *NATSConfigStore) Save(expectedRevision uint64, record ConfigRecord) (ConfigRecord, error) {
 	record.Revision = 0
 	record.CreatedAt = time.Now().UTC()
@@ -108,7 +100,6 @@ func (s *NATSConfigStore) Save(expectedRevision uint64, record ConfigRecord) (Co
 	return record, nil
 }
 
-// History returns newest-first retained configuration records.
 func (s *NATSConfigStore) History() ([]ConfigRecord, error) {
 	entries, err := s.kv.History(runtimeConfigKey)
 	if err != nil {

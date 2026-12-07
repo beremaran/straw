@@ -1,4 +1,3 @@
-// Command straw provides the Straw CLI.
 package main
 
 import (

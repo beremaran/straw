@@ -15,9 +15,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// TestExecutorCountsSuccessfulRequest proves one executed assignment lands on
-// the outcome counter and that both byte directions are counted from the real
-// request and response bodies.
 func TestExecutorCountsSuccessfulRequest(t *testing.T) {
 	t.Parallel()
 
@@ -44,8 +41,6 @@ func TestExecutorCountsSuccessfulRequest(t *testing.T) {
 	assertMetric(t, reg, "straw_egress_request_duration_seconds_count 1")
 }
 
-// TestExecutorCountsUpstreamErrorByCanonicalCode proves a failed assignment is
-// labelled with the same error_code string Control publishes for it.
 func TestExecutorCountsUpstreamErrorByCanonicalCode(t *testing.T) {
 	t.Parallel()
 
@@ -64,9 +59,6 @@ func TestExecutorCountsUpstreamErrorByCanonicalCode(t *testing.T) {
 	assertMetric(t, reg, `straw_egress_upstream_errors_total{code="destination_denied"} 1`)
 }
 
-// TestSessionTrackerReportsNoCapacityBeforeRegistration proves the saturation
-// gauges are safe to scrape before the first session exists, which is the
-// window in which a worker is most likely to be scraped.
 func TestSessionTrackerReportsNoCapacityBeforeRegistration(t *testing.T) {
 	t.Parallel()
 

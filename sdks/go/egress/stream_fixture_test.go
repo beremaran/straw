@@ -10,7 +10,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// fixtureOutcomes maps the outcome names used by the streaming fixture to validator outcomes.
 var fixtureOutcomes = map[string]FrameOutcome{
 	"frameAccepted":        FrameAccepted,
 	"frameDuplicate":       FrameDuplicate,
@@ -21,8 +20,6 @@ var fixtureOutcomes = map[string]FrameOutcome{
 	"frameInvalid":         FrameInvalid,
 }
 
-// fixtureStreamCredit is the grant given to the fixture's valid stream; it is generous so the stream itself,
-// not its credit, is what is under test.
 const fixtureStreamCredit = 1 << 20
 
 type streamingFixture struct {
@@ -58,8 +55,6 @@ func newFixtureValidator(t *testing.T, initialCredit uint64) *StreamValidator {
 	return NewStreamValidator(initialCredit, time.Minute, func() time.Time { return now })
 }
 
-// TestStreamValidatorAcceptsFixtureStream feeds the fixture's valid stream through a fresh validator and
-// requires every frame to be accepted in order, ending in a terminal frame.
 func TestStreamValidatorAcceptsFixtureStream(t *testing.T) {
 	var fixture streamingFixture
 	readStreamingFixture(t, &fixture)
@@ -79,8 +74,6 @@ func TestStreamValidatorAcceptsFixtureStream(t *testing.T) {
 	}
 }
 
-// TestStreamValidatorRejectsFixtureInvalidStreams feeds each fixture invalid stream through a fresh validator
-// and requires the first rejected frame to carry the outcome the fixture names.
 func TestStreamValidatorRejectsFixtureInvalidStreams(t *testing.T) {
 	var fixture streamingFixture
 	readStreamingFixture(t, &fixture)

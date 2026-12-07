@@ -55,8 +55,6 @@ func TestEnvelopeAndUnknownValueFixture(t *testing.T) {
 	}
 }
 
-// TestAssignmentAcknowledgementFixtureCoversDescriptor pins the fixture's acknowledgement codes against the
-// generated enum in both directions: every non-zero AssignAckCode must be listed, and nothing else.
 func TestAssignmentAcknowledgementFixtureCoversDescriptor(t *testing.T) {
 	var fixture struct {
 		AssignmentAcknowledgement []string `json:"assignment_acknowledgement"`
@@ -75,7 +73,7 @@ func TestAssignmentAcknowledgementFixtureCoversDescriptor(t *testing.T) {
 	want := map[strawpb.AssignAckCode]bool{}
 	for _, number := range strawpb.AssignAckCode_value {
 		if number == 0 {
-			continue // the unspecified zero value is not an acknowledgement outcome
+			continue
 		}
 		want[strawpb.AssignAckCode(number)] = true
 	}
@@ -92,8 +90,6 @@ func TestAssignmentAcknowledgementFixtureCoversDescriptor(t *testing.T) {
 	}
 }
 
-// TestEnvelopeAttemptIsPinnedToFirst pins the attempt-ownership invariant: every envelope in both conformance
-// fixtures is the first attempt.
 func TestEnvelopeAttemptIsPinnedToFirst(t *testing.T) {
 	var streaming struct {
 		EnvelopeAttempt uint32 `json:"envelope_attempt"`

@@ -8,10 +8,6 @@ import (
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
-// bodyStreamExecutor streams size bytes through send in chunk-sized frames,
-// the way the real executor streams an upstream response body. chunk is well
-// under ResponseFrameDataBytes because a real body.Read returns whatever the
-// socket has, not a full frame.
 type bodyStreamExecutor struct {
 	size  int
 	chunk int
@@ -32,10 +28,6 @@ func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart,
 	return []*strawpb.StreamFrame{{Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}}
 }
 
-// TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit reproduces the
-// download stall Woolworths hit: Control grants credit back per data frame,
-// which is what the real dispatcher does, and the worker has to keep streaming
-// a response far larger than one frame without wedging.
 func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) {
 	t.Parallel()
 
@@ -52,9 +44,6 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 		t.Fatalf("NewWorker: %v", err)
 	}
 
-	// The production defaults: 8 MiB of initial download credit, so the whole
-	// body fits inside the initial grant and Control's per-frame top-ups are
-	// pure surplus.
 	req := &strawpb.AssignRequest{
 		Mode:                       strawpb.RequestMode_REQUEST_MODE_DECODED_HTTP,
 		InitialUploadCreditBytes:   1 << 20,
@@ -73,10 +62,6 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 	}()
 	frames <- requestStartFrame(1, "https://example.com/")
 
-	// Stand in for Control: drain published frames and grant credit back for
-	// every data frame, exactly as DefaultRequestDispatcher.acceptResponseData
-	// does. Control's frame idle timeout is 15s; anything approaching that is
-	// the stall.
 	received := 0
 	c2eSeq := uint64(1)
 
@@ -90,9 +75,7 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 					StreamSeq: c2eSeq,
 					Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: uint64FromInt(len(data.GetData()))}},
 				}
-				// NATS delivers on one subscription goroutine, so a worker that
-				// stops draining c2e backs Control's credit up here. Time it
-				// out rather than wedging the test.
+
 				select {
 				case frames <- credit:
 				case <-time.After(5 * time.Second):

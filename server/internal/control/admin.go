@@ -20,9 +20,8 @@ import (
 )
 
 const (
-	// RuntimeSnapshotSubject distributes worker lifecycle snapshots.
 	RuntimeSnapshotSubject = "straw.v1.config.snapshot"
-	// RuntimeSnapshotAckSubject receives worker rollout acknowledgements.
+
 	RuntimeSnapshotAckSubject        = "straw.v1.config.ack"
 	runtimeConfigInvalidationSubject = "straw.v1.config.invalidate"
 
@@ -47,31 +46,25 @@ type rolloutSubscriber interface {
 	Flush() error
 }
 
-// RolloutStatus reports which runtime components have applied the current version.
 type RolloutStatus struct {
 	ConfigVersion uint64          `json:"config_version"`
 	Control       RolloutState    `json:"control"`
 	Workers       []WorkerRollout `json:"workers"`
 }
 
-// RolloutState reports whether a component has applied the active configuration.
 type RolloutState string
 
 const (
-	// RolloutApplied means the component applied the active configuration. It mirrors
-	// sdkegress.RuntimeConfigStatusApplied, the status workers acknowledge with on the wire.
 	RolloutApplied RolloutState = sdkegress.RuntimeConfigStatusApplied
-	// RolloutPending means the component has not acknowledged the active configuration.
+
 	RolloutPending RolloutState = "pending"
 )
 
-// WorkerRollout reports one worker's progress toward the current version.
 type WorkerRollout struct {
 	WorkerID string       `json:"worker_id"`
 	Status   RolloutState `json:"status"`
 }
 
-// AdminService owns validated activation, audit, rollback, lifecycle and cancellation.
 type AdminService struct {
 	store        RuntimeConfigStore
 	cache        *ConfigCache
@@ -83,7 +76,6 @@ type AdminService struct {
 	acked        map[string]uint64
 }
 
-// NewAdminService loads durable configuration and activates it before serving requests.
 func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *WorkerRegistry, inflight *InFlightRegistry, publisher snapshotPublisher) (*AdminService, error) {
 	if store == nil || cache == nil || workers == nil || inflight == nil {
 		return nil, errAdminDependencies
@@ -109,7 +101,6 @@ func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *Work
 	return service, nil
 }
 
-// Update validates, persists with compare-and-swap, and activates a snapshot.
 func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot, actor string, action ConfigAction) (ConfigRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -153,7 +144,6 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 	return record, nil
 }
 
-// Rollback activates a retained snapshot as a new monotonically increasing version.
 func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor string) (ConfigRecord, error) {
 	history, err := s.store.History()
 	if err != nil {
@@ -169,7 +159,6 @@ func (s *AdminService) Rollback(expectedRevision, targetVersion uint64, actor st
 	return ConfigRecord{}, fmt.Errorf("%w: %d", errConfigVersionNotFound, targetVersion)
 }
 
-// SetWorker persists one worker lifecycle transition in the deployment snapshot.
 func (s *AdminService) SetWorker(expectedRevision uint64, workerID string, action WorkerAction, actor string) (ConfigRecord, error) {
 	if workerID == "" {
 		return ConfigRecord{}, errWorkerIDRequired
@@ -206,7 +195,6 @@ func (s *AdminService) SetWorker(expectedRevision uint64, workerID string, actio
 	return s.Update(expectedRevision, current.Snapshot, actor, ConfigAction{Kind: ConfigActionWorker, WorkerAction: action, WorkerID: workerID})
 }
 
-// Rollout returns Control and registered-worker activation status.
 func (s *AdminService) Rollout() RolloutStatus {
 	snapshot := s.cache.Snapshot()
 	workers := s.workers.Workers()
@@ -230,7 +218,6 @@ func (s *AdminService) Rollout() RolloutStatus {
 	return out
 }
 
-// SetupRolloutAcks subscribes to worker acknowledgements for published snapshots.
 func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 	_, err := conn.Subscribe(RuntimeSnapshotAckSubject, func(msg *nats.Msg) {
 		var ack strawpb.RuntimeConfigAck
@@ -267,8 +254,6 @@ func parseRolloutState(value string) (RolloutState, error) {
 	}
 }
 
-// SetupConfigInvalidation applies newer snapshots on every Control. The
-// durable store remains authoritative; this subject is only fast invalidation.
 func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 	_, err := conn.Subscribe(runtimeConfigInvalidationSubject, func(msg *nats.Msg) {
 		var snapshot config.Snapshot
@@ -290,7 +275,6 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 	return nil
 }
 
-// RunRepublisher makes rollout delivery resilient to worker startup and reconnects.
 func (s *AdminService) RunRepublisher(ctx context.Context) {
 	ticker := time.NewTicker(republishInterval)
 	defer ticker.Stop()
@@ -383,7 +367,6 @@ func (s *AdminService) publishCurrent() {
 
 const adminIdentityID = "admin"
 
-// NewAdminAuthenticator rejects an empty administrative token.
 func NewAdminAuthenticator(token string) (*Authenticator, error) {
 	if strings.TrimSpace(token) == "" {
 		return nil, errAdminTokenRequired

@@ -30,11 +30,8 @@ const (
 	priorityBehaviorNone = "none"
 )
 
-// The golden fixture defines the expected TLS and HTTP/2 wire contract.
-var (
-	//go:embed testdata/chrome_120_profile_catalog_v1_15_1.json
-	chrome120GoldenJSON []byte
-)
+//go:embed testdata/chrome_120_profile_catalog_v1_15_1.json
+var chrome120GoldenJSON []byte
 
 func TestProfileConformanceChrome120MatchesGoldenOnLocalWireAndDiffersFromBaseline(t *testing.T) {
 	golden := loadChrome120Golden(t)

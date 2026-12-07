@@ -1,4 +1,3 @@
-// Package receipt implements durable receipt-and-check body transport.
 package receipt
 
 import (
@@ -10,8 +9,6 @@ import (
 	"hash"
 )
 
-// ResponseUpload stores response frames as bounded durable parts and composes
-// them only after Egress sends a successful terminal frame.
 type ResponseUpload struct {
 	service          *Service
 	ctx              context.Context
@@ -23,7 +20,6 @@ type ResponseUpload struct {
 	closed           bool
 }
 
-// BeginResponse starts a bounded stored-response upload.
 func (s *Service) BeginResponse(ctx context.Context, deploymentID string) (*ResponseUpload, error) {
 	if deploymentID == "" {
 		return nil, ErrInvalid
@@ -71,7 +67,6 @@ func (u *ResponseUpload) Write(data []byte) error {
 	return nil
 }
 
-// Commit composes all response parts and publishes the verified record.
 func (u *ResponseUpload) Commit(ctx context.Context) (Record, error) {
 	if u.closed {
 		return Record{}, ErrConflict
@@ -113,7 +108,6 @@ func (u *ResponseUpload) Commit(ctx context.Context) (Record, error) {
 	return record, nil
 }
 
-// Abort deletes durable response parts without publishing a receipt.
 func (u *ResponseUpload) Abort(ctx context.Context) {
 	if u.closed {
 		return
@@ -148,5 +142,3 @@ func (u *ResponseUpload) flushPart(ctx context.Context) error {
 
 	return nil
 }
-
-// New creates a receipt service over store.

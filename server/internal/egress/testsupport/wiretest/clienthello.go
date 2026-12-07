@@ -1,4 +1,3 @@
-// Package wiretest contains helpers for observing TLS and HTTP wire behavior in tests.
 package wiretest
 
 import (
@@ -82,7 +81,6 @@ var signatureNames = map[tls.SignatureScheme]string{
 	tls.PKCS1WithSHA512:        "RSA_PKCS1_SHA512",
 }
 
-// ClientHello contains normalized fields parsed from a TLS ClientHello record.
 type ClientHello struct {
 	CipherSuites        []string
 	Extensions          []string
@@ -93,13 +91,11 @@ type ClientHello struct {
 	ALPN                []string
 }
 
-// KeyShare records a ClientHello key share group and its encoded length.
 type KeyShare struct {
 	Group             string `json:"group"`
 	KeyExchangeLength int    `json:"key_exchange_length"`
 }
 
-// ParseClientHello parses the first ClientHello from captured TLS records.
 func ParseClientHello(records []byte) (ClientHello, error) {
 	body, err := clientHelloBody(records)
 	if err != nil {
