@@ -112,10 +112,6 @@ message Envelope {
   int64 deadline_unix_ms = 4;
   uint32 protocol_major = 5;
   uint32 protocol_minor = 6;
-  // Sealed-minor-2 contract: must be exactly 1 for every envelope acted on by Control
-  // (control/dispatch.go enforces attempt==1 and rejects otherwise; both reply paths in
-  // worker_nats.go and assignment.go copy the attempt through, and the fixture pins
-  // attempt: 1). Do not remove this field silently.
   uint32 attempt = 7;
 
   oneof payload {
@@ -195,9 +191,6 @@ message HeartbeatAck {
 
 message HeartbeatAckSuccess {}
 
-// The runtime-config lifecycle messages travel as protojson over NATS (subjects
-// straw.v1.config.snapshot and straw.v1.config.ack), outside the Envelope binary
-// contract. Their JSON form is pinned by the runtime_config conformance fixture.
 message RuntimeConfigSnapshot {
   uint64 config_version = 1;
   repeated RuntimeWorkerSetting worker_settings = 2;
@@ -212,7 +205,6 @@ message RuntimeWorkerSetting {
 message RuntimeConfigAck {
   string worker_id = 1;
   uint64 config_version = 2;
-  // Closed vocabulary: "applied" (sdks/go egress.RuntimeConfigStatusApplied). Control ignores any other value.
   string status = 3;
 }
 
@@ -366,7 +358,6 @@ message RequestStart {
 }
 
 message FingerprintInstruction {
-  // Empty selects the baseline TLS profile; otherwise this is a catalogue name.
   string profile_name = 1;
 }
 

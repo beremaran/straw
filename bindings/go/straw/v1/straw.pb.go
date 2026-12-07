@@ -578,11 +578,7 @@ type Envelope struct {
 	DeadlineUnixMs int64                  `protobuf:"varint,4,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
 	ProtocolMajor  uint32                 `protobuf:"varint,5,opt,name=protocol_major,json=protocolMajor,proto3" json:"protocol_major,omitempty"`
 	ProtocolMinor  uint32                 `protobuf:"varint,6,opt,name=protocol_minor,json=protocolMinor,proto3" json:"protocol_minor,omitempty"`
-	// Sealed-minor-2 contract: must be exactly 1 for every envelope acted on by Control
-	// (control/dispatch.go enforces attempt==1 and rejects otherwise; both reply paths in
-	// worker_nats.go and assignment.go copy the attempt through, and the fixture pins
-	// attempt: 1). Do not remove this field silently.
-	Attempt uint32 `protobuf:"varint,7,opt,name=attempt,proto3" json:"attempt,omitempty"`
+	Attempt        uint32                 `protobuf:"varint,7,opt,name=attempt,proto3" json:"attempt,omitempty"`
 	// Types that are valid to be assigned to Payload:
 	//
 	//	*Envelope_RegisterRequest
@@ -1252,9 +1248,6 @@ func (*HeartbeatAckSuccess) Descriptor() ([]byte, []int) {
 	return file_straw_v1_straw_proto_rawDescGZIP(), []int{6}
 }
 
-// The runtime-config lifecycle messages travel as protojson over NATS (subjects
-// straw.v1.config.snapshot and straw.v1.config.ack), outside the Envelope binary
-// contract. Their JSON form is pinned by the runtime_config conformance fixture.
 type RuntimeConfigSnapshot struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
 	ConfigVersion  uint64                  `protobuf:"varint,1,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
@@ -1371,8 +1364,7 @@ type RuntimeConfigAck struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
 	ConfigVersion uint64                 `protobuf:"varint,2,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	// Closed vocabulary: "applied" (sdks/go egress.RuntimeConfigStatusApplied). Control ignores any other value.
-	Status        string `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2737,9 +2729,8 @@ func (x *RequestStart) GetUpstreamProxy() *UpstreamProxyInstruction {
 }
 
 type FingerprintInstruction struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty selects the baseline TLS profile; otherwise this is a catalogue name.
-	ProfileName   string `protobuf:"bytes,1,opt,name=profile_name,json=profileName,proto3" json:"profile_name,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProfileName   string                 `protobuf:"bytes,1,opt,name=profile_name,json=profileName,proto3" json:"profile_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
