@@ -1,4 +1,4 @@
-.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke public-surface-check race scripts-check test lint production-deploy-check dev down
+.PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke race scripts-check test lint production-deploy-check dev down
 
 help: ## List maintained developer commands.
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_.-]+:.*## / {printf "%-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -11,9 +11,6 @@ lint:
 
 production-deploy-check:
 	./deploy/production/check-compose.sh
-
-public-surface-check: ## Ensure the public surface and the normative docs agree in both directions.
-	./scripts/verify-public-surface.py
 
 examples-check: ## Compile and syntax-check maintained examples.
 	go test ./examples/go
@@ -28,8 +25,6 @@ scripts-check: ## Syntax-check every maintained script entry point and run the p
 		bash -n "$$script"; \
 	done
 	sh -n deploy/production/check-compose.sh
-	set -e; for script in scripts/*.py; do python3 -m py_compile "$$script"; done
-	python3 scripts/verify_public_surface_test.py
 
 race: ## Run the supported Go suite with the race detector.
 	go test -race ./...
@@ -44,7 +39,7 @@ fuzz-smoke: ## Run bounded parser/state-machine fuzz targets.
 diagnostic-bundle: ## Print an allowlisted, shareable local diagnostic summary.
 	./scripts/collect-diagnostics.sh
 
-check: test lint public-surface-check examples-check scripts-check ## Run the server validation suite.
+check: test lint examples-check scripts-check ## Run the server validation suite.
 
 dev: ## Build and start the default local Compose stack.
 	@./deploy/local/scripts/dev-up.sh

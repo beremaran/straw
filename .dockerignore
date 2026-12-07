@@ -14,5 +14,3 @@
 !server/cmd/**
 !server/internal/
 !server/internal/**
-!server/LICENSE
-!server/THIRD_PARTY_NOTICES.md

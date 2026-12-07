@@ -8,7 +8,6 @@ COPY sdks/go ./sdks/go
 COPY server/go.mod server/go.sum ./server/
 COPY server/cmd ./server/cmd
 COPY server/internal ./server/internal
-COPY server/THIRD_PARTY_NOTICES.md ./server/
 WORKDIR /src/server
 # Download only the server module's own dependencies. In workspace mode a bare
 # `go mod download` also resolves sdks/go's released bindings/go pin from the
@@ -23,6 +22,5 @@ LABEL org.opencontainers.image.source="https://git.kwilabs.net/straw/straw-monor
       org.opencontainers.image.licenses="MIT AND BSD-4-Clause" \
       org.opencontainers.image.title="Straw Egress"
 COPY --from=build /out/egress /egress
-COPY --from=build /src/server/THIRD_PARTY_NOTICES.md /THIRD_PARTY_NOTICES.md
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["/egress", "-healthcheck"]
 ENTRYPOINT ["/egress", "-config", "/etc/straw/egress.json"]
