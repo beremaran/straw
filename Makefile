@@ -1,7 +1,7 @@
 BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 
-.PHONY: generate check-generated no-comments python-lint check-libraries published-deps-check check
+.PHONY: generate check-generated no-comments file-length python-lint check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -29,7 +29,10 @@ python-lint:
 no-comments:
 	python3 scripts/check-no-comments.py
 
-check-libraries: check-generated no-comments python-lint
+file-length:
+	python3 scripts/check-file-length.py
+
+check-libraries: check-generated no-comments file-length python-lint
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

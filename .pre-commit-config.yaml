@@ -23,3 +23,8 @@ repos:
         entry: python3 scripts/check-no-comments.py
         language: system
         pass_filenames: false
+      - id: file-length
+        name: max 200 lines per file
+        entry: python3 scripts/check-file-length.py
+        language: system
+        pass_filenames: false
