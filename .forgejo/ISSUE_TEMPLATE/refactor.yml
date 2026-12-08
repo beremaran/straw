@@ -1,0 +1,24 @@
+name: Refactor
+description: Structural change with no behavior change
+title: "refactor: "
+labels: [kind/refactor]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What structural change is needed and why.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files and current state
+      description: Paths, sizes, and how they should be split.
+  - type: textarea
+    id: done
+    attributes:
+      label: Definition of done
+      description: Observable end state and the checks that prove it.
+    validations:
+      required: true
