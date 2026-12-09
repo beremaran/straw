@@ -12,8 +12,6 @@ sdks/go/egress/runtime_test.go	425
 sdks/go/egress/types.go	337
 sdks/go/egress/types_test.go	241
 sdks/go/types.go	295
-sdks/python/straw/client.py	469
-sdks/python/tests/test_client.py	582
 server/cmd/control/runtime.go	292
 server/cmd/egress/main.go	259
 server/internal/cli/cli.go	255
