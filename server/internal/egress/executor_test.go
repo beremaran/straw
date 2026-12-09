@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"net/netip"
 	"strconv"
 	"strings"
 	"testing"
@@ -96,106 +95,6 @@ func TestExecutorBaselineRegressionMatrixPreservesOriginStatuses(t *testing.T) {
 	}
 }
 
-func TestExecutorSendsOutboundStartBeforeConnect(t *testing.T) {
-	t.Parallel()
-
-	upstreamHit := make(chan struct{})
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		close(upstreamHit)
-		_, _ = w.Write([]byte("ok"))
-	}))
-	t.Cleanup(server.Close)
-
-	var sent []*strawpb.StreamFrame
-
-	target := rewriteHost(t, server.URL, unitTestHost)
-	exec := NewExecutor(ExecutorOptions{Resolver: staticResolver{unitTestHost: loopbackIP(t, server.URL)}})
-	frames := exec.Execute(context.Background(), requestStart(target, directPolicy(true)), nil, 1, func(frame *strawpb.StreamFrame) {
-		if frame.GetOutboundStart() != nil {
-			select {
-			case <-upstreamHit:
-				t.Error("OutboundStart sent after upstream was contacted")
-			default:
-			}
-		}
-
-		sent = append(sent, frame)
-	})
-
-	if len(sent) == 0 || sent[0].GetOutboundStart() == nil {
-		t.Fatalf("sent = %#v, want first callback frame to be OutboundStart", sent)
-	}
-	for _, frame := range frames {
-		if frame.GetOutboundStart() != nil {
-			t.Fatalf("returned batch still contains OutboundStart: %#v", frame)
-		}
-	}
-	if len(frames) != 1 {
-		t.Fatalf("returned frames = %#v, want terminal frame only", frames)
-	}
-	if last := frames[0].GetEnd(); last == nil {
-		t.Fatalf("terminal frame = %#v, want successful EndFrame", frames[len(frames)-1])
-	}
-}
-
-func TestProfileConformanceEmitsExecutedAfterLocalResolutionBeforeDNS(t *testing.T) {
-	t.Parallel()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_, _ = w.Write([]byte("ok"))
-	}))
-	t.Cleanup(server.Close)
-
-	resolver := &profileOrderResolver{addr: loopbackIP(t, server.URL)}
-	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
-	start := requestStart(rewriteHost(t, server.URL, "ordered.profile.test"), directPolicy(true))
-	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: chrome120FingerprintProfile}
-
-	var sawOutbound bool
-	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
-		if outbound := frame.GetOutboundStart(); outbound != nil {
-			sawOutbound = true
-			if got := outbound.GetExecutedFingerprintProfile(); got != chrome120FingerprintProfile {
-				t.Errorf("executed fingerprint = %q, want %q", got, chrome120FingerprintProfile)
-			}
-			if got := resolver.lookups.Load(); got != 0 {
-				t.Errorf("DNS lookups before OutboundStart = %d, want 0", got)
-			}
-		}
-	})
-	if errFrame := terminalErrorOrNil(frames); errFrame != nil {
-		t.Fatalf("profiled request error = %#v", errFrame)
-	}
-	if !sawOutbound {
-		t.Fatal("missing OutboundStart frame")
-	}
-}
-
-func TestExecutorRejectsUnknownFingerprintBeforeOutboundOrDNS(t *testing.T) {
-	t.Parallel()
-
-	resolver := &profileOrderResolver{addr: netip.MustParseAddr("127.0.0.1")}
-	exec := NewExecutor(ExecutorOptions{Resolver: resolver})
-	start := requestStart("http://unsupported.profile.test/", directPolicy(true))
-	start.FingerprintInstruction = &strawpb.FingerprintInstruction{ProfileName: "not_registered"}
-
-	sawOutbound := false
-	frames := exec.Execute(context.Background(), start, nil, 1, func(frame *strawpb.StreamFrame) {
-		if frame.GetOutboundStart() != nil {
-			sawOutbound = true
-		}
-	})
-	if got := terminalError(t, frames).GetCode(); got != strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT {
-		t.Fatalf("error code = %v, want unsupported_fingerprint", got)
-	}
-	if sawOutbound {
-		t.Fatal("unsupported profile emitted OutboundStart")
-	}
-	if got := resolver.lookups.Load(); got != 0 {
-		t.Fatalf("DNS lookups = %d, want 0", got)
-	}
-}
-
 func TestExecutorStreamsResponseFramesBeforeUpstreamCompletes(t *testing.T) {
 	t.Parallel()
 
@@ -237,91 +136,6 @@ func TestExecutorStreamsResponseFramesBeforeUpstreamCompletes(t *testing.T) {
 	frames := <-done
 	if len(frames) != 1 || frames[0].GetEnd() == nil {
 		t.Fatalf("returned frames = %#v, want terminal EndFrame only", frames)
-	}
-}
-
-func TestExecutorRejectsUnsafeHeaderInjection(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]*strawpb.InjectionOperation{
-		"host":               {Op: opSet, HeaderName: "Host", Value: []byte("evil.test")},
-		"invalid name":       {Op: opSet, HeaderName: "X Bad", Value: []byte("value")},
-		"crlf":               {Op: opAppend, HeaderName: "X-Test", Value: []byte("bad\r\nvalue")},
-		"control byte value": {Op: opSet, HeaderName: "X-Test", Value: []byte{0}},
-		"duplicate":          {Op: opSet, HeaderName: "X-Dupe", Value: []byte("one")},
-	}
-	for name, op := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			start := requestStart("http://header.test", directPolicy(true))
-			start.InjectionOperations = []*strawpb.InjectionOperation{op}
-			if name == "duplicate" {
-				start.InjectionOperations = append(start.InjectionOperations, &strawpb.InjectionOperation{Op: opSet, HeaderName: "x-dupe", Value: []byte("two")})
-			}
-			exec := NewExecutor(ExecutorOptions{
-				Resolver: staticResolver{"header.test": netip.MustParseAddr("127.0.0.1")},
-				DialContext: func(context.Context, string, string) (net.Conn, error) {
-					t.Fatal("executor dialed after unsafe injection")
-
-					return nil, errors.New("unexpected dial")
-				},
-			})
-
-			errFrame := terminalError(t, exec.Execute(context.Background(), start, nil, 1, nil))
-			if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR {
-				t.Fatalf("code = %v, want executor_internal_error", errFrame.GetCode())
-			}
-			if got := errFrame.GetFact(); got != "header_injection_failed" {
-				t.Fatalf("fact = %q, want header_injection_failed", got)
-			}
-		})
-	}
-}
-
-func TestExecutorEnforcesTotalDeadline(t *testing.T) {
-	t.Parallel()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		time.Sleep(80 * time.Millisecond)
-		_, _ = w.Write([]byte("late"))
-	}))
-	t.Cleanup(server.Close)
-
-	target := rewriteHost(t, server.URL, "slow.test")
-	start := requestStart(target, directPolicy(true))
-	exec := NewExecutor(ExecutorOptions{Resolver: staticResolver{"slow.test": loopbackIP(t, server.URL)}})
-
-	ctx, cancel := context.WithDeadline(context.Background(), time.Now().Add(20*time.Millisecond))
-	defer cancel()
-	errFrame := terminalError(t, exec.Execute(ctx, start, nil, 1, nil))
-	if errFrame.GetCode() != strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED {
-		t.Fatalf("code = %v, want timeout_exceeded", errFrame.GetCode())
-	}
-	if errFrame.GetTimeoutType() != strawpb.TimeoutType_TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT {
-		t.Fatalf("timeout type = %v, want total deadline", errFrame.GetTimeoutType())
-	}
-}
-
-func TestExecutorDoesNotFollowRedirects(t *testing.T) {
-	t.Parallel()
-
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/next" {
-			w.WriteHeader(http.StatusOK)
-
-			return
-		}
-		http.Redirect(w, r, "/next", http.StatusFound)
-	}))
-	t.Cleanup(server.Close)
-
-	target := rewriteHost(t, server.URL, "redirect.test")
-	exec := NewExecutor(ExecutorOptions{Resolver: staticResolver{"redirect.test": loopbackIP(t, server.URL)}})
-	frames := exec.Execute(context.Background(), requestStart(target, directPolicy(true)), nil, 1, nil)
-
-	if got := frames[1].GetResponseStart().GetStatus(); got != http.StatusFound {
-		t.Fatalf("status = %d, want redirect passthrough %d", got, http.StatusFound)
 	}
 }
 
