@@ -6,13 +6,10 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"io"
-	"math"
 	"net/http"
 	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
 const (
@@ -28,7 +25,6 @@ type RequestHandler struct {
 	configCache         *ConfigCache
 	receipts            RequestReceiptPreparer
 }
-
 type RequestReceiptPreparer interface {
 	PrepareRequest(ctx context.Context, deploymentID, receiptID, requestID string) (*strawpb.BodyRefFrame, error)
 	FinishRequest(ctx context.Context, deploymentID, receiptID, requestID string, consumed bool) error
@@ -103,115 +99,6 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, response)
 }
 
-func (h *RequestHandler) prepareReceipt(ctx context.Context, requestID string, request *ValidatedRequest) *PipelineError {
-	if request.ResponseBodyMode == BodyModeReceipt && h.receipts == nil {
-		return &PipelineError{Code: BodyRefUnavailable, Message: "response receipts are not enabled"}
-	}
-
-	if request.BodyReceiptID == "" {
-		return nil
-	}
-
-	if h.receipts == nil {
-		return &PipelineError{Code: BodyRefUnavailable}
-	}
-
-	bodyRef, err := h.receipts.PrepareRequest(ctx, config.DefaultDeploymentID, request.BodyReceiptID, requestID)
-	if err != nil {
-		return &PipelineError{Code: BodyRefUnavailable}
-	}
-
-	expectedSize := bodyRef.GetExpectedSizeBytes()
-	if expectedSize > math.MaxInt64 {
-		return &PipelineError{Code: BodyRefUnavailable}
-	}
-
-	request.BodyRef = bodyRef
-	request.BodySizeBytes = int64(expectedSize)
-
-	return nil
-}
-
-func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, request *ValidatedRequest, consumed bool) {
-	if request.BodyReceiptID == "" || h.receipts == nil {
-		return
-	}
-
-	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), receiptFinishTimeout)
-	defer cancel()
-
-	_ = h.receipts.FinishRequest(finishCtx, config.DefaultDeploymentID, request.BodyReceiptID, requestID, consumed)
-}
-
-func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
-	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
-}
-
-func (h *RequestHandler) effectiveMaxTimeout() uint64 {
-	maxTimeout := h.configCache.maxTimeout()
-	if maxTimeout == 0 || maxTimeout > h.maxTimeoutMs {
-		return h.maxTimeoutMs
-	}
-
-	return maxTimeout
-}
-
-func readRequestBody(r *http.Request) ([]byte, error) {
-	r.Body = http.MaxBytesReader(nil, r.Body, maxHandlerBodyBytes)
-
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read request body: %w", err)
-	}
-
-	return body, nil
-}
-
-func writePipelineError(w http.ResponseWriter, requestID string, err *PipelineError) {
-	status, response := pipelineHTTPError(requestID, err)
-	WriteError(w, status, response)
-}
-
-func pipelineErrorResponse(requestID string, err *PipelineError) ErrorResponse {
-	if err == nil {
-		err = &PipelineError{Code: ControlInternalError}
-	}
-
-	response := ErrorResponseFromCode(err.Code, requestID, err.Details)
-	if err.RetryAfterMs > 0 {
-		response.RetryAfterMs = err.RetryAfterMs
-	}
-
-	if err.Message != "" {
-		response.Message = err.Message
-	}
-
-	if err.TimeoutType != "" {
-		response.TimeoutType = err.TimeoutType
-	}
-
-	if err.UpstreamStatus != nil {
-		status := *err.UpstreamStatus
-		response.UpstreamStatus = &status
-	}
-
-	return response
-}
-
-func pipelineHTTPError(requestID string, err *PipelineError) (int, ErrorResponse) {
-	response := pipelineErrorResponse(requestID, err)
-	if err == nil {
-		err = &PipelineError{Code: ControlInternalError}
-	}
-
-	status := http.StatusInternalServerError
-	if entry, ok := ErrorRegistry[err.Code]; ok {
-		status = entry.HTTPStatus
-	}
-
-	return status, response
-}
-
 type SuccessResponse struct {
 	RequestID string        `json:"request_id"`
 	Status    int           `json:"status"`
@@ -223,7 +110,6 @@ type SuccessResponse struct {
 	SelectedFingerprintProfile string `json:"-"`
 	ExecutedFingerprintProfile string `json:"-"`
 }
-
 type ResponseBody struct {
 	Mode       BodyMode `json:"mode"`
 	DataBase64 string   `json:"data_base64,omitempty"`
@@ -231,7 +117,6 @@ type ResponseBody struct {
 	SizeBytes  uint64   `json:"size_bytes,omitempty"`
 	SHA256Hex  string   `json:"sha256_hex,omitempty"`
 }
-
 type RequestTiming struct {
 	RoutingMs    int64 `json:"routing_ms"`
 	AssignmentMs int64 `json:"assignment_ms"`

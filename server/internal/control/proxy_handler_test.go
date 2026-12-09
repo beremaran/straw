@@ -2,7 +2,6 @@ package control
 
 import (
 	"bufio"
-	"bytes"
 	"context"
 	"encoding/base64"
 	"io"
@@ -12,10 +11,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 )
 
 const (
@@ -32,54 +29,6 @@ func TestReadBoundedProxyBodyHandlesMaximumLimit(t *testing.T) {
 	body, validationError := readBoundedProxyBody(io.NopCloser(strings.NewReader("payload")), math.MaxUint64)
 	if validationError != nil || string(body) != "payload" {
 		t.Fatalf("readBoundedProxyBody() = (%q, %+v), want payload without an error", body, validationError)
-	}
-}
-
-func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "http://example.com/path?q=1", bytes.NewBufferString("payload"))
-	req.Header.Set("Proxy-Authorization", "Bearer secret")
-	req.Header.Set("Authorization", "Bearer destination-token")
-	req.Header.Set("X-Straw-Route-Tags", "datacenter, edge")
-	req.Header.Set("X-Straw-Route-Country", "au")
-	req.Header.Set("X-Straw-Route-Region", "ap-southeast-2")
-	req.Header.Set("X-Straw-Route-IP-Type", routingIPType)
-	req.Header.Set("X-Straw-Route-Sticky-Session", testStickySessionID)
-	req.Header.Set("X-Straw-Future-Control", "must-not-forward")
-	req.Header.Set(headerCanonicalConnection, "x-HoP, "+testProxyOtherHopHeaderName)
-	req.Header.Set(testProxyHopHeaderName, "remove-me")
-	req.Header.Set(testProxyOtherHopHeaderName, "remove-me-too")
-	req.Header.Add("X-Keep", "one")
-	req.Header.Add("X-Keep", "two")
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusCreated || rec.Body.String() != "proxied" {
-		t.Fatalf("response = %d %q, want 201 proxied", rec.Code, rec.Body.String())
-	}
-	if dispatcher.raw.Request.IngressType != IngressTypeHTTPProxy || dispatcher.raw.Request.URL.String() != "http://example.com/path?q=1" {
-		t.Fatalf("dispatch request = %#v", dispatcher.raw.Request)
-	}
-	if got := dispatcher.raw.Request.Routing; got.Country != "AU" || got.Region != "ap-southeast-2" || got.IPType != routingIPType || got.StickySessionID != testStickySessionID || len(got.Tags) != 2 || got.Tags[1] != "edge" {
-		t.Fatalf("routing hints = %+v", got)
-	}
-	if string(dispatcher.raw.Request.BodyData) != "payload" {
-		t.Fatalf("request body = %q, want payload", dispatcher.raw.Request.BodyData)
-	}
-	if got := decodedHeaderValues(dispatcher.raw.Request.Headers, "Authorization"); len(got) != 1 || got[0] != "Bearer destination-token" {
-		t.Fatalf("destination Authorization = %v", got)
-	}
-	if got := decodedHeaderValues(dispatcher.raw.Request.Headers, "X-Keep"); len(got) != 2 || got[0] != "one" || got[1] != "two" {
-		t.Fatalf("X-Keep = %v", got)
-	}
-	for _, name := range []string{"Proxy-Authorization", headerCanonicalConnection, testProxyHopHeaderName, testProxyOtherHopHeaderName, headerCanonicalContentLength, "X-Straw-Route-Tags", "X-Straw-Route-Country", "X-Straw-Route-Region", "X-Straw-Route-IP-Type", "X-Straw-Route-Sticky-Session", "X-Straw-Future-Control"} {
-		if got := decodedHeaderValues(dispatcher.raw.Request.Headers, name); len(got) != 0 {
-			t.Fatalf("stripped header %s = %v", name, got)
-		}
 	}
 }
 
@@ -107,200 +56,6 @@ func TestProxyRequestHeaderPolicy(t *testing.T) {
 	_, hostErr := proxyRequestHeaders(http.Header{"hOsT": {"destination.example"}})
 	if hostErr == nil {
 		t.Fatal("proxyRequestHeaders() accepted a client-supplied Host header")
-	}
-}
-
-func TestProxyHandlerRejectsMalformedAndOversizedRoutingHintsAfterAuthentication(t *testing.T) {
-	t.Parallel()
-
-	for name, value := range map[string]string{
-		"too-many-tags":    strings.Repeat("tag,", maxRoutingTags),
-		"too-long-region":  strings.Repeat("r", maxRoutingValueBytes+1),
-		"bad-country":      "AUS",
-		"duplicate-sticky": "first",
-	} {
-		t.Run(name, func(t *testing.T) {
-			dispatcher := &proxyDispatcherStub{}
-			handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
-			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
-			req.Header.Set("Proxy-Authorization", "Bearer secret")
-			switch name {
-			case "too-many-tags":
-				req.Header.Set("X-Straw-Route-Tags", value)
-			case "duplicate-sticky":
-				req.Header.Add("X-Straw-Route-Sticky-Session", value)
-				req.Header.Add("X-Straw-Route-Sticky-Session", "second")
-			default:
-				req.Header.Set("X-Straw-Route-"+map[string]string{"too-long-region": "Region", "bad-country": "Country"}[name], value)
-			}
-			rec := httptest.NewRecorder()
-
-			handler.ServeHTTP(rec, req)
-
-			if rec.Code != http.StatusBadRequest || dispatcher.raw.Request != nil {
-				t.Fatalf("response = %d, dispatched=%#v; want 400 without dispatch", rec.Code, dispatcher.raw.Request)
-			}
-		})
-	}
-}
-
-func TestProxyHandlerRequiresProxyAuthorization(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil))
-
-	if rec.Code != http.StatusProxyAuthRequired || rec.Header().Get("Proxy-Authenticate") == "" {
-		t.Fatalf("response = %d headers=%v, want proxy auth challenge", rec.Code, rec.Header())
-	}
-	if dispatcher.raw.Request != nil {
-		t.Fatal("unauthorized request was dispatched")
-	}
-}
-
-func TestProxyHandlerAuthenticatesBeforeParsingRoutingHints(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
-	req.Header.Set("X-Straw-Route-Country", "not-a-country")
-	req.Header.Set("Proxy-Authorization", "Bearer wrong")
-	rec := httptest.NewRecorder()
-
-	handler.ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusProxyAuthRequired || dispatcher.raw.Request != nil {
-		t.Fatalf("response = %d, dispatched=%#v; want auth failure before hint validation", rec.Code, dispatcher.raw.Request)
-	}
-}
-
-func TestProxyHandlerWrapSelectsIngressBeforeAPIPathRouting(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := &proxyDispatcherStub{}
-	proxy := testProxyHandler(t, 1024, NewDeploymentAuthenticator(""), dispatcher, dispatcher)
-	apiCalled := false
-	wrapped := proxy.Wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		apiCalled = true
-		w.WriteHeader(http.StatusNoContent)
-	}))
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "http://destination.test/api/v1/requests", nil)
-
-	wrapped.ServeHTTP(rec, req)
-
-	if apiCalled || dispatcher.raw.Request == nil {
-		t.Fatalf("api_called=%v proxy_request=%#v", apiCalled, dispatcher.raw.Request)
-	}
-}
-
-func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
-	t.Parallel()
-
-	server, client := net.Pipe()
-	defer func() { _ = client.Close() }()
-
-	dispatcher := &proxyDispatcherStub{tunnelFn: func(_ context.Context, _ DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
-		buf := make([]byte, 4)
-
-		_, err := io.ReadFull(rw, buf)
-		if err != nil {
-			t.Errorf("read tunneled request: %v", err)
-
-			return SuccessResponse{}, &PipelineError{Code: Cancelled}
-		}
-
-		_, err = rw.Write([]byte("pong"))
-		if err != nil {
-			t.Errorf("write tunneled response: %v", err)
-		}
-
-		return SuccessResponse{Status: http.StatusOK}, nil
-	}}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
-	req := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://"+proxyTestAuthority, nil)
-	req.Host = proxyTestAuthority
-	req.Header.Set("Proxy-Authorization", "Bearer secret")
-	req.Header.Set("X-Straw-Route-Country", "au")
-	req.Header.Set("X-Straw-Route-Tags", "datacenter")
-
-	_, verr := handler.validateConnectRequest(req)
-	if verr != nil {
-		t.Fatalf("validateConnectRequest() error = %v (URL=%#v Host=%q)", verr, req.URL, req.Host)
-	}
-	w := &hijackResponseWriter{conn: server, header: make(http.Header)}
-	done := make(chan struct{})
-	go func() {
-		handler.ServeHTTP(w, req)
-		close(done)
-	}()
-
-	_, err := client.Write([]byte("ping"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	response := make([]byte, 4)
-
-	_, err = io.ReadFull(client, response)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(response) != "pong" {
-		t.Fatalf("tunnel response = %q, want pong", response)
-	}
-
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("CONNECT handler did not return")
-	}
-	if dispatcher.tunnel.Request.IngressType != IngressTypeConnect || dispatcher.tunnel.Request.URL.String() != "connect://example.com:443" {
-		t.Fatalf("tunnel request = %#v", dispatcher.tunnel.Request)
-	}
-	if len(dispatcher.tunnel.Request.Headers) != 0 || dispatcher.tunnel.Request.Fingerprint != "" {
-		t.Fatalf("CONNECT forwarded decoded controls: headers=%v fingerprint=%q", dispatcher.tunnel.Request.Headers, dispatcher.tunnel.Request.Fingerprint)
-	}
-	if dispatcher.tunnel.Request.Routing.Country != "AU" || len(dispatcher.tunnel.Request.Routing.Tags) != 1 {
-		t.Fatalf("tunnel routing hints = %+v", dispatcher.tunnel.Request.Routing)
-	}
-}
-
-func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
-	t.Parallel()
-
-	dispatcher := testDispatcher(t, RequestDispatcherOptions{})
-	var client bytes.Buffer
-	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
-	state.validator = sdkegress.NewStreamValidator(16, time.Second, time.Now)
-	state.result.status = http.StatusOK
-	sink := tunnelResponseSink{rw: &client}
-	state.sink = &sink
-
-	frames := make(chan *strawpb.StreamFrame, 5)
-	for _, frame := range []*strawpb.StreamFrame{
-		{StreamSeq: 1, Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{TargetHost: "example.com", TargetPort: 443}}},
-		{StreamSeq: 2, Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{Status: http.StatusOK}}},
-		{StreamSeq: 3, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 0, Data: []byte("hello")}}},
-		{StreamSeq: 4, Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: 5, Data: []byte(strings.Repeat("x", 16))}}},
-		{StreamSeq: 5, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}},
-	} {
-		frames <- frame
-	}
-	close(frames)
-	committed, perr := state.run(context.Background(), frames)
-	if perr != nil || !committed {
-		t.Fatalf("stream result committed=%v error=%v", committed, perr)
-	}
-
-	if got := client.String(); got != "HTTP/1.1 200 Connection Established\r\n\r\nhello"+strings.Repeat("x", 16) {
-		t.Fatalf("client bytes = %q", got)
-	}
-	if state.result.status != http.StatusOK || state.result.size != 21 {
-		t.Fatalf("result=%+v", state.result)
 	}
 }
 

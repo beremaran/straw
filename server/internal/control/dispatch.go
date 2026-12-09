@@ -2,13 +2,11 @@ package control
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"io"
 	"net/http"
 	"time"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
 )
@@ -33,15 +31,12 @@ const (
 type RequestDispatcher interface {
 	Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError)
 }
-
 type RawResponseDispatcher interface {
 	DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool)
 }
-
 type TunnelDispatcher interface {
 	DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError)
 }
-
 type DispatchInput struct {
 	RequestID string
 	Identity  Identity
@@ -49,7 +44,6 @@ type DispatchInput struct {
 
 	ProtocolMinor uint32
 }
-
 type PipelineError struct {
 	Code           ErrorCode
 	Message        string
@@ -65,7 +59,6 @@ type PipelineError struct {
 	SelectedFingerprintProfile string
 	ExecutedFingerprintProfile string
 }
-
 type RequestDispatcherOptions struct {
 	ConfigCache                *ConfigCache
 	Workers                    CandidateSource
@@ -81,7 +74,6 @@ type RequestDispatcherOptions struct {
 
 	Receipts *receipt.Service
 }
-
 type DefaultRequestDispatcher struct {
 	opts   RequestDispatcherOptions
 	cursor *roundRobinCursor
@@ -113,205 +105,6 @@ func withRequestDispatcherDefaults(opts RequestDispatcherOptions) RequestDispatc
 
 func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
 	return opts.ConfigCache == nil || opts.Workers == nil || opts.NATS == nil || opts.InFlight == nil || opts.Metrics == nil
-}
-
-func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
-	resp, perr, _ := d.dispatchMeasured(ctx, in, bufferedStreamer{})
-
-	return resp, perr
-}
-
-func (d *DefaultRequestDispatcher) DispatchRaw(ctx context.Context, in DispatchInput, w http.ResponseWriter) (SuccessResponse, *PipelineError, bool) {
-	resp, perr, wroteHeader := d.dispatchMeasured(ctx, in, rawStreamer{writer: w})
-
-	return resp, perr, wroteHeader
-}
-
-func (d *DefaultRequestDispatcher) DispatchTunnel(ctx context.Context, in DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
-	resp, perr, _ := d.dispatchMeasured(ctx, in, tunnelStreamer{rw: rw})
-
-	return resp, perr
-}
-
-func (d *DefaultRequestDispatcher) dispatchMeasured(ctx context.Context, in DispatchInput, streamer responseStreamer) (SuccessResponse, *PipelineError, bool) {
-	started := time.Now()
-
-	d.opts.Metrics.IncActiveRequests()
-	defer d.opts.Metrics.DecActiveRequests()
-
-	resp, perr, committed := d.dispatch(ctx, in, streamer, started)
-
-	var code ErrorCode
-	if perr != nil {
-		code = perr.Code
-	}
-
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
-
-	return resp, perr, streamer.returnCommit(committed)
-}
-
-func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInput, streamer responseStreamer, started time.Time) (SuccessResponse, *PipelineError, bool) {
-	if in.Request == nil || !streamer.valid() {
-		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started), false
-	}
-
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	d.opts.InFlight.Register(ctx, in.RequestID, cancel)
-	defer d.opts.InFlight.Deregister(ctx, in.RequestID)
-
-	snapshot := d.opts.ConfigCache.load()
-	if snapshot == nil {
-		return SuccessResponse{}, d.withTiming(&PipelineError{Code: ControlInternalError}, 0, 0, started), false
-	}
-
-	routeStart := time.Now()
-	route := d.route(ctx, in, snapshot)
-	routeEnd := time.Now()
-	routingMs := millisSince(routeStart, routeEnd)
-	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
-
-	if !route.OK {
-		return SuccessResponse{}, d.withTiming(routeError(route.ErrorCode), routingMs, 0, started), false
-	}
-
-	deadline := d.deadline(in.Request, snapshot)
-	if bodyReader := streamer.bodyReader(); bodyReader != nil {
-		in.Request.BodyReader = bodyReader
-	}
-
-	outcome := d.executeAttemptOrFallback(ctx, in, route, snapshot, deadline, streamer)
-	if outcome.perr != nil {
-		outcome.perr = d.withTiming(outcome.perr, routingMs, outcome.assignmentMs, started)
-		outcome.perr.EgressMs = outcome.result.egressMs
-		setProfileFields(outcome.perr, outcome.result)
-
-		if !streamer.includeResponseOnError() {
-			return SuccessResponse{}, outcome.perr, outcome.committed
-		}
-	}
-
-	resp := streamer.response(in.RequestID, outcome.result, routingMs, outcome.assignmentMs, millisSince(started, time.Now()))
-
-	return resp, outcome.perr, outcome.committed
-}
-
-func setProfileFields(perr *PipelineError, result dispatchResult) {
-	perr.SelectedFingerprintProfile = result.selectedFingerprintProfile
-	perr.ExecutedFingerprintProfile = result.executedFingerprintProfile
-}
-
-type responseStreamer interface {
-	valid() bool
-	rawTunnel() bool
-	bodyReader() io.ReadCloser
-	stream(ctx context.Context, dispatcher *DefaultRequestDispatcher, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, subject string, in DispatchInput, seq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError, bool)
-	response(requestID string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse
-	includeResponseOnError() bool
-	returnCommit(committed bool) bool
-}
-
-type bufferedStreamer struct{}
-
-func (bufferedStreamer) valid() bool               { return true }
-func (bufferedStreamer) rawTunnel() bool           { return false }
-func (bufferedStreamer) bodyReader() io.ReadCloser { return nil }
-func (bufferedStreamer) stream(ctx context.Context, d *DefaultRequestDispatcher, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, subject string, in DispatchInput, seq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError, bool) {
-	result, perr := d.readResponse(ctx, frames, route, deadline, subject, in, seq, upload)
-
-	return result, perr, false
-}
-
-func (bufferedStreamer) response(id string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse {
-	return successFromDispatch(id, result, routingMs, assignmentMs, totalMs)
-}
-func (bufferedStreamer) includeResponseOnError() bool { return false }
-func (bufferedStreamer) returnCommit(bool) bool       { return false }
-
-type rawStreamer struct{ writer http.ResponseWriter }
-
-func (rawStreamer) valid() bool               { return true }
-func (rawStreamer) rawTunnel() bool           { return false }
-func (rawStreamer) bodyReader() io.ReadCloser { return nil }
-func (s rawStreamer) stream(ctx context.Context, d *DefaultRequestDispatcher, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, subject string, in DispatchInput, seq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError, bool) {
-	return d.streamRawResponse(ctx, frames, route, deadline, subject, in, seq, upload, s.writer)
-}
-
-func (rawStreamer) response(id string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse {
-	return rawSuccessFromDispatch(id, result, routingMs, assignmentMs, totalMs)
-}
-func (rawStreamer) includeResponseOnError() bool     { return true }
-func (rawStreamer) returnCommit(committed bool) bool { return committed }
-
-type tunnelStreamer struct{ rw io.ReadWriter }
-
-func (s tunnelStreamer) valid() bool               { return s.rw != nil }
-func (tunnelStreamer) rawTunnel() bool             { return true }
-func (s tunnelStreamer) bodyReader() io.ReadCloser { return io.NopCloser(s.rw) }
-func (s tunnelStreamer) stream(ctx context.Context, d *DefaultRequestDispatcher, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, subject string, in DispatchInput, seq uint64, upload *requestBodyUpload) (dispatchResult, *PipelineError, bool) {
-	return d.streamTunnel(ctx, frames, route, deadline, subject, in, seq, upload, s.rw)
-}
-
-func (tunnelStreamer) response(id string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse {
-	return rawSuccessFromDispatch(id, result, routingMs, assignmentMs, totalMs)
-}
-func (tunnelStreamer) includeResponseOnError() bool { return true }
-func (tunnelStreamer) returnCommit(bool) bool       { return false }
-
-func (d *DefaultRequestDispatcher) withTiming(perr *PipelineError, routingMs, assignmentMs int64, started time.Time) *PipelineError {
-	perr.RoutingMs = routingMs
-	perr.AssignmentMs = assignmentMs
-	perr.TotalMs = millisSince(started, time.Now())
-
-	return perr
-}
-
-func successFromDispatch(requestID string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse {
-	return SuccessResponse{
-		RequestID: requestID,
-		Status:    int(result.status),
-		Headers:   headersFromProto(result.headers),
-		Body:      responseBodyFromDispatch(result),
-		Timing: RequestTiming{
-			RoutingMs:    routingMs,
-			AssignmentMs: assignmentMs,
-			EgressMs:     result.egressMs,
-			TotalMs:      totalMs,
-		},
-		ResponseSizeBytes:          result.size,
-		SelectedFingerprintProfile: result.selectedFingerprintProfile,
-		ExecutedFingerprintProfile: result.executedFingerprintProfile,
-	}
-}
-
-func responseBodyFromDispatch(result dispatchResult) ResponseBody {
-	if result.responseReceiptID != "" {
-		return ResponseBody{Mode: BodyModeReceipt, ReceiptID: result.responseReceiptID, SizeBytes: result.size, SHA256Hex: result.responseReceiptSHA256}
-	}
-
-	return ResponseBody{
-		Mode:       BodyModeInlineBase64,
-		DataBase64: base64.StdEncoding.EncodeToString(result.body),
-	}
-}
-
-func rawSuccessFromDispatch(requestID string, result dispatchResult, routingMs, assignmentMs, totalMs int64) SuccessResponse {
-	return SuccessResponse{
-		RequestID: requestID,
-		Status:    int(result.status),
-		Headers:   headersFromProto(result.headers),
-		Timing: RequestTiming{
-			RoutingMs:    routingMs,
-			AssignmentMs: assignmentMs,
-			EgressMs:     result.egressMs,
-			TotalMs:      totalMs,
-		},
-		ResponseSizeBytes:          result.size,
-		SelectedFingerprintProfile: result.selectedFingerprintProfile,
-		ExecutedFingerprintProfile: result.executedFingerprintProfile,
-	}
 }
 
 func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
