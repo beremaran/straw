@@ -17,15 +17,19 @@ concurrency:
 jobs:
   libraries:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 2
-      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
-          go-version-file: .tool-versions
-          cache: false
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - run: scripts/ci/install-tools.sh
       - run: |
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
@@ -37,12 +41,6 @@ jobs:
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
-      - id: tools-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: ~/.local/bin
-          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-      - run: scripts/ci/install-tools.sh
       - name: Proto FILE breaking gate
         run: |
           base=""
@@ -90,8 +88,10 @@ jobs:
       - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
         uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
-          path: ~/.local/bin
-          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
       - if: github.event_name == 'push'
         uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
@@ -102,13 +102,17 @@ jobs:
 
   server:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      - uses: https://github.com/actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+      - id: tools-cache
+        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
-          go-version-file: .tool-versions
-          cache: false
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - run: scripts/ci/install-tools.sh
       - run: |
           echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
           echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
@@ -120,12 +124,6 @@ jobs:
             ${{ env.GOMODCACHE }}
           key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
           restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
-      - id: tools-cache
-        uses: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: ~/.local/bin
-          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-      - run: scripts/ci/install-tools.sh
       - run: make -C server check
       - run: make -C server fuzz-smoke
       - run: make -C sdks/go fuzz-smoke
@@ -140,8 +138,10 @@ jobs:
       - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
         uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
         with:
-          path: ~/.local/bin
-          key: tools-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   stack:
     runs-on: docker
