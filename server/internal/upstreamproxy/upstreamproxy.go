@@ -1,22 +1,8 @@
 package upstreamproxy
 
 import (
-	"encoding/base64"
-	"errors"
 	"fmt"
-	"log/slog"
-	"net"
-	"net/url"
-	"os"
-	"slices"
-	"strconv"
-	"strings"
 	"text/template"
-	"unicode"
-	"unicode/utf8"
-
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate"
 )
 
 const (
@@ -87,26 +73,22 @@ type Config struct {
 	Auth     AuthConfig `json:"auth"`
 	Defaults Defaults   `json:"defaults,omitzero"`
 }
-
 type AuthConfig struct {
 	Type             string `json:"type"`
 	UsernameEnv      string `json:"username_env,omitempty"`
 	PasswordEnv      string `json:"password_env,omitempty"`
 	UsernameTemplate string `json:"username_template,omitempty"`
 }
-
 type Defaults struct {
 	Country string `json:"country,omitempty"`
 	Region  string `json:"region,omitempty"`
 	IPType  string `json:"ip_type,omitempty"`
 }
-
 type Capabilities struct {
 	Countries []string
 	Regions   []string
 	IPTypes   []string
 }
-
 type Profile struct {
 	id              string
 	endpointScheme  string
@@ -139,399 +121,15 @@ type auth struct {
 	password         string
 	usernameTemplate *template.Template
 }
-
 type defaults struct {
 	country string
 	region  string
 	ipType  string
 }
-
 type usernameData struct {
 	Username string
 	Session  string
 	Country  string
 	Region   string
 	IPType   string
-}
-
-func Resolve(configs []Config, capabilities Capabilities) (map[string]Profile, error) {
-	profiles := make(map[string]Profile, len(configs))
-	for _, configured := range configs {
-		profile, err := resolveProfile(configured, capabilities)
-		if err != nil {
-			return nil, err
-		}
-
-		if _, duplicate := profiles[profile.id]; duplicate {
-			return nil, NewProfileError(profile.id, reasonProfileDuplicated, nil)
-		}
-
-		profiles[profile.id] = profile
-		slog.Info("validated upstream proxy profile", "upstream_proxy_id", profile.id, "endpoint_host", profile.endpointHost, "endpoint_port", profile.endpointPort)
-	}
-
-	return profiles, nil
-}
-
-func resolveProfile(configured Config, capabilities Capabilities) (Profile, error) {
-	if !ValidID(configured.ID) {
-		return Profile{}, NewProfileError("", reasonProfileIDInvalid, nil)
-	}
-
-	endpoint, err := resolveEndpoint(configured.ID, configured.Endpoint)
-	if err != nil {
-		return Profile{}, err
-	}
-
-	defaults, err := resolveDefaults(configured.ID, configured.Defaults, capabilities)
-	if err != nil {
-		return Profile{}, err
-	}
-
-	auth, err := resolveAuth(configured.ID, configured.Auth)
-	if err != nil {
-		return Profile{}, err
-	}
-
-	profile := Profile{
-		id:              configured.ID,
-		endpointScheme:  endpoint.Scheme,
-		endpointHost:    strings.TrimSuffix(strings.ToLower(endpoint.Hostname()), "."),
-		endpointPort:    endpoint.Port(),
-		endpointAddress: net.JoinHostPort(endpoint.Hostname(), endpoint.Port()),
-		auth:            auth,
-		defaults:        defaults,
-	}
-	if !auth.basic {
-		return profile, nil
-	}
-
-	_, err = profile.ProxyAuthorization(&strawpb.UpstreamProxyInstruction{})
-	if err != nil {
-		return Profile{}, NewProfileError(configured.ID, reasonDefaultRenderingInvalid, err)
-	}
-
-	return profile, nil
-}
-
-func resolveEndpoint(profileID, raw string) (*url.URL, error) {
-	if raw == "" || len(raw) > maxEndpointBytes {
-		return nil, NewProfileError(profileID, reasonEndpointInvalid, nil)
-	}
-
-	endpoint, err := url.Parse(raw)
-	if err != nil {
-		return nil, NewProfileError(profileID, reasonEndpointInvalid, err)
-	}
-
-	if !validEndpointLocation(endpoint) {
-		return nil, NewProfileError(profileID, reasonEndpointInvalid, nil)
-	}
-
-	port, err := strconv.ParseUint(endpoint.Port(), 10, 16)
-	if err != nil || port == 0 || !validEndpointURL(endpoint, raw) {
-		return nil, NewProfileError(profileID, reasonEndpointInvalid, err)
-	}
-
-	return endpoint, nil
-}
-
-func validEndpointLocation(endpoint *url.URL) bool {
-	validScheme := endpoint.Scheme == "http" || endpoint.Scheme == "https"
-
-	return validScheme && endpoint.Hostname() != "" && endpoint.Port() != ""
-}
-
-func validEndpointURL(endpoint *url.URL, raw string) bool {
-	validPath := endpoint.Path == "" || endpoint.Path == "/"
-	validSuffix := endpoint.RawPath == "" && endpoint.RawQuery == "" && !endpoint.ForceQuery && endpoint.Fragment == ""
-
-	return endpoint.User == nil && validPath && validSuffix && !strings.Contains(raw, "#")
-}
-
-func resolveDefaults(profileID string, configured Defaults, capabilities Capabilities) (defaults, error) {
-	instruction := &strawpb.UpstreamProxyInstruction{
-		UpstreamProxyId: profileID,
-		Country:         configured.Country,
-		Region:          configured.Region,
-		IpType:          configured.IPType,
-	}
-	if !ValidInstruction(instruction) {
-		return defaults{}, NewProfileError(profileID, reasonDefaultsInvalid, nil)
-	}
-
-	for _, constraint := range []struct {
-		name         string
-		value        string
-		capabilities []string
-	}{
-		{name: "country", value: configured.Country, capabilities: capabilities.Countries},
-		{name: "region", value: configured.Region, capabilities: capabilities.Regions},
-		{name: "ip_type", value: configured.IPType, capabilities: capabilities.IPTypes},
-	} {
-		if constraint.value != "" && len(constraint.capabilities) != 0 && !slices.Contains(constraint.capabilities, constraint.value) {
-			reason := fmt.Sprintf("%s: default %s contradicts worker capabilities", reasonDefaultsInvalid, constraint.name)
-
-			return defaults{}, NewProfileError(profileID, reason, nil)
-		}
-	}
-
-	return defaults{country: configured.Country, region: configured.Region, ipType: configured.IPType}, nil
-}
-
-func resolveAuth(profileID string, configured AuthConfig) (auth, error) {
-	switch configured.Type {
-	case AuthNone:
-		if configured.UsernameEnv != "" || configured.PasswordEnv != "" || configured.UsernameTemplate != "" {
-			return auth{}, NewProfileError(profileID, reasonAuthInvalid, nil)
-		}
-
-		return auth{}, nil
-	case AuthBasic:
-	default:
-		return auth{}, NewProfileError(profileID, reasonAuthInvalid, nil)
-	}
-
-	username, password, err := resolveCredentials(profileID, configured)
-	if err != nil {
-		return auth{}, err
-	}
-
-	usernameTemplate, err := resolveUsernameTemplate(profileID, configured.UsernameTemplate)
-	if err != nil {
-		return auth{}, err
-	}
-
-	return auth{basic: true, username: username, password: password, usernameTemplate: usernameTemplate}, nil
-}
-
-func resolveCredentials(profileID string, configured AuthConfig) (string, string, error) {
-	if !validEnvName(configured.UsernameEnv) {
-		return "", "", NewProfileError(profileID, reasonUsernameEnvInvalid, nil)
-	}
-
-	username, exists := os.LookupEnv(configured.UsernameEnv)
-	if !exists || username == "" {
-		return "", "", NewProfileError(profileID, reasonUsernameEnvUnset, nil)
-	}
-
-	password, err := resolvePassword(profileID, configured.PasswordEnv)
-	if err != nil {
-		return "", "", err
-	}
-
-	if !validRenderedCredential(password) {
-		return "", "", NewProfileError(profileID, reasonPasswordInvalid, nil)
-	}
-
-	return username, password, nil
-}
-
-func resolvePassword(profileID, environment string) (string, error) {
-	if environment == "" {
-		return "", nil
-	}
-
-	if !validEnvName(environment) {
-		return "", NewProfileError(profileID, reasonPasswordEnvInvalid, nil)
-	}
-
-	password, exists := os.LookupEnv(environment)
-	if !exists {
-		return "", NewProfileError(profileID, reasonPasswordEnvUnset, nil)
-	}
-
-	return password, nil
-}
-
-func resolveUsernameTemplate(profileID, configured string) (*template.Template, error) {
-	rawTemplate := configured
-	if rawTemplate == "" {
-		rawTemplate = defaultUsernameTemplate
-	}
-
-	if len(rawTemplate) > maxUsernameTemplate {
-		return nil, NewProfileError(profileID, reasonUsernameTemplateInvalid, nil)
-	}
-
-	usernameTemplate, err := proxytemplate.Parse(profileID, rawTemplate)
-	if err != nil {
-		if errors.Is(err, proxytemplate.ErrUnsupportedFunction) {
-			return nil, NewProfileError(profileID, reasonUsernameFunctionInvalid, err)
-		}
-
-		return nil, NewProfileError(profileID, reasonUsernameTemplateInvalid, err)
-	}
-
-	return usernameTemplate, nil
-}
-
-func validEnvName(name string) bool {
-	if name == "" || len(name) > maxEnvNameBytes || !isASCIIAlpha(name[0]) && name[0] != '_' {
-		return false
-	}
-
-	for _, c := range []byte(name[1:]) {
-		if !isASCIIAlpha(c) && (c < '0' || c > '9') && c != '_' {
-			return false
-		}
-	}
-
-	return true
-}
-
-func isASCIIAlpha(c byte) bool {
-	return c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z'
-}
-
-func validText(value string) bool {
-	if value == "" {
-		return true
-	}
-
-	if len(value) > maxRegionBytes || !utf8.ValidString(value) || strings.TrimSpace(value) != value {
-		return false
-	}
-
-	for _, r := range value {
-		if unicode.IsControl(r) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func validCountry(value string) bool {
-	return len(value) == 2 && value[0] >= 'A' && value[0] <= 'Z' && value[1] >= 'A' && value[1] <= 'Z'
-}
-
-func (p Profile) renderUsername(instruction *strawpb.UpstreamProxyInstruction) (string, error) {
-	data := usernameData{
-		Username: p.auth.username,
-		Session:  instruction.GetProviderSessionId(),
-		Country:  firstNonEmpty(instruction.GetCountry(), p.defaults.country),
-		Region:   firstNonEmpty(instruction.GetRegion(), p.defaults.region),
-		IPType:   firstNonEmpty(instruction.GetIpType(), p.defaults.ipType),
-	}
-
-	var rendered boundedCredentialBuffer
-
-	err := p.auth.usernameTemplate.Execute(&rendered, data)
-	if err != nil {
-		return "", NewProfileError(p.id, reasonUsernameRenderingFailed, err)
-	}
-
-	username := rendered.String()
-	if username == "" || strings.Contains(username, ":") || !validRenderedCredential(username) {
-		return "", NewProfileError(p.id, reasonRenderedUsernameInvalid, nil)
-	}
-
-	return username, nil
-}
-
-func (p Profile) ProxyAuthorization(instruction *strawpb.UpstreamProxyInstruction) (string, error) {
-	if !p.auth.basic {
-		return "", nil
-	}
-
-	username, err := p.renderUsername(instruction)
-	if err != nil {
-		return "", err
-	}
-
-	if !validRenderedCredential(p.auth.password) {
-		return "", NewProfileError(p.id, reasonPasswordInvalid, nil)
-	}
-
-	value := "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+p.auth.password))
-	if len(value) > maxAuthorizationBytes {
-		return "", NewProfileError(p.id, reasonAuthorizationTooLarge, nil)
-	}
-
-	return value, nil
-}
-
-func validRenderedCredential(value string) bool {
-	if len(value) > maxRenderedCredential || !utf8.ValidString(value) {
-		return false
-	}
-
-	for _, r := range value {
-		if unicode.IsControl(r) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func firstNonEmpty(value, fallback string) string {
-	if value != "" {
-		return value
-	}
-
-	return fallback
-}
-
-type boundedCredentialBuffer struct {
-	value []byte
-}
-
-func (b *boundedCredentialBuffer) Write(value []byte) (int, error) {
-	if len(value) > maxRenderedCredential-len(b.value) {
-		return 0, NewProfileError("", reasonCredentialTooLarge, nil)
-	}
-
-	b.value = append(b.value, value...)
-
-	return len(value), nil
-}
-
-func (b *boundedCredentialBuffer) String() string {
-	return string(b.value)
-}
-
-func ValidID(value string) bool {
-	if len(value) == 0 || len(value) > maxIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !strings.ContainsRune("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._:-", rune(c)) {
-			return false
-		}
-	}
-
-	return true
-}
-
-func ValidInstruction(instruction *strawpb.UpstreamProxyInstruction) bool {
-	if instruction == nil || !ValidID(instruction.GetUpstreamProxyId()) {
-		return false
-	}
-
-	if sessionID := instruction.GetProviderSessionId(); sessionID != "" && !validProviderSessionID(sessionID) {
-		return false
-	}
-
-	if country := instruction.GetCountry(); country != "" && !validCountry(country) {
-		return false
-	}
-
-	return validText(instruction.GetRegion()) && validText(instruction.GetIpType())
-}
-
-func validProviderSessionID(value string) bool {
-	if len(value) != providerSessionIDBytes {
-		return false
-	}
-
-	for _, c := range []byte(value) {
-		if !strings.ContainsRune("0123456789abcdef", rune(c)) {
-			return false
-		}
-	}
-
-	return true
 }

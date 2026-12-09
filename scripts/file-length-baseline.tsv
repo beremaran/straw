@@ -1,11 +1,3 @@
-server/cmd/control/runtime.go	292
-server/cmd/egress/main.go	259
-server/internal/cli/cli.go	255
-server/internal/config/config.go	709
-server/internal/config/config_test.go	233
-server/internal/config/snapshot_destination.go	279
-server/internal/config/snapshot_validate.go	429
-server/internal/config/snapshot_validate_test.go	333
 server/internal/control/admin.go	379
 server/internal/control/admin_handler.go	245
 server/internal/control/admin_handler_test.go	208
@@ -53,9 +45,3 @@ server/internal/egress/testsupport/wiretest/clienthello.go	495
 server/internal/egress/testsupport/wiretest/observer.go	370
 server/internal/egress/upstream_proxy.go	451
 server/internal/egress/upstream_proxy_test.go	432
-server/internal/objectstore/local.go	264
-server/internal/objectstore/s3.go	350
-server/internal/receipt/lifecycle.go	213
-server/internal/receipt/repository.go	210
-server/internal/upstreamproxy/upstreamproxy.go	537
-server/internal/upstreamproxy/upstreamproxy_test.go	372
