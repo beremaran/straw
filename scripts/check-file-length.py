@@ -65,6 +65,8 @@ def main():
         if not raw:
             continue
         path = os.fsdecode(raw)
+        if not os.path.exists(os.path.join(ROOT, path)):
+            continue
         if not path.endswith(EXTENSIONS) or is_generated(path):
             continue
         seen.add(path)

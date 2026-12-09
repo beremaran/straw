@@ -46,6 +46,8 @@ def main():
         if not raw:
             continue
         path = os.fsdecode(raw)
+        if not os.path.exists(os.path.join(ROOT, path)):
+            continue
         kind = classify(path)
         if kind is None:
             continue
