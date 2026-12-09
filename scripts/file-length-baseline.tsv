@@ -1,14 +1,3 @@
-sdks/go/client.go	226
-sdks/go/client_test.go	395
-sdks/go/egress/assignment.go	856
-sdks/go/egress/assignment_test.go	603
-sdks/go/egress/bodyref_test.go	236
-sdks/go/egress/conformance_test.go	334
-sdks/go/egress/runtime.go	336
-sdks/go/egress/runtime_test.go	425
-sdks/go/egress/types.go	337
-sdks/go/egress/types_test.go	241
-sdks/go/types.go	295
 server/cmd/control/runtime.go	292
 server/cmd/egress/main.go	259
 server/internal/cli/cli.go	255

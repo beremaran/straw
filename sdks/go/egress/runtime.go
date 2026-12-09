@@ -2,15 +2,12 @@ package egress
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
-	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/nats-io/nats.go"
-	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
@@ -25,7 +22,6 @@ const (
 	runtimeSnapshotSubject    = "straw.v1.config.snapshot"
 	runtimeSnapshotAckSubject = "straw.v1.config.ack"
 )
-
 const RuntimeConfigStatusApplied = "applied"
 
 type NATSConn interface {
@@ -34,17 +30,14 @@ type NATSConn interface {
 	Flush() error
 	Publish(subject string, data []byte) error
 }
-
 type AssignmentServer interface {
 	ActiveRequests() uint32
 	Serve(stop <-chan struct{}) error
 }
-
 type runtimeController interface {
 	SetDraining(draining bool)
 	Draining() bool
 }
-
 type AssignmentFactory func(sessionID string, maxConcurrency uint32) (AssignmentServer, error)
 
 func Register(ctx context.Context, conn NATSConn, id Identity, caps Capabilities) (string, error) {
@@ -161,176 +154,3 @@ func Run(ctx context.Context, conn NATSConn, id Identity, caps Capabilities, hea
 		slog.Warn("control rejected worker session, re-registering", "worker_id", id.WorkerID, "session_id", sessionID)
 	}
 }
-
-func registerWithRetry(ctx context.Context, conn NATSConn, id Identity, caps Capabilities, backoffMin, backoffMax time.Duration) (string, error) {
-	backoff := backoffMin
-
-	for {
-		sessionID, err := Register(ctx, conn, id, caps)
-		if err == nil {
-			return sessionID, nil
-		}
-
-		if ctx.Err() != nil {
-			return "", fmt.Errorf("register: %w", ctx.Err())
-		}
-
-		slog.Warn("registration failed, retrying", "worker_id", id.WorkerID, "backoff", backoff.String(), "error", err)
-
-		select {
-		case <-ctx.Done():
-			return "", fmt.Errorf("register: %w", ctx.Err())
-		case <-time.After(backoff):
-		}
-
-		backoff = min(backoff*registerBackoffFactor, backoffMax)
-	}
-}
-
-func runSession(ctx context.Context, conn NATSConn, id Identity, caps Capabilities, sessionID string, heartbeatInterval time.Duration, ready *atomic.Bool, newAssignmentServer AssignmentFactory) (bool, error) {
-	worker, err := newAssignmentServer(sessionID, caps.MaxConcurrency)
-	if err != nil {
-		return false, err
-	}
-
-	if controller, ok := worker.(runtimeController); ok {
-		sub, subErr := conn.Subscribe(runtimeSnapshotSubject, func(msg *nats.Msg) {
-			snapshot, err := unmarshalRuntimeConfigSnapshot(msg.Data)
-			if err != nil {
-				return
-			}
-
-			draining := false
-
-			for _, setting := range snapshot.GetWorkerSettings() {
-				if setting.GetWorkerId() == id.WorkerID {
-					draining = setting.GetDraining() || !setting.GetEnabled()
-
-					break
-				}
-			}
-
-			controller.SetDraining(draining)
-
-			ack, _ := marshalRuntimeConfigAck(id.WorkerID, snapshot.GetConfigVersion())
-			_ = conn.Publish(runtimeSnapshotAckSubject, ack)
-		})
-		if subErr == nil {
-			_ = conn.Flush()
-
-			defer func() { _ = sub.Unsubscribe() }()
-		}
-	}
-
-	stop := make(chan struct{})
-	stopServing := sync.OnceFunc(func() { close(stop) })
-
-	serveDone := make(chan error, 1)
-
-	go func() { serveDone <- worker.Serve(stop) }()
-
-	defer func() {
-		stopServing()
-		<-serveDone
-	}()
-
-	return runHeartbeatLoop(ctx, conn, id, sessionID, caps, worker, heartbeatInterval, ready), nil
-}
-
-func unmarshalRuntimeConfigSnapshot(data []byte) (*strawpb.RuntimeConfigSnapshot, error) {
-	var snapshot strawpb.RuntimeConfigSnapshot
-
-	err := protojson.Unmarshal(data, &snapshot)
-	if err != nil {
-		return nil, fmt.Errorf("unmarshal runtime config snapshot: %w", err)
-	}
-
-	return &snapshot, nil
-}
-
-func marshalRuntimeConfigAck(workerID string, configVersion uint64) ([]byte, error) {
-	return (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
-		WorkerId: workerID, ConfigVersion: configVersion, Status: RuntimeConfigStatusApplied,
-	})
-}
-
-func runHeartbeatLoop(ctx context.Context, conn NATSConn, id Identity, sessionID string, caps Capabilities, worker AssignmentServer, heartbeatInterval time.Duration, ready *atomic.Bool) bool {
-	sendHeartbeat := func(hbCtx context.Context, draining bool) error {
-		active := worker.ActiveRequests()
-		if controller, ok := worker.(runtimeController); ok {
-			draining = draining || controller.Draining()
-		}
-
-		return Heartbeat(hbCtx, conn, HeartbeatArgs{
-			Identity:          id,
-			SessionID:         sessionID,
-			Health:            strawpb.WorkerHealth_WORKER_HEALTH_READY,
-			ActiveRequests:    active,
-			AvailableCapacity: capacityFromConcurrency(active, caps.MaxConcurrency),
-			MaxConcurrency:    caps.MaxConcurrency,
-			Draining:          draining,
-		})
-	}
-
-	if errors.Is(sendHeartbeat(ctx, false), errHeartbeatRejected) {
-		return true
-	}
-
-	ticker := time.NewTicker(heartbeatInterval)
-	defer ticker.Stop()
-
-	for {
-		select {
-		case <-ctx.Done():
-			setReady(ready, false)
-
-			_ = sendHeartbeat(context.WithoutCancel(ctx), true)
-
-			return false
-		case <-ticker.C:
-			if errors.Is(sendHeartbeat(ctx, false), errHeartbeatRejected) {
-				return true
-			}
-		}
-	}
-}
-
-func setReady(ready *atomic.Bool, v bool) {
-	if ready != nil {
-		ready.Store(v)
-	}
-}
-
-func request(ctx context.Context, conn NATSConn, subject string, raw []byte, timeout time.Duration) ([]byte, error) {
-	requestCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	msg, err := conn.RequestWithContext(requestCtx, subject, raw)
-	if err != nil {
-		return nil, fmt.Errorf("request %s: %w", subject, err)
-	}
-
-	return msg.Data, nil
-}
-
-func capacityFromConcurrency(activeRequests, maxConcurrency uint32) uint32 {
-	if maxConcurrency == 0 {
-		return 0
-	}
-
-	if activeRequests >= maxConcurrency {
-		return 0
-	}
-
-	return maxConcurrency - activeRequests
-}
-
-var (
-	errRegisterAckMissing        = errors.New("register ack missing")
-	errRegistrationRejected      = errors.New("registration rejected")
-	errRegistrationNoSession     = errors.New("registration accepted without session id")
-	errHeartbeatAckMissing       = errors.New("heartbeat ack missing")
-	errHeartbeatRejected         = errors.New("heartbeat rejected")
-	errConnRequired              = errors.New("nats connection is required")
-	errAssignmentFactoryRequired = errors.New("assignment factory is required")
-)
