@@ -1,7 +1,6 @@
 bindings/go/straw/v1/contract_test.go	501
 bindings/python/tests/test_contract.py	244
 proto/straw/v1/straw.proto	377
-scripts/check-no-comments.py	225
 sdks/go/client.go	226
 sdks/go/client_test.go	395
 sdks/go/egress/assignment.go	856
