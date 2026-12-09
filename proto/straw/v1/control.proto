@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package straw.v1;
+
+import "straw/v1/enums.proto";
+import "straw/v1/straw.proto";
+
+option go_package = "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpb";
+
+message Envelope {
+  string request_id = 1;
+  string deployment_id = 2;
+  string trace_id = 3;
+  int64 deadline_unix_ms = 4;
+  uint32 protocol_major = 5;
+  uint32 protocol_minor = 6;
+  uint32 attempt = 7;
+
+  oneof payload {
+    RegisterRequest register_request = 20;
+    RegisterAck register_ack = 21;
+    HeartbeatRequest heartbeat_request = 22;
+    HeartbeatAck heartbeat_ack = 23;
+    AssignRequest assign_request = 24;
+    AssignAck assign_ack = 25;
+    StreamFrame stream_frame = 26;
+  }
+  reserved 8, 27;
+  reserved "trace_context", "log_event";
+}
+
+message RegisterRequest {
+  reserved 3, 4, 7, 14, 17, 18;
+  reserved "credential_id", "signed_token", "software_version", "nonce", "stable_egress_identity", "issued_at_unix_ms";
+
+  message PoolRef {
+    string deployment_id = 1;
+    string pool_id = 2;
+    string upstream_proxy_id = 3;
+  }
+
+  string worker_id = 1;
+  ExecutorType executor_type = 2;
+  reserved 5, 6;
+  reserved "protocol_major", "protocol_minor";
+  repeated PoolRef allowed_pools = 8;
+  repeated string tags = 9;
+  repeated string countries = 10;
+  repeated string regions = 11;
+  repeated string ip_types = 12;
+  repeated IngressMode supported_ingress_modes = 13;
+  uint32 max_concurrency = 15;
+  bool initial_draining = 16;
+  repeated string supported_fingerprint_profiles = 19;
+}
+
+message RegisterAck {
+  reserved 1 to 3;
+  reserved "ok", "session_id", "error";
+
+  oneof result {
+    RegisterAckSuccess success = 4;
+    string error_message = 5;
+  }
+}
+
+message RegisterAckSuccess {
+  string session_id = 1;
+}
+
+message HeartbeatRequest {
+  reserved 4, 8, 10;
+  reserved "reason", "queue_depth", "worker_timestamp_ms";
+
+  string worker_id = 1;
+  string session_id = 2;
+  WorkerHealth health = 3;
+  uint32 active_requests = 5;
+  uint32 max_concurrency = 6;
+  uint32 available_capacity = 7;
+  bool draining = 9;
+}
+
+message HeartbeatAck {
+  reserved 1, 2;
+  reserved "ok", "error";
+
+  oneof result {
+    HeartbeatAckSuccess success = 3;
+    string error_message = 4;
+  }
+}
+
+message HeartbeatAckSuccess {}
+
+message RuntimeConfigSnapshot {
+  uint64 config_version = 1;
+  repeated RuntimeWorkerSetting worker_settings = 2;
+}
+
+message RuntimeWorkerSetting {
+  string worker_id = 1;
+  bool enabled = 2;
+  bool draining = 3;
+}
+
+message RuntimeConfigAck {
+  string worker_id = 1;
+  uint64 config_version = 2;
+  string status = 3;
+}
+
+message AssignRequest {
+  reserved 2, 4, 5, 6, 7, 8 to 10, 13, 14;
+  reserved "deadline_unix_ms", "selected_route_id", "selected_pool_id", "selected_executor_id", "stable_egress_identity", "replayable", "attempt", "policy_version", "max_inflight_upload_bytes", "max_inflight_download_bytes";
+
+  RequestMode mode = 1;
+  int64 expected_upload_bytes = 3;
+  uint64 initial_upload_credit_bytes = 11;
+  uint64 initial_download_credit_bytes = 12;
+}
+
+message AssignAck {
+  reserved 2;
+  reserved "error";
+
+  AssignAckCode code = 1;
+}

@@ -21,1517 +21,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ErrorCode int32
-
-const (
-	ErrorCode_ERROR_CODE_UNSPECIFIED                 ErrorCode = 0
-	ErrorCode_ERROR_CODE_AUTH_FAILURE                ErrorCode = 1
-	ErrorCode_ERROR_CODE_INVALID_REQUEST             ErrorCode = 6
-	ErrorCode_ERROR_CODE_DESTINATION_DENIED          ErrorCode = 7
-	ErrorCode_ERROR_CODE_HEADER_INJECTION_FAILED     ErrorCode = 8
-	ErrorCode_ERROR_CODE_CONFLICT                    ErrorCode = 9
-	ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE    ErrorCode = 10
-	ErrorCode_ERROR_CODE_ROUTE_NO_MATCH              ErrorCode = 100
-	ErrorCode_ERROR_CODE_ROUTE_UNAVAILABLE           ErrorCode = 101
-	ErrorCode_ERROR_CODE_STICKY_SESSION_UNAVAILABLE  ErrorCode = 102
-	ErrorCode_ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED ErrorCode = 103
-	ErrorCode_ERROR_CODE_ASSIGNMENT_TIMEOUT          ErrorCode = 200
-	ErrorCode_ERROR_CODE_WORKER_DISCONNECTED         ErrorCode = 201
-	ErrorCode_ERROR_CODE_TRANSPORT_UNAVAILABLE       ErrorCode = 202
-	ErrorCode_ERROR_CODE_PROTOCOL_ERROR              ErrorCode = 203
-	ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED            ErrorCode = 204
-	ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT     ErrorCode = 205
-	ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE        ErrorCode = 300
-	ErrorCode_ERROR_CODE_UPSTREAM_TLS_FAILURE        ErrorCode = 301
-	ErrorCode_ERROR_CODE_UPSTREAM_CONNECTION_REFUSED ErrorCode = 302
-	ErrorCode_ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT    ErrorCode = 303
-	ErrorCode_ERROR_CODE_UPSTREAM_RESET              ErrorCode = 304
-	ErrorCode_ERROR_CODE_UPSTREAM_PROXY_FAILURE      ErrorCode = 305
-	ErrorCode_ERROR_CODE_STREAM_UPLOAD_ABORTED       ErrorCode = 400
-	ErrorCode_ERROR_CODE_STREAM_DOWNLOAD_ABORTED     ErrorCode = 401
-	ErrorCode_ERROR_CODE_BODY_REF_UNAVAILABLE        ErrorCode = 402
-	ErrorCode_ERROR_CODE_BODY_TOO_LARGE              ErrorCode = 403
-	ErrorCode_ERROR_CODE_CONTROL_INTERNAL_ERROR      ErrorCode = 500
-	ErrorCode_ERROR_CODE_EXECUTOR_INTERNAL_ERROR     ErrorCode = 501
-	ErrorCode_ERROR_CODE_CANCELLED                   ErrorCode = 502
-)
-
-// Enum value maps for ErrorCode.
-var (
-	ErrorCode_name = map[int32]string{
-		0:   "ERROR_CODE_UNSPECIFIED",
-		1:   "ERROR_CODE_AUTH_FAILURE",
-		6:   "ERROR_CODE_INVALID_REQUEST",
-		7:   "ERROR_CODE_DESTINATION_DENIED",
-		8:   "ERROR_CODE_HEADER_INJECTION_FAILED",
-		9:   "ERROR_CODE_CONFLICT",
-		10:  "ERROR_CODE_UNSUPPORTED_INGRESS_MODE",
-		100: "ERROR_CODE_ROUTE_NO_MATCH",
-		101: "ERROR_CODE_ROUTE_UNAVAILABLE",
-		102: "ERROR_CODE_STICKY_SESSION_UNAVAILABLE",
-		103: "ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED",
-		200: "ERROR_CODE_ASSIGNMENT_TIMEOUT",
-		201: "ERROR_CODE_WORKER_DISCONNECTED",
-		202: "ERROR_CODE_TRANSPORT_UNAVAILABLE",
-		203: "ERROR_CODE_PROTOCOL_ERROR",
-		204: "ERROR_CODE_TIMEOUT_EXCEEDED",
-		205: "ERROR_CODE_UNSUPPORTED_FINGERPRINT",
-		300: "ERROR_CODE_UPSTREAM_DNS_FAILURE",
-		301: "ERROR_CODE_UPSTREAM_TLS_FAILURE",
-		302: "ERROR_CODE_UPSTREAM_CONNECTION_REFUSED",
-		303: "ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT",
-		304: "ERROR_CODE_UPSTREAM_RESET",
-		305: "ERROR_CODE_UPSTREAM_PROXY_FAILURE",
-		400: "ERROR_CODE_STREAM_UPLOAD_ABORTED",
-		401: "ERROR_CODE_STREAM_DOWNLOAD_ABORTED",
-		402: "ERROR_CODE_BODY_REF_UNAVAILABLE",
-		403: "ERROR_CODE_BODY_TOO_LARGE",
-		500: "ERROR_CODE_CONTROL_INTERNAL_ERROR",
-		501: "ERROR_CODE_EXECUTOR_INTERNAL_ERROR",
-		502: "ERROR_CODE_CANCELLED",
-	}
-	ErrorCode_value = map[string]int32{
-		"ERROR_CODE_UNSPECIFIED":                 0,
-		"ERROR_CODE_AUTH_FAILURE":                1,
-		"ERROR_CODE_INVALID_REQUEST":             6,
-		"ERROR_CODE_DESTINATION_DENIED":          7,
-		"ERROR_CODE_HEADER_INJECTION_FAILED":     8,
-		"ERROR_CODE_CONFLICT":                    9,
-		"ERROR_CODE_UNSUPPORTED_INGRESS_MODE":    10,
-		"ERROR_CODE_ROUTE_NO_MATCH":              100,
-		"ERROR_CODE_ROUTE_UNAVAILABLE":           101,
-		"ERROR_CODE_STICKY_SESSION_UNAVAILABLE":  102,
-		"ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED": 103,
-		"ERROR_CODE_ASSIGNMENT_TIMEOUT":          200,
-		"ERROR_CODE_WORKER_DISCONNECTED":         201,
-		"ERROR_CODE_TRANSPORT_UNAVAILABLE":       202,
-		"ERROR_CODE_PROTOCOL_ERROR":              203,
-		"ERROR_CODE_TIMEOUT_EXCEEDED":            204,
-		"ERROR_CODE_UNSUPPORTED_FINGERPRINT":     205,
-		"ERROR_CODE_UPSTREAM_DNS_FAILURE":        300,
-		"ERROR_CODE_UPSTREAM_TLS_FAILURE":        301,
-		"ERROR_CODE_UPSTREAM_CONNECTION_REFUSED": 302,
-		"ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT":    303,
-		"ERROR_CODE_UPSTREAM_RESET":              304,
-		"ERROR_CODE_UPSTREAM_PROXY_FAILURE":      305,
-		"ERROR_CODE_STREAM_UPLOAD_ABORTED":       400,
-		"ERROR_CODE_STREAM_DOWNLOAD_ABORTED":     401,
-		"ERROR_CODE_BODY_REF_UNAVAILABLE":        402,
-		"ERROR_CODE_BODY_TOO_LARGE":              403,
-		"ERROR_CODE_CONTROL_INTERNAL_ERROR":      500,
-		"ERROR_CODE_EXECUTOR_INTERNAL_ERROR":     501,
-		"ERROR_CODE_CANCELLED":                   502,
-	}
-)
-
-func (x ErrorCode) Enum() *ErrorCode {
-	p := new(ErrorCode)
-	*p = x
-	return p
-}
-
-func (x ErrorCode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ErrorCode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[0].Descriptor()
-}
-
-func (ErrorCode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[0]
-}
-
-func (x ErrorCode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ErrorCode.Descriptor instead.
-func (ErrorCode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{0}
-}
-
-type TimeoutType int32
-
-const (
-	TimeoutType_TIMEOUT_TYPE_UNSPECIFIED             TimeoutType = 0
-	TimeoutType_TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT      TimeoutType = 1
-	TimeoutType_TIMEOUT_TYPE_CONNECT_TIMEOUT         TimeoutType = 2
-	TimeoutType_TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT TimeoutType = 3
-	TimeoutType_TIMEOUT_TYPE_IDLE_TIMEOUT            TimeoutType = 4
-	TimeoutType_TIMEOUT_TYPE_UPLOAD_TIMEOUT          TimeoutType = 5
-	TimeoutType_TIMEOUT_TYPE_DOWNLOAD_TIMEOUT        TimeoutType = 6
-	TimeoutType_TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT  TimeoutType = 7
-)
-
-// Enum value maps for TimeoutType.
-var (
-	TimeoutType_name = map[int32]string{
-		0: "TIMEOUT_TYPE_UNSPECIFIED",
-		1: "TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT",
-		2: "TIMEOUT_TYPE_CONNECT_TIMEOUT",
-		3: "TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT",
-		4: "TIMEOUT_TYPE_IDLE_TIMEOUT",
-		5: "TIMEOUT_TYPE_UPLOAD_TIMEOUT",
-		6: "TIMEOUT_TYPE_DOWNLOAD_TIMEOUT",
-		7: "TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT",
-	}
-	TimeoutType_value = map[string]int32{
-		"TIMEOUT_TYPE_UNSPECIFIED":             0,
-		"TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT":      1,
-		"TIMEOUT_TYPE_CONNECT_TIMEOUT":         2,
-		"TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT": 3,
-		"TIMEOUT_TYPE_IDLE_TIMEOUT":            4,
-		"TIMEOUT_TYPE_UPLOAD_TIMEOUT":          5,
-		"TIMEOUT_TYPE_DOWNLOAD_TIMEOUT":        6,
-		"TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT":  7,
-	}
-)
-
-func (x TimeoutType) Enum() *TimeoutType {
-	p := new(TimeoutType)
-	*p = x
-	return p
-}
-
-func (x TimeoutType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (TimeoutType) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[1].Descriptor()
-}
-
-func (TimeoutType) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[1]
-}
-
-func (x TimeoutType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use TimeoutType.Descriptor instead.
-func (TimeoutType) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{1}
-}
-
-type AssignAckCode int32
-
-const (
-	AssignAckCode_ASSIGN_ACK_CODE_UNSPECIFIED          AssignAckCode = 0
-	AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED             AssignAckCode = 1
-	AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY    AssignAckCode = 2
-	AssignAckCode_ASSIGN_ACK_CODE_REJECTED_DRAINING    AssignAckCode = 3
-	AssignAckCode_ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED AssignAckCode = 4
-	AssignAckCode_ASSIGN_ACK_CODE_REJECTED_ERROR       AssignAckCode = 6
-)
-
-// Enum value maps for AssignAckCode.
-var (
-	AssignAckCode_name = map[int32]string{
-		0: "ASSIGN_ACK_CODE_UNSPECIFIED",
-		1: "ASSIGN_ACK_CODE_ACCEPTED",
-		2: "ASSIGN_ACK_CODE_REJECTED_CAPACITY",
-		3: "ASSIGN_ACK_CODE_REJECTED_DRAINING",
-		4: "ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED",
-		6: "ASSIGN_ACK_CODE_REJECTED_ERROR",
-	}
-	AssignAckCode_value = map[string]int32{
-		"ASSIGN_ACK_CODE_UNSPECIFIED":          0,
-		"ASSIGN_ACK_CODE_ACCEPTED":             1,
-		"ASSIGN_ACK_CODE_REJECTED_CAPACITY":    2,
-		"ASSIGN_ACK_CODE_REJECTED_DRAINING":    3,
-		"ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED": 4,
-		"ASSIGN_ACK_CODE_REJECTED_ERROR":       6,
-	}
-)
-
-func (x AssignAckCode) Enum() *AssignAckCode {
-	p := new(AssignAckCode)
-	*p = x
-	return p
-}
-
-func (x AssignAckCode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (AssignAckCode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[2].Descriptor()
-}
-
-func (AssignAckCode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[2]
-}
-
-func (x AssignAckCode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use AssignAckCode.Descriptor instead.
-func (AssignAckCode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{2}
-}
-
-type RequestMode int32
-
-const (
-	RequestMode_REQUEST_MODE_UNSPECIFIED  RequestMode = 0
-	RequestMode_REQUEST_MODE_DECODED_HTTP RequestMode = 1
-	RequestMode_REQUEST_MODE_RAW_TUNNEL   RequestMode = 2
-)
-
-// Enum value maps for RequestMode.
-var (
-	RequestMode_name = map[int32]string{
-		0: "REQUEST_MODE_UNSPECIFIED",
-		1: "REQUEST_MODE_DECODED_HTTP",
-		2: "REQUEST_MODE_RAW_TUNNEL",
-	}
-	RequestMode_value = map[string]int32{
-		"REQUEST_MODE_UNSPECIFIED":  0,
-		"REQUEST_MODE_DECODED_HTTP": 1,
-		"REQUEST_MODE_RAW_TUNNEL":   2,
-	}
-)
-
-func (x RequestMode) Enum() *RequestMode {
-	p := new(RequestMode)
-	*p = x
-	return p
-}
-
-func (x RequestMode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (RequestMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[3].Descriptor()
-}
-
-func (RequestMode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[3]
-}
-
-func (x RequestMode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use RequestMode.Descriptor instead.
-func (RequestMode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{3}
-}
-
-type ExecutorType int32
-
-const (
-	ExecutorType_EXECUTOR_TYPE_UNSPECIFIED ExecutorType = 0
-	ExecutorType_EXECUTOR_TYPE_EGRESS      ExecutorType = 1
-)
-
-// Enum value maps for ExecutorType.
-var (
-	ExecutorType_name = map[int32]string{
-		0: "EXECUTOR_TYPE_UNSPECIFIED",
-		1: "EXECUTOR_TYPE_EGRESS",
-	}
-	ExecutorType_value = map[string]int32{
-		"EXECUTOR_TYPE_UNSPECIFIED": 0,
-		"EXECUTOR_TYPE_EGRESS":      1,
-	}
-)
-
-func (x ExecutorType) Enum() *ExecutorType {
-	p := new(ExecutorType)
-	*p = x
-	return p
-}
-
-func (x ExecutorType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ExecutorType) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[4].Descriptor()
-}
-
-func (ExecutorType) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[4]
-}
-
-func (x ExecutorType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ExecutorType.Descriptor instead.
-func (ExecutorType) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{4}
-}
-
-type IngressMode int32
-
-const (
-	IngressMode_INGRESS_MODE_UNSPECIFIED IngressMode = 0
-	IngressMode_INGRESS_MODE_REST        IngressMode = 1
-	IngressMode_INGRESS_MODE_HTTP_PROXY  IngressMode = 2
-	IngressMode_INGRESS_MODE_CONNECT     IngressMode = 3
-)
-
-// Enum value maps for IngressMode.
-var (
-	IngressMode_name = map[int32]string{
-		0: "INGRESS_MODE_UNSPECIFIED",
-		1: "INGRESS_MODE_REST",
-		2: "INGRESS_MODE_HTTP_PROXY",
-		3: "INGRESS_MODE_CONNECT",
-	}
-	IngressMode_value = map[string]int32{
-		"INGRESS_MODE_UNSPECIFIED": 0,
-		"INGRESS_MODE_REST":        1,
-		"INGRESS_MODE_HTTP_PROXY":  2,
-		"INGRESS_MODE_CONNECT":     3,
-	}
-)
-
-func (x IngressMode) Enum() *IngressMode {
-	p := new(IngressMode)
-	*p = x
-	return p
-}
-
-func (x IngressMode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (IngressMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[5].Descriptor()
-}
-
-func (IngressMode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[5]
-}
-
-func (x IngressMode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use IngressMode.Descriptor instead.
-func (IngressMode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{5}
-}
-
-type InjectionOperationType int32
-
-const (
-	InjectionOperationType_INJECTION_OPERATION_TYPE_UNSPECIFIED InjectionOperationType = 0
-	InjectionOperationType_INJECTION_OPERATION_TYPE_SET         InjectionOperationType = 1
-	InjectionOperationType_INJECTION_OPERATION_TYPE_APPEND      InjectionOperationType = 2
-	InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE      InjectionOperationType = 3
-)
-
-// Enum value maps for InjectionOperationType.
-var (
-	InjectionOperationType_name = map[int32]string{
-		0: "INJECTION_OPERATION_TYPE_UNSPECIFIED",
-		1: "INJECTION_OPERATION_TYPE_SET",
-		2: "INJECTION_OPERATION_TYPE_APPEND",
-		3: "INJECTION_OPERATION_TYPE_REMOVE",
-	}
-	InjectionOperationType_value = map[string]int32{
-		"INJECTION_OPERATION_TYPE_UNSPECIFIED": 0,
-		"INJECTION_OPERATION_TYPE_SET":         1,
-		"INJECTION_OPERATION_TYPE_APPEND":      2,
-		"INJECTION_OPERATION_TYPE_REMOVE":      3,
-	}
-)
-
-func (x InjectionOperationType) Enum() *InjectionOperationType {
-	p := new(InjectionOperationType)
-	*p = x
-	return p
-}
-
-func (x InjectionOperationType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (InjectionOperationType) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[6].Descriptor()
-}
-
-func (InjectionOperationType) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[6]
-}
-
-func (x InjectionOperationType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use InjectionOperationType.Descriptor instead.
-func (InjectionOperationType) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{6}
-}
-
-type WorkerHealth int32
-
-const (
-	WorkerHealth_WORKER_HEALTH_UNSPECIFIED WorkerHealth = 0
-	WorkerHealth_WORKER_HEALTH_READY       WorkerHealth = 1
-)
-
-// Enum value maps for WorkerHealth.
-var (
-	WorkerHealth_name = map[int32]string{
-		0: "WORKER_HEALTH_UNSPECIFIED",
-		1: "WORKER_HEALTH_READY",
-	}
-	WorkerHealth_value = map[string]int32{
-		"WORKER_HEALTH_UNSPECIFIED": 0,
-		"WORKER_HEALTH_READY":       1,
-	}
-)
-
-func (x WorkerHealth) Enum() *WorkerHealth {
-	p := new(WorkerHealth)
-	*p = x
-	return p
-}
-
-func (x WorkerHealth) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (WorkerHealth) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[7].Descriptor()
-}
-
-func (WorkerHealth) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[7]
-}
-
-func (x WorkerHealth) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use WorkerHealth.Descriptor instead.
-func (WorkerHealth) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{7}
-}
-
-type DestinationResolutionMode int32
-
-const (
-	DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UNSPECIFIED           DestinationResolutionMode = 0
-	DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL          DestinationResolutionMode = 1
-	DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE DestinationResolutionMode = 2
-	DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED    DestinationResolutionMode = 3
-)
-
-// Enum value maps for DestinationResolutionMode.
-var (
-	DestinationResolutionMode_name = map[int32]string{
-		0: "DESTINATION_RESOLUTION_MODE_UNSPECIFIED",
-		1: "DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL",
-		2: "DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE",
-		3: "DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED",
-	}
-	DestinationResolutionMode_value = map[string]int32{
-		"DESTINATION_RESOLUTION_MODE_UNSPECIFIED":           0,
-		"DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL":          1,
-		"DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE": 2,
-		"DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED":    3,
-	}
-)
-
-func (x DestinationResolutionMode) Enum() *DestinationResolutionMode {
-	p := new(DestinationResolutionMode)
-	*p = x
-	return p
-}
-
-func (x DestinationResolutionMode) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (DestinationResolutionMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_straw_v1_straw_proto_enumTypes[8].Descriptor()
-}
-
-func (DestinationResolutionMode) Type() protoreflect.EnumType {
-	return &file_straw_v1_straw_proto_enumTypes[8]
-}
-
-func (x DestinationResolutionMode) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use DestinationResolutionMode.Descriptor instead.
-func (DestinationResolutionMode) EnumDescriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{8}
-}
-
-type Envelope struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	RequestId      string                 `protobuf:"bytes,1,opt,name=request_id,json=requestId,proto3" json:"request_id,omitempty"`
-	DeploymentId   string                 `protobuf:"bytes,2,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
-	TraceId        string                 `protobuf:"bytes,3,opt,name=trace_id,json=traceId,proto3" json:"trace_id,omitempty"`
-	DeadlineUnixMs int64                  `protobuf:"varint,4,opt,name=deadline_unix_ms,json=deadlineUnixMs,proto3" json:"deadline_unix_ms,omitempty"`
-	ProtocolMajor  uint32                 `protobuf:"varint,5,opt,name=protocol_major,json=protocolMajor,proto3" json:"protocol_major,omitempty"`
-	ProtocolMinor  uint32                 `protobuf:"varint,6,opt,name=protocol_minor,json=protocolMinor,proto3" json:"protocol_minor,omitempty"`
-	Attempt        uint32                 `protobuf:"varint,7,opt,name=attempt,proto3" json:"attempt,omitempty"`
-	// Types that are valid to be assigned to Payload:
-	//
-	//	*Envelope_RegisterRequest
-	//	*Envelope_RegisterAck
-	//	*Envelope_HeartbeatRequest
-	//	*Envelope_HeartbeatAck
-	//	*Envelope_AssignRequest
-	//	*Envelope_AssignAck
-	//	*Envelope_StreamFrame
-	Payload       isEnvelope_Payload `protobuf_oneof:"payload"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Envelope) Reset() {
-	*x = Envelope{}
-	mi := &file_straw_v1_straw_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Envelope) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Envelope) ProtoMessage() {}
-
-func (x *Envelope) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Envelope.ProtoReflect.Descriptor instead.
-func (*Envelope) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Envelope) GetRequestId() string {
-	if x != nil {
-		return x.RequestId
-	}
-	return ""
-}
-
-func (x *Envelope) GetDeploymentId() string {
-	if x != nil {
-		return x.DeploymentId
-	}
-	return ""
-}
-
-func (x *Envelope) GetTraceId() string {
-	if x != nil {
-		return x.TraceId
-	}
-	return ""
-}
-
-func (x *Envelope) GetDeadlineUnixMs() int64 {
-	if x != nil {
-		return x.DeadlineUnixMs
-	}
-	return 0
-}
-
-func (x *Envelope) GetProtocolMajor() uint32 {
-	if x != nil {
-		return x.ProtocolMajor
-	}
-	return 0
-}
-
-func (x *Envelope) GetProtocolMinor() uint32 {
-	if x != nil {
-		return x.ProtocolMinor
-	}
-	return 0
-}
-
-func (x *Envelope) GetAttempt() uint32 {
-	if x != nil {
-		return x.Attempt
-	}
-	return 0
-}
-
-func (x *Envelope) GetPayload() isEnvelope_Payload {
-	if x != nil {
-		return x.Payload
-	}
-	return nil
-}
-
-func (x *Envelope) GetRegisterRequest() *RegisterRequest {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_RegisterRequest); ok {
-			return x.RegisterRequest
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetRegisterAck() *RegisterAck {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_RegisterAck); ok {
-			return x.RegisterAck
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetHeartbeatRequest() *HeartbeatRequest {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_HeartbeatRequest); ok {
-			return x.HeartbeatRequest
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetHeartbeatAck() *HeartbeatAck {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_HeartbeatAck); ok {
-			return x.HeartbeatAck
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetAssignRequest() *AssignRequest {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_AssignRequest); ok {
-			return x.AssignRequest
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetAssignAck() *AssignAck {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_AssignAck); ok {
-			return x.AssignAck
-		}
-	}
-	return nil
-}
-
-func (x *Envelope) GetStreamFrame() *StreamFrame {
-	if x != nil {
-		if x, ok := x.Payload.(*Envelope_StreamFrame); ok {
-			return x.StreamFrame
-		}
-	}
-	return nil
-}
-
-type isEnvelope_Payload interface {
-	isEnvelope_Payload()
-}
-
-type Envelope_RegisterRequest struct {
-	RegisterRequest *RegisterRequest `protobuf:"bytes,20,opt,name=register_request,json=registerRequest,proto3,oneof"`
-}
-
-type Envelope_RegisterAck struct {
-	RegisterAck *RegisterAck `protobuf:"bytes,21,opt,name=register_ack,json=registerAck,proto3,oneof"`
-}
-
-type Envelope_HeartbeatRequest struct {
-	HeartbeatRequest *HeartbeatRequest `protobuf:"bytes,22,opt,name=heartbeat_request,json=heartbeatRequest,proto3,oneof"`
-}
-
-type Envelope_HeartbeatAck struct {
-	HeartbeatAck *HeartbeatAck `protobuf:"bytes,23,opt,name=heartbeat_ack,json=heartbeatAck,proto3,oneof"`
-}
-
-type Envelope_AssignRequest struct {
-	AssignRequest *AssignRequest `protobuf:"bytes,24,opt,name=assign_request,json=assignRequest,proto3,oneof"`
-}
-
-type Envelope_AssignAck struct {
-	AssignAck *AssignAck `protobuf:"bytes,25,opt,name=assign_ack,json=assignAck,proto3,oneof"`
-}
-
-type Envelope_StreamFrame struct {
-	StreamFrame *StreamFrame `protobuf:"bytes,26,opt,name=stream_frame,json=streamFrame,proto3,oneof"`
-}
-
-func (*Envelope_RegisterRequest) isEnvelope_Payload() {}
-
-func (*Envelope_RegisterAck) isEnvelope_Payload() {}
-
-func (*Envelope_HeartbeatRequest) isEnvelope_Payload() {}
-
-func (*Envelope_HeartbeatAck) isEnvelope_Payload() {}
-
-func (*Envelope_AssignRequest) isEnvelope_Payload() {}
-
-func (*Envelope_AssignAck) isEnvelope_Payload() {}
-
-func (*Envelope_StreamFrame) isEnvelope_Payload() {}
-
-type RegisterRequest struct {
-	state                        protoimpl.MessageState     `protogen:"open.v1"`
-	WorkerId                     string                     `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
-	ExecutorType                 ExecutorType               `protobuf:"varint,2,opt,name=executor_type,json=executorType,proto3,enum=straw.v1.ExecutorType" json:"executor_type,omitempty"`
-	AllowedPools                 []*RegisterRequest_PoolRef `protobuf:"bytes,8,rep,name=allowed_pools,json=allowedPools,proto3" json:"allowed_pools,omitempty"`
-	Tags                         []string                   `protobuf:"bytes,9,rep,name=tags,proto3" json:"tags,omitempty"`
-	Countries                    []string                   `protobuf:"bytes,10,rep,name=countries,proto3" json:"countries,omitempty"`
-	Regions                      []string                   `protobuf:"bytes,11,rep,name=regions,proto3" json:"regions,omitempty"`
-	IpTypes                      []string                   `protobuf:"bytes,12,rep,name=ip_types,json=ipTypes,proto3" json:"ip_types,omitempty"`
-	SupportedIngressModes        []IngressMode              `protobuf:"varint,13,rep,packed,name=supported_ingress_modes,json=supportedIngressModes,proto3,enum=straw.v1.IngressMode" json:"supported_ingress_modes,omitempty"`
-	MaxConcurrency               uint32                     `protobuf:"varint,15,opt,name=max_concurrency,json=maxConcurrency,proto3" json:"max_concurrency,omitempty"`
-	InitialDraining              bool                       `protobuf:"varint,16,opt,name=initial_draining,json=initialDraining,proto3" json:"initial_draining,omitempty"`
-	SupportedFingerprintProfiles []string                   `protobuf:"bytes,19,rep,name=supported_fingerprint_profiles,json=supportedFingerprintProfiles,proto3" json:"supported_fingerprint_profiles,omitempty"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
-}
-
-func (x *RegisterRequest) Reset() {
-	*x = RegisterRequest{}
-	mi := &file_straw_v1_straw_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterRequest) ProtoMessage() {}
-
-func (x *RegisterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterRequest.ProtoReflect.Descriptor instead.
-func (*RegisterRequest) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *RegisterRequest) GetWorkerId() string {
-	if x != nil {
-		return x.WorkerId
-	}
-	return ""
-}
-
-func (x *RegisterRequest) GetExecutorType() ExecutorType {
-	if x != nil {
-		return x.ExecutorType
-	}
-	return ExecutorType_EXECUTOR_TYPE_UNSPECIFIED
-}
-
-func (x *RegisterRequest) GetAllowedPools() []*RegisterRequest_PoolRef {
-	if x != nil {
-		return x.AllowedPools
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetTags() []string {
-	if x != nil {
-		return x.Tags
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetCountries() []string {
-	if x != nil {
-		return x.Countries
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetRegions() []string {
-	if x != nil {
-		return x.Regions
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetIpTypes() []string {
-	if x != nil {
-		return x.IpTypes
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetSupportedIngressModes() []IngressMode {
-	if x != nil {
-		return x.SupportedIngressModes
-	}
-	return nil
-}
-
-func (x *RegisterRequest) GetMaxConcurrency() uint32 {
-	if x != nil {
-		return x.MaxConcurrency
-	}
-	return 0
-}
-
-func (x *RegisterRequest) GetInitialDraining() bool {
-	if x != nil {
-		return x.InitialDraining
-	}
-	return false
-}
-
-func (x *RegisterRequest) GetSupportedFingerprintProfiles() []string {
-	if x != nil {
-		return x.SupportedFingerprintProfiles
-	}
-	return nil
-}
-
-type RegisterAck struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Result:
-	//
-	//	*RegisterAck_Success
-	//	*RegisterAck_ErrorMessage
-	Result        isRegisterAck_Result `protobuf_oneof:"result"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RegisterAck) Reset() {
-	*x = RegisterAck{}
-	mi := &file_straw_v1_straw_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterAck) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterAck) ProtoMessage() {}
-
-func (x *RegisterAck) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterAck.ProtoReflect.Descriptor instead.
-func (*RegisterAck) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *RegisterAck) GetResult() isRegisterAck_Result {
-	if x != nil {
-		return x.Result
-	}
-	return nil
-}
-
-func (x *RegisterAck) GetSuccess() *RegisterAckSuccess {
-	if x != nil {
-		if x, ok := x.Result.(*RegisterAck_Success); ok {
-			return x.Success
-		}
-	}
-	return nil
-}
-
-func (x *RegisterAck) GetErrorMessage() string {
-	if x != nil {
-		if x, ok := x.Result.(*RegisterAck_ErrorMessage); ok {
-			return x.ErrorMessage
-		}
-	}
-	return ""
-}
-
-type isRegisterAck_Result interface {
-	isRegisterAck_Result()
-}
-
-type RegisterAck_Success struct {
-	Success *RegisterAckSuccess `protobuf:"bytes,4,opt,name=success,proto3,oneof"`
-}
-
-type RegisterAck_ErrorMessage struct {
-	ErrorMessage string `protobuf:"bytes,5,opt,name=error_message,json=errorMessage,proto3,oneof"`
-}
-
-func (*RegisterAck_Success) isRegisterAck_Result() {}
-
-func (*RegisterAck_ErrorMessage) isRegisterAck_Result() {}
-
-type RegisterAckSuccess struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SessionId     string                 `protobuf:"bytes,1,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RegisterAckSuccess) Reset() {
-	*x = RegisterAckSuccess{}
-	mi := &file_straw_v1_straw_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterAckSuccess) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterAckSuccess) ProtoMessage() {}
-
-func (x *RegisterAckSuccess) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterAckSuccess.ProtoReflect.Descriptor instead.
-func (*RegisterAckSuccess) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *RegisterAckSuccess) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-type HeartbeatRequest struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId          string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
-	SessionId         string                 `protobuf:"bytes,2,opt,name=session_id,json=sessionId,proto3" json:"session_id,omitempty"`
-	Health            WorkerHealth           `protobuf:"varint,3,opt,name=health,proto3,enum=straw.v1.WorkerHealth" json:"health,omitempty"`
-	ActiveRequests    uint32                 `protobuf:"varint,5,opt,name=active_requests,json=activeRequests,proto3" json:"active_requests,omitempty"`
-	MaxConcurrency    uint32                 `protobuf:"varint,6,opt,name=max_concurrency,json=maxConcurrency,proto3" json:"max_concurrency,omitempty"`
-	AvailableCapacity uint32                 `protobuf:"varint,7,opt,name=available_capacity,json=availableCapacity,proto3" json:"available_capacity,omitempty"`
-	Draining          bool                   `protobuf:"varint,9,opt,name=draining,proto3" json:"draining,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
-}
-
-func (x *HeartbeatRequest) Reset() {
-	*x = HeartbeatRequest{}
-	mi := &file_straw_v1_straw_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HeartbeatRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HeartbeatRequest) ProtoMessage() {}
-
-func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
-func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *HeartbeatRequest) GetWorkerId() string {
-	if x != nil {
-		return x.WorkerId
-	}
-	return ""
-}
-
-func (x *HeartbeatRequest) GetSessionId() string {
-	if x != nil {
-		return x.SessionId
-	}
-	return ""
-}
-
-func (x *HeartbeatRequest) GetHealth() WorkerHealth {
-	if x != nil {
-		return x.Health
-	}
-	return WorkerHealth_WORKER_HEALTH_UNSPECIFIED
-}
-
-func (x *HeartbeatRequest) GetActiveRequests() uint32 {
-	if x != nil {
-		return x.ActiveRequests
-	}
-	return 0
-}
-
-func (x *HeartbeatRequest) GetMaxConcurrency() uint32 {
-	if x != nil {
-		return x.MaxConcurrency
-	}
-	return 0
-}
-
-func (x *HeartbeatRequest) GetAvailableCapacity() uint32 {
-	if x != nil {
-		return x.AvailableCapacity
-	}
-	return 0
-}
-
-func (x *HeartbeatRequest) GetDraining() bool {
-	if x != nil {
-		return x.Draining
-	}
-	return false
-}
-
-type HeartbeatAck struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Result:
-	//
-	//	*HeartbeatAck_Success
-	//	*HeartbeatAck_ErrorMessage
-	Result        isHeartbeatAck_Result `protobuf_oneof:"result"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HeartbeatAck) Reset() {
-	*x = HeartbeatAck{}
-	mi := &file_straw_v1_straw_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HeartbeatAck) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HeartbeatAck) ProtoMessage() {}
-
-func (x *HeartbeatAck) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HeartbeatAck.ProtoReflect.Descriptor instead.
-func (*HeartbeatAck) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *HeartbeatAck) GetResult() isHeartbeatAck_Result {
-	if x != nil {
-		return x.Result
-	}
-	return nil
-}
-
-func (x *HeartbeatAck) GetSuccess() *HeartbeatAckSuccess {
-	if x != nil {
-		if x, ok := x.Result.(*HeartbeatAck_Success); ok {
-			return x.Success
-		}
-	}
-	return nil
-}
-
-func (x *HeartbeatAck) GetErrorMessage() string {
-	if x != nil {
-		if x, ok := x.Result.(*HeartbeatAck_ErrorMessage); ok {
-			return x.ErrorMessage
-		}
-	}
-	return ""
-}
-
-type isHeartbeatAck_Result interface {
-	isHeartbeatAck_Result()
-}
-
-type HeartbeatAck_Success struct {
-	Success *HeartbeatAckSuccess `protobuf:"bytes,3,opt,name=success,proto3,oneof"`
-}
-
-type HeartbeatAck_ErrorMessage struct {
-	ErrorMessage string `protobuf:"bytes,4,opt,name=error_message,json=errorMessage,proto3,oneof"`
-}
-
-func (*HeartbeatAck_Success) isHeartbeatAck_Result() {}
-
-func (*HeartbeatAck_ErrorMessage) isHeartbeatAck_Result() {}
-
-type HeartbeatAckSuccess struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *HeartbeatAckSuccess) Reset() {
-	*x = HeartbeatAckSuccess{}
-	mi := &file_straw_v1_straw_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HeartbeatAckSuccess) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HeartbeatAckSuccess) ProtoMessage() {}
-
-func (x *HeartbeatAckSuccess) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HeartbeatAckSuccess.ProtoReflect.Descriptor instead.
-func (*HeartbeatAckSuccess) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{6}
-}
-
-type RuntimeConfigSnapshot struct {
-	state          protoimpl.MessageState  `protogen:"open.v1"`
-	ConfigVersion  uint64                  `protobuf:"varint,1,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	WorkerSettings []*RuntimeWorkerSetting `protobuf:"bytes,2,rep,name=worker_settings,json=workerSettings,proto3" json:"worker_settings,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *RuntimeConfigSnapshot) Reset() {
-	*x = RuntimeConfigSnapshot{}
-	mi := &file_straw_v1_straw_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RuntimeConfigSnapshot) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RuntimeConfigSnapshot) ProtoMessage() {}
-
-func (x *RuntimeConfigSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RuntimeConfigSnapshot.ProtoReflect.Descriptor instead.
-func (*RuntimeConfigSnapshot) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *RuntimeConfigSnapshot) GetConfigVersion() uint64 {
-	if x != nil {
-		return x.ConfigVersion
-	}
-	return 0
-}
-
-func (x *RuntimeConfigSnapshot) GetWorkerSettings() []*RuntimeWorkerSetting {
-	if x != nil {
-		return x.WorkerSettings
-	}
-	return nil
-}
-
-type RuntimeWorkerSetting struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
-	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Draining      bool                   `protobuf:"varint,3,opt,name=draining,proto3" json:"draining,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RuntimeWorkerSetting) Reset() {
-	*x = RuntimeWorkerSetting{}
-	mi := &file_straw_v1_straw_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RuntimeWorkerSetting) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RuntimeWorkerSetting) ProtoMessage() {}
-
-func (x *RuntimeWorkerSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RuntimeWorkerSetting.ProtoReflect.Descriptor instead.
-func (*RuntimeWorkerSetting) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{8}
-}
-
-func (x *RuntimeWorkerSetting) GetWorkerId() string {
-	if x != nil {
-		return x.WorkerId
-	}
-	return ""
-}
-
-func (x *RuntimeWorkerSetting) GetEnabled() bool {
-	if x != nil {
-		return x.Enabled
-	}
-	return false
-}
-
-func (x *RuntimeWorkerSetting) GetDraining() bool {
-	if x != nil {
-		return x.Draining
-	}
-	return false
-}
-
-type RuntimeConfigAck struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
-	ConfigVersion uint64                 `protobuf:"varint,2,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *RuntimeConfigAck) Reset() {
-	*x = RuntimeConfigAck{}
-	mi := &file_straw_v1_straw_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RuntimeConfigAck) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RuntimeConfigAck) ProtoMessage() {}
-
-func (x *RuntimeConfigAck) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RuntimeConfigAck.ProtoReflect.Descriptor instead.
-func (*RuntimeConfigAck) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *RuntimeConfigAck) GetWorkerId() string {
-	if x != nil {
-		return x.WorkerId
-	}
-	return ""
-}
-
-func (x *RuntimeConfigAck) GetConfigVersion() uint64 {
-	if x != nil {
-		return x.ConfigVersion
-	}
-	return 0
-}
-
-func (x *RuntimeConfigAck) GetStatus() string {
-	if x != nil {
-		return x.Status
-	}
-	return ""
-}
-
-type AssignRequest struct {
-	state                      protoimpl.MessageState `protogen:"open.v1"`
-	Mode                       RequestMode            `protobuf:"varint,1,opt,name=mode,proto3,enum=straw.v1.RequestMode" json:"mode,omitempty"`
-	ExpectedUploadBytes        int64                  `protobuf:"varint,3,opt,name=expected_upload_bytes,json=expectedUploadBytes,proto3" json:"expected_upload_bytes,omitempty"`
-	InitialUploadCreditBytes   uint64                 `protobuf:"varint,11,opt,name=initial_upload_credit_bytes,json=initialUploadCreditBytes,proto3" json:"initial_upload_credit_bytes,omitempty"`
-	InitialDownloadCreditBytes uint64                 `protobuf:"varint,12,opt,name=initial_download_credit_bytes,json=initialDownloadCreditBytes,proto3" json:"initial_download_credit_bytes,omitempty"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
-}
-
-func (x *AssignRequest) Reset() {
-	*x = AssignRequest{}
-	mi := &file_straw_v1_straw_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AssignRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AssignRequest) ProtoMessage() {}
-
-func (x *AssignRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AssignRequest.ProtoReflect.Descriptor instead.
-func (*AssignRequest) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{10}
-}
-
-func (x *AssignRequest) GetMode() RequestMode {
-	if x != nil {
-		return x.Mode
-	}
-	return RequestMode_REQUEST_MODE_UNSPECIFIED
-}
-
-func (x *AssignRequest) GetExpectedUploadBytes() int64 {
-	if x != nil {
-		return x.ExpectedUploadBytes
-	}
-	return 0
-}
-
-func (x *AssignRequest) GetInitialUploadCreditBytes() uint64 {
-	if x != nil {
-		return x.InitialUploadCreditBytes
-	}
-	return 0
-}
-
-func (x *AssignRequest) GetInitialDownloadCreditBytes() uint64 {
-	if x != nil {
-		return x.InitialDownloadCreditBytes
-	}
-	return 0
-}
-
-type AssignAck struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Code          AssignAckCode          `protobuf:"varint,1,opt,name=code,proto3,enum=straw.v1.AssignAckCode" json:"code,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AssignAck) Reset() {
-	*x = AssignAck{}
-	mi := &file_straw_v1_straw_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AssignAck) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AssignAck) ProtoMessage() {}
-
-func (x *AssignAck) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AssignAck.ProtoReflect.Descriptor instead.
-func (*AssignAck) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{11}
-}
-
-func (x *AssignAck) GetCode() AssignAckCode {
-	if x != nil {
-		return x.Code
-	}
-	return AssignAckCode_ASSIGN_ACK_CODE_UNSPECIFIED
-}
-
 type StreamFrame struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	StreamSeq uint64                 `protobuf:"varint,1,opt,name=stream_seq,json=streamSeq,proto3" json:"stream_seq,omitempty"`
@@ -1555,7 +44,7 @@ type StreamFrame struct {
 
 func (x *StreamFrame) Reset() {
 	*x = StreamFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[12]
+	mi := &file_straw_v1_straw_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1567,7 +56,7 @@ func (x *StreamFrame) String() string {
 func (*StreamFrame) ProtoMessage() {}
 
 func (x *StreamFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[12]
+	mi := &file_straw_v1_straw_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1580,7 +69,7 @@ func (x *StreamFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamFrame.ProtoReflect.Descriptor instead.
 func (*StreamFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{12}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *StreamFrame) GetStreamSeq() uint64 {
@@ -1776,7 +265,7 @@ type Header struct {
 
 func (x *Header) Reset() {
 	*x = Header{}
-	mi := &file_straw_v1_straw_proto_msgTypes[13]
+	mi := &file_straw_v1_straw_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1788,7 +277,7 @@ func (x *Header) String() string {
 func (*Header) ProtoMessage() {}
 
 func (x *Header) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[13]
+	mi := &file_straw_v1_straw_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1801,7 +290,7 @@ func (x *Header) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Header.ProtoReflect.Descriptor instead.
 func (*Header) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{13}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Header) GetName() string {
@@ -1828,7 +317,7 @@ type DataFrame struct {
 
 func (x *DataFrame) Reset() {
 	*x = DataFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[14]
+	mi := &file_straw_v1_straw_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1840,7 +329,7 @@ func (x *DataFrame) String() string {
 func (*DataFrame) ProtoMessage() {}
 
 func (x *DataFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[14]
+	mi := &file_straw_v1_straw_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1853,7 +342,7 @@ func (x *DataFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataFrame.ProtoReflect.Descriptor instead.
 func (*DataFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{14}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *DataFrame) GetOffset() uint64 {
@@ -1880,7 +369,7 @@ type CreditFrame struct {
 
 func (x *CreditFrame) Reset() {
 	*x = CreditFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[15]
+	mi := &file_straw_v1_straw_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1892,7 +381,7 @@ func (x *CreditFrame) String() string {
 func (*CreditFrame) ProtoMessage() {}
 
 func (x *CreditFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[15]
+	mi := &file_straw_v1_straw_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1905,7 +394,7 @@ func (x *CreditFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreditFrame.ProtoReflect.Descriptor instead.
 func (*CreditFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{15}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *CreditFrame) GetUploadCreditBytes() uint64 {
@@ -1937,7 +426,7 @@ type ErrorFrame struct {
 
 func (x *ErrorFrame) Reset() {
 	*x = ErrorFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[16]
+	mi := &file_straw_v1_straw_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1949,7 +438,7 @@ func (x *ErrorFrame) String() string {
 func (*ErrorFrame) ProtoMessage() {}
 
 func (x *ErrorFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[16]
+	mi := &file_straw_v1_straw_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1962,7 +451,7 @@ func (x *ErrorFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ErrorFrame.ProtoReflect.Descriptor instead.
 func (*ErrorFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{16}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ErrorFrame) GetCode() ErrorCode {
@@ -2023,7 +512,7 @@ type RetryInfo struct {
 
 func (x *RetryInfo) Reset() {
 	*x = RetryInfo{}
-	mi := &file_straw_v1_straw_proto_msgTypes[17]
+	mi := &file_straw_v1_straw_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2035,7 +524,7 @@ func (x *RetryInfo) String() string {
 func (*RetryInfo) ProtoMessage() {}
 
 func (x *RetryInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[17]
+	mi := &file_straw_v1_straw_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2048,7 +537,7 @@ func (x *RetryInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryInfo.ProtoReflect.Descriptor instead.
 func (*RetryInfo) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{17}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RetryInfo) GetRetryAfterMs() uint64 {
@@ -2066,7 +555,7 @@ type EndFrame struct {
 
 func (x *EndFrame) Reset() {
 	*x = EndFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[18]
+	mi := &file_straw_v1_straw_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2078,7 +567,7 @@ func (x *EndFrame) String() string {
 func (*EndFrame) ProtoMessage() {}
 
 func (x *EndFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[18]
+	mi := &file_straw_v1_straw_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2091,7 +580,7 @@ func (x *EndFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EndFrame.ProtoReflect.Descriptor instead.
 func (*EndFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{18}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{6}
 }
 
 type CancelFrame struct {
@@ -2103,7 +592,7 @@ type CancelFrame struct {
 
 func (x *CancelFrame) Reset() {
 	*x = CancelFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[19]
+	mi := &file_straw_v1_straw_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +604,7 @@ func (x *CancelFrame) String() string {
 func (*CancelFrame) ProtoMessage() {}
 
 func (x *CancelFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[19]
+	mi := &file_straw_v1_straw_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +617,7 @@ func (x *CancelFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelFrame.ProtoReflect.Descriptor instead.
 func (*CancelFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{19}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CancelFrame) GetReason() string {
@@ -2147,7 +636,7 @@ type CancelledFrame struct {
 
 func (x *CancelledFrame) Reset() {
 	*x = CancelledFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[20]
+	mi := &file_straw_v1_straw_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2159,7 +648,7 @@ func (x *CancelledFrame) String() string {
 func (*CancelledFrame) ProtoMessage() {}
 
 func (x *CancelledFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[20]
+	mi := &file_straw_v1_straw_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2172,7 +661,7 @@ func (x *CancelledFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelledFrame.ProtoReflect.Descriptor instead.
 func (*CancelledFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{20}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CancelledFrame) GetReason() string {
@@ -2191,7 +680,7 @@ type TrailersFrame struct {
 
 func (x *TrailersFrame) Reset() {
 	*x = TrailersFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[21]
+	mi := &file_straw_v1_straw_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2203,7 +692,7 @@ func (x *TrailersFrame) String() string {
 func (*TrailersFrame) ProtoMessage() {}
 
 func (x *TrailersFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[21]
+	mi := &file_straw_v1_straw_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2216,7 +705,7 @@ func (x *TrailersFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrailersFrame.ProtoReflect.Descriptor instead.
 func (*TrailersFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{21}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *TrailersFrame) GetHeaders() []*Header {
@@ -2237,7 +726,7 @@ type InjectionOperation struct {
 
 func (x *InjectionOperation) Reset() {
 	*x = InjectionOperation{}
-	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	mi := &file_straw_v1_straw_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2249,7 +738,7 @@ func (x *InjectionOperation) String() string {
 func (*InjectionOperation) ProtoMessage() {}
 
 func (x *InjectionOperation) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[22]
+	mi := &file_straw_v1_straw_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2262,7 +751,7 @@ func (x *InjectionOperation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InjectionOperation.ProtoReflect.Descriptor instead.
 func (*InjectionOperation) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{22}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *InjectionOperation) GetOp() InjectionOperationType {
@@ -2304,7 +793,7 @@ type DestinationPolicy struct {
 
 func (x *DestinationPolicy) Reset() {
 	*x = DestinationPolicy{}
-	mi := &file_straw_v1_straw_proto_msgTypes[23]
+	mi := &file_straw_v1_straw_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2316,7 +805,7 @@ func (x *DestinationPolicy) String() string {
 func (*DestinationPolicy) ProtoMessage() {}
 
 func (x *DestinationPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[23]
+	mi := &file_straw_v1_straw_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +818,7 @@ func (x *DestinationPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DestinationPolicy.ProtoReflect.Descriptor instead.
 func (*DestinationPolicy) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{23}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DestinationPolicy) GetAllowPrivateRanges() bool {
@@ -2416,7 +905,7 @@ type BodyRefFrame struct {
 
 func (x *BodyRefFrame) Reset() {
 	*x = BodyRefFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[24]
+	mi := &file_straw_v1_straw_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2428,7 +917,7 @@ func (x *BodyRefFrame) String() string {
 func (*BodyRefFrame) ProtoMessage() {}
 
 func (x *BodyRefFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[24]
+	mi := &file_straw_v1_straw_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2441,7 +930,7 @@ func (x *BodyRefFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BodyRefFrame.ProtoReflect.Descriptor instead.
 func (*BodyRefFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{24}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *BodyRefFrame) GetRef() isBodyRefFrame_Ref {
@@ -2495,7 +984,7 @@ type S3BodyRef struct {
 
 func (x *S3BodyRef) Reset() {
 	*x = S3BodyRef{}
-	mi := &file_straw_v1_straw_proto_msgTypes[25]
+	mi := &file_straw_v1_straw_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2507,7 +996,7 @@ func (x *S3BodyRef) String() string {
 func (*S3BodyRef) ProtoMessage() {}
 
 func (x *S3BodyRef) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[25]
+	mi := &file_straw_v1_straw_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2520,7 +1009,7 @@ func (x *S3BodyRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use S3BodyRef.ProtoReflect.Descriptor instead.
 func (*S3BodyRef) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{25}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *S3BodyRef) GetObjectKey() string {
@@ -2557,7 +1046,7 @@ type UpstreamProxyInstruction struct {
 
 func (x *UpstreamProxyInstruction) Reset() {
 	*x = UpstreamProxyInstruction{}
-	mi := &file_straw_v1_straw_proto_msgTypes[26]
+	mi := &file_straw_v1_straw_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2569,7 +1058,7 @@ func (x *UpstreamProxyInstruction) String() string {
 func (*UpstreamProxyInstruction) ProtoMessage() {}
 
 func (x *UpstreamProxyInstruction) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[26]
+	mi := &file_straw_v1_straw_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2582,7 +1071,7 @@ func (x *UpstreamProxyInstruction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpstreamProxyInstruction.ProtoReflect.Descriptor instead.
 func (*UpstreamProxyInstruction) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{26}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UpstreamProxyInstruction) GetUpstreamProxyId() string {
@@ -2637,7 +1126,7 @@ type RequestStart struct {
 
 func (x *RequestStart) Reset() {
 	*x = RequestStart{}
-	mi := &file_straw_v1_straw_proto_msgTypes[27]
+	mi := &file_straw_v1_straw_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2649,7 +1138,7 @@ func (x *RequestStart) String() string {
 func (*RequestStart) ProtoMessage() {}
 
 func (x *RequestStart) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[27]
+	mi := &file_straw_v1_straw_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2662,7 +1151,7 @@ func (x *RequestStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestStart.ProtoReflect.Descriptor instead.
 func (*RequestStart) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{27}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *RequestStart) GetMethod() string {
@@ -2737,7 +1226,7 @@ type FingerprintInstruction struct {
 
 func (x *FingerprintInstruction) Reset() {
 	*x = FingerprintInstruction{}
-	mi := &file_straw_v1_straw_proto_msgTypes[28]
+	mi := &file_straw_v1_straw_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2749,7 +1238,7 @@ func (x *FingerprintInstruction) String() string {
 func (*FingerprintInstruction) ProtoMessage() {}
 
 func (x *FingerprintInstruction) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[28]
+	mi := &file_straw_v1_straw_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2762,7 +1251,7 @@ func (x *FingerprintInstruction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FingerprintInstruction.ProtoReflect.Descriptor instead.
 func (*FingerprintInstruction) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{28}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *FingerprintInstruction) GetProfileName() string {
@@ -2784,7 +1273,7 @@ type OutboundStartFrame struct {
 
 func (x *OutboundStartFrame) Reset() {
 	*x = OutboundStartFrame{}
-	mi := &file_straw_v1_straw_proto_msgTypes[29]
+	mi := &file_straw_v1_straw_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2796,7 +1285,7 @@ func (x *OutboundStartFrame) String() string {
 func (*OutboundStartFrame) ProtoMessage() {}
 
 func (x *OutboundStartFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[29]
+	mi := &file_straw_v1_straw_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2809,7 +1298,7 @@ func (x *OutboundStartFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OutboundStartFrame.ProtoReflect.Descriptor instead.
 func (*OutboundStartFrame) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{29}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *OutboundStartFrame) GetTargetHost() string {
@@ -2850,7 +1339,7 @@ type ResponseStart struct {
 
 func (x *ResponseStart) Reset() {
 	*x = ResponseStart{}
-	mi := &file_straw_v1_straw_proto_msgTypes[30]
+	mi := &file_straw_v1_straw_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2862,7 +1351,7 @@ func (x *ResponseStart) String() string {
 func (*ResponseStart) ProtoMessage() {}
 
 func (x *ResponseStart) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[30]
+	mi := &file_straw_v1_straw_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2875,7 +1364,7 @@ func (x *ResponseStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResponseStart.ProtoReflect.Descriptor instead.
 func (*ResponseStart) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{30}
+	return file_straw_v1_straw_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ResponseStart) GetStatus() uint32 {
@@ -2892,148 +1381,11 @@ func (x *ResponseStart) GetHeaders() []*Header {
 	return nil
 }
 
-type RegisterRequest_PoolRef struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	DeploymentId    string                 `protobuf:"bytes,1,opt,name=deployment_id,json=deploymentId,proto3" json:"deployment_id,omitempty"`
-	PoolId          string                 `protobuf:"bytes,2,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
-	UpstreamProxyId string                 `protobuf:"bytes,3,opt,name=upstream_proxy_id,json=upstreamProxyId,proto3" json:"upstream_proxy_id,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
-}
-
-func (x *RegisterRequest_PoolRef) Reset() {
-	*x = RegisterRequest_PoolRef{}
-	mi := &file_straw_v1_straw_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *RegisterRequest_PoolRef) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*RegisterRequest_PoolRef) ProtoMessage() {}
-
-func (x *RegisterRequest_PoolRef) ProtoReflect() protoreflect.Message {
-	mi := &file_straw_v1_straw_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use RegisterRequest_PoolRef.ProtoReflect.Descriptor instead.
-func (*RegisterRequest_PoolRef) Descriptor() ([]byte, []int) {
-	return file_straw_v1_straw_proto_rawDescGZIP(), []int{1, 0}
-}
-
-func (x *RegisterRequest_PoolRef) GetDeploymentId() string {
-	if x != nil {
-		return x.DeploymentId
-	}
-	return ""
-}
-
-func (x *RegisterRequest_PoolRef) GetPoolId() string {
-	if x != nil {
-		return x.PoolId
-	}
-	return ""
-}
-
-func (x *RegisterRequest_PoolRef) GetUpstreamProxyId() string {
-	if x != nil {
-		return x.UpstreamProxyId
-	}
-	return ""
-}
-
 var File_straw_v1_straw_proto protoreflect.FileDescriptor
 
 const file_straw_v1_straw_proto_rawDesc = "" +
 	"\n" +
-	"\x14straw/v1/straw.proto\x12\bstraw.v1\"\xee\x05\n" +
-	"\bEnvelope\x12\x1d\n" +
-	"\n" +
-	"request_id\x18\x01 \x01(\tR\trequestId\x12#\n" +
-	"\rdeployment_id\x18\x02 \x01(\tR\fdeploymentId\x12\x19\n" +
-	"\btrace_id\x18\x03 \x01(\tR\atraceId\x12(\n" +
-	"\x10deadline_unix_ms\x18\x04 \x01(\x03R\x0edeadlineUnixMs\x12%\n" +
-	"\x0eprotocol_major\x18\x05 \x01(\rR\rprotocolMajor\x12%\n" +
-	"\x0eprotocol_minor\x18\x06 \x01(\rR\rprotocolMinor\x12\x18\n" +
-	"\aattempt\x18\a \x01(\rR\aattempt\x12F\n" +
-	"\x10register_request\x18\x14 \x01(\v2\x19.straw.v1.RegisterRequestH\x00R\x0fregisterRequest\x12:\n" +
-	"\fregister_ack\x18\x15 \x01(\v2\x15.straw.v1.RegisterAckH\x00R\vregisterAck\x12I\n" +
-	"\x11heartbeat_request\x18\x16 \x01(\v2\x1a.straw.v1.HeartbeatRequestH\x00R\x10heartbeatRequest\x12=\n" +
-	"\rheartbeat_ack\x18\x17 \x01(\v2\x16.straw.v1.HeartbeatAckH\x00R\fheartbeatAck\x12@\n" +
-	"\x0eassign_request\x18\x18 \x01(\v2\x17.straw.v1.AssignRequestH\x00R\rassignRequest\x124\n" +
-	"\n" +
-	"assign_ack\x18\x19 \x01(\v2\x13.straw.v1.AssignAckH\x00R\tassignAck\x12:\n" +
-	"\fstream_frame\x18\x1a \x01(\v2\x15.straw.v1.StreamFrameH\x00R\vstreamFrameB\t\n" +
-	"\apayloadJ\x04\b\b\x10\tJ\x04\b\x1b\x10\x1cR\rtrace_contextR\tlog_event\"\xa9\x06\n" +
-	"\x0fRegisterRequest\x12\x1b\n" +
-	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12;\n" +
-	"\rexecutor_type\x18\x02 \x01(\x0e2\x16.straw.v1.ExecutorTypeR\fexecutorType\x12F\n" +
-	"\rallowed_pools\x18\b \x03(\v2!.straw.v1.RegisterRequest.PoolRefR\fallowedPools\x12\x12\n" +
-	"\x04tags\x18\t \x03(\tR\x04tags\x12\x1c\n" +
-	"\tcountries\x18\n" +
-	" \x03(\tR\tcountries\x12\x18\n" +
-	"\aregions\x18\v \x03(\tR\aregions\x12\x19\n" +
-	"\bip_types\x18\f \x03(\tR\aipTypes\x12M\n" +
-	"\x17supported_ingress_modes\x18\r \x03(\x0e2\x15.straw.v1.IngressModeR\x15supportedIngressModes\x12'\n" +
-	"\x0fmax_concurrency\x18\x0f \x01(\rR\x0emaxConcurrency\x12)\n" +
-	"\x10initial_draining\x18\x10 \x01(\bR\x0finitialDraining\x12D\n" +
-	"\x1esupported_fingerprint_profiles\x18\x13 \x03(\tR\x1csupportedFingerprintProfiles\x1as\n" +
-	"\aPoolRef\x12#\n" +
-	"\rdeployment_id\x18\x01 \x01(\tR\fdeploymentId\x12\x17\n" +
-	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12*\n" +
-	"\x11upstream_proxy_id\x18\x03 \x01(\tR\x0fupstreamProxyIdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\a\x10\bJ\x04\b\x0e\x10\x0fJ\x04\b\x11\x10\x12J\x04\b\x12\x10\x13J\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\rcredential_idR\fsigned_tokenR\x10software_versionR\x05nonceR\x16stable_egress_identityR\x11issued_at_unix_msR\x0eprotocol_majorR\x0eprotocol_minor\"\x95\x01\n" +
-	"\vRegisterAck\x128\n" +
-	"\asuccess\x18\x04 \x01(\v2\x1c.straw.v1.RegisterAckSuccessH\x00R\asuccess\x12%\n" +
-	"\rerror_message\x18\x05 \x01(\tH\x00R\ferrorMessageB\b\n" +
-	"\x06resultJ\x04\b\x01\x10\x04R\x02okR\n" +
-	"session_idR\x05error\"3\n" +
-	"\x12RegisterAckSuccess\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x01 \x01(\tR\tsessionId\"\xd7\x02\n" +
-	"\x10HeartbeatRequest\x12\x1b\n" +
-	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x1d\n" +
-	"\n" +
-	"session_id\x18\x02 \x01(\tR\tsessionId\x12.\n" +
-	"\x06health\x18\x03 \x01(\x0e2\x16.straw.v1.WorkerHealthR\x06health\x12'\n" +
-	"\x0factive_requests\x18\x05 \x01(\rR\x0eactiveRequests\x12'\n" +
-	"\x0fmax_concurrency\x18\x06 \x01(\rR\x0emaxConcurrency\x12-\n" +
-	"\x12available_capacity\x18\a \x01(\rR\x11availableCapacity\x12\x1a\n" +
-	"\bdraining\x18\t \x01(\bR\bdrainingJ\x04\b\x04\x10\x05J\x04\b\b\x10\tJ\x04\b\n" +
-	"\x10\vR\x06reasonR\vqueue_depthR\x13worker_timestamp_ms\"\x91\x01\n" +
-	"\fHeartbeatAck\x129\n" +
-	"\asuccess\x18\x03 \x01(\v2\x1d.straw.v1.HeartbeatAckSuccessH\x00R\asuccess\x12%\n" +
-	"\rerror_message\x18\x04 \x01(\tH\x00R\ferrorMessageB\b\n" +
-	"\x06resultJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x02okR\x05error\"\x15\n" +
-	"\x13HeartbeatAckSuccess\"\x87\x01\n" +
-	"\x15RuntimeConfigSnapshot\x12%\n" +
-	"\x0econfig_version\x18\x01 \x01(\x04R\rconfigVersion\x12G\n" +
-	"\x0fworker_settings\x18\x02 \x03(\v2\x1e.straw.v1.RuntimeWorkerSettingR\x0eworkerSettings\"i\n" +
-	"\x14RuntimeWorkerSetting\x12\x1b\n" +
-	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x18\n" +
-	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x1a\n" +
-	"\bdraining\x18\x03 \x01(\bR\bdraining\"n\n" +
-	"\x10RuntimeConfigAck\x12\x1b\n" +
-	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12%\n" +
-	"\x0econfig_version\x18\x02 \x01(\x04R\rconfigVersion\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\"\xe2\x03\n" +
-	"\rAssignRequest\x12)\n" +
-	"\x04mode\x18\x01 \x01(\x0e2\x15.straw.v1.RequestModeR\x04mode\x122\n" +
-	"\x15expected_upload_bytes\x18\x03 \x01(\x03R\x13expectedUploadBytes\x12=\n" +
-	"\x1binitial_upload_credit_bytes\x18\v \x01(\x04R\x18initialUploadCreditBytes\x12A\n" +
-	"\x1dinitial_download_credit_bytes\x18\f \x01(\x04R\x1ainitialDownloadCreditBytesJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fR\x10deadline_unix_msR\x11selected_route_idR\x10selected_pool_idR\x14selected_executor_idR\x16stable_egress_identityR\n" +
-	"replayableR\aattemptR\x0epolicy_versionR\x19max_inflight_upload_bytesR\x1bmax_inflight_download_bytes\"E\n" +
-	"\tAssignAck\x12+\n" +
-	"\x04code\x18\x01 \x01(\x0e2\x17.straw.v1.AssignAckCodeR\x04codeJ\x04\b\x02\x10\x03R\x05error\"\x97\x05\n" +
+	"\x14straw/v1/straw.proto\x12\bstraw.v1\x1a\x14straw/v1/enums.proto\"\x97\x05\n" +
 	"\vStreamFrame\x12\x1d\n" +
 	"\n" +
 	"stream_seq\x18\x01 \x01(\x04R\tstreamSeq\x12=\n" +
@@ -3143,80 +1495,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x1cexecuted_fingerprint_profile\x18\x06 \x01(\tR\x1aexecutedFingerprintProfileJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\aattemptR\x13worker_timestamp_ms\"S\n" +
 	"\rResponseStart\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\rR\x06status\x12*\n" +
-	"\aheaders\x18\x02 \x03(\v2\x10.straw.v1.HeaderR\aheaders*\xd5\t\n" +
-	"\tErrorCode\x12\x1a\n" +
-	"\x16ERROR_CODE_UNSPECIFIED\x10\x00\x12\x1b\n" +
-	"\x17ERROR_CODE_AUTH_FAILURE\x10\x01\x12\x1e\n" +
-	"\x1aERROR_CODE_INVALID_REQUEST\x10\x06\x12!\n" +
-	"\x1dERROR_CODE_DESTINATION_DENIED\x10\a\x12&\n" +
-	"\"ERROR_CODE_HEADER_INJECTION_FAILED\x10\b\x12\x17\n" +
-	"\x13ERROR_CODE_CONFLICT\x10\t\x12'\n" +
-	"#ERROR_CODE_UNSUPPORTED_INGRESS_MODE\x10\n" +
-	"\x12\x1d\n" +
-	"\x19ERROR_CODE_ROUTE_NO_MATCH\x10d\x12 \n" +
-	"\x1cERROR_CODE_ROUTE_UNAVAILABLE\x10e\x12)\n" +
-	"%ERROR_CODE_STICKY_SESSION_UNAVAILABLE\x10f\x12*\n" +
-	"&ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED\x10g\x12\"\n" +
-	"\x1dERROR_CODE_ASSIGNMENT_TIMEOUT\x10\xc8\x01\x12#\n" +
-	"\x1eERROR_CODE_WORKER_DISCONNECTED\x10\xc9\x01\x12%\n" +
-	" ERROR_CODE_TRANSPORT_UNAVAILABLE\x10\xca\x01\x12\x1e\n" +
-	"\x19ERROR_CODE_PROTOCOL_ERROR\x10\xcb\x01\x12 \n" +
-	"\x1bERROR_CODE_TIMEOUT_EXCEEDED\x10\xcc\x01\x12'\n" +
-	"\"ERROR_CODE_UNSUPPORTED_FINGERPRINT\x10\xcd\x01\x12$\n" +
-	"\x1fERROR_CODE_UPSTREAM_DNS_FAILURE\x10\xac\x02\x12$\n" +
-	"\x1fERROR_CODE_UPSTREAM_TLS_FAILURE\x10\xad\x02\x12+\n" +
-	"&ERROR_CODE_UPSTREAM_CONNECTION_REFUSED\x10\xae\x02\x12(\n" +
-	"#ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT\x10\xaf\x02\x12\x1e\n" +
-	"\x19ERROR_CODE_UPSTREAM_RESET\x10\xb0\x02\x12&\n" +
-	"!ERROR_CODE_UPSTREAM_PROXY_FAILURE\x10\xb1\x02\x12%\n" +
-	" ERROR_CODE_STREAM_UPLOAD_ABORTED\x10\x90\x03\x12'\n" +
-	"\"ERROR_CODE_STREAM_DOWNLOAD_ABORTED\x10\x91\x03\x12$\n" +
-	"\x1fERROR_CODE_BODY_REF_UNAVAILABLE\x10\x92\x03\x12\x1e\n" +
-	"\x19ERROR_CODE_BODY_TOO_LARGE\x10\x93\x03\x12&\n" +
-	"!ERROR_CODE_CONTROL_INTERNAL_ERROR\x10\xf4\x03\x12'\n" +
-	"\"ERROR_CODE_EXECUTOR_INTERNAL_ERROR\x10\xf5\x03\x12\x19\n" +
-	"\x14ERROR_CODE_CANCELLED\x10\xf6\x03\"\x04\b\x02\x10\x05*\x1bERROR_CODE_TENANT_NOT_FOUND*#ERROR_CODE_INSUFFICIENT_PERMISSIONS*\x1eERROR_CODE_RATE_LIMIT_EXCEEDED*\x1aERROR_CODE_QUOTA_EXHAUSTED*\xa8\x02\n" +
-	"\vTimeoutType\x12\x1c\n" +
-	"\x18TIMEOUT_TYPE_UNSPECIFIED\x10\x00\x12#\n" +
-	"\x1fTIMEOUT_TYPE_ASSIGNMENT_TIMEOUT\x10\x01\x12 \n" +
-	"\x1cTIMEOUT_TYPE_CONNECT_TIMEOUT\x10\x02\x12(\n" +
-	"$TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT\x10\x03\x12\x1d\n" +
-	"\x19TIMEOUT_TYPE_IDLE_TIMEOUT\x10\x04\x12\x1f\n" +
-	"\x1bTIMEOUT_TYPE_UPLOAD_TIMEOUT\x10\x05\x12!\n" +
-	"\x1dTIMEOUT_TYPE_DOWNLOAD_TIMEOUT\x10\x06\x12'\n" +
-	"#TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT\x10\a*\x90\x02\n" +
-	"\rAssignAckCode\x12\x1f\n" +
-	"\x1bASSIGN_ACK_CODE_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18ASSIGN_ACK_CODE_ACCEPTED\x10\x01\x12%\n" +
-	"!ASSIGN_ACK_CODE_REJECTED_CAPACITY\x10\x02\x12%\n" +
-	"!ASSIGN_ACK_CODE_REJECTED_DRAINING\x10\x03\x12(\n" +
-	"$ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED\x10\x04\x12\"\n" +
-	"\x1eASSIGN_ACK_CODE_REJECTED_ERROR\x10\x06\"\x04\b\x05\x10\x05*\x1eASSIGN_ACK_REJECTED_AUTH_SCOPE*g\n" +
-	"\vRequestMode\x12\x1c\n" +
-	"\x18REQUEST_MODE_UNSPECIFIED\x10\x00\x12\x1d\n" +
-	"\x19REQUEST_MODE_DECODED_HTTP\x10\x01\x12\x1b\n" +
-	"\x17REQUEST_MODE_RAW_TUNNEL\x10\x02*G\n" +
-	"\fExecutorType\x12\x1d\n" +
-	"\x19EXECUTOR_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14EXECUTOR_TYPE_EGRESS\x10\x01*y\n" +
-	"\vIngressMode\x12\x1c\n" +
-	"\x18INGRESS_MODE_UNSPECIFIED\x10\x00\x12\x15\n" +
-	"\x11INGRESS_MODE_REST\x10\x01\x12\x1b\n" +
-	"\x17INGRESS_MODE_HTTP_PROXY\x10\x02\x12\x18\n" +
-	"\x14INGRESS_MODE_CONNECT\x10\x03*\xae\x01\n" +
-	"\x16InjectionOperationType\x12(\n" +
-	"$INJECTION_OPERATION_TYPE_UNSPECIFIED\x10\x00\x12 \n" +
-	"\x1cINJECTION_OPERATION_TYPE_SET\x10\x01\x12#\n" +
-	"\x1fINJECTION_OPERATION_TYPE_APPEND\x10\x02\x12#\n" +
-	"\x1fINJECTION_OPERATION_TYPE_REMOVE\x10\x03*\x83\x01\n" +
-	"\fWorkerHealth\x12\x1d\n" +
-	"\x19WORKER_HEALTH_UNSPECIFIED\x10\x00\x12\x17\n" +
-	"\x13WORKER_HEALTH_READY\x10\x01\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*\x16WORKER_HEALTH_DEGRADED*\x17WORKER_HEALTH_UNHEALTHY*\x8a\x02\n" +
-	"\x19DestinationResolutionMode\x12+\n" +
-	"'DESTINATION_RESOLUTION_MODE_UNSPECIFIED\x10\x00\x12,\n" +
-	"(DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL\x10\x01\x125\n" +
-	"1DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE\x10\x02\x122\n" +
-	".DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED\x10\x03*'DESTINATION_RESOLUTION_PROVIDER_ADAPTERBCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
+	"\aheaders\x18\x02 \x03(\v2\x10.straw.v1.HeaderR\aheadersBCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
 
 var (
 	file_straw_v1_straw_proto_rawDescOnce sync.Once
@@ -3230,99 +1509,64 @@ func file_straw_v1_straw_proto_rawDescGZIP() []byte {
 	return file_straw_v1_straw_proto_rawDescData
 }
 
-var file_straw_v1_straw_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
-var file_straw_v1_straw_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_straw_v1_straw_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_straw_v1_straw_proto_goTypes = []any{
-	(ErrorCode)(0),                   // 0: straw.v1.ErrorCode
-	(TimeoutType)(0),                 // 1: straw.v1.TimeoutType
-	(AssignAckCode)(0),               // 2: straw.v1.AssignAckCode
-	(RequestMode)(0),                 // 3: straw.v1.RequestMode
-	(ExecutorType)(0),                // 4: straw.v1.ExecutorType
-	(IngressMode)(0),                 // 5: straw.v1.IngressMode
-	(InjectionOperationType)(0),      // 6: straw.v1.InjectionOperationType
-	(WorkerHealth)(0),                // 7: straw.v1.WorkerHealth
-	(DestinationResolutionMode)(0),   // 8: straw.v1.DestinationResolutionMode
-	(*Envelope)(nil),                 // 9: straw.v1.Envelope
-	(*RegisterRequest)(nil),          // 10: straw.v1.RegisterRequest
-	(*RegisterAck)(nil),              // 11: straw.v1.RegisterAck
-	(*RegisterAckSuccess)(nil),       // 12: straw.v1.RegisterAckSuccess
-	(*HeartbeatRequest)(nil),         // 13: straw.v1.HeartbeatRequest
-	(*HeartbeatAck)(nil),             // 14: straw.v1.HeartbeatAck
-	(*HeartbeatAckSuccess)(nil),      // 15: straw.v1.HeartbeatAckSuccess
-	(*RuntimeConfigSnapshot)(nil),    // 16: straw.v1.RuntimeConfigSnapshot
-	(*RuntimeWorkerSetting)(nil),     // 17: straw.v1.RuntimeWorkerSetting
-	(*RuntimeConfigAck)(nil),         // 18: straw.v1.RuntimeConfigAck
-	(*AssignRequest)(nil),            // 19: straw.v1.AssignRequest
-	(*AssignAck)(nil),                // 20: straw.v1.AssignAck
-	(*StreamFrame)(nil),              // 21: straw.v1.StreamFrame
-	(*Header)(nil),                   // 22: straw.v1.Header
-	(*DataFrame)(nil),                // 23: straw.v1.DataFrame
-	(*CreditFrame)(nil),              // 24: straw.v1.CreditFrame
-	(*ErrorFrame)(nil),               // 25: straw.v1.ErrorFrame
-	(*RetryInfo)(nil),                // 26: straw.v1.RetryInfo
-	(*EndFrame)(nil),                 // 27: straw.v1.EndFrame
-	(*CancelFrame)(nil),              // 28: straw.v1.CancelFrame
-	(*CancelledFrame)(nil),           // 29: straw.v1.CancelledFrame
-	(*TrailersFrame)(nil),            // 30: straw.v1.TrailersFrame
-	(*InjectionOperation)(nil),       // 31: straw.v1.InjectionOperation
-	(*DestinationPolicy)(nil),        // 32: straw.v1.DestinationPolicy
-	(*BodyRefFrame)(nil),             // 33: straw.v1.BodyRefFrame
-	(*S3BodyRef)(nil),                // 34: straw.v1.S3BodyRef
-	(*UpstreamProxyInstruction)(nil), // 35: straw.v1.UpstreamProxyInstruction
-	(*RequestStart)(nil),             // 36: straw.v1.RequestStart
-	(*FingerprintInstruction)(nil),   // 37: straw.v1.FingerprintInstruction
-	(*OutboundStartFrame)(nil),       // 38: straw.v1.OutboundStartFrame
-	(*ResponseStart)(nil),            // 39: straw.v1.ResponseStart
-	(*RegisterRequest_PoolRef)(nil),  // 40: straw.v1.RegisterRequest.PoolRef
-	nil,                              // 41: straw.v1.ErrorFrame.DetailsEntry
+	(*StreamFrame)(nil),              // 0: straw.v1.StreamFrame
+	(*Header)(nil),                   // 1: straw.v1.Header
+	(*DataFrame)(nil),                // 2: straw.v1.DataFrame
+	(*CreditFrame)(nil),              // 3: straw.v1.CreditFrame
+	(*ErrorFrame)(nil),               // 4: straw.v1.ErrorFrame
+	(*RetryInfo)(nil),                // 5: straw.v1.RetryInfo
+	(*EndFrame)(nil),                 // 6: straw.v1.EndFrame
+	(*CancelFrame)(nil),              // 7: straw.v1.CancelFrame
+	(*CancelledFrame)(nil),           // 8: straw.v1.CancelledFrame
+	(*TrailersFrame)(nil),            // 9: straw.v1.TrailersFrame
+	(*InjectionOperation)(nil),       // 10: straw.v1.InjectionOperation
+	(*DestinationPolicy)(nil),        // 11: straw.v1.DestinationPolicy
+	(*BodyRefFrame)(nil),             // 12: straw.v1.BodyRefFrame
+	(*S3BodyRef)(nil),                // 13: straw.v1.S3BodyRef
+	(*UpstreamProxyInstruction)(nil), // 14: straw.v1.UpstreamProxyInstruction
+	(*RequestStart)(nil),             // 15: straw.v1.RequestStart
+	(*FingerprintInstruction)(nil),   // 16: straw.v1.FingerprintInstruction
+	(*OutboundStartFrame)(nil),       // 17: straw.v1.OutboundStartFrame
+	(*ResponseStart)(nil),            // 18: straw.v1.ResponseStart
+	nil,                              // 19: straw.v1.ErrorFrame.DetailsEntry
+	(ErrorCode)(0),                   // 20: straw.v1.ErrorCode
+	(TimeoutType)(0),                 // 21: straw.v1.TimeoutType
+	(InjectionOperationType)(0),      // 22: straw.v1.InjectionOperationType
+	(DestinationResolutionMode)(0),   // 23: straw.v1.DestinationResolutionMode
 }
 var file_straw_v1_straw_proto_depIdxs = []int32{
-	10, // 0: straw.v1.Envelope.register_request:type_name -> straw.v1.RegisterRequest
-	11, // 1: straw.v1.Envelope.register_ack:type_name -> straw.v1.RegisterAck
-	13, // 2: straw.v1.Envelope.heartbeat_request:type_name -> straw.v1.HeartbeatRequest
-	14, // 3: straw.v1.Envelope.heartbeat_ack:type_name -> straw.v1.HeartbeatAck
-	19, // 4: straw.v1.Envelope.assign_request:type_name -> straw.v1.AssignRequest
-	20, // 5: straw.v1.Envelope.assign_ack:type_name -> straw.v1.AssignAck
-	21, // 6: straw.v1.Envelope.stream_frame:type_name -> straw.v1.StreamFrame
-	4,  // 7: straw.v1.RegisterRequest.executor_type:type_name -> straw.v1.ExecutorType
-	40, // 8: straw.v1.RegisterRequest.allowed_pools:type_name -> straw.v1.RegisterRequest.PoolRef
-	5,  // 9: straw.v1.RegisterRequest.supported_ingress_modes:type_name -> straw.v1.IngressMode
-	12, // 10: straw.v1.RegisterAck.success:type_name -> straw.v1.RegisterAckSuccess
-	7,  // 11: straw.v1.HeartbeatRequest.health:type_name -> straw.v1.WorkerHealth
-	15, // 12: straw.v1.HeartbeatAck.success:type_name -> straw.v1.HeartbeatAckSuccess
-	17, // 13: straw.v1.RuntimeConfigSnapshot.worker_settings:type_name -> straw.v1.RuntimeWorkerSetting
-	3,  // 14: straw.v1.AssignRequest.mode:type_name -> straw.v1.RequestMode
-	2,  // 15: straw.v1.AssignAck.code:type_name -> straw.v1.AssignAckCode
-	36, // 16: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
-	38, // 17: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
-	39, // 18: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
-	23, // 19: straw.v1.StreamFrame.data:type_name -> straw.v1.DataFrame
-	24, // 20: straw.v1.StreamFrame.credit:type_name -> straw.v1.CreditFrame
-	33, // 21: straw.v1.StreamFrame.body_ref:type_name -> straw.v1.BodyRefFrame
-	28, // 22: straw.v1.StreamFrame.cancel:type_name -> straw.v1.CancelFrame
-	25, // 23: straw.v1.StreamFrame.error:type_name -> straw.v1.ErrorFrame
-	30, // 24: straw.v1.StreamFrame.trailers:type_name -> straw.v1.TrailersFrame
-	27, // 25: straw.v1.StreamFrame.end:type_name -> straw.v1.EndFrame
-	29, // 26: straw.v1.StreamFrame.cancelled:type_name -> straw.v1.CancelledFrame
-	0,  // 27: straw.v1.ErrorFrame.code:type_name -> straw.v1.ErrorCode
-	1,  // 28: straw.v1.ErrorFrame.timeout_type:type_name -> straw.v1.TimeoutType
-	41, // 29: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
-	26, // 30: straw.v1.ErrorFrame.retry:type_name -> straw.v1.RetryInfo
-	22, // 31: straw.v1.TrailersFrame.headers:type_name -> straw.v1.Header
-	6,  // 32: straw.v1.InjectionOperation.op:type_name -> straw.v1.InjectionOperationType
-	8,  // 33: straw.v1.DestinationPolicy.resolution_mode:type_name -> straw.v1.DestinationResolutionMode
-	34, // 34: straw.v1.BodyRefFrame.s3:type_name -> straw.v1.S3BodyRef
-	22, // 35: straw.v1.RequestStart.headers:type_name -> straw.v1.Header
-	37, // 36: straw.v1.RequestStart.fingerprint_instruction:type_name -> straw.v1.FingerprintInstruction
-	31, // 37: straw.v1.RequestStart.injection_operations:type_name -> straw.v1.InjectionOperation
-	32, // 38: straw.v1.RequestStart.destination_policy:type_name -> straw.v1.DestinationPolicy
-	35, // 39: straw.v1.RequestStart.upstream_proxy:type_name -> straw.v1.UpstreamProxyInstruction
-	22, // 40: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
-	41, // [41:41] is the sub-list for method output_type
-	41, // [41:41] is the sub-list for method input_type
-	41, // [41:41] is the sub-list for extension type_name
-	41, // [41:41] is the sub-list for extension extendee
-	0,  // [0:41] is the sub-list for field type_name
+	15, // 0: straw.v1.StreamFrame.request_start:type_name -> straw.v1.RequestStart
+	17, // 1: straw.v1.StreamFrame.outbound_start:type_name -> straw.v1.OutboundStartFrame
+	18, // 2: straw.v1.StreamFrame.response_start:type_name -> straw.v1.ResponseStart
+	2,  // 3: straw.v1.StreamFrame.data:type_name -> straw.v1.DataFrame
+	3,  // 4: straw.v1.StreamFrame.credit:type_name -> straw.v1.CreditFrame
+	12, // 5: straw.v1.StreamFrame.body_ref:type_name -> straw.v1.BodyRefFrame
+	7,  // 6: straw.v1.StreamFrame.cancel:type_name -> straw.v1.CancelFrame
+	4,  // 7: straw.v1.StreamFrame.error:type_name -> straw.v1.ErrorFrame
+	9,  // 8: straw.v1.StreamFrame.trailers:type_name -> straw.v1.TrailersFrame
+	6,  // 9: straw.v1.StreamFrame.end:type_name -> straw.v1.EndFrame
+	8,  // 10: straw.v1.StreamFrame.cancelled:type_name -> straw.v1.CancelledFrame
+	20, // 11: straw.v1.ErrorFrame.code:type_name -> straw.v1.ErrorCode
+	21, // 12: straw.v1.ErrorFrame.timeout_type:type_name -> straw.v1.TimeoutType
+	19, // 13: straw.v1.ErrorFrame.details:type_name -> straw.v1.ErrorFrame.DetailsEntry
+	5,  // 14: straw.v1.ErrorFrame.retry:type_name -> straw.v1.RetryInfo
+	1,  // 15: straw.v1.TrailersFrame.headers:type_name -> straw.v1.Header
+	22, // 16: straw.v1.InjectionOperation.op:type_name -> straw.v1.InjectionOperationType
+	23, // 17: straw.v1.DestinationPolicy.resolution_mode:type_name -> straw.v1.DestinationResolutionMode
+	13, // 18: straw.v1.BodyRefFrame.s3:type_name -> straw.v1.S3BodyRef
+	1,  // 19: straw.v1.RequestStart.headers:type_name -> straw.v1.Header
+	16, // 20: straw.v1.RequestStart.fingerprint_instruction:type_name -> straw.v1.FingerprintInstruction
+	10, // 21: straw.v1.RequestStart.injection_operations:type_name -> straw.v1.InjectionOperation
+	11, // 22: straw.v1.RequestStart.destination_policy:type_name -> straw.v1.DestinationPolicy
+	14, // 23: straw.v1.RequestStart.upstream_proxy:type_name -> straw.v1.UpstreamProxyInstruction
+	1,  // 24: straw.v1.ResponseStart.headers:type_name -> straw.v1.Header
+	25, // [25:25] is the sub-list for method output_type
+	25, // [25:25] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_straw_v1_straw_proto_init() }
@@ -3330,24 +1574,8 @@ func file_straw_v1_straw_proto_init() {
 	if File_straw_v1_straw_proto != nil {
 		return
 	}
+	file_straw_v1_enums_proto_init()
 	file_straw_v1_straw_proto_msgTypes[0].OneofWrappers = []any{
-		(*Envelope_RegisterRequest)(nil),
-		(*Envelope_RegisterAck)(nil),
-		(*Envelope_HeartbeatRequest)(nil),
-		(*Envelope_HeartbeatAck)(nil),
-		(*Envelope_AssignRequest)(nil),
-		(*Envelope_AssignAck)(nil),
-		(*Envelope_StreamFrame)(nil),
-	}
-	file_straw_v1_straw_proto_msgTypes[2].OneofWrappers = []any{
-		(*RegisterAck_Success)(nil),
-		(*RegisterAck_ErrorMessage)(nil),
-	}
-	file_straw_v1_straw_proto_msgTypes[5].OneofWrappers = []any{
-		(*HeartbeatAck_Success)(nil),
-		(*HeartbeatAck_ErrorMessage)(nil),
-	}
-	file_straw_v1_straw_proto_msgTypes[12].OneofWrappers = []any{
 		(*StreamFrame_RequestStart)(nil),
 		(*StreamFrame_OutboundStart)(nil),
 		(*StreamFrame_ResponseStart)(nil),
@@ -3360,8 +1588,8 @@ func file_straw_v1_straw_proto_init() {
 		(*StreamFrame_End)(nil),
 		(*StreamFrame_Cancelled)(nil),
 	}
-	file_straw_v1_straw_proto_msgTypes[16].OneofWrappers = []any{}
-	file_straw_v1_straw_proto_msgTypes[24].OneofWrappers = []any{
+	file_straw_v1_straw_proto_msgTypes[4].OneofWrappers = []any{}
+	file_straw_v1_straw_proto_msgTypes[12].OneofWrappers = []any{
 		(*BodyRefFrame_S3)(nil),
 	}
 	type x struct{}
@@ -3369,14 +1597,13 @@ func file_straw_v1_straw_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_straw_v1_straw_proto_rawDesc), len(file_straw_v1_straw_proto_rawDesc)),
-			NumEnums:      9,
-			NumMessages:   33,
+			NumEnums:      0,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
 		GoTypes:           file_straw_v1_straw_proto_goTypes,
 		DependencyIndexes: file_straw_v1_straw_proto_depIdxs,
-		EnumInfos:         file_straw_v1_straw_proto_enumTypes,
 		MessageInfos:      file_straw_v1_straw_proto_msgTypes,
 	}.Build()
 	File_straw_v1_straw_proto = out.File

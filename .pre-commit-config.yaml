@@ -18,6 +18,7 @@ repos:
         entry: make check-generated
         language: system
         files: ^(proto|bindings)
+        require_serial: true
       - id: no-comments
         name: no comments allowed
         entry: python3 scripts/check-no-comments.py

@@ -1,321 +1,11 @@
+from straw_protos.straw.v1 import enums_pb2 as _enums_pb2
 from google.protobuf.internal import containers as _containers
-from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
 from collections.abc import Iterable as _Iterable, Mapping as _Mapping
 from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
-
-class ErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    ERROR_CODE_UNSPECIFIED: _ClassVar[ErrorCode]
-    ERROR_CODE_AUTH_FAILURE: _ClassVar[ErrorCode]
-    ERROR_CODE_INVALID_REQUEST: _ClassVar[ErrorCode]
-    ERROR_CODE_DESTINATION_DENIED: _ClassVar[ErrorCode]
-    ERROR_CODE_HEADER_INJECTION_FAILED: _ClassVar[ErrorCode]
-    ERROR_CODE_CONFLICT: _ClassVar[ErrorCode]
-    ERROR_CODE_UNSUPPORTED_INGRESS_MODE: _ClassVar[ErrorCode]
-    ERROR_CODE_ROUTE_NO_MATCH: _ClassVar[ErrorCode]
-    ERROR_CODE_ROUTE_UNAVAILABLE: _ClassVar[ErrorCode]
-    ERROR_CODE_STICKY_SESSION_UNAVAILABLE: _ClassVar[ErrorCode]
-    ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED: _ClassVar[ErrorCode]
-    ERROR_CODE_ASSIGNMENT_TIMEOUT: _ClassVar[ErrorCode]
-    ERROR_CODE_WORKER_DISCONNECTED: _ClassVar[ErrorCode]
-    ERROR_CODE_TRANSPORT_UNAVAILABLE: _ClassVar[ErrorCode]
-    ERROR_CODE_PROTOCOL_ERROR: _ClassVar[ErrorCode]
-    ERROR_CODE_TIMEOUT_EXCEEDED: _ClassVar[ErrorCode]
-    ERROR_CODE_UNSUPPORTED_FINGERPRINT: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_DNS_FAILURE: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_TLS_FAILURE: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_CONNECTION_REFUSED: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_RESET: _ClassVar[ErrorCode]
-    ERROR_CODE_UPSTREAM_PROXY_FAILURE: _ClassVar[ErrorCode]
-    ERROR_CODE_STREAM_UPLOAD_ABORTED: _ClassVar[ErrorCode]
-    ERROR_CODE_STREAM_DOWNLOAD_ABORTED: _ClassVar[ErrorCode]
-    ERROR_CODE_BODY_REF_UNAVAILABLE: _ClassVar[ErrorCode]
-    ERROR_CODE_BODY_TOO_LARGE: _ClassVar[ErrorCode]
-    ERROR_CODE_CONTROL_INTERNAL_ERROR: _ClassVar[ErrorCode]
-    ERROR_CODE_EXECUTOR_INTERNAL_ERROR: _ClassVar[ErrorCode]
-    ERROR_CODE_CANCELLED: _ClassVar[ErrorCode]
-
-class TimeoutType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    TIMEOUT_TYPE_UNSPECIFIED: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_CONNECT_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_IDLE_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_UPLOAD_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_DOWNLOAD_TIMEOUT: _ClassVar[TimeoutType]
-    TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT: _ClassVar[TimeoutType]
-
-class AssignAckCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    ASSIGN_ACK_CODE_UNSPECIFIED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_CODE_ACCEPTED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_CODE_REJECTED_CAPACITY: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_CODE_REJECTED_DRAINING: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED: _ClassVar[AssignAckCode]
-    ASSIGN_ACK_CODE_REJECTED_ERROR: _ClassVar[AssignAckCode]
-
-class RequestMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    REQUEST_MODE_UNSPECIFIED: _ClassVar[RequestMode]
-    REQUEST_MODE_DECODED_HTTP: _ClassVar[RequestMode]
-    REQUEST_MODE_RAW_TUNNEL: _ClassVar[RequestMode]
-
-class ExecutorType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    EXECUTOR_TYPE_UNSPECIFIED: _ClassVar[ExecutorType]
-    EXECUTOR_TYPE_EGRESS: _ClassVar[ExecutorType]
-
-class IngressMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    INGRESS_MODE_UNSPECIFIED: _ClassVar[IngressMode]
-    INGRESS_MODE_REST: _ClassVar[IngressMode]
-    INGRESS_MODE_HTTP_PROXY: _ClassVar[IngressMode]
-    INGRESS_MODE_CONNECT: _ClassVar[IngressMode]
-
-class InjectionOperationType(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    INJECTION_OPERATION_TYPE_UNSPECIFIED: _ClassVar[InjectionOperationType]
-    INJECTION_OPERATION_TYPE_SET: _ClassVar[InjectionOperationType]
-    INJECTION_OPERATION_TYPE_APPEND: _ClassVar[InjectionOperationType]
-    INJECTION_OPERATION_TYPE_REMOVE: _ClassVar[InjectionOperationType]
-
-class WorkerHealth(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    WORKER_HEALTH_UNSPECIFIED: _ClassVar[WorkerHealth]
-    WORKER_HEALTH_READY: _ClassVar[WorkerHealth]
-
-class DestinationResolutionMode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
-    __slots__ = ()
-    DESTINATION_RESOLUTION_MODE_UNSPECIFIED: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: _ClassVar[DestinationResolutionMode]
-    DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: _ClassVar[DestinationResolutionMode]
-ERROR_CODE_UNSPECIFIED: ErrorCode
-ERROR_CODE_AUTH_FAILURE: ErrorCode
-ERROR_CODE_INVALID_REQUEST: ErrorCode
-ERROR_CODE_DESTINATION_DENIED: ErrorCode
-ERROR_CODE_HEADER_INJECTION_FAILED: ErrorCode
-ERROR_CODE_CONFLICT: ErrorCode
-ERROR_CODE_UNSUPPORTED_INGRESS_MODE: ErrorCode
-ERROR_CODE_ROUTE_NO_MATCH: ErrorCode
-ERROR_CODE_ROUTE_UNAVAILABLE: ErrorCode
-ERROR_CODE_STICKY_SESSION_UNAVAILABLE: ErrorCode
-ERROR_CODE_EXECUTOR_CAPACITY_EXHAUSTED: ErrorCode
-ERROR_CODE_ASSIGNMENT_TIMEOUT: ErrorCode
-ERROR_CODE_WORKER_DISCONNECTED: ErrorCode
-ERROR_CODE_TRANSPORT_UNAVAILABLE: ErrorCode
-ERROR_CODE_PROTOCOL_ERROR: ErrorCode
-ERROR_CODE_TIMEOUT_EXCEEDED: ErrorCode
-ERROR_CODE_UNSUPPORTED_FINGERPRINT: ErrorCode
-ERROR_CODE_UPSTREAM_DNS_FAILURE: ErrorCode
-ERROR_CODE_UPSTREAM_TLS_FAILURE: ErrorCode
-ERROR_CODE_UPSTREAM_CONNECTION_REFUSED: ErrorCode
-ERROR_CODE_UPSTREAM_CONNECT_TIMEOUT: ErrorCode
-ERROR_CODE_UPSTREAM_RESET: ErrorCode
-ERROR_CODE_UPSTREAM_PROXY_FAILURE: ErrorCode
-ERROR_CODE_STREAM_UPLOAD_ABORTED: ErrorCode
-ERROR_CODE_STREAM_DOWNLOAD_ABORTED: ErrorCode
-ERROR_CODE_BODY_REF_UNAVAILABLE: ErrorCode
-ERROR_CODE_BODY_TOO_LARGE: ErrorCode
-ERROR_CODE_CONTROL_INTERNAL_ERROR: ErrorCode
-ERROR_CODE_EXECUTOR_INTERNAL_ERROR: ErrorCode
-ERROR_CODE_CANCELLED: ErrorCode
-TIMEOUT_TYPE_UNSPECIFIED: TimeoutType
-TIMEOUT_TYPE_ASSIGNMENT_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_CONNECT_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_RESPONSE_HEADER_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_IDLE_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_UPLOAD_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_DOWNLOAD_TIMEOUT: TimeoutType
-TIMEOUT_TYPE_TOTAL_DEADLINE_TIMEOUT: TimeoutType
-ASSIGN_ACK_CODE_UNSPECIFIED: AssignAckCode
-ASSIGN_ACK_CODE_ACCEPTED: AssignAckCode
-ASSIGN_ACK_CODE_REJECTED_CAPACITY: AssignAckCode
-ASSIGN_ACK_CODE_REJECTED_DRAINING: AssignAckCode
-ASSIGN_ACK_CODE_REJECTED_UNSUPPORTED: AssignAckCode
-ASSIGN_ACK_CODE_REJECTED_ERROR: AssignAckCode
-REQUEST_MODE_UNSPECIFIED: RequestMode
-REQUEST_MODE_DECODED_HTTP: RequestMode
-REQUEST_MODE_RAW_TUNNEL: RequestMode
-EXECUTOR_TYPE_UNSPECIFIED: ExecutorType
-EXECUTOR_TYPE_EGRESS: ExecutorType
-INGRESS_MODE_UNSPECIFIED: IngressMode
-INGRESS_MODE_REST: IngressMode
-INGRESS_MODE_HTTP_PROXY: IngressMode
-INGRESS_MODE_CONNECT: IngressMode
-INJECTION_OPERATION_TYPE_UNSPECIFIED: InjectionOperationType
-INJECTION_OPERATION_TYPE_SET: InjectionOperationType
-INJECTION_OPERATION_TYPE_APPEND: InjectionOperationType
-INJECTION_OPERATION_TYPE_REMOVE: InjectionOperationType
-WORKER_HEALTH_UNSPECIFIED: WorkerHealth
-WORKER_HEALTH_READY: WorkerHealth
-DESTINATION_RESOLUTION_MODE_UNSPECIFIED: DestinationResolutionMode
-DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: DestinationResolutionMode
-DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
-DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: DestinationResolutionMode
-
-class Envelope(_message.Message):
-    __slots__ = ("request_id", "deployment_id", "trace_id", "deadline_unix_ms", "protocol_major", "protocol_minor", "attempt", "register_request", "register_ack", "heartbeat_request", "heartbeat_ack", "assign_request", "assign_ack", "stream_frame")
-    REQUEST_ID_FIELD_NUMBER: _ClassVar[int]
-    DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
-    TRACE_ID_FIELD_NUMBER: _ClassVar[int]
-    DEADLINE_UNIX_MS_FIELD_NUMBER: _ClassVar[int]
-    PROTOCOL_MAJOR_FIELD_NUMBER: _ClassVar[int]
-    PROTOCOL_MINOR_FIELD_NUMBER: _ClassVar[int]
-    ATTEMPT_FIELD_NUMBER: _ClassVar[int]
-    REGISTER_REQUEST_FIELD_NUMBER: _ClassVar[int]
-    REGISTER_ACK_FIELD_NUMBER: _ClassVar[int]
-    HEARTBEAT_REQUEST_FIELD_NUMBER: _ClassVar[int]
-    HEARTBEAT_ACK_FIELD_NUMBER: _ClassVar[int]
-    ASSIGN_REQUEST_FIELD_NUMBER: _ClassVar[int]
-    ASSIGN_ACK_FIELD_NUMBER: _ClassVar[int]
-    STREAM_FRAME_FIELD_NUMBER: _ClassVar[int]
-    request_id: str
-    deployment_id: str
-    trace_id: str
-    deadline_unix_ms: int
-    protocol_major: int
-    protocol_minor: int
-    attempt: int
-    register_request: RegisterRequest
-    register_ack: RegisterAck
-    heartbeat_request: HeartbeatRequest
-    heartbeat_ack: HeartbeatAck
-    assign_request: AssignRequest
-    assign_ack: AssignAck
-    stream_frame: StreamFrame
-    def __init__(self, request_id: _Optional[str] = ..., deployment_id: _Optional[str] = ..., trace_id: _Optional[str] = ..., deadline_unix_ms: _Optional[int] = ..., protocol_major: _Optional[int] = ..., protocol_minor: _Optional[int] = ..., attempt: _Optional[int] = ..., register_request: _Optional[_Union[RegisterRequest, _Mapping]] = ..., register_ack: _Optional[_Union[RegisterAck, _Mapping]] = ..., heartbeat_request: _Optional[_Union[HeartbeatRequest, _Mapping]] = ..., heartbeat_ack: _Optional[_Union[HeartbeatAck, _Mapping]] = ..., assign_request: _Optional[_Union[AssignRequest, _Mapping]] = ..., assign_ack: _Optional[_Union[AssignAck, _Mapping]] = ..., stream_frame: _Optional[_Union[StreamFrame, _Mapping]] = ...) -> None: ...
-
-class RegisterRequest(_message.Message):
-    __slots__ = ("worker_id", "executor_type", "allowed_pools", "tags", "countries", "regions", "ip_types", "supported_ingress_modes", "max_concurrency", "initial_draining", "supported_fingerprint_profiles")
-    class PoolRef(_message.Message):
-        __slots__ = ("deployment_id", "pool_id", "upstream_proxy_id")
-        DEPLOYMENT_ID_FIELD_NUMBER: _ClassVar[int]
-        POOL_ID_FIELD_NUMBER: _ClassVar[int]
-        UPSTREAM_PROXY_ID_FIELD_NUMBER: _ClassVar[int]
-        deployment_id: str
-        pool_id: str
-        upstream_proxy_id: str
-        def __init__(self, deployment_id: _Optional[str] = ..., pool_id: _Optional[str] = ..., upstream_proxy_id: _Optional[str] = ...) -> None: ...
-    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
-    EXECUTOR_TYPE_FIELD_NUMBER: _ClassVar[int]
-    ALLOWED_POOLS_FIELD_NUMBER: _ClassVar[int]
-    TAGS_FIELD_NUMBER: _ClassVar[int]
-    COUNTRIES_FIELD_NUMBER: _ClassVar[int]
-    REGIONS_FIELD_NUMBER: _ClassVar[int]
-    IP_TYPES_FIELD_NUMBER: _ClassVar[int]
-    SUPPORTED_INGRESS_MODES_FIELD_NUMBER: _ClassVar[int]
-    MAX_CONCURRENCY_FIELD_NUMBER: _ClassVar[int]
-    INITIAL_DRAINING_FIELD_NUMBER: _ClassVar[int]
-    SUPPORTED_FINGERPRINT_PROFILES_FIELD_NUMBER: _ClassVar[int]
-    worker_id: str
-    executor_type: ExecutorType
-    allowed_pools: _containers.RepeatedCompositeFieldContainer[RegisterRequest.PoolRef]
-    tags: _containers.RepeatedScalarFieldContainer[str]
-    countries: _containers.RepeatedScalarFieldContainer[str]
-    regions: _containers.RepeatedScalarFieldContainer[str]
-    ip_types: _containers.RepeatedScalarFieldContainer[str]
-    supported_ingress_modes: _containers.RepeatedScalarFieldContainer[IngressMode]
-    max_concurrency: int
-    initial_draining: bool
-    supported_fingerprint_profiles: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, worker_id: _Optional[str] = ..., executor_type: _Optional[_Union[ExecutorType, str]] = ..., allowed_pools: _Optional[_Iterable[_Union[RegisterRequest.PoolRef, _Mapping]]] = ..., tags: _Optional[_Iterable[str]] = ..., countries: _Optional[_Iterable[str]] = ..., regions: _Optional[_Iterable[str]] = ..., ip_types: _Optional[_Iterable[str]] = ..., supported_ingress_modes: _Optional[_Iterable[_Union[IngressMode, str]]] = ..., max_concurrency: _Optional[int] = ..., initial_draining: _Optional[bool] = ..., supported_fingerprint_profiles: _Optional[_Iterable[str]] = ...) -> None: ...
-
-class RegisterAck(_message.Message):
-    __slots__ = ("success", "error_message")
-    SUCCESS_FIELD_NUMBER: _ClassVar[int]
-    ERROR_MESSAGE_FIELD_NUMBER: _ClassVar[int]
-    success: RegisterAckSuccess
-    error_message: str
-    def __init__(self, success: _Optional[_Union[RegisterAckSuccess, _Mapping]] = ..., error_message: _Optional[str] = ...) -> None: ...
-
-class RegisterAckSuccess(_message.Message):
-    __slots__ = ("session_id",)
-    SESSION_ID_FIELD_NUMBER: _ClassVar[int]
-    session_id: str
-    def __init__(self, session_id: _Optional[str] = ...) -> None: ...
-
-class HeartbeatRequest(_message.Message):
-    __slots__ = ("worker_id", "session_id", "health", "active_requests", "max_concurrency", "available_capacity", "draining")
-    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
-    SESSION_ID_FIELD_NUMBER: _ClassVar[int]
-    HEALTH_FIELD_NUMBER: _ClassVar[int]
-    ACTIVE_REQUESTS_FIELD_NUMBER: _ClassVar[int]
-    MAX_CONCURRENCY_FIELD_NUMBER: _ClassVar[int]
-    AVAILABLE_CAPACITY_FIELD_NUMBER: _ClassVar[int]
-    DRAINING_FIELD_NUMBER: _ClassVar[int]
-    worker_id: str
-    session_id: str
-    health: WorkerHealth
-    active_requests: int
-    max_concurrency: int
-    available_capacity: int
-    draining: bool
-    def __init__(self, worker_id: _Optional[str] = ..., session_id: _Optional[str] = ..., health: _Optional[_Union[WorkerHealth, str]] = ..., active_requests: _Optional[int] = ..., max_concurrency: _Optional[int] = ..., available_capacity: _Optional[int] = ..., draining: _Optional[bool] = ...) -> None: ...
-
-class HeartbeatAck(_message.Message):
-    __slots__ = ("success", "error_message")
-    SUCCESS_FIELD_NUMBER: _ClassVar[int]
-    ERROR_MESSAGE_FIELD_NUMBER: _ClassVar[int]
-    success: HeartbeatAckSuccess
-    error_message: str
-    def __init__(self, success: _Optional[_Union[HeartbeatAckSuccess, _Mapping]] = ..., error_message: _Optional[str] = ...) -> None: ...
-
-class HeartbeatAckSuccess(_message.Message):
-    __slots__ = ()
-    def __init__(self) -> None: ...
-
-class RuntimeConfigSnapshot(_message.Message):
-    __slots__ = ("config_version", "worker_settings")
-    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
-    WORKER_SETTINGS_FIELD_NUMBER: _ClassVar[int]
-    config_version: int
-    worker_settings: _containers.RepeatedCompositeFieldContainer[RuntimeWorkerSetting]
-    def __init__(self, config_version: _Optional[int] = ..., worker_settings: _Optional[_Iterable[_Union[RuntimeWorkerSetting, _Mapping]]] = ...) -> None: ...
-
-class RuntimeWorkerSetting(_message.Message):
-    __slots__ = ("worker_id", "enabled", "draining")
-    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
-    ENABLED_FIELD_NUMBER: _ClassVar[int]
-    DRAINING_FIELD_NUMBER: _ClassVar[int]
-    worker_id: str
-    enabled: bool
-    draining: bool
-    def __init__(self, worker_id: _Optional[str] = ..., enabled: _Optional[bool] = ..., draining: _Optional[bool] = ...) -> None: ...
-
-class RuntimeConfigAck(_message.Message):
-    __slots__ = ("worker_id", "config_version", "status")
-    WORKER_ID_FIELD_NUMBER: _ClassVar[int]
-    CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
-    STATUS_FIELD_NUMBER: _ClassVar[int]
-    worker_id: str
-    config_version: int
-    status: str
-    def __init__(self, worker_id: _Optional[str] = ..., config_version: _Optional[int] = ..., status: _Optional[str] = ...) -> None: ...
-
-class AssignRequest(_message.Message):
-    __slots__ = ("mode", "expected_upload_bytes", "initial_upload_credit_bytes", "initial_download_credit_bytes")
-    MODE_FIELD_NUMBER: _ClassVar[int]
-    EXPECTED_UPLOAD_BYTES_FIELD_NUMBER: _ClassVar[int]
-    INITIAL_UPLOAD_CREDIT_BYTES_FIELD_NUMBER: _ClassVar[int]
-    INITIAL_DOWNLOAD_CREDIT_BYTES_FIELD_NUMBER: _ClassVar[int]
-    mode: RequestMode
-    expected_upload_bytes: int
-    initial_upload_credit_bytes: int
-    initial_download_credit_bytes: int
-    def __init__(self, mode: _Optional[_Union[RequestMode, str]] = ..., expected_upload_bytes: _Optional[int] = ..., initial_upload_credit_bytes: _Optional[int] = ..., initial_download_credit_bytes: _Optional[int] = ...) -> None: ...
-
-class AssignAck(_message.Message):
-    __slots__ = ("code",)
-    CODE_FIELD_NUMBER: _ClassVar[int]
-    code: AssignAckCode
-    def __init__(self, code: _Optional[_Union[AssignAckCode, str]] = ...) -> None: ...
 
 class StreamFrame(_message.Message):
     __slots__ = ("stream_seq", "request_start", "outbound_start", "response_start", "data", "credit", "body_ref", "cancel", "error", "trailers", "end", "cancelled")
@@ -385,14 +75,14 @@ class ErrorFrame(_message.Message):
     DETAILS_FIELD_NUMBER: _ClassVar[int]
     FACT_FIELD_NUMBER: _ClassVar[int]
     RETRY_FIELD_NUMBER: _ClassVar[int]
-    code: ErrorCode
+    code: _enums_pb2.ErrorCode
     message: str
     upstream_status: int
-    timeout_type: TimeoutType
+    timeout_type: _enums_pb2.TimeoutType
     details: _containers.ScalarMap[str, str]
     fact: str
     retry: RetryInfo
-    def __init__(self, code: _Optional[_Union[ErrorCode, str]] = ..., message: _Optional[str] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ..., fact: _Optional[str] = ..., retry: _Optional[_Union[RetryInfo, _Mapping]] = ...) -> None: ...
+    def __init__(self, code: _Optional[_Union[_enums_pb2.ErrorCode, str]] = ..., message: _Optional[str] = ..., upstream_status: _Optional[int] = ..., timeout_type: _Optional[_Union[_enums_pb2.TimeoutType, str]] = ..., details: _Optional[_Mapping[str, str]] = ..., fact: _Optional[str] = ..., retry: _Optional[_Union[RetryInfo, _Mapping]] = ...) -> None: ...
 
 class RetryInfo(_message.Message):
     __slots__ = ("retry_after_ms",)
@@ -427,10 +117,10 @@ class InjectionOperation(_message.Message):
     OP_FIELD_NUMBER: _ClassVar[int]
     HEADER_NAME_FIELD_NUMBER: _ClassVar[int]
     VALUE_FIELD_NUMBER: _ClassVar[int]
-    op: InjectionOperationType
+    op: _enums_pb2.InjectionOperationType
     header_name: str
     value: bytes
-    def __init__(self, op: _Optional[_Union[InjectionOperationType, str]] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
+    def __init__(self, op: _Optional[_Union[_enums_pb2.InjectionOperationType, str]] = ..., header_name: _Optional[str] = ..., value: _Optional[bytes] = ...) -> None: ...
 
 class DestinationPolicy(_message.Message):
     __slots__ = ("allow_private_ranges", "allow_loopback", "allow_link_local", "allow_multicast", "allow_metadata_ips", "denied_cidrs", "allowed_cidrs", "denied_host_suffixes", "denied_cname_suffixes", "resolution_mode")
@@ -453,8 +143,8 @@ class DestinationPolicy(_message.Message):
     allowed_cidrs: _containers.RepeatedScalarFieldContainer[str]
     denied_host_suffixes: _containers.RepeatedScalarFieldContainer[str]
     denied_cname_suffixes: _containers.RepeatedScalarFieldContainer[str]
-    resolution_mode: DestinationResolutionMode
-    def __init__(self, allow_private_ranges: _Optional[bool] = ..., allow_loopback: _Optional[bool] = ..., allow_link_local: _Optional[bool] = ..., allow_multicast: _Optional[bool] = ..., allow_metadata_ips: _Optional[bool] = ..., denied_cidrs: _Optional[_Iterable[str]] = ..., allowed_cidrs: _Optional[_Iterable[str]] = ..., denied_host_suffixes: _Optional[_Iterable[str]] = ..., denied_cname_suffixes: _Optional[_Iterable[str]] = ..., resolution_mode: _Optional[_Union[DestinationResolutionMode, str]] = ...) -> None: ...
+    resolution_mode: _enums_pb2.DestinationResolutionMode
+    def __init__(self, allow_private_ranges: _Optional[bool] = ..., allow_loopback: _Optional[bool] = ..., allow_link_local: _Optional[bool] = ..., allow_multicast: _Optional[bool] = ..., allow_metadata_ips: _Optional[bool] = ..., denied_cidrs: _Optional[_Iterable[str]] = ..., allowed_cidrs: _Optional[_Iterable[str]] = ..., denied_host_suffixes: _Optional[_Iterable[str]] = ..., denied_cname_suffixes: _Optional[_Iterable[str]] = ..., resolution_mode: _Optional[_Union[_enums_pb2.DestinationResolutionMode, str]] = ...) -> None: ...
 
 class BodyRefFrame(_message.Message):
     __slots__ = ("s3", "expected_size_bytes", "sha256_hex")

@@ -10,3 +10,6 @@ lint:
 breaking:
   use:
     - FILE
+  except:
+    - MESSAGE_NO_DELETE
+    - ENUM_NO_DELETE
