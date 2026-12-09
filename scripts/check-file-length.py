@@ -83,7 +83,10 @@ def main():
 
     if recorded is None:
         write_baseline(over_limit)
-        print(f"file-length: no baseline found; wrote {BASELINE} with {len(over_limit)} entry/entries; commit it", file=sys.stderr)
+        print(
+            f"file-length: no baseline found; wrote {BASELINE} with {len(over_limit)} entry/entries; commit it",
+            file=sys.stderr,
+        )
         return 1
 
     for path in sorted(recorded):
