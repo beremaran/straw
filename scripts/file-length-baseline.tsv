@@ -1,5 +1,0 @@
-server/internal/egress/profilecatalog/chrome_profiles.go	1894
-server/internal/egress/profilecatalog/custom_profiles.go	1687
-server/internal/egress/profilecatalog/firefox_profiles.go	1725
-server/internal/egress/profilecatalog/profiles.go	209
-server/internal/egress/profilecatalog/safari_profiles.go	558
