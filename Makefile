@@ -1,24 +1,29 @@
 BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
+PROFILE_CATALOG := server/internal/egress/profilecatalog
 
-.PHONY: generate check-generated no-comments file-length python-lint check-libraries published-deps-check check
+.PHONY: generate check-generated profilecatalog no-comments file-length python-lint check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
+	$(MAKE) profilecatalog
+
+profilecatalog:
+	cd server && go run ./cmd/profilecatalog generate -data internal/egress/profilecatalog/data -out internal/egress/profilecatalog
 
 check-generated:
 	@before=$$(git stash create 2>/dev/null); \
 	before=$${before:-HEAD}; \
-	pre_untracked=$$(git ls-files --others --exclude-standard -- $(BINDINGS)); \
+	pre_untracked=$$(git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG)); \
 	$(MAKE) generate || exit 1; \
-	drift=$$( { git diff --name-only "$$before" -- $(BINDINGS); \
-		git ls-files --others --exclude-standard -- $(BINDINGS) | while IFS= read -r f; do \
+	drift=$$( { git diff --name-only "$$before" -- $(BINDINGS) $(PROFILE_CATALOG); \
+		git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG) | while IFS= read -r f; do \
 			printf '%s\n' "$$pre_untracked" | grep -qxF -- "$$f" || printf '%s\n' "$$f"; \
 		done; } | LC_ALL=C sort -u | sed '/^$$/d'); \
 	if [ -n "$$drift" ]; then \
-		echo "check-generated: make generate produced changes under the bindings modules:"; \
+		echo "check-generated: make generate produced changes under the generated output:"; \
 		printf '%s\n' "$$drift"; \
-		echo "Commit the regenerated bindings (make generate) first, then re-run."; \
+		echo "Commit the regenerated output (make generate) first, then re-run."; \
 		exit 1; \
 	fi
 
