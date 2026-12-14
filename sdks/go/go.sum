@@ -1,5 +1,5 @@
-git.kwilabs.net/straw/straw-monorepo/bindings/go v0.6.0 h1:XMZ86WCmAhQ8L9heh7mJEosTXA0ipowEsxx1GKLpzJE=
-git.kwilabs.net/straw/straw-monorepo/bindings/go v0.6.0/go.mod h1:7A91kU8D9r+IvQMX+M08CU81O/jJi8CEu1nfCV7SyHo=
+git.kwilabs.net/straw/straw-monorepo/bindings/go v0.7.0 h1:wxskzQQO5mOOlalQ+/y1HdU6lPqBKXIYf2IBI2z8UJo=
+git.kwilabs.net/straw/straw-monorepo/bindings/go v0.7.0/go.mod h1:7A91kU8D9r+IvQMX+M08CU81O/jJi8CEu1nfCV7SyHo=
 github.com/antithesishq/antithesis-sdk-go v0.4.3-default-no-op h1:+OSa/t11TFhqfrX0EOSqQBDJ0YlpmK0rDSiB19dg9M0=
 github.com/antithesishq/antithesis-sdk-go v0.4.3-default-no-op/go.mod h1:IUpT2DPAKh6i/YhSbt6Gl3v2yvUZjmKncl7U91fup7E=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
