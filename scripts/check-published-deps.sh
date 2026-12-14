@@ -3,7 +3,7 @@ set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
 module_base=github.com/beremaran/straw
-pypi=https://git.kwilabs.net/api/packages/straw/pypi/simple
+pypi=https://pypi.org/simple
 cd "$root"
 fail=0
 

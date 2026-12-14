@@ -30,5 +30,6 @@ jobs:
       - run: scripts/ci/install-tools.sh
       - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
         env:
+          STRAW_RELEASE_BACKEND: forgejo
           PACKAGES_USER: ${{ vars.PACKAGES_USER }}
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}

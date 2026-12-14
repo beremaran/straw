@@ -1,0 +1,171 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  libraries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - run: scripts/ci/install-tools.sh
+      - run: |
+          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+      - id: go-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
+      - name: Proto FILE breaking gate
+        run: |
+          base=""
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ -n "${{ github.base_ref }}" ]; then
+            git fetch --no-tags --depth=100000 origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}" 2>/dev/null || true
+            base="$(git merge-base HEAD "origin/${{ github.base_ref }}" 2>/dev/null || true)"
+          else
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ]; then
+              base="$before"
+              git fetch --depth=1 origin "$before" 2>/dev/null || true
+            else
+              base="$(git rev-parse HEAD^ 2>/dev/null || true)"
+            fi
+          fi
+          if [ -n "$base" ]; then
+            make -C proto breaking BASE="$base"
+          else
+            echo "proto: no base ref available (first push?) — skipping breaking gate"
+          fi
+      - id: uv-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
+      - run: make check-libraries
+      - run: make published-deps-check
+      - name: Python bounds the SDK supports
+        run: |
+          for python in 3.9 3.14; do
+            for project in bindings/python sdks/python; do
+              uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
+            done
+          done
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cache/uv
+            ~/.local/share/uv/python
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+      - run: scripts/ci/install-tools.sh
+      - run: |
+          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+      - id: go-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-
+      - run: make -C server check
+      - run: make -C server fuzz-smoke
+      - run: make -C sdks/go fuzz-smoke
+      - run: make -C server production-deploy-check
+      - if: github.event_name == 'push'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.GOCACHE }}
+            ${{ env.GOMODCACHE }}
+          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}-${{ github.run_id }}
+      - if: github.event_name == 'push' && steps.tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.local/bin
+            ~/.local/share/toolchains
+          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .tool-versions
+          cache-dependency-path: '**/go.sum'
+      - run: scripts/ci/stack-smoke.sh
+
+  ok:
+    needs: [libraries, server]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job that ran passed
+        env:
+          LIBRARIES_RESULT: ${{ needs.libraries.result }}
+          SERVER_RESULT: ${{ needs.server.result }}
+        run: |
+          echo "libraries=$LIBRARIES_RESULT server=$SERVER_RESULT"
+          case " $LIBRARIES_RESULT $SERVER_RESULT " in
+            *" failure "* | *" cancelled "*) exit 1 ;;
+          esac

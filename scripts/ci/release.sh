@@ -4,8 +4,11 @@ set -euo pipefail
 tag=$1
 project=${tag%/v*}
 version=${tag##*/v}
+backend=${STRAW_RELEASE_BACKEND:-github}
 host=git.kwilabs.net
 registry=https://$host/api/packages/straw
+pypi=https://pypi.org/simple
+ghcr=ghcr.io/beremaran
 module_base=github.com/beremaran/straw
 root=$(git rev-parse --show-toplevel)
 cd "$root"
@@ -25,10 +28,26 @@ docker_login() {
   echo "$PACKAGES_TOKEN" | docker login "$host" -u "$PACKAGES_USER" --password-stdin
 }
 
+github_docker_login() {
+  echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+  docker buildx inspect multiarch >/dev/null 2>&1 ||
+    docker buildx create --name multiarch --driver docker-container
+  docker buildx use multiarch
+}
+
+push_images() {
+  local prefix=$1 component
+  for component in control egress; do
+    docker buildx build --push --platform linux/amd64,linux/arm64 \
+      -f "server/deploy/docker/Dockerfile.$component" \
+      -t "$prefix/straw-$component:$version" .
+  done
+}
+
 publish_go() {
   make -C "$project" check
   scripts/check-published-deps.sh "$project"
-  (cd "$(mktemp -d)" && GOPRIVATE=$host GOWORK=off go list -m "$module_base/$project@v$version")
+  (cd "$(mktemp -d)" && GOWORK=off go list -m "$module_base/$project@v$version")
 }
 
 publish_python() {
@@ -36,9 +55,15 @@ publish_python() {
   require_version "$(sed -n 's/^version = "\(.*\)"$/\1/p' "$project/pyproject.toml" | head -1)"
   dist=$(mktemp -d)
   uv build --no-sources --directory "$project" --out-dir "$dist"
-  uv run --isolated --no-project --index "$registry/pypi/simple" --with "$(ls "$dist"/*.whl)" \
-    python -c "import $import_name"
-  uv publish --publish-url "$registry/pypi" -u "$PACKAGES_USER" -p "$PACKAGES_TOKEN" "$dist"/*
+  if [[ "$backend" == forgejo ]]; then
+    uv run --isolated --no-project --index "$registry/pypi/simple" --with "$(ls "$dist"/*.whl)" \
+      python -c "import $import_name"
+    uv publish --publish-url "$registry/pypi" -u "$PACKAGES_USER" -p "$PACKAGES_TOKEN" "$dist"/*
+  else
+    uv run --isolated --no-project --index "$pypi" --with "$(ls "$dist"/*.whl)" \
+      python -c "import $import_name"
+    uv publish "$dist"/*
+  fi
 }
 
 publish_server() {
@@ -55,22 +80,28 @@ publish_server() {
   (cd server && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
   cp server/THIRD_PARTY_NOTICES.md "$dist/"
   (cd "$dist" && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS SHA256SUMS)
-  for file in "$dist"/*; do
-    status=$(curl -s -o /dev/null -w '%{http_code}' -u "$PACKAGES_USER:$PACKAGES_TOKEN" --upload-file "$file" \
-      "$registry/generic/straw/$version/$(basename "$file")")
-    case "$status" in
-      201) ;;
-      409) echo "$(basename "$file") $version is already published" ;;
-      *) echo "upload of $(basename "$file") failed ($status)" >&2; exit 1 ;;
-    esac
-  done
-
-  docker_login
-  for component in control egress; do
-    docker buildx build --push --platform linux/amd64,linux/arm64 \
-      -f "server/deploy/docker/Dockerfile.$component" \
-      -t "$host/straw/straw-$component:$version" .
-  done
+  if [[ "$backend" == forgejo ]]; then
+    for file in "$dist"/*; do
+      status=$(curl -s -o /dev/null -w '%{http_code}' -u "$PACKAGES_USER:$PACKAGES_TOKEN" --upload-file "$file" \
+        "$registry/generic/straw/$version/$(basename "$file")")
+      case "$status" in
+        201) ;;
+        409) echo "$(basename "$file") $version is already published" ;;
+        *) echo "upload of $(basename "$file") failed ($status)" >&2; exit 1 ;;
+      esac
+    done
+    docker_login
+    push_images "$host/straw"
+  else
+    if gh release view "$tag" >/dev/null 2>&1; then
+      echo "release $tag already exists, refreshing assets"
+      gh release upload "$tag" "$dist"/* --clobber
+    else
+      gh release create "$tag" "$dist"/* --generate-notes
+    fi
+    github_docker_login
+    push_images "$ghcr"
+  fi
 }
 
 case "$project" in

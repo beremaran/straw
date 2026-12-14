@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - server/v*
+      - bindings/go/v*
+      - bindings/python/v*
+      - sdks/go/v*
+      - sdks/python/v*
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .tool-versions
+          cache-dependency-path: '**/go.sum'
+      - run: scripts/ci/install-tools.sh
+      - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
