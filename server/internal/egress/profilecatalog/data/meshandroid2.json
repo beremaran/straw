@@ -1,0 +1,195 @@
+[
+  {
+    "name": "mesh_android_2",
+    "client": "meshAndroid2",
+    "version": "1",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49161,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49162,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            },
+            {
+              "value": 513,
+              "name": "PKCS1WithSHA1"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  }
+]

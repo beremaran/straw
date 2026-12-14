@@ -1,0 +1,223 @@
+[
+  {
+    "name": "okhttp4_android_10",
+    "client": "OkHttp4Android10",
+    "version": "4.10.0",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateNever"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            },
+            {
+              "value": 513,
+              "name": "PKCS1WithSHA1"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 16777216
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":path",
+        ":authority",
+        ":scheme"
+      ],
+      "connection_flow": 16711681,
+      "header_priority": {}
+    }
+  }
+]

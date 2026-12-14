@@ -1,0 +1,6946 @@
+[
+  {
+    "name": "chrome_103",
+    "client": "Chrome",
+    "version": "103",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_104",
+    "client": "Chrome",
+    "version": "104",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_105",
+    "client": "Chrome",
+    "version": "105",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_106",
+    "client": "Chrome",
+    "version": "106",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_107",
+    "client": "Chrome",
+    "version": "107",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_108",
+    "client": "Chrome",
+    "version": "108",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_109",
+    "client": "Chrome",
+    "version": "109",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_110",
+    "client": "Chrome",
+    "version": "110",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_111",
+    "client": "Chrome",
+    "version": "111",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_112",
+    "client": "Chrome",
+    "version": "112",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_116_PSK",
+    "client": "Chrome",
+    "version": "112_PSK",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_116_PSK_PQ",
+    "client": "Chrome",
+    "version": "115_PQ_PSK",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 25497,
+              "name": "X25519Kyber768Draft00"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 25497,
+                "name": "X25519Kyber768Draft00"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 3,
+          "name": "SettingMaxConcurrentStreams",
+          "value": 1000
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_117",
+    "client": "Chrome",
+    "version": "117",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "padding",
+          "padding_style": "boring"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_120",
+    "client": "Chrome",
+    "version": "120",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_124",
+    "client": "Chrome",
+    "version": "124",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 25497,
+              "name": "X25519Kyber768Draft00"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 25497,
+                "name": "X25519Kyber768Draft00"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_130_PSK",
+    "client": "Chrome",
+    "version": "130",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_131",
+    "client": "Chrome",
+    "version": "131",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_131_PSK",
+    "client": "Chrome",
+    "version": "131",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "application_settings",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_133",
+    "client": "Chrome",
+    "version": "133",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h3",
+            "h2"
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h3",
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_133_PSK",
+    "client": "Chrome",
+    "version": "133",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h3",
+            "h2"
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h3",
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_144",
+    "client": "Chrome",
+    "version": "144",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_144_PSK",
+    "client": "Chrome",
+    "version": "144",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "pre_shared_key",
+          "omit_empty_psk": true
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_146",
+    "client": "Chrome",
+    "version": "146",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "generic",
+          "generic_id": 51764,
+          "generic_data": "AAA="
+        },
+        {
+          "type": "grease"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  },
+  {
+    "name": "chrome_146_PSK",
+    "client": "Chrome",
+    "version": "146_PSK",
+    "tls": {
+      "cipher_suites": [
+        {
+          "value": 2570,
+          "name": "GREASE_PLACEHOLDER"
+        },
+        {
+          "value": 4865,
+          "name": "TLS_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 4866,
+          "name": "TLS_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 4867,
+          "name": "TLS_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49195,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49199,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 49196,
+          "name": "TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 49200,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 52393,
+          "name": "TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 52392,
+          "name": "TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256"
+        },
+        {
+          "value": 49171,
+          "name": "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 49172,
+          "name": "TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA"
+        },
+        {
+          "value": 156,
+          "name": "TLS_RSA_WITH_AES_128_GCM_SHA256"
+        },
+        {
+          "value": 157,
+          "name": "TLS_RSA_WITH_AES_256_GCM_SHA384"
+        },
+        {
+          "value": 47,
+          "name": "TLS_RSA_WITH_AES_128_CBC_SHA"
+        },
+        {
+          "value": 53,
+          "name": "TLS_RSA_WITH_AES_256_CBC_SHA"
+        }
+      ],
+      "compression_methods": [
+        {
+          "value": 0,
+          "name": "CompressionNone"
+        }
+      ],
+      "extensions": [
+        {
+          "type": "grease"
+        },
+        {
+          "type": "application_settings_new",
+          "supported_protocols": [
+            "h2"
+          ]
+        },
+        {
+          "type": "supported_versions",
+          "versions": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 772,
+              "name": "VersionTLS13"
+            },
+            {
+              "value": 771,
+              "name": "VersionTLS12"
+            }
+          ]
+        },
+        {
+          "type": "signed_certificate_timestamp"
+        },
+        {
+          "type": "encrypted_client_hello",
+          "ech_cipher_suites": [
+            {
+              "kdf": {
+                "value": 1,
+                "name": "HKDF_SHA256"
+              },
+              "aead": {
+                "value": 1,
+                "name": "AEAD_AES_128_GCM"
+              }
+            }
+          ],
+          "ech_payload_lens": [
+            128,
+            160,
+            192,
+            224
+          ]
+        },
+        {
+          "type": "key_share",
+          "key_shares": [
+            {
+              "group": {
+                "value": 2570,
+                "name": "GREASE_PLACEHOLDER"
+              },
+              "data": "AA=="
+            },
+            {
+              "group": {
+                "value": 4588,
+                "name": "X25519MLKEM768"
+              }
+            },
+            {
+              "group": {
+                "value": 29,
+                "name": "X25519"
+              }
+            }
+          ]
+        },
+        {
+          "type": "signature_algorithms",
+          "signature_schemes": [
+            {
+              "value": 1027,
+              "name": "ECDSAWithP256AndSHA256"
+            },
+            {
+              "value": 2052,
+              "name": "PSSWithSHA256"
+            },
+            {
+              "value": 1025,
+              "name": "PKCS1WithSHA256"
+            },
+            {
+              "value": 1283,
+              "name": "ECDSAWithP384AndSHA384"
+            },
+            {
+              "value": 2053,
+              "name": "PSSWithSHA384"
+            },
+            {
+              "value": 1281,
+              "name": "PKCS1WithSHA384"
+            },
+            {
+              "value": 2054,
+              "name": "PSSWithSHA512"
+            },
+            {
+              "value": 1537,
+              "name": "PKCS1WithSHA512"
+            }
+          ]
+        },
+        {
+          "type": "supported_curves",
+          "curves": [
+            {
+              "value": 2570,
+              "name": "GREASE_PLACEHOLDER"
+            },
+            {
+              "value": 4588,
+              "name": "X25519MLKEM768"
+            },
+            {
+              "value": 29,
+              "name": "X25519"
+            },
+            {
+              "value": 23,
+              "name": "CurveP256"
+            },
+            {
+              "value": 24,
+              "name": "CurveP384"
+            }
+          ]
+        },
+        {
+          "type": "compress_certificate",
+          "cert_compression": [
+            {
+              "value": 2,
+              "name": "CertCompressionBrotli"
+            }
+          ]
+        },
+        {
+          "type": "extended_master_secret"
+        },
+        {
+          "type": "session_ticket"
+        },
+        {
+          "type": "sni"
+        },
+        {
+          "type": "renegotiation_info",
+          "renegotiation": "RenegotiateOnceAsClient"
+        },
+        {
+          "type": "psk_key_exchange_modes",
+          "psk_modes": [
+            {
+              "value": 1,
+              "name": "PskModeDHE"
+            }
+          ]
+        },
+        {
+          "type": "supported_points",
+          "points": [
+            {
+              "value": 0,
+              "name": "PointFormatUncompressed"
+            }
+          ]
+        },
+        {
+          "type": "status_request"
+        },
+        {
+          "type": "alpn",
+          "alpn": [
+            "h2",
+            "http/1.1"
+          ]
+        },
+        {
+          "type": "generic",
+          "generic_id": 51764,
+          "generic_data": "AAA="
+        },
+        {
+          "type": "grease"
+        },
+        {
+          "type": "pre_shared_key"
+        }
+      ]
+    },
+    "http2": {
+      "settings": [
+        {
+          "id": 1,
+          "name": "SettingHeaderTableSize",
+          "value": 65536
+        },
+        {
+          "id": 2,
+          "name": "SettingEnablePush",
+          "value": 0
+        },
+        {
+          "id": 4,
+          "name": "SettingInitialWindowSize",
+          "value": 6291456
+        },
+        {
+          "id": 6,
+          "name": "SettingMaxHeaderListSize",
+          "value": 262144
+        }
+      ],
+      "pseudo_header_order": [
+        ":method",
+        ":authority",
+        ":scheme",
+        ":path"
+      ],
+      "connection_flow": 15663105
+    }
+  }
+]
