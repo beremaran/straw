@@ -1,7 +1,7 @@
 [
   {
     "name": "mesh_android_2",
-    "client": "meshAndroid2",
+    "client": "MeshAndroid2",
     "version": "1",
     "tls": {
       "cipher_suites": [

@@ -1,7 +1,7 @@
 [
   {
     "name": "cloudscraper",
-    "client": "cloudflareCustom",
+    "client": "CloudflareCustom",
     "version": "1",
     "tls": {
       "cipher_suites": [

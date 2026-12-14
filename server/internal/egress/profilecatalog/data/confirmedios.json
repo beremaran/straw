@@ -1,7 +1,7 @@
 [
   {
     "name": "confirmed_ios",
-    "client": "confirmedIOS",
+    "client": "ConfirmedIos",
     "version": "1",
     "tls": {
       "cipher_suites": [

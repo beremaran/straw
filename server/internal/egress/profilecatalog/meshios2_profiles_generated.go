@@ -8,7 +8,7 @@ import (
 
 var meshios2 = ClientProfile{
 	clientHelloID: tls.ClientHelloID{
-		Client:               "meshIOS2",
+		Client:               "MeshIos2",
 		RandomExtensionOrder: false,
 		Version:              "1",
 		Seed:                 nil,

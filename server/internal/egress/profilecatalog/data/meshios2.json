@@ -1,7 +1,7 @@
 [
   {
     "name": "mesh_ios_2",
-    "client": "meshIOS2",
+    "client": "MeshIos2",
     "version": "1",
     "tls": {
       "cipher_suites": [

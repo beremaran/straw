@@ -8,7 +8,7 @@ import (
 
 var confirmedios = ClientProfile{
 	clientHelloID: tls.ClientHelloID{
-		Client:               "confirmedIOS",
+		Client:               "ConfirmedIos",
 		RandomExtensionOrder: false,
 		Version:              "1",
 		Seed:                 nil,

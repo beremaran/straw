@@ -8,7 +8,7 @@ import (
 
 var cloudscraper = ClientProfile{
 	clientHelloID: tls.ClientHelloID{
-		Client:               "cloudflareCustom",
+		Client:               "CloudflareCustom",
 		RandomExtensionOrder: false,
 		Version:              "1",
 		Seed:                 nil,
