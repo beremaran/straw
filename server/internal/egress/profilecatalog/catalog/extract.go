@@ -11,6 +11,10 @@ import (
 )
 
 func ExtractCatalogue() (map[string][]Profile, error) {
+	return ExtractProfiles(profilecatalog.MappedTLSClients)
+}
+
+func ExtractProfiles(profiles map[string]profilecatalog.ClientProfile) (map[string][]Profile, error) {
 	cipherNames := cipherNames()
 	curveNames := curveNames()
 	schemeNames := signatureSchemeNames()
@@ -25,7 +29,7 @@ func ExtractCatalogue() (map[string][]Profile, error) {
 	settingNames := settingIDNames()
 
 	families := make(map[string][]Profile)
-	for name, profile := range profilecatalog.MappedTLSClients {
+	for name, profile := range profiles {
 		p, err := extractProfile(name, profile, cipherNames, curveNames, schemeNames, versionNames, pointNames, compressionNames, certCompressionNames, pskModeNames, renegNames, hkdfNames, aeadNames, settingNames)
 		if err != nil {
 			return nil, fmt.Errorf("extract %s: %w", name, err)
