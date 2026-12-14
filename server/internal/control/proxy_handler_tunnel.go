@@ -38,8 +38,7 @@ func readBoundedProxyBody(body io.ReadCloser, maxBytes uint64) ([]byte, *Validat
 }
 
 func asValidationError(err error) *ValidationError {
-	var validationErr *ValidationError
-	if errors.As(err, &validationErr) {
+	if validationErr, ok := errors.AsType[*ValidationError](err); ok {
 		return validationErr
 	}
 

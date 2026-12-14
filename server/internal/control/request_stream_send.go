@@ -70,8 +70,7 @@ type requestStreamError struct {
 }
 
 func requestStreamPipelineError(err error) *PipelineError {
-	var streamErr *requestStreamError
-	if errors.As(err, &streamErr) && streamErr.perr != nil {
+	if streamErr, ok := errors.AsType[*requestStreamError](err); ok && streamErr.perr != nil {
 		return streamErr.perr
 	}
 

@@ -37,8 +37,7 @@ func run() error {
 
 	response, err := straw.NewClient(baseURL, os.Getenv("STRAW_AUTH_TOKEN")).Do(ctx, straw.Request{Method: "GET", URL: "https://example.com", TimeoutMs: requestTimeout})
 	if err != nil {
-		var apiError *straw.APIError
-		if errors.As(err, &apiError) {
+		if apiError, ok := errors.AsType[*straw.APIError](err); ok {
 			return fmt.Errorf("%w: http=%d code=%s", errAPIRequest, apiError.HTTPStatus, apiError.Response.Code)
 		}
 

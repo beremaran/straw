@@ -66,8 +66,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	validated, err := ValidateRequest(body, h.maxRequestBodyBytes, h.effectiveMaxTimeout())
 	if err != nil {
-		var validationErr *ValidationError
-		if errors.As(err, &validationErr) {
+		if validationErr, ok := errors.AsType[*ValidationError](err); ok {
 			WriteValidationError(w, requestID, validationErr)
 		} else {
 			WriteError(w, http.StatusBadRequest, ErrorResponseFromCode(InvalidRequest, requestID, nil))

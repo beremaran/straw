@@ -39,8 +39,7 @@ func timeoutFailure() *executionError {
 }
 
 func mapHTTPError(ctx context.Context, err error) *executionError {
-	var failure *executionError
-	if errors.As(err, &failure) {
+	if failure, ok := errors.AsType[*executionError](err); ok {
 		return failure
 	}
 
@@ -76,8 +75,7 @@ func mapHTTPErrorOther(err error) *executionError {
 }
 
 func mapHTTP2Error(err error) (*executionError, bool) {
-	var streamErr http2.StreamError
-	if errors.As(err, &streamErr) {
+	if streamErr, ok := errors.AsType[http2.StreamError](err); ok {
 		return mapHTTP2StreamError(streamErr.Code), true
 	}
 
