@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	egress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	egress "github.com/beremaran/straw/sdks/go/egress"
 )
 
 func validateWorkerSettings(settings []WorkerSetting) error {

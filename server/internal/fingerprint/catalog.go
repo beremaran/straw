@@ -3,7 +3,7 @@ package fingerprint
 import (
 	"slices"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog"
 )
 
 const ContractRevision = "tls-client-v1.15.1-http1-http2"

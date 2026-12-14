@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 const (

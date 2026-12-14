@@ -11,7 +11,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
+	"github.com/beremaran/straw/server/internal/control"
 )
 
 func TestHealthzAlwaysOK(t *testing.T) {

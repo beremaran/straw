@@ -3,9 +3,9 @@ package control
 import (
 	"fmt"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/fingerprint"
 )
 
 func prepareRuntimeSnapshot(snapshot config.Snapshot) (config.Snapshot, error) {

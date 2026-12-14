@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/control"
+	"github.com/beremaran/straw/server/internal/natsx"
 )
 
 const defaultRoutePriority = 100

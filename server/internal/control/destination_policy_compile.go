@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"sort"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 type compiledDestinationPolicy struct {

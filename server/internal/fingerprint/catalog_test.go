@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog"
 )
 
 func TestNamesMatchSortedProfileCatalogKeys(t *testing.T) {

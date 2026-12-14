@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
+	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
 const (

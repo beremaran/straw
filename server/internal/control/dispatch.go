@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
+	"github.com/beremaran/straw/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/receipt"
 )
 
 const (

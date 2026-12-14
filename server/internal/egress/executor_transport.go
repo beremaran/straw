@@ -7,7 +7,7 @@ import (
 	"net"
 	"net/http"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func (e *Executor) httpClient(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart) (*http.Transport, *http.Client, bool, upstreamPoolKey, bool) {

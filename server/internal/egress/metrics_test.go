@@ -12,7 +12,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func TestExecutorCountsSuccessfulRequest(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"time"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func (c *upstreamProxyConnector) phaseFailure(ctx context.Context, profileID, fact string, err error) *executionError {

@@ -9,7 +9,7 @@ import (
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/types/descriptorpb"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func walkFileReservations(fdp *descriptorpb.FileDescriptorProto, got map[string]*protoReservationSet) {

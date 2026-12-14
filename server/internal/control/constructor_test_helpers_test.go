@@ -5,8 +5,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/natsx"
 )
 
 func testMetrics() *Metrics {

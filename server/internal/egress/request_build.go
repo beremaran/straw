@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 type target struct {

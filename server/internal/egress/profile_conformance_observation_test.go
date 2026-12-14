@@ -12,8 +12,8 @@ import (
 
 	"golang.org/x/net/http2"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/testsupport/wiretest"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/server/internal/egress/testsupport/wiretest"
 )
 
 func newConformanceObserver(t *testing.T) *wiretest.Observer {

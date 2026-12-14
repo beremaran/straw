@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 const adminItemsKey = "items"

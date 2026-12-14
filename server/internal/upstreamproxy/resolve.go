@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func Resolve(configs []Config, capabilities Capabilities) (map[string]Profile, error) {

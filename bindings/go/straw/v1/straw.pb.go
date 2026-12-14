@@ -1495,7 +1495,7 @@ const file_straw_v1_straw_proto_rawDesc = "" +
 	"\x1cexecuted_fingerprint_profile\x18\x06 \x01(\tR\x1aexecutedFingerprintProfileJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\aattemptR\x13worker_timestamp_ms\"S\n" +
 	"\rResponseStart\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\rR\x06status\x12*\n" +
-	"\aheaders\x18\x02 \x03(\v2\x10.straw.v1.HeaderR\aheadersBCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
+	"\aheaders\x18\x02 \x03(\v2\x10.straw.v1.HeaderR\aheadersB9Z7github.com/beremaran/straw/bindings/go/straw/v1;strawpbb\x06proto3"
 
 var (
 	file_straw_v1_straw_proto_rawDescOnce sync.Once

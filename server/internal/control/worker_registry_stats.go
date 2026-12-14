@@ -7,8 +7,8 @@ import (
 	"maps"
 	"time"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 type WorkerRegistryStats struct {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) (Identity, bool) {

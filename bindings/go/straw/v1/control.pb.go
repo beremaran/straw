@@ -1125,7 +1125,7 @@ const file_straw_v1_control_proto_rawDesc = "" +
 	"\x1dinitial_download_credit_bytes\x18\f \x01(\x04R\x1ainitialDownloadCreditBytesJ\x04\b\x02\x10\x03J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\b\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fR\x10deadline_unix_msR\x11selected_route_idR\x10selected_pool_idR\x14selected_executor_idR\x16stable_egress_identityR\n" +
 	"replayableR\aattemptR\x0epolicy_versionR\x19max_inflight_upload_bytesR\x1bmax_inflight_download_bytes\"E\n" +
 	"\tAssignAck\x12+\n" +
-	"\x04code\x18\x01 \x01(\x0e2\x17.straw.v1.AssignAckCodeR\x04codeJ\x04\b\x02\x10\x03R\x05errorBCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
+	"\x04code\x18\x01 \x01(\x0e2\x17.straw.v1.AssignAckCodeR\x04codeJ\x04\b\x02\x10\x03R\x05errorB9Z7github.com/beremaran/straw/bindings/go/straw/v1;strawpbb\x06proto3"
 
 var (
 	file_straw_v1_control_proto_rawDescOnce sync.Once

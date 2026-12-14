@@ -11,9 +11,9 @@ import (
 
 	utls "github.com/bogdanfinn/utls"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 const (

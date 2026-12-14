@@ -8,7 +8,7 @@ import (
 
 	"github.com/nats-io/nats.go"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
 )
 
 type Connection struct {

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	egress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	egress "github.com/beremaran/straw/sdks/go/egress"
 )
 
 func TestLoadMinimalEgress(t *testing.T) {

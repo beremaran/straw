@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
+	internalegress "github.com/beremaran/straw/server/internal/egress"
+	"github.com/beremaran/straw/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 func TestBuildCapabilitiesUsesDeploymentPool(t *testing.T) {

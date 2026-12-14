@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestResolveDestinationPolicy_CNameRuleCompiledNotEvaluated(t *testing.T) {

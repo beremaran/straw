@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	sdk "git.kwilabs.net/straw/straw-monorepo/sdks/go"
+	sdk "github.com/beremaran/straw/sdks/go"
 )
 
 func runRequest(ctx context.Context, args []string, stdout io.Writer) error {

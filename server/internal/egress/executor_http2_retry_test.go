@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/net/http2"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 func TestExecutorHTTP2HTTP11RequiredRetry(t *testing.T) {

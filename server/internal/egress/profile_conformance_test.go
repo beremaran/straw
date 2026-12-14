@@ -9,8 +9,8 @@ import (
 
 	"golang.org/x/net/http2"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/testsupport/wiretest"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
+	"github.com/beremaran/straw/server/internal/egress/testsupport/wiretest"
+	"github.com/beremaran/straw/server/internal/fingerprint"
 )
 
 type (

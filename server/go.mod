@@ -1,4 +1,4 @@
-module git.kwilabs.net/straw/straw-monorepo/server
+module github.com/beremaran/straw/server
 
 go 1.26.5
 

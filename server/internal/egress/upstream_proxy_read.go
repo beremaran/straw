@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 func readUpstreamProxyResponse(reader *bufio.Reader) (uint32, error) {

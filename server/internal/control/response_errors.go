@@ -3,8 +3,8 @@ package control
 import (
 	"time"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
 )
 
 func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, message string) *PipelineError {

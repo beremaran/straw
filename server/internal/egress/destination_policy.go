@@ -5,8 +5,8 @@ import (
 	"net/netip"
 	"strings"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
 func validateResolvedIP(policy *strawpb.DestinationPolicy, addr netip.Addr) *executionError {

@@ -5,7 +5,7 @@ package straw.v1;
 import "straw/v1/enums.proto";
 import "straw/v1/straw.proto";
 
-option go_package = "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpb";
+option go_package = "github.com/beremaran/straw/bindings/go/straw/v1;strawpb";
 
 message Envelope {
   string request_id = 1;

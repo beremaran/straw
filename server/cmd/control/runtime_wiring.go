@@ -7,13 +7,13 @@ import (
 	"os"
 	"time"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/control"
+	"github.com/beremaran/straw/server/internal/fingerprint"
+	"github.com/beremaran/straw/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/receipt"
 )
 
 func setupReceiptTransport(ctx context.Context, cfg config.ControlConfig) (*receipt.Service, error) {

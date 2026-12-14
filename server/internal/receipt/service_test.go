@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/objectstore"
 )
 
 func newTestService(t *testing.T, now *time.Time) *Service {

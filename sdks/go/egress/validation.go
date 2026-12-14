@@ -3,7 +3,7 @@ package egress
 import (
 	"errors"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 var errAssignRequestInvalid = errors.New("invalid assign request")

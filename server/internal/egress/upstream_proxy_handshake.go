@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 func writeUpstreamProxyConnect(conn net.Conn, targetHost string, targetPort uint32, authorization string) error {

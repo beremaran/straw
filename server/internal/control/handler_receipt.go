@@ -5,7 +5,7 @@ import (
 	"math"
 	"net/http"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func (h *RequestHandler) prepareReceipt(ctx context.Context, requestID string, request *ValidatedRequest) *PipelineError {

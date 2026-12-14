@@ -13,7 +13,7 @@ import (
 
 	utls "github.com/bogdanfinn/utls"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
 type profiledResponse struct {

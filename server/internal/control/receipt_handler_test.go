@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
+	"github.com/beremaran/straw/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/receipt"
 )
 
 func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {

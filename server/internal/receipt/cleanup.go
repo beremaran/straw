@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/objectstore"
 )
 
 func (s *Service) Cleanup(ctx context.Context) error {

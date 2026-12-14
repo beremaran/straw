@@ -15,11 +15,11 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/logging"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/logging"
+	"github.com/beremaran/straw/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 const (

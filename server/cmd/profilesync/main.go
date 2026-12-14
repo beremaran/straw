@@ -9,7 +9,7 @@ import (
 
 	upprofiles "github.com/bogdanfinn/tls-client/profiles"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog/catalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog/catalog"
 )
 
 func main() {

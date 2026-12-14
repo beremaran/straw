@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {

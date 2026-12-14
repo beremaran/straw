@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
+	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
 func validateHeaders(headers []HeaderPair) ([]HeaderPair, error) {

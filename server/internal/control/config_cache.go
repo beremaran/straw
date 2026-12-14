@@ -3,7 +3,7 @@ package control
 import (
 	"sync/atomic"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 type ConfigCache struct {

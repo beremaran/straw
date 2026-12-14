@@ -8,8 +8,8 @@ import (
 	upprofiles "github.com/bogdanfinn/tls-client/profiles"
 	"golang.org/x/net/http2"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog/catalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog/catalog"
 )
 
 func Convert(upstream map[string]upprofiles.ClientProfile) map[string]profilecatalog.ClientProfile {

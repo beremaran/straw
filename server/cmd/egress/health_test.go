@@ -12,7 +12,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	internalegress "git.kwilabs.net/straw/straw-monorepo/server/internal/egress"
+	internalegress "github.com/beremaran/straw/server/internal/egress"
 )
 
 func TestEgressHealthzAlwaysOK(t *testing.T) {

@@ -59,32 +59,32 @@ linters:
           list-mode: lax
           files: ["**/server/cmd/control/*.go", "!**/server/cmd/control/*_test.go"]
           deny: &server-internal-deny
-            - pkg: git.kwilabs.net/straw/straw-monorepo/server/internal
+            - pkg: github.com/beremaran/straw/server/internal
               desc: follow the server package dependency direction
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/control
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/logging
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/receipt
+            - github.com/beremaran/straw/server/internal/config
+            - github.com/beremaran/straw/server/internal/control
+            - github.com/beremaran/straw/server/internal/fingerprint
+            - github.com/beremaran/straw/server/internal/logging
+            - github.com/beremaran/straw/server/internal/natsx
+            - github.com/beremaran/straw/server/internal/objectstore
+            - github.com/beremaran/straw/server/internal/receipt
         egress-command:
           list-mode: lax
           files: ["**/server/cmd/egress/*.go", "!**/server/cmd/egress/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/logging
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
+            - github.com/beremaran/straw/server/internal/egress
+            - github.com/beremaran/straw/server/internal/config
+            - github.com/beremaran/straw/server/internal/logging
+            - github.com/beremaran/straw/server/internal/natsx
+            - github.com/beremaran/straw/server/internal/upstreamproxy
         straw-command:
           list-mode: lax
           files: ["**/server/cmd/straw/*.go", "!**/server/cmd/straw/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/cli
+            - github.com/beremaran/straw/server/internal/cli
         cli:
           list-mode: lax
           files: ["**/server/internal/cli/*.go", "!**/server/internal/cli/*_test.go"]
@@ -94,44 +94,44 @@ linters:
           files: ["**/server/internal/config/*.go", "!**/server/internal/config/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
+            - github.com/beremaran/straw/server/internal/proxytemplate
+            - github.com/beremaran/straw/server/internal/netpolicy
+            - github.com/beremaran/straw/server/internal/upstreamproxy
         control:
           list-mode: lax
           files: ["**/server/internal/control/*.go", "!**/server/internal/control/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/config
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/receipt
+            - github.com/beremaran/straw/server/internal/config
+            - github.com/beremaran/straw/server/internal/errorcode
+            - github.com/beremaran/straw/server/internal/fingerprint
+            - github.com/beremaran/straw/server/internal/natsx
+            - github.com/beremaran/straw/server/internal/netpolicy
+            - github.com/beremaran/straw/server/internal/receipt
         egress:
           list-mode: lax
           files: ["**/server/internal/egress/*.go", "!**/server/internal/egress/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/fingerprint
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/natsx
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy
+            - github.com/beremaran/straw/server/internal/egress
+            - github.com/beremaran/straw/server/internal/errorcode
+            - github.com/beremaran/straw/server/internal/fingerprint
+            - github.com/beremaran/straw/server/internal/natsx
+            - github.com/beremaran/straw/server/internal/netpolicy
+            - github.com/beremaran/straw/server/internal/proxytemplate
+            - github.com/beremaran/straw/server/internal/upstreamproxy
         profile-catalog:
           list-mode: lax
           files: ["**/server/internal/egress/profilecatalog/*.go", "!**/server/internal/egress/profilecatalog/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
+            - github.com/beremaran/straw/server/internal/egress$
         fingerprint:
           list-mode: lax
           files: ["**/server/internal/fingerprint/*.go", "!**/server/internal/fingerprint/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog
+            - github.com/beremaran/straw/server/internal/egress/profilecatalog
         natsx:
           list-mode: lax
           files: ["**/server/internal/natsx/*.go", "!**/server/internal/natsx/*_test.go"]
@@ -145,13 +145,13 @@ linters:
           files: ["**/server/internal/upstreamproxy/*.go", "!**/server/internal/upstreamproxy/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/proxytemplate
+            - github.com/beremaran/straw/server/internal/proxytemplate
         receipt:
           list-mode: lax
           files: ["**/server/internal/receipt/*.go", "!**/server/internal/receipt/*_test.go"]
           deny: *server-internal-deny
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore
+            - github.com/beremaran/straw/server/internal/objectstore
         objectstore:
           list-mode: lax
           files: ["**/server/internal/objectstore/*.go", "!**/server/internal/objectstore/*_test.go"]
@@ -173,13 +173,13 @@ linters:
             - "!**/server/internal/receipt/*.go"
             - "!**/server/internal/objectstore/*.go"
           deny:
-            - pkg: git.kwilabs.net/straw/straw-monorepo/server/internal
+            - pkg: github.com/beremaran/straw/server/internal
               desc: "new internal packages must be leaf; add an allow entry to this rule"
-            - pkg: git.kwilabs.net/straw/straw-monorepo/sdks/go
+            - pkg: github.com/beremaran/straw/sdks/go
               desc: "new internal packages must not depend on the public SDK; adapt at the boundary"
           allow:
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress$
-            - git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog
+            - github.com/beremaran/straw/server/internal/egress$
+            - github.com/beremaran/straw/server/internal/egress/profilecatalog
 
 formatters:
   enable:
@@ -190,4 +190,4 @@ formatters:
       sections:
         - standard
         - default
-        - prefix(git.kwilabs.net/straw/straw-monorepo)
+        - prefix(github.com/beremaran/straw)

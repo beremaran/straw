@@ -8,19 +8,21 @@ COPY sdks/go ./sdks/go
 COPY server/go.mod server/go.sum ./server/
 COPY server/cmd ./server/cmd
 COPY server/internal ./server/internal
+COPY server/THIRD_PARTY_NOTICES.md ./server/
 WORKDIR /src/server
 # Download only the server module's own dependencies. In workspace mode a bare
 # `go mod download` also resolves sdks/go's released bindings/go pin from the
-# network, which needs access to the private module host; with GOWORK=off the
+# network, which needs access to the module host; with GOWORK=off the
 # server module has no in-repo requirements, so everything comes from the
 # public proxy. The build below still uses the workspace for local resolution.
 RUN GOWORK=off go mod download
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -buildvcs=false -ldflags='-s -w' -o /out/egress ./cmd/egress
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:b7bb25d9f7c31d2bdd1982feb4dafcaf137703c7075dbe2febb41c24212b946f
-LABEL org.opencontainers.image.source="https://git.kwilabs.net/straw/straw-monorepo" \
+LABEL org.opencontainers.image.source="https://github.com/beremaran/straw" \
       org.opencontainers.image.licenses="MIT AND BSD-4-Clause" \
       org.opencontainers.image.title="Straw Egress"
 COPY --from=build /out/egress /egress
+COPY --from=build /src/server/THIRD_PARTY_NOTICES.md /THIRD_PARTY_NOTICES.md
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["/egress", "-healthcheck"]
 ENTRYPOINT ["/egress", "-config", "/etc/straw/egress.json"]

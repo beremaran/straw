@@ -3,7 +3,7 @@ package control
 import (
 	"testing"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestRequestNormalizationMatchesCanonicalHostNormalizer(t *testing.T) {

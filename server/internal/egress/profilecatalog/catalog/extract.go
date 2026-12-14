@@ -7,7 +7,7 @@ import (
 	tls "github.com/bogdanfinn/utls"
 	"golang.org/x/net/http2"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/egress/profilecatalog"
+	"github.com/beremaran/straw/server/internal/egress/profilecatalog"
 )
 
 func ExtractCatalogue() (map[string][]Profile, error) {

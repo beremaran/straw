@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	sdk "git.kwilabs.net/straw/straw-monorepo/sdks/go"
+	sdk "github.com/beremaran/straw/sdks/go"
 )
 
 type headerFlags []string

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func (h *ReceiptHandler) putPart(w http.ResponseWriter, r *http.Request) {

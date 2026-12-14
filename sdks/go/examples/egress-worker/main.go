@@ -14,8 +14,8 @@ import (
 
 	"github.com/nats-io/nats.go"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	"git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egress"
 )
 
 type httpExecutor struct {

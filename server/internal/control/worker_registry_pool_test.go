@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestWorkerRegistrationValidatesConfiguredPoolMembership(t *testing.T) {

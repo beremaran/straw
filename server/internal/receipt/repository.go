@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/objectstore"
 )
 
 type objectRecordRepository struct{ store objectstore.Store }

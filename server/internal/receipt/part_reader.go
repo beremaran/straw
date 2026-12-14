@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/objectstore"
 )
 
 type partReader struct {

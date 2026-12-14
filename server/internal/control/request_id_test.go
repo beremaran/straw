@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"testing"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestRequestIDsAreUnique128BitHexValuesAcrossHandlers(t *testing.T) {

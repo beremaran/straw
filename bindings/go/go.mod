@@ -1,4 +1,4 @@
-module git.kwilabs.net/straw/straw-monorepo/bindings/go
+module github.com/beremaran/straw/bindings/go
 
 go 1.25.0
 

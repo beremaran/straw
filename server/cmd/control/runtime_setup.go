@@ -8,10 +8,10 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/control"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/receipt"
+	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/control"
+	"github.com/beremaran/straw/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/receipt"
 )
 
 func registerReceiptHandlers(mux *http.ServeMux, receipts *receipt.Service, token string) error {

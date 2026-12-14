@@ -5,7 +5,7 @@ import (
 	"encoding/base64"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func encodeKeyPart(value string) string {

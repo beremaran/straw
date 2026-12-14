@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/testutil"
+	"github.com/beremaran/straw/server/internal/testutil"
 )
 
 func TestConnectAndVerifyMaxPayload(t *testing.T) {

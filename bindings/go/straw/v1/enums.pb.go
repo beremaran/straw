@@ -696,7 +696,7 @@ const file_straw_v1_enums_proto_rawDesc = "" +
 	".DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED\x10\x03*'DESTINATION_RESOLUTION_PROVIDER_ADAPTER*j\n" +
 	"\x16RuntimeConfigAckStatus\x12)\n" +
 	"%RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED\x10\x00\x12%\n" +
-	"!RUNTIME_CONFIG_ACK_STATUS_APPLIED\x10\x01BCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
+	"!RUNTIME_CONFIG_ACK_STATUS_APPLIED\x10\x01B9Z7github.com/beremaran/straw/bindings/go/straw/v1;strawpbb\x06proto3"
 
 var (
 	file_straw_v1_enums_proto_rawDescOnce sync.Once

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
-module_base=git.kwilabs.net/straw/straw-monorepo
+module_base=github.com/beremaran/straw
 pypi=https://git.kwilabs.net/api/packages/straw/pypi/simple
 cd "$root"
 fail=0
@@ -15,7 +15,7 @@ check_go() {
       return 1
     fi
   done < <(awk -v b="$module_base/" 'index($1, b) == 1 { sub(b, "", $1); print $1, $2 }' <(sed 's/^require //' "$dir/go.mod"))
-  (cd "$dir" && export GOWORK=off GOFLAGS=-mod=mod GOPRIVATE=git.kwilabs.net && go build ./... && go test ./...)
+  (cd "$dir" && export GOWORK=off GOFLAGS=-mod=mod GOPRIVATE=github.com/beremaran/straw && go build ./... && go test ./...)
 }
 
 check_python() {

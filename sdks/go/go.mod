@@ -1,9 +1,9 @@
-module git.kwilabs.net/straw/straw-monorepo/sdks/go
+module github.com/beremaran/straw/sdks/go
 
 go 1.25.0
 
 require (
-	git.kwilabs.net/straw/straw-monorepo/bindings/go v0.7.0
+	github.com/beremaran/straw/bindings/go v0.7.0
 	github.com/nats-io/nats-server/v2 v2.11.9
 	github.com/nats-io/nats.go v1.52.0
 	google.golang.org/protobuf v1.36.10

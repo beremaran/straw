@@ -6,7 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/objectstore"
+	"github.com/beremaran/straw/server/internal/objectstore"
 )
 
 type Direction string

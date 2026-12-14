@@ -6,8 +6,8 @@ import (
 	"github.com/nats-io/nats.go"
 	"github.com/prometheus/client_golang/prometheus"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode"
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/natsx"
+	"github.com/beremaran/straw/server/internal/errorcode"
+	"github.com/beremaran/straw/server/internal/natsx"
 )
 
 type readinessSource interface{ Load() bool }

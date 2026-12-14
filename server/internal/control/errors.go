@@ -3,7 +3,7 @@ package control
 import (
 	"net/http"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/errorcode"
+	"github.com/beremaran/straw/server/internal/errorcode"
 )
 
 type ErrorResponse struct {

@@ -4,7 +4,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/netpolicy"
+	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
 func normalizeRawSuffix(rule *DestinationRule, raw string) error {

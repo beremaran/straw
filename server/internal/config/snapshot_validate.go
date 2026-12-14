@@ -8,7 +8,7 @@ import (
 
 	"golang.org/x/net/http/httpguts"
 
-	"git.kwilabs.net/straw/straw-monorepo/server/internal/upstreamproxy"
+	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
 var ErrInvalidSnapshot = errors.New("invalid runtime configuration")
