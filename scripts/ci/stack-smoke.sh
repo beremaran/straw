@@ -9,16 +9,13 @@ export STRAW_NATS_MONITOR_PORT="${STRAW_NATS_MONITOR_PORT:-18222}"
 export STRAW_CONTROL_API_PORT="${STRAW_CONTROL_API_PORT:-18080}"
 export STRAW_CONTROL_METRICS_PORT="${STRAW_CONTROL_METRICS_PORT:-19090}"
 
-host_ip=127.0.0.1
+host_candidates=(127.0.0.1)
 if [[ -r /proc/net/route ]]; then
   gw=$(awk '$2 == "00000000" { print $3; exit }' /proc/net/route)
   if [[ ${gw:-} =~ ^[0-9a-fA-F]{8}$ && ${gw} != 00000000 ]]; then
-    host_ip=$(printf '%d.%d.%d.%d' 0x"${gw:6:2}" 0x"${gw:4:2}" 0x"${gw:2:2}" 0x"${gw:0:2}")
+    host_candidates+=("$(printf '%d.%d.%d.%d' 0x"${gw:6:2}" 0x"${gw:4:2}" 0x"${gw:2:2}" 0x"${gw:0:2}")")
   fi
 fi
-
-api_url="http://${host_ip}:${STRAW_CONTROL_API_PORT}"
-metrics_url="http://${host_ip}:${STRAW_CONTROL_METRICS_PORT}"
 compose=(docker compose -f server/deploy/local/docker-compose.ci.yml -p straw-smoke)
 
 teardown() {
@@ -62,8 +59,21 @@ wait_for() {
   echo "$label: ready"
 }
 
-control_healthy() {
-  curl -fsS --max-time 5 -o /dev/null "$metrics_url/healthz"
+resolve_host() {
+  local timeout=$1 deadline candidate
+  deadline=$((SECONDS + timeout))
+  while true; do
+    for candidate in "${host_candidates[@]}"; do
+      if curl -fsS --max-time 3 -o /dev/null "http://${candidate}:${STRAW_CONTROL_METRICS_PORT}/healthz"; then
+        host_ip=$candidate
+        return 0
+      fi
+    done
+    if ((SECONDS >= deadline)); then
+      return 1
+    fi
+    sleep 2
+  done
 }
 
 worker_available() {
@@ -72,7 +82,11 @@ worker_available() {
   [[ ${workers:-0} =~ ^[0-9]+$ ]] && ((workers >= 1))
 }
 
-wait_for 120 "control health endpoint $metrics_url/healthz" control_healthy
+resolve_host 120 || fail "control health endpoint did not become ready within 120s"
+echo "control health endpoint: ready via ${host_ip}"
+api_url="http://${host_ip}:${STRAW_CONTROL_API_PORT}"
+metrics_url="http://${host_ip}:${STRAW_CONTROL_METRICS_PORT}"
+
 wait_for 60 "an egress worker to register with control" worker_available
 
 rest=$(curl -sS --max-time 60 -w $'\n%{http_code}' \
