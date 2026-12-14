@@ -138,14 +138,14 @@ class RuntimeWorkerSetting(_message.Message):
     def __init__(self, worker_id: _Optional[str] = ..., enabled: _Optional[bool] = ..., draining: _Optional[bool] = ...) -> None: ...
 
 class RuntimeConfigAck(_message.Message):
-    __slots__ = ("worker_id", "config_version", "status")
+    __slots__ = ("worker_id", "config_version", "ack_status")
     WORKER_ID_FIELD_NUMBER: _ClassVar[int]
     CONFIG_VERSION_FIELD_NUMBER: _ClassVar[int]
-    STATUS_FIELD_NUMBER: _ClassVar[int]
+    ACK_STATUS_FIELD_NUMBER: _ClassVar[int]
     worker_id: str
     config_version: int
-    status: str
-    def __init__(self, worker_id: _Optional[str] = ..., config_version: _Optional[int] = ..., status: _Optional[str] = ...) -> None: ...
+    ack_status: _enums_pb2.RuntimeConfigAckStatus
+    def __init__(self, worker_id: _Optional[str] = ..., config_version: _Optional[int] = ..., ack_status: _Optional[_Union[_enums_pb2.RuntimeConfigAckStatus, str]] = ...) -> None: ...
 
 class AssignRequest(_message.Message):
     __slots__ = ("mode", "expected_upload_bytes", "initial_upload_credit_bytes", "initial_download_credit_bytes")

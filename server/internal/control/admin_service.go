@@ -9,7 +9,6 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
@@ -136,7 +135,7 @@ func (s *AdminService) SetupRolloutAcks(conn rolloutSubscriber) error {
 
 		decodeErr := protojson.Unmarshal(msg.Data, &ack)
 
-		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetStatus() != sdkegress.RuntimeConfigStatusApplied {
+		if decodeErr != nil || ack.GetWorkerId() == "" || ack.GetAckStatus() != strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED {
 			return
 		}
 

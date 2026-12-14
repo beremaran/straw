@@ -570,6 +570,52 @@ func (DestinationResolutionMode) EnumDescriptor() ([]byte, []int) {
 	return file_straw_v1_enums_proto_rawDescGZIP(), []int{8}
 }
 
+type RuntimeConfigAckStatus int32
+
+const (
+	RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED RuntimeConfigAckStatus = 0
+	RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED     RuntimeConfigAckStatus = 1
+)
+
+// Enum value maps for RuntimeConfigAckStatus.
+var (
+	RuntimeConfigAckStatus_name = map[int32]string{
+		0: "RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED",
+		1: "RUNTIME_CONFIG_ACK_STATUS_APPLIED",
+	}
+	RuntimeConfigAckStatus_value = map[string]int32{
+		"RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED": 0,
+		"RUNTIME_CONFIG_ACK_STATUS_APPLIED":     1,
+	}
+)
+
+func (x RuntimeConfigAckStatus) Enum() *RuntimeConfigAckStatus {
+	p := new(RuntimeConfigAckStatus)
+	*p = x
+	return p
+}
+
+func (x RuntimeConfigAckStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RuntimeConfigAckStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_straw_v1_enums_proto_enumTypes[9].Descriptor()
+}
+
+func (RuntimeConfigAckStatus) Type() protoreflect.EnumType {
+	return &file_straw_v1_enums_proto_enumTypes[9]
+}
+
+func (x RuntimeConfigAckStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RuntimeConfigAckStatus.Descriptor instead.
+func (RuntimeConfigAckStatus) EnumDescriptor() ([]byte, []int) {
+	return file_straw_v1_enums_proto_rawDescGZIP(), []int{9}
+}
+
 var File_straw_v1_enums_proto protoreflect.FileDescriptor
 
 const file_straw_v1_enums_proto_rawDesc = "" +
@@ -647,7 +693,10 @@ const file_straw_v1_enums_proto_rawDesc = "" +
 	"'DESTINATION_RESOLUTION_MODE_UNSPECIFIED\x10\x00\x12,\n" +
 	"(DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL\x10\x01\x125\n" +
 	"1DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE\x10\x02\x122\n" +
-	".DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED\x10\x03*'DESTINATION_RESOLUTION_PROVIDER_ADAPTERBCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
+	".DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED\x10\x03*'DESTINATION_RESOLUTION_PROVIDER_ADAPTER*j\n" +
+	"\x16RuntimeConfigAckStatus\x12)\n" +
+	"%RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED\x10\x00\x12%\n" +
+	"!RUNTIME_CONFIG_ACK_STATUS_APPLIED\x10\x01BCZAgit.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1;strawpbb\x06proto3"
 
 var (
 	file_straw_v1_enums_proto_rawDescOnce sync.Once
@@ -661,7 +710,7 @@ func file_straw_v1_enums_proto_rawDescGZIP() []byte {
 	return file_straw_v1_enums_proto_rawDescData
 }
 
-var file_straw_v1_enums_proto_enumTypes = make([]protoimpl.EnumInfo, 9)
+var file_straw_v1_enums_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
 var file_straw_v1_enums_proto_goTypes = []any{
 	(ErrorCode)(0),                 // 0: straw.v1.ErrorCode
 	(TimeoutType)(0),               // 1: straw.v1.TimeoutType
@@ -672,6 +721,7 @@ var file_straw_v1_enums_proto_goTypes = []any{
 	(InjectionOperationType)(0),    // 6: straw.v1.InjectionOperationType
 	(WorkerHealth)(0),              // 7: straw.v1.WorkerHealth
 	(DestinationResolutionMode)(0), // 8: straw.v1.DestinationResolutionMode
+	(RuntimeConfigAckStatus)(0),    // 9: straw.v1.RuntimeConfigAckStatus
 }
 var file_straw_v1_enums_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -691,7 +741,7 @@ func file_straw_v1_enums_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_straw_v1_enums_proto_rawDesc), len(file_straw_v1_enums_proto_rawDesc)),
-			NumEnums:      9,
+			NumEnums:      10,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

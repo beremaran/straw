@@ -28,11 +28,11 @@
   "ack": {
     "worker_id": "worker-a",
     "config_version": 7,
-    "status": "applied",
+    "ack_status": "RUNTIME_CONFIG_ACK_STATUS_APPLIED",
     "sdk_json": {
       "worker_id": "worker-a",
       "config_version": "7",
-      "status": "applied"
+      "ack_status": "RUNTIME_CONFIG_ACK_STATUS_APPLIED"
     }
   }
 }

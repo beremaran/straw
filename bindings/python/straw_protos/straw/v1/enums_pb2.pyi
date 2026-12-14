@@ -93,6 +93,11 @@ class DestinationResolutionMode(int, metaclass=_enum_type_wrapper.EnumTypeWrappe
     DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: _ClassVar[DestinationResolutionMode]
     DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: _ClassVar[DestinationResolutionMode]
     DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: _ClassVar[DestinationResolutionMode]
+
+class RuntimeConfigAckStatus(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
+    __slots__ = ()
+    RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED: _ClassVar[RuntimeConfigAckStatus]
+    RUNTIME_CONFIG_ACK_STATUS_APPLIED: _ClassVar[RuntimeConfigAckStatus]
 ERROR_CODE_UNSPECIFIED: ErrorCode
 ERROR_CODE_AUTH_FAILURE: ErrorCode
 ERROR_CODE_INVALID_REQUEST: ErrorCode
@@ -156,3 +161,5 @@ DESTINATION_RESOLUTION_MODE_UNSPECIFIED: DestinationResolutionMode
 DESTINATION_RESOLUTION_MODE_DIRECT_LOCAL: DestinationResolutionMode
 DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE: DestinationResolutionMode
 DESTINATION_RESOLUTION_MODE_EXECUTOR_DELEGATED: DestinationResolutionMode
+RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED: RuntimeConfigAckStatus
+RUNTIME_CONFIG_ACK_STATUS_APPLIED: RuntimeConfigAckStatus

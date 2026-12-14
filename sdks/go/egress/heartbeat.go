@@ -25,7 +25,7 @@ func unmarshalRuntimeConfigSnapshot(data []byte) (*strawpb.RuntimeConfigSnapshot
 
 func marshalRuntimeConfigAck(workerID string, configVersion uint64) ([]byte, error) {
 	return (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
-		WorkerId: workerID, ConfigVersion: configVersion, Status: RuntimeConfigStatusApplied,
+		WorkerId: workerID, ConfigVersion: configVersion, AckStatus: strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED,
 	})
 }
 

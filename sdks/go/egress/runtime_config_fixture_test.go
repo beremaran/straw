@@ -5,6 +5,8 @@ import (
 	"os"
 	"reflect"
 	"testing"
+
+	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
 )
 
 type runtimeConfigFixture struct {
@@ -20,7 +22,7 @@ type runtimeConfigFixture struct {
 	Ack struct {
 		WorkerID      string          `json:"worker_id"`
 		ConfigVersion uint64          `json:"config_version"`
-		Status        string          `json:"status"`
+		AckStatus     string          `json:"ack_status"`
 		SDKJSON       json.RawMessage `json:"sdk_json"`
 	} `json:"ack"`
 }
@@ -71,8 +73,8 @@ func TestRuntimeConfigSnapshotFixtureDecodes(t *testing.T) {
 func TestRuntimeConfigAckFixturePinsSDKMarshal(t *testing.T) {
 	fixture := readRuntimeConfigFixture(t)
 
-	if fixture.Ack.Status != RuntimeConfigStatusApplied {
-		t.Fatalf("fixture ack status = %q, want %q", fixture.Ack.Status, RuntimeConfigStatusApplied)
+	if fixture.Ack.AckStatus != strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED.String() {
+		t.Fatalf("fixture ack status = %q, want %q", fixture.Ack.AckStatus, strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED)
 	}
 
 	raw, err := marshalRuntimeConfigAck(fixture.Ack.WorkerID, fixture.Ack.ConfigVersion)

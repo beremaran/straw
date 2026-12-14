@@ -815,7 +815,7 @@ type RuntimeConfigAck struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	WorkerId      string                 `protobuf:"bytes,1,opt,name=worker_id,json=workerId,proto3" json:"worker_id,omitempty"`
 	ConfigVersion uint64                 `protobuf:"varint,2,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	Status        string                 `protobuf:"bytes,3,opt,name=status,proto3" json:"status,omitempty"`
+	AckStatus     RuntimeConfigAckStatus `protobuf:"varint,4,opt,name=ack_status,json=ackStatus,proto3,enum=straw.v1.RuntimeConfigAckStatus" json:"ack_status,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -864,11 +864,11 @@ func (x *RuntimeConfigAck) GetConfigVersion() uint64 {
 	return 0
 }
 
-func (x *RuntimeConfigAck) GetStatus() string {
+func (x *RuntimeConfigAck) GetAckStatus() RuntimeConfigAckStatus {
 	if x != nil {
-		return x.Status
+		return x.AckStatus
 	}
-	return ""
+	return RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED
 }
 
 type AssignRequest struct {
@@ -1112,11 +1112,12 @@ const file_straw_v1_control_proto_rawDesc = "" +
 	"\x14RuntimeWorkerSetting\x12\x1b\n" +
 	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12\x18\n" +
 	"\aenabled\x18\x02 \x01(\bR\aenabled\x12\x1a\n" +
-	"\bdraining\x18\x03 \x01(\bR\bdraining\"n\n" +
+	"\bdraining\x18\x03 \x01(\bR\bdraining\"\xa5\x01\n" +
 	"\x10RuntimeConfigAck\x12\x1b\n" +
 	"\tworker_id\x18\x01 \x01(\tR\bworkerId\x12%\n" +
-	"\x0econfig_version\x18\x02 \x01(\x04R\rconfigVersion\x12\x16\n" +
-	"\x06status\x18\x03 \x01(\tR\x06status\"\xe2\x03\n" +
+	"\x0econfig_version\x18\x02 \x01(\x04R\rconfigVersion\x12?\n" +
+	"\n" +
+	"ack_status\x18\x04 \x01(\x0e2 .straw.v1.RuntimeConfigAckStatusR\tackStatusJ\x04\b\x03\x10\x04R\x06status\"\xe2\x03\n" +
 	"\rAssignRequest\x12)\n" +
 	"\x04mode\x18\x01 \x01(\x0e2\x15.straw.v1.RequestModeR\x04mode\x122\n" +
 	"\x15expected_upload_bytes\x18\x03 \x01(\x03R\x13expectedUploadBytes\x12=\n" +
@@ -1157,8 +1158,9 @@ var file_straw_v1_control_proto_goTypes = []any{
 	(ExecutorType)(0),               // 14: straw.v1.ExecutorType
 	(IngressMode)(0),                // 15: straw.v1.IngressMode
 	(WorkerHealth)(0),               // 16: straw.v1.WorkerHealth
-	(RequestMode)(0),                // 17: straw.v1.RequestMode
-	(AssignAckCode)(0),              // 18: straw.v1.AssignAckCode
+	(RuntimeConfigAckStatus)(0),     // 17: straw.v1.RuntimeConfigAckStatus
+	(RequestMode)(0),                // 18: straw.v1.RequestMode
+	(AssignAckCode)(0),              // 19: straw.v1.AssignAckCode
 }
 var file_straw_v1_control_proto_depIdxs = []int32{
 	1,  // 0: straw.v1.Envelope.register_request:type_name -> straw.v1.RegisterRequest
@@ -1175,13 +1177,14 @@ var file_straw_v1_control_proto_depIdxs = []int32{
 	16, // 11: straw.v1.HeartbeatRequest.health:type_name -> straw.v1.WorkerHealth
 	6,  // 12: straw.v1.HeartbeatAck.success:type_name -> straw.v1.HeartbeatAckSuccess
 	8,  // 13: straw.v1.RuntimeConfigSnapshot.worker_settings:type_name -> straw.v1.RuntimeWorkerSetting
-	17, // 14: straw.v1.AssignRequest.mode:type_name -> straw.v1.RequestMode
-	18, // 15: straw.v1.AssignAck.code:type_name -> straw.v1.AssignAckCode
-	16, // [16:16] is the sub-list for method output_type
-	16, // [16:16] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	17, // 14: straw.v1.RuntimeConfigAck.ack_status:type_name -> straw.v1.RuntimeConfigAckStatus
+	18, // 15: straw.v1.AssignRequest.mode:type_name -> straw.v1.RequestMode
+	19, // 16: straw.v1.AssignAck.code:type_name -> straw.v1.AssignAckCode
+	17, // [17:17] is the sub-list for method output_type
+	17, // [17:17] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_straw_v1_control_proto_init() }

@@ -83,7 +83,7 @@ func TestSetupRolloutAcksReadsGeneratedRuntimeConfigAck(t *testing.T) {
 		t.Fatalf("SetupRolloutAcks() error = %v", err)
 	}
 	data, err := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
-		WorkerId: sharedTestWorkerID, ConfigVersion: 1, Status: string(RolloutApplied),
+		WorkerId: sharedTestWorkerID, ConfigVersion: 1, AckStatus: strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED,
 	})
 	if err != nil {
 		t.Fatalf("marshal RuntimeConfigAck: %v", err)

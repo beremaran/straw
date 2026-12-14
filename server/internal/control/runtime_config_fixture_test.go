@@ -11,7 +11,6 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	strawpb "git.kwilabs.net/straw/straw-monorepo/bindings/go/straw/v1"
-	sdkegress "git.kwilabs.net/straw/straw-monorepo/sdks/go/egress"
 	"git.kwilabs.net/straw/straw-monorepo/server/internal/config"
 )
 
@@ -28,7 +27,7 @@ type runtimeConfigFixture struct {
 	Ack struct {
 		WorkerID      string          `json:"worker_id"`
 		ConfigVersion uint64          `json:"config_version"`
-		Status        string          `json:"status"`
+		AckStatus     string          `json:"ack_status"`
 		SDKJSON       json.RawMessage `json:"sdk_json"`
 	} `json:"ack"`
 }
@@ -104,9 +103,9 @@ func TestRolloutAcksPinLifecycleAckJSON(t *testing.T) {
 	if err := protojson.Unmarshal(fixture.Ack.SDKJSON, &ack); err != nil {
 		t.Fatalf("fixture ack JSON is not decodable: %v", err)
 	}
-	if ack.GetWorkerId() != fixture.Ack.WorkerID || ack.GetConfigVersion() != fixture.Ack.ConfigVersion || ack.GetStatus() != sdkegress.RuntimeConfigStatusApplied {
-		t.Fatalf("fixture ack decodes to worker %q version %d status %q, want %q / %d / %q",
-			ack.GetWorkerId(), ack.GetConfigVersion(), ack.GetStatus(), fixture.Ack.WorkerID, fixture.Ack.ConfigVersion, sdkegress.RuntimeConfigStatusApplied)
+	if ack.GetWorkerId() != fixture.Ack.WorkerID || ack.GetConfigVersion() != fixture.Ack.ConfigVersion || ack.GetAckStatus() != strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED {
+		t.Fatalf("fixture ack decodes to worker %q version %d status %s, want %q / %d / %s",
+			ack.GetWorkerId(), ack.GetConfigVersion(), ack.GetAckStatus(), fixture.Ack.WorkerID, fixture.Ack.ConfigVersion, strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED)
 	}
 
 	subscriber := &testRolloutSubscriber{}
@@ -115,7 +114,7 @@ func TestRolloutAcksPinLifecycleAckJSON(t *testing.T) {
 	}
 
 	rejected, err := protojson.Marshal(&strawpb.RuntimeConfigAck{
-		WorkerId: fixture.Ack.WorkerID, ConfigVersion: fixture.Ack.ConfigVersion, Status: "rejected",
+		WorkerId: fixture.Ack.WorkerID, ConfigVersion: fixture.Ack.ConfigVersion, AckStatus: strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_UNSPECIFIED,
 	})
 	if err != nil {
 		t.Fatal(err)
