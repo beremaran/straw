@@ -2,7 +2,7 @@ BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 PROFILE_CATALOG := server/internal/egress/profilecatalog
 
-.PHONY: generate check-generated profilecatalog no-comments file-length shell-lint python-lint check-libraries published-deps-check check
+.PHONY: generate check-generated profilecatalog no-comments file-length shell-lint python-lint lock-check check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -31,6 +31,9 @@ python-lint:
 	uv run --frozen ruff format --check .
 	uv run --frozen ruff check .
 
+lock-check:
+	uv lock --check
+
 no-comments:
 	python3 scripts/check-no-comments.py
 
@@ -40,7 +43,7 @@ file-length:
 shell-lint:
 	git ls-files -z '*.sh' | xargs -0 shellcheck -x -P SCRIPTDIR
 
-check-libraries: check-generated no-comments file-length shell-lint python-lint
+check-libraries: check-generated no-comments file-length shell-lint python-lint lock-check
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

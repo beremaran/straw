@@ -67,8 +67,8 @@ jobs:
           path: |
             ~/.cache/uv
             ~/.local/share/uv/python
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
-          restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}-${{ github.run_id }}
+          restore-keys: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}-
       - run: make check-libraries
       - run: make published-deps-check
       - name: Python bounds the SDK supports
@@ -98,7 +98,7 @@ jobs:
           path: |
             ~/.cache/uv
             ~/.local/share/uv/python
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '.python-version', '.tool-versions') }}-${{ github.run_id }}
+          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}-${{ github.run_id }}
 
   server:
     runs-on: ubuntu-latest
