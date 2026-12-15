@@ -73,7 +73,7 @@ jobs:
       - run: make published-deps-check
       - name: Python bounds the SDK supports
         run: |
-          for python in 3.9 3.14; do
+          for python in 3.10 3.14; do
             for project in bindings/python sdks/python; do
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
