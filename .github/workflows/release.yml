@@ -19,6 +19,9 @@ concurrency:
 
 jobs:
   publish:
+    if: >-
+      !startsWith(github.ref_name, 'bindings/python/') &&
+      !startsWith(github.ref_name, 'sdks/python/')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -29,6 +32,38 @@ jobs:
         with:
           go-version-file: .tool-versions
           cache-dependency-path: '**/go.sum'
+      - run: scripts/ci/install-tools.sh
+      - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-protos:
+    if: startsWith(github.ref_name, 'bindings/python/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: pypi-protos
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: scripts/ci/install-tools.sh
+      - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish-sdk:
+    if: startsWith(github.ref_name, 'sdks/python/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment:
+      name: pypi-sdk
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - run: scripts/ci/install-tools.sh
       - run: scripts/ci/release.sh "$GITHUB_REF_NAME"
         env:
