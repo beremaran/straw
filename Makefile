@@ -2,7 +2,7 @@ BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 PROFILE_CATALOG := server/internal/egress/profilecatalog
 
-.PHONY: generate check-generated profilecatalog no-comments file-length python-lint check-libraries published-deps-check check
+.PHONY: generate check-generated profilecatalog no-comments file-length shell-lint python-lint check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
@@ -37,7 +37,10 @@ no-comments:
 file-length:
 	python3 scripts/check-file-length.py
 
-check-libraries: check-generated no-comments file-length python-lint
+shell-lint:
+	git ls-files -z '*.sh' | xargs -0 shellcheck -x -P SCRIPTDIR
+
+check-libraries: check-generated no-comments file-length shell-lint python-lint
 	for p in $(LIBRARIES); do $(MAKE) -C $$p check || exit 1; done
 
 published-deps-check:

@@ -8,6 +8,7 @@ buf_version=$(version buf)
 protoc_version=$(version protoc)
 protoc_gen_go_version=$(version protoc-gen-go)
 lint_version=$(version golangci-lint)
+shellcheck_version=$(version shellcheck)
 go_version=$(version golang)
 bin=$HOME/.local/bin
 mkdir -p "$bin"
@@ -16,9 +17,9 @@ export PATH="$bin:$PATH"
 os=$(uname -s)
 arch=$(uname -m)
 case "$os/$arch" in
-  Darwin/arm64)   uv_asset=uv-aarch64-apple-darwin.tar.gz;    buf_asset=buf-Darwin-arm64;     protoc_asset=protoc-$protoc_version-osx-aarch_64.zip; goarch=darwin-arm64 ;;
-  Darwin/x86_64)  uv_asset=uv-x86_64-apple-darwin.tar.gz;     buf_asset=buf-Darwin-x86_64;    protoc_asset=protoc-$protoc_version-osx-x86_64.zip;  goarch=darwin-amd64 ;;
-  Linux/x86_64)   uv_asset=uv-x86_64-unknown-linux-gnu.tar.gz; buf_asset=buf-Linux-x86_64;    protoc_asset=protoc-$protoc_version-linux-x86_64.zip; goarch=linux-amd64 ;;
+  Darwin/arm64)   uv_asset=uv-aarch64-apple-darwin.tar.gz;    buf_asset=buf-Darwin-arm64;     protoc_asset=protoc-$protoc_version-osx-aarch_64.zip; shellcheck_asset=shellcheck-v$shellcheck_version.darwin.aarch64.tar.gz; goarch=darwin-arm64 ;;
+  Darwin/x86_64)  uv_asset=uv-x86_64-apple-darwin.tar.gz;     buf_asset=buf-Darwin-x86_64;    protoc_asset=protoc-$protoc_version-osx-x86_64.zip;  shellcheck_asset=shellcheck-v$shellcheck_version.darwin.x86_64.tar.gz; goarch=darwin-amd64 ;;
+  Linux/x86_64)   uv_asset=uv-x86_64-unknown-linux-gnu.tar.gz; buf_asset=buf-Linux-x86_64;    protoc_asset=protoc-$protoc_version-linux-x86_64.zip; shellcheck_asset=shellcheck-v$shellcheck_version.linux.x86_64.tar.gz; goarch=linux-amd64 ;;
   *) echo "install-tools: unsupported platform $os/$arch" >&2; exit 1 ;;
 esac
 
@@ -48,7 +49,7 @@ if [[ -z "$go_version" ]]; then
   echo "install-tools: .tool-versions is missing the golang pin — cannot bootstrap Go" >&2
   exit 1
 fi
-if command -v go >/dev/null 2>&1 && go version 2>/dev/null | grep -q "$go_version"; then
+if command -v go >/dev/null 2>&1 && [[ $(go version 2>/dev/null) == *"$go_version"* ]]; then
   :
 else
   [[ -L "$bin/go" && ! -e "$bin/go" ]] && rm -f "$bin/go" "$bin/gofmt"
@@ -69,6 +70,10 @@ pinned golangci-lint "$lint_version" version --short || {
   curl -fsSL "https://github.com/golangci/golangci-lint/releases/download/v$lint_version/$lint_dir.tar.gz" |
     tar -xz -C "$bin" --strip-components=1 "$lint_dir/golangci-lint"
 }
+pinned shellcheck "$shellcheck_version" --version || {
+  curl -fsSL "https://github.com/koalaman/shellcheck/releases/download/v$shellcheck_version/$shellcheck_asset" |
+    tar -xz -C "$bin" --strip-components=1 "shellcheck-v$shellcheck_version/shellcheck"
+}
 
 echo "$bin" >> "${GITHUB_PATH:-/dev/null}"
 "$bin/uv" --version
@@ -76,7 +81,8 @@ echo "$bin" >> "${GITHUB_PATH:-/dev/null}"
 "$bin/protoc" --version
 "$bin/protoc-gen-go" --version
 "$bin/golangci-lint" version --short
-if command -v go >/dev/null 2>&1 && go version 2>/dev/null | grep -q "$go_version"; then
+"$bin/shellcheck" --version
+if command -v go >/dev/null 2>&1 && [[ $(go version 2>/dev/null) == *"$go_version"* ]]; then
   go version
 else
   "$bin/go" version

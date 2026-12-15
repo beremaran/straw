@@ -4,3 +4,4 @@ buf 1.50.0
 protoc 33.5
 protoc-gen-go 1.36.10
 golangci-lint 2.12.2
+shellcheck 0.12.0

@@ -4,8 +4,8 @@ set -Eeuo pipefail
 
 ROOT_DIR="${STRAW_ROOT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)}"
 COMPOSE_FILE="${STRAW_COMPOSE_FILE:-$ROOT_DIR/deploy/local/docker-compose.yml}"
-CONTROL_API_PORT="${STRAW_CONTROL_API_PORT:-8080}"
-CONTROL_METRICS_PORT="${STRAW_CONTROL_METRICS_PORT:-9090}"
+export CONTROL_API_PORT="${STRAW_CONTROL_API_PORT:-8080}"
+export CONTROL_METRICS_PORT="${STRAW_CONTROL_METRICS_PORT:-9090}"
 
 die() { printf 'local stack: %s\n' "$1" >&2; exit 1; }
 require_command() { command -v "$1" >/dev/null 2>&1 || die "missing '$1'; install it and retry"; }

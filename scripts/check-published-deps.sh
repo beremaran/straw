@@ -21,7 +21,7 @@ check_go() {
 check_python() {
   local dir=$1 work status=0
   work=$(mktemp -d)
-  cp -r "$dir/tests" "$work/tests"
+  cp -R "$dir/tests" "$work/tests"
   uv build --quiet --no-sources --directory "$dir" --out-dir "$work/dist" &&
     (cd "$work" && uv run --quiet --isolated --no-project --index "$pypi" \
       --with "$(ls dist/*.whl)" python -m unittest discover -s tests) || status=$?
@@ -31,12 +31,19 @@ check_python() {
 
 for project in "${@:-sdks/go sdks/python}"; do
   for p in $project; do
+    status=0
     case "$p" in
-      sdks/go) check_go "$p" ;;
-      sdks/python) check_python "$p" ;;
-      bindings/* | tools/*) true ;;
-      *) echo "unknown project $p" >&2; false ;;
-    esac && echo "ok   $p" || { echo "FAIL $p" >&2; fail=1; }
+      sdks/go) check_go "$p" || status=$? ;;
+      sdks/python) check_python "$p" || status=$? ;;
+      bindings/* | tools/*) ;;
+      *) echo "unknown project $p" >&2; status=1 ;;
+    esac
+    if (( status == 0 )); then
+      echo "ok   $p"
+    else
+      echo "FAIL $p" >&2
+      fail=1
+    fi
   done
 done
 exit "$fail"
