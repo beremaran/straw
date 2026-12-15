@@ -90,8 +90,8 @@ func TestRequestReplayableDefaultsAndExplicitFalse(t *testing.T) {
 		{name: "HEAD default", request: Request{Method: http.MethodHead}, expected: true, shouldExist: true},
 		{name: "OPTIONS default", request: Request{Method: http.MethodOptions}, expected: true, shouldExist: true},
 		{name: "POST default", request: Request{Method: http.MethodPost}},
-		{name: "GET explicit false", request: Request{Method: http.MethodGet, Replayable: BoolPtr(false)}, expected: false, shouldExist: true},
-		{name: "POST explicit true", request: Request{Method: http.MethodPost, Replayable: BoolPtr(true)}, expected: true, shouldExist: true},
+		{name: "GET explicit false", request: Request{Method: http.MethodGet, Replayable: new(false)}, expected: false, shouldExist: true},
+		{name: "POST explicit true", request: Request{Method: http.MethodPost, Replayable: new(true)}, expected: true, shouldExist: true},
 	}
 
 	for _, tt := range tests {

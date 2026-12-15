@@ -32,7 +32,7 @@ func TestClientDoSerializesExplicitReplayableFalse(t *testing.T) {
 	_, err := NewClient(server.URL, "").Do(context.Background(), Request{
 		Method:     http.MethodGet,
 		URL:        testTargetURL,
-		Replayable: BoolPtr(false),
+		Replayable: new(false),
 	})
 	if err != nil {
 		t.Fatal(err)

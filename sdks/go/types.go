@@ -30,7 +30,7 @@ type RoutingHints struct {
 }
 
 func BoolPtr(value bool) *bool {
-	return &value
+	return new(value)
 }
 
 type Header struct {
@@ -108,7 +108,7 @@ func (r Request) MarshalJSON() ([]byte, error) {
 	if r.Replayable == nil {
 		switch r.Method {
 		case http.MethodGet, http.MethodHead, http.MethodOptions:
-			r.Replayable = BoolPtr(true)
+			r.Replayable = new(true)
 		}
 	}
 
