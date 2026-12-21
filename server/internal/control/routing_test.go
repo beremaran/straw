@@ -3,12 +3,14 @@ package control
 import (
 	"context"
 	"testing"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
-func poolPolicyMap(policies []PoolPolicy) map[string]PoolPolicy {
-	out := make(map[string]PoolPolicy, len(policies))
+func poolPolicyMap(policies []config.ExecutorPool) map[string]config.ExecutorPool {
+	out := make(map[string]config.ExecutorPool, len(policies))
 	for _, policy := range policies {
-		out[policy.PoolID] = policy
+		out[policy.ID] = policy
 	}
 
 	return out
@@ -52,10 +54,10 @@ func routingCandidate(id string) PoolCandidate {
 	}
 }
 
-func testRouter(rules []RoutingRule, candidates testRoutingCandidates) *Router {
-	policies := make([]PoolPolicy, 0)
+func testRouter(rules []config.RoutingRule, candidates testRoutingCandidates) *Router {
+	policies := make([]config.ExecutorPool, 0)
 	for _, rule := range rules {
-		policies = append(policies, PoolPolicy{PoolID: rule.TargetPoolID, Enabled: true})
+		policies = append(policies, config.ExecutorPool{ID: rule.TargetPoolID, Enabled: true})
 	}
 
 	return NewRouter(
@@ -69,7 +71,7 @@ func testRouter(rules []RoutingRule, candidates testRoutingCandidates) *Router {
 }
 
 func TestRouterRulePriority(t *testing.T) {
-	router := testRouter([]RoutingRule{
+	router := testRouter([]config.RoutingRule{
 		{ID: routingFallbackID, Priority: 20, Enabled: true, TargetPoolID: routingFallbackID},
 		{ID: routingPreferredID, Priority: 10, Enabled: true, TargetPoolID: routingPreferredID},
 	}, testRoutingCandidates{
@@ -86,7 +88,7 @@ func TestRouterRulePriority(t *testing.T) {
 func TestRouterPreservesInputOrderForEqualPriorityRules(t *testing.T) {
 	firstRuleID := "first"
 	secondRuleID := "second"
-	router := testRouter([]RoutingRule{
+	router := testRouter([]config.RoutingRule{
 		{ID: firstRuleID, Priority: 10, Enabled: true, TargetPoolID: firstRuleID},
 		{ID: secondRuleID, Priority: 10, Enabled: true, TargetPoolID: secondRuleID},
 	}, testRoutingCandidates{
@@ -100,7 +102,7 @@ func TestRouterPreservesInputOrderForEqualPriorityRules(t *testing.T) {
 }
 
 func TestRouterOrdersTiedWorkersByID(t *testing.T) {
-	router := testRouter([]RoutingRule{
+	router := testRouter([]config.RoutingRule{
 		{ID: "tie-rule", Priority: 1, Enabled: true, TargetPoolID: routingPoolID},
 	}, testRoutingCandidates{routingPoolID: {
 		routingCandidate("worker-c"),
@@ -117,8 +119,8 @@ func TestRouterOrdersTiedWorkersByID(t *testing.T) {
 }
 
 func TestRouterHostAndIngressMatching(t *testing.T) {
-	rules := []RoutingRule{
-		{ID: routingHostPoolID, Priority: 1, Enabled: true, TargetPoolID: routingHostPoolID, Match: MatchConditions{TargetHost: routingHost, IngressType: IngressTypeREST}},
+	rules := []config.RoutingRule{
+		{ID: routingHostPoolID, Priority: 1, Enabled: true, TargetPoolID: routingHostPoolID, Match: config.MatchConditions{TargetHost: routingHost, IngressType: IngressTypeREST}},
 	}
 	router := testRouter(rules, testRoutingCandidates{routingHostPoolID: {routingCandidate("host-worker")}})
 

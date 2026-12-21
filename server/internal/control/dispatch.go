@@ -110,7 +110,7 @@ func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
 
 func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshot.routingRules,
+		snapshot.config.RoutingRules,
 		snapshot.poolPolicies,
 		workers,
 		d.opts.Sticky,

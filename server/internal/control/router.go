@@ -6,6 +6,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 type roundRobinCursor struct {
@@ -28,8 +30,8 @@ func (c *roundRobinCursor) next(key string, tiedCount int) int {
 }
 
 type Router struct {
-	rules      []RoutingRule
-	policies   map[string]PoolPolicy
+	rules      []config.RoutingRule
+	policies   map[string]config.ExecutorPool
 	candidates CandidateSource
 	sticky     StickyBackend
 	cursor     *roundRobinCursor
@@ -43,7 +45,7 @@ type ruleEvaluation struct {
 	capacityExhausted bool
 }
 
-func NewRouter(rules []RoutingRule, policies map[string]PoolPolicy, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
+func NewRouter(rules []config.RoutingRule, policies map[string]config.ExecutorPool, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
 	if now == nil {
 		now = time.Now
 	}
@@ -92,7 +94,7 @@ func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 	return RouteOutcome{ErrorCode: RouteUnavailable}
 }
 
-func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
+func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule config.RoutingRule) ruleEvaluation {
 	policy := rt.policies[rule.TargetPoolID]
 	ordinary, atCapacity := rt.eligibleCandidates(req, rule, policy)
 	candidates := filterFingerprintCandidates(ordinary, req.FingerprintProfile)

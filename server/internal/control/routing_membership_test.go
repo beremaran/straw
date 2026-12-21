@@ -38,16 +38,16 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	register("residential-worker", &strawpb.RegisterRequest_PoolRef{PoolId: routingIPType})
 	register("default-worker", &strawpb.RegisterRequest_PoolRef{PoolId: config.DefaultPoolID})
 
-	rules := []RoutingRule{
+	rules := []config.RoutingRule{
 		{ID: routingIPType, Enabled: true, TargetPoolID: routingIPType},
 		{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID},
 	}
-	router := NewRouter(rules, poolPolicyMap(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	router := NewRouter(rules, poolPolicyMap(snapshot.ExecutorPools), registry, NewStickyStore(nil), nil, nil)
 
 	if outcome := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "residential-worker" {
 		t.Fatalf("residential route = %+v", outcome)
 	}
-	disabledRouter := NewRouter([]RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}, poolPolicyMap(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	disabledRouter := NewRouter([]config.RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}, poolPolicyMap(snapshot.ExecutorPools), registry, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); outcome.OK {
 		t.Fatalf("disabled route unexpectedly selected worker: %+v", outcome)
 	}
@@ -57,13 +57,13 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 	t.Parallel()
 
 	const proxyID = "proxy-profile"
-	rule := RoutingRule{
+	rule := config.RoutingRule{
 		ID: "proxy-route", Enabled: true, TargetPoolID: routingPoolID,
 		StickySessionTTLSeconds: 90, AllowStickyFallback: true,
 	}
-	policy := PoolPolicy{
-		PoolID: routingPoolID, Enabled: true,
-		UpstreamProxyID: proxyID, TrustedRemoteResolution: true,
+	policy := config.ExecutorPool{
+		ID: routingPoolID, Enabled: true,
+		UpstreamProxy: &config.ExecutorPoolUpstreamProxy{ID: proxyID, TrustedRemoteResolution: true},
 	}
 	stale := routingCandidate("stale-worker")
 	stale.UpstreamProxyID = "stale-profile"
@@ -88,7 +88,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 			}
 		}
 		router := NewRouter(
-			[]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}),
+			[]config.RoutingRule{rule}, poolPolicyMap([]config.ExecutorPool{policy}),
 			testRoutingCandidates{routingPoolID: {stale, old, matching}}, store, nil, nil,
 		)
 		outcome := router.Evaluate(context.Background(), request)
@@ -103,7 +103,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 	stale.AvailableCap = 0
 	old.AvailableCap = 0
 	withoutMatching := NewRouter(
-		[]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}),
+		[]config.RoutingRule{rule}, poolPolicyMap([]config.ExecutorPool{policy}),
 		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil, nil,
 	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if withoutMatching.ErrorCode != RouteUnavailable {

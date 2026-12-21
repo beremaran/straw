@@ -3,6 +3,8 @@ package control
 import (
 	"cmp"
 	"slices"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func namedFingerprintRequested(profile string) bool {
@@ -24,8 +26,8 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 	return out
 }
 
-func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	out := make([]RoutingRule, 0, len(rt.rules))
+func (rt *Router) matchingRules(req RouteRequest) []config.RoutingRule {
+	out := make([]config.RoutingRule, 0, len(rt.rules))
 	for _, r := range rt.rules {
 		if !r.Enabled {
 			continue
@@ -38,14 +40,14 @@ func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
 		out = append(out, r)
 	}
 
-	slices.SortStableFunc(out, func(a, b RoutingRule) int {
+	slices.SortStableFunc(out, func(a, b config.RoutingRule) int {
 		return cmp.Compare(a.Priority, b.Priority)
 	})
 
 	return out
 }
 
-func matches(m MatchConditions, req RouteRequest) bool {
+func matches(m config.MatchConditions, req RouteRequest) bool {
 	return allTrue([]bool{
 		matchesTags(m.Tags, req.Tags),
 		matchesField(m.Country, req.Country),
@@ -88,8 +90,8 @@ func hostMatches(pattern, host string) bool {
 	return pattern == host
 }
 
-func (rt *Router) eligibleCandidates(req RouteRequest, rule RoutingRule, policy PoolPolicy) ([]PoolCandidate, bool) {
-	if policy.PoolID != "" && !policy.Enabled {
+func (rt *Router) eligibleCandidates(req RouteRequest, rule config.RoutingRule, policy config.ExecutorPool) ([]PoolCandidate, bool) {
+	if policy.ID != "" && !policy.Enabled {
 		return nil, false
 	}
 
@@ -135,8 +137,8 @@ func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 	return allTrue(checks)
 }
 
-func poolAllows(c PoolCandidate, policy PoolPolicy) bool {
-	if policy.PoolID != "" && !poolClaimsAllowed(c, policy) {
+func poolAllows(c PoolCandidate, policy config.ExecutorPool) bool {
+	if policy.ID != "" && !poolClaimsAllowed(c, policy) {
 		return false
 	}
 
@@ -149,18 +151,27 @@ func poolAllows(c PoolCandidate, policy PoolPolicy) bool {
 	return allTrue(checks)
 }
 
-func poolClaimsAllowed(c PoolCandidate, policy PoolPolicy) bool {
+func poolClaimsAllowed(c PoolCandidate, policy config.ExecutorPool) bool {
 	if policy.ExecutorType != "" && c.ExecutorType != policy.ExecutorType {
 		return false
 	}
 
-	if c.UpstreamProxyID != policy.UpstreamProxyID {
+	proxyID, _ := upstreamProxy(policy)
+	if c.UpstreamProxyID != proxyID {
 		return false
 	}
 
-	if policy.UpstreamProxyID != "" && c.ProtocolMinor < upstreamProxyProtocolMinor {
+	if proxyID != "" && c.ProtocolMinor < upstreamProxyProtocolMinor {
 		return false
 	}
 
 	return subset(policy.Tags, c.Tags)
+}
+
+func upstreamProxy(pool config.ExecutorPool) (string, bool) {
+	if pool.UpstreamProxy == nil {
+		return "", false
+	}
+
+	return pool.UpstreamProxy.ID, pool.UpstreamProxy.TrustedRemoteResolution
 }

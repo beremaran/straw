@@ -10,7 +10,7 @@ import (
 	"github.com/beremaran/straw/server/internal/config"
 )
 
-func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule RoutingRule, policy PoolPolicy, candidates []PoolCandidate) (RouteOutcome, bool) {
+func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule config.RoutingRule, policy config.ExecutorPool, candidates []PoolCandidate) (RouteOutcome, bool) {
 	pinned, ok, err := rt.sticky.Get(ctx, req.StickySessionID)
 	if err != nil {
 		return RouteOutcome{ErrorCode: RouteUnavailable}, true
@@ -47,17 +47,18 @@ func (rt *Router) evaluateSticky(ctx context.Context, req RouteRequest, rule Rou
 	return successfulRouteOutcome(rule, policy, picked, true), true
 }
 
-func successfulRouteOutcome(rule RoutingRule, policy PoolPolicy, candidate PoolCandidate, sticky bool) RouteOutcome {
+func successfulRouteOutcome(rule config.RoutingRule, policy config.ExecutorPool, candidate PoolCandidate, sticky bool) RouteOutcome {
+	proxyID, trusted := upstreamProxy(policy)
 	return RouteOutcome{
 		OK: true, RuleID: rule.ID, PoolID: rule.TargetPoolID,
 		WorkerID: candidate.WorkerID, ExecutorType: candidate.ExecutorType,
 		SessionID: candidate.SessionID, AssignSubject: candidate.AssignSubject, Sticky: sticky,
-		UpstreamProxyID: policy.UpstreamProxyID, TrustedRemoteResolution: policy.TrustedRemoteResolution,
+		UpstreamProxyID: proxyID, TrustedRemoteResolution: trusted,
 		StickySessionTTLSeconds: rule.StickySessionTTLSeconds, ProtocolMinor: candidate.ProtocolMinor,
 	}
 }
 
-func stickyTTL(rule RoutingRule) time.Duration {
+func stickyTTL(rule config.RoutingRule) time.Duration {
 	return time.Duration(rule.StickySessionTTLSeconds) * time.Second
 }
 

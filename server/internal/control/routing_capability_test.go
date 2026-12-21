@@ -3,20 +3,22 @@ package control
 import (
 	"context"
 	"testing"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestRouterEquivalentAcrossRESTProxyAndConnectIngresses(t *testing.T) {
 	t.Parallel()
-	rule := RoutingRule{
+	rule := config.RoutingRule{
 		ID: routingSharedRouteID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID,
-		Match: MatchConditions{Country: "AU", Region: routingRegion, IPType: routingIPType},
+		Match: config.MatchConditions{Country: "AU", Region: routingRegion, IPType: routingIPType},
 	}
 	candidate := routingCandidate("shared-worker")
 	candidate.Countries = []string{"AU"}
 	candidate.Regions = []string{routingRegion}
 	candidate.IPTypes = []string{routingIPType}
 	candidate.IngressModes = []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect}
-	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
+	router := testRouter([]config.RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
 
 	var first RouteOutcome
 	for i, ingress := range []string{IngressTypeREST, IngressTypeHTTPProxy, IngressTypeConnect} {
@@ -46,11 +48,11 @@ func TestRouterTagsCountryRegionAndIPTypeFilterWorkers(t *testing.T) {
 	wrong.Regions = []string{"us-west-1"}
 	wrong.IPTypes = []string{routingTag}
 
-	rule := RoutingRule{
+	rule := config.RoutingRule{
 		ID: "constrained", Priority: 1, Enabled: true, TargetPoolID: routingPoolID,
-		Match: MatchConditions{Tags: []string{routingTag}, Country: "AU", Region: routingRegion, IPType: routingIPType},
+		Match: config.MatchConditions{Tags: []string{routingTag}, Country: "AU", Region: routingRegion, IPType: routingIPType},
 	}
-	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {wrong, matching}})
+	router := testRouter([]config.RoutingRule{rule}, testRoutingCandidates{routingPoolID: {wrong, matching}})
 
 	outcome := router.Evaluate(context.Background(), RouteRequest{
 		Tags: []string{routingTag}, Country: "AU", Region: routingRegion, IPType: routingIPType, IngressType: IngressTypeREST,
@@ -63,8 +65,8 @@ func TestRouterTagsCountryRegionAndIPTypeFilterWorkers(t *testing.T) {
 func TestRouterMissingWorkerCapabilityIsNotWildcard(t *testing.T) {
 	candidate := routingCandidate("missing-country")
 	candidate.Countries = nil
-	rule := RoutingRule{ID: routingCountryID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID}
-	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
+	rule := config.RoutingRule{ID: routingCountryID, Priority: 1, Enabled: true, TargetPoolID: routingPoolID}
+	router := testRouter([]config.RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
 
 	outcome := router.Evaluate(context.Background(), RouteRequest{Country: "AU", IngressType: IngressTypeREST})
 	if outcome.ErrorCode != RouteUnavailable {
@@ -76,8 +78,8 @@ func TestRouterCapacity(t *testing.T) {
 	candidate := routingCandidate("full")
 	candidate.ActiveRequests = candidate.MaxConcurrency
 	candidate.AvailableCap = 0
-	rule := RoutingRule{ID: "capacity", Priority: 1, Enabled: true, TargetPoolID: routingPoolID}
-	router := testRouter([]RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
+	rule := config.RoutingRule{ID: "capacity", Priority: 1, Enabled: true, TargetPoolID: routingPoolID}
+	router := testRouter([]config.RoutingRule{rule}, testRoutingCandidates{routingPoolID: {candidate}})
 
 	outcome := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if outcome.ErrorCode != ExecutorCapacityExhausted {
@@ -110,9 +112,9 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 	matching.Regions = []string{routingRegion}
 	matching.IPTypes = []string{routingIPType}
 
-	rule := RoutingRule{ID: "restricted", Enabled: true, TargetPoolID: routingPoolID}
-	policy := PoolPolicy{
-		PoolID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
+	rule := config.RoutingRule{ID: "restricted", Enabled: true, TargetPoolID: routingPoolID}
+	policy := config.ExecutorPool{
+		ID: routingPoolID, Enabled: true, ExecutorType: routingExecutorType,
 		Tags: []string{routingIPType}, AllowedCountries: []string{"AU"}, AllowedRegions: []string{routingRegion}, AllowedIPTypes: []string{routingIPType},
 	}
 	degraded := matching
@@ -125,7 +127,7 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 
 	tests := []struct {
 		name       string
-		policy     PoolPolicy
+		policy     config.ExecutorPool
 		candidates testRoutingCandidates
 		request    RouteRequest
 		wantWorker string
@@ -163,7 +165,7 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := NewRouter([]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{tt.policy}), tt.candidates, NewStickyStore(nil), nil, nil)
+			router := NewRouter([]config.RoutingRule{rule}, poolPolicyMap([]config.ExecutorPool{tt.policy}), tt.candidates, NewStickyStore(nil), nil, nil)
 			outcome := router.Evaluate(context.Background(), tt.request)
 			if tt.wantError != 0 {
 				if outcome.ErrorCode != tt.wantError {

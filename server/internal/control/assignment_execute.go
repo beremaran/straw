@@ -7,33 +7,8 @@ import (
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	"github.com/beremaran/straw/sdks/go/egressproto"
-	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/logging"
 )
-
-func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
-	out := make([]PoolPolicy, 0, len(pools))
-	for _, p := range pools {
-		policy := PoolPolicy{
-			PoolID:               p.ID,
-			Enabled:              p.Enabled,
-			ExecutorType:         p.ExecutorType,
-			Tags:                 append([]string(nil), p.Tags...),
-			AllowDegradedWorkers: p.AllowDegradedWorkers,
-			AllowedCountries:     p.AllowedCountries,
-			AllowedRegions:       p.AllowedRegions,
-			AllowedIPTypes:       p.AllowedIPTypes,
-		}
-		if p.UpstreamProxy != nil {
-			policy.UpstreamProxyID = p.UpstreamProxy.ID
-			policy.TrustedRemoteResolution = p.UpstreamProxy.TrustedRemoteResolution
-		}
-
-		out = append(out, policy)
-	}
-
-	return out
-}
 
 func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time, streamer responseStreamer) attemptOutcome {
 	assignmentStarted := time.Now()

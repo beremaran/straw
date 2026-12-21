@@ -7,22 +7,25 @@ import (
 	"github.com/beremaran/straw/server/internal/config"
 )
 
-func TestPoolPoliciesFromSnapshotIncludesUpstreamProxy(t *testing.T) {
+func TestCachedSnapshotIndexesPoolsPreservingUpstreamProxy(t *testing.T) {
 	t.Parallel()
 
 	const proxyID = "proxy-profile"
-	policies := poolPoliciesFromSnapshot([]config.ExecutorPool{
+	snapshot := config.NewSnapshot(1)
+	snapshot.ExecutorPools = []config.ExecutorPool{
 		{ID: "direct", Enabled: true},
 		{ID: "proxy", Enabled: true, UpstreamProxy: &config.ExecutorPoolUpstreamProxy{ID: proxyID, TrustedRemoteResolution: true}},
-	})
-	if len(policies) != 2 {
-		t.Fatalf("policies = %+v", policies)
 	}
-	if policies[0].UpstreamProxyID != "" || policies[0].TrustedRemoteResolution {
-		t.Fatalf("direct policy = %+v", policies[0])
+	cached := prepareCachedSnapshot(snapshot)
+	if len(cached.poolPolicies) != 2 {
+		t.Fatalf("pool policies = %+v", cached.poolPolicies)
 	}
-	if policies[1].UpstreamProxyID != proxyID || !policies[1].TrustedRemoteResolution {
-		t.Fatalf("proxy policy = %+v", policies[1])
+	if cached.poolPolicies["direct"].UpstreamProxy != nil {
+		t.Fatalf("direct policy = %+v", cached.poolPolicies["direct"])
+	}
+	proxy := cached.poolPolicies["proxy"]
+	if proxy.UpstreamProxy == nil || proxy.UpstreamProxy.ID != proxyID || !proxy.UpstreamProxy.TrustedRemoteResolution {
+		t.Fatalf("proxy policy = %+v", proxy)
 	}
 }
 
@@ -78,10 +81,10 @@ func TestRouterRoundRobinTieBreakerIsSharedAcrossRequests(t *testing.T) {
 		workerA = "worker-a"
 		workerB = "worker-b"
 	)
-	rule := RoutingRule{ID: "rr-route", Enabled: true, TargetPoolID: routingPoolID}
-	policy := PoolPolicy{PoolID: routingPoolID, Enabled: true}
+	rule := config.RoutingRule{ID: "rr-route", Enabled: true, TargetPoolID: routingPoolID}
+	policy := config.ExecutorPool{ID: routingPoolID, Enabled: true}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate(workerA), routingCandidate(workerB)}}
-	router := NewRouter([]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}), candidates, NewStickyStore(nil), nil, nil)
+	router := NewRouter([]config.RoutingRule{rule}, poolPolicyMap([]config.ExecutorPool{policy}), candidates, NewStickyStore(nil), nil, nil)
 
 	first := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	second := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})

@@ -28,7 +28,7 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 			return
 		}
 
-		prepared, err := config.PrepareInjectionValues(snapshot)
+		prepared, err := prepareRuntimeSnapshot(snapshot)
 		if err != nil {
 			return
 		}

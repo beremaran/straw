@@ -23,39 +23,24 @@ type dispatchResult struct {
 
 type cachedSnapshot struct {
 	config              config.Snapshot
-	routingRules        []RoutingRule
-	poolPolicies        map[string]PoolPolicy
+	poolPolicies        map[string]config.ExecutorPool
 	destinationPolicy   compiledDestinationPolicy
 	injectionOperations []strawpb.InjectionOperation
 }
 
 func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
 	cloned := snapshot.Clone()
-	prepared := &cachedSnapshot{
+	pools := make(map[string]config.ExecutorPool, len(cloned.ExecutorPools))
+	for _, pool := range cloned.ExecutorPools {
+		pools[pool.ID] = pool
+	}
+
+	return &cachedSnapshot{
 		config:              cloned,
-		routingRules:        make([]RoutingRule, 0, len(cloned.RoutingRules)),
-		poolPolicies:        make(map[string]PoolPolicy, len(cloned.ExecutorPools)),
+		poolPolicies:        pools,
 		destinationPolicy:   compileDestinationRules(cloned.DestinationRules),
 		injectionOperations: prepareCachedInjectionOperations(cloned.InjectionPolicies),
 	}
-
-	for _, rule := range cloned.RoutingRules {
-		prepared.routingRules = append(prepared.routingRules, RoutingRule{
-			ID:                      rule.ID,
-			Priority:                rule.Priority,
-			Enabled:                 rule.Enabled,
-			Match:                   matchFromSnapshot(rule.Match),
-			TargetPoolID:            rule.TargetPoolID,
-			StickySessionTTLSeconds: rule.StickySessionTTLSeconds,
-			AllowStickyFallback:     rule.AllowStickyFallback,
-		})
-	}
-
-	for _, policy := range poolPoliciesFromSnapshot(cloned.ExecutorPools) {
-		prepared.poolPolicies[policy.PoolID] = policy
-	}
-
-	return prepared
 }
 
 func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []strawpb.InjectionOperation {
@@ -79,15 +64,4 @@ func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []straw
 	}
 
 	return operations
-}
-
-func matchFromSnapshot(m config.MatchConditions) MatchConditions {
-	return MatchConditions{
-		Tags:        append([]string(nil), m.Tags...),
-		Country:     m.Country,
-		Region:      m.Region,
-		IPType:      m.IPType,
-		IngressType: m.IngressType,
-		TargetHost:  m.TargetHost,
-	}
 }

@@ -28,7 +28,6 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 
 	peerSnapshot := adminTestSnapshot()
 	peerSnapshot.ConfigVersion = 2
-	peerSnapshot.DefaultTimeoutMs = 0
 	peerSnapshot.DestinationRules = []config.DestinationRule{{
 		ID: "blocked", RuleType: "host", Action: "deny", Enabled: true,
 		RawPattern: "Blocked.Example.", Normalized: testCNAMESuffix,
@@ -44,7 +43,7 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	subscriber.handler(&nats.Msg{Data: raw})
 
 	active := fixture.admin.cache.Snapshot()
-	if active.ConfigVersion != 2 || active.DefaultTimeoutMs != 0 || active.DestinationRules[0].Normalized != testCNAMESuffix {
+	if active.ConfigVersion != 2 || active.DefaultTimeoutMs == 0 || active.DestinationRules[0].Normalized != testCNAMESuffix {
 		t.Fatalf("active peer snapshot = %+v", active)
 	}
 	if got := string(fixture.admin.cache.load().injectionOperations[0].Value); got != "peer-value" {
@@ -69,6 +68,18 @@ func TestConfigInvalidationAppliesDecodedSnapshotsAndIgnoresStaleVersions(t *tes
 	subscriber.handler(&nats.Msg{Data: []byte(`{"config_version":"invalid"}`)})
 	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
 		t.Fatalf("active version after malformed invalidation = %d, want 2", got)
+	}
+
+	nonExecutable := adminTestSnapshot()
+	nonExecutable.ConfigVersion = 3
+	nonExecutable.ExecutorPools[0].ExecutorType = "http"
+	raw, err = json.Marshal(nonExecutable)
+	if err != nil {
+		t.Fatalf("marshal non-executable snapshot: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: raw})
+	if got := fixture.admin.cache.Snapshot().ConfigVersion; got != 2 {
+		t.Fatalf("active version after non-executable invalidation = %d, want 2", got)
 	}
 }
 

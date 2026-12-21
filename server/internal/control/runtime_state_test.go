@@ -126,13 +126,13 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 	state := newFakeRuntimeState()
 	state.sessions[sharedTestWorkerID] = decoded
 	registry := NewSharedWorkerRegistry(context.Background(), DefaultWorkerTimings(), func() time.Time { return now }, state, 30*time.Second)
-	rule := func(poolID string) []RoutingRule {
-		return []RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}}
+	rule := func(poolID string) []config.RoutingRule {
+		return []config.RoutingRule{{ID: poolID, Enabled: true, TargetPoolID: poolID}}
 	}
 
 	direct := NewRouter(
 		rule(directPoolID),
-		poolPolicyMap([]PoolPolicy{{PoolID: directPoolID, Enabled: true}}),
+		poolPolicyMap([]config.ExecutorPool{{ID: directPoolID, Enabled: true}}),
 		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if !direct.OK || direct.WorkerID != sharedTestWorkerID || direct.ProtocolMinor != 0 {
@@ -141,7 +141,7 @@ func TestOldSharedWorkerRowIsDirectEligibleAndProxyIneligible(t *testing.T) {
 
 	proxy := NewRouter(
 		rule(proxyPoolID),
-		poolPolicyMap([]PoolPolicy{{PoolID: proxyPoolID, Enabled: true, UpstreamProxyID: proxyID, TrustedRemoteResolution: true}}),
+		poolPolicyMap([]config.ExecutorPool{{ID: proxyPoolID, Enabled: true, UpstreamProxy: &config.ExecutorPoolUpstreamProxy{ID: proxyID, TrustedRemoteResolution: true}}}),
 		registry, NewStickyStore(nil), nil, nil,
 	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if proxy.ErrorCode != RouteUnavailable {
@@ -172,9 +172,9 @@ func TestSharedStickyBackendPinsAcrossControls(t *testing.T) {
 	state := newFakeRuntimeState()
 	backendA := NewSharedStickyBackend(state)
 	backendB := NewSharedStickyBackend(state)
-	rules := []RoutingRule{{ID: "sticky-route", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
+	rules := []config.RoutingRule{{ID: "sticky-route", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate("worker-b")}}
-	policies := poolPolicyMap([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}})
+	policies := poolPolicyMap([]config.ExecutorPool{{ID: routingPoolID, Enabled: true}})
 	request := RouteRequest{IngressType: IngressTypeREST, StickySessionID: routingSessionID}
 
 	first := NewRouter(rules, policies, candidates, backendA, nil, nil).Evaluate(context.Background(), request)

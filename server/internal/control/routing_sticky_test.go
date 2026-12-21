@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func TestRouterStickySelection(t *testing.T) {
@@ -13,10 +15,10 @@ func TestRouterStickySelection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rule := RoutingRule{ID: "sticky", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
+	rule := config.RoutingRule{ID: "sticky", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
 	router := NewRouter(
-		[]RoutingRule{rule},
-		poolPolicyMap([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]config.RoutingRule{rule},
+		poolPolicyMap([]config.ExecutorPool{{ID: routingPoolID, Enabled: true}}),
 		testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate(routingWorkerB)}},
 		sticky,
 		nil,
@@ -35,10 +37,10 @@ func TestRouterStickyFallback(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rule := RoutingRule{ID: "fallback", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
+	rule := config.RoutingRule{ID: "fallback", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
 	router := NewRouter(
-		[]RoutingRule{rule},
-		poolPolicyMap([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]config.RoutingRule{rule},
+		poolPolicyMap([]config.ExecutorPool{{ID: routingPoolID, Enabled: true}}),
 		testRoutingCandidates{routingPoolID: {routingCandidate("available")}},
 		sticky,
 		nil,
@@ -99,8 +101,8 @@ func TestStickyStoreSweepsExpiredEntries(t *testing.T) {
 }
 
 func TestRouterOmittedHintsUseUnconstrainedRule(t *testing.T) {
-	rules := []RoutingRule{
-		{ID: "country-only", Priority: 1, Enabled: true, TargetPoolID: "country", Match: MatchConditions{Country: "AU"}},
+	rules := []config.RoutingRule{
+		{ID: "country-only", Priority: 1, Enabled: true, TargetPoolID: "country", Match: config.MatchConditions{Country: "AU"}},
 		{ID: routingDeploymentID, Priority: 10, Enabled: true, TargetPoolID: routingDeploymentID},
 	}
 	router := testRouter(rules, testRoutingCandidates{

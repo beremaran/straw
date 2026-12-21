@@ -1,10 +1,5 @@
 package config
 
-import (
-	"encoding/base64"
-	"fmt"
-)
-
 const (
 	DefaultDeploymentID = "default"
 	DefaultPoolID       = "default"
@@ -80,29 +75,6 @@ type InjectionOperation struct {
 
 func (op InjectionOperation) PreparedValue() []byte {
 	return append([]byte(nil), op.value...)
-}
-
-func PrepareInjectionValues(s Snapshot) (Snapshot, error) {
-	out := s.Clone()
-	for i := range out.InjectionPolicies {
-		policy := &out.InjectionPolicies[i]
-		for j := range policy.Operations {
-			op := &policy.Operations[j]
-			if op.valueReady {
-				continue
-			}
-
-			value, err := base64.StdEncoding.DecodeString(op.ValueBase64)
-			if err != nil {
-				return Snapshot{}, fmt.Errorf("%w: injection policy %q has an invalid base64 value: %w", ErrInvalidSnapshot, policy.ID, err)
-			}
-
-			op.value = value
-			op.valueReady = true
-		}
-	}
-
-	return out, nil
 }
 
 type InjectionPolicy struct {
