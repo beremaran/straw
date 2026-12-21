@@ -79,7 +79,7 @@ publish_server() {
   done
   (cd server && go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.9.0 mod -json -output "$dist/straw.cdx.json")
   cp server/THIRD_PARTY_NOTICES.md "$dist/"
-  (cd "$dist" && sha256sum -- * > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS SHA256SUMS)
+  (cd "$dist" && sha256sum -- * > SHA256SUMS)
   if [[ "$backend" == forgejo ]]; then
     for file in "$dist"/*; do
       status=$(curl -s -o /dev/null -w '%{http_code}' -u "$PACKAGES_USER:$PACKAGES_TOKEN" --upload-file "$file" \
