@@ -10,6 +10,13 @@ numbers below are the components' own versions, not the repository's.
 
 ## [Unreleased]
 
+### Changed
+
+- Aligned the Go version across `server`, `sdks/go`, and `bindings/go` on
+  the single `golang` pin in `.tool-versions` (1.26.5), with a `make check`
+  guard against drift. Documented Python package versioning and the
+  `bindings/go` → `sdks/go` → `server` publish order.
+
 ### Added
 
 - Initial public release. The project was developed privately before this point;

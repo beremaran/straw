@@ -1,6 +1,6 @@
 module github.com/beremaran/straw/sdks/go
 
-go 1.26.0
+go 1.26.5
 
 require (
 	github.com/beremaran/straw/bindings/go v0.7.0

@@ -138,6 +138,28 @@ make check            # generated-code drift, lint, tests across every library a
 make generate         # regenerate bindings from proto/ after editing proto/
 ```
 
+## Versions
+
+Go has one toolchain pin: `golang` in `.tool-versions`. `go.work`, every
+`go.mod`, and both Dockerfiles must declare that same version;
+`scripts/check-go-versions.py`, run by `make check`, fails on any drift.
+Bump all of them together.
+
+The Python packages are versioned independently of each other. The
+`version` in each package's own `pyproject.toml` (`bindings/python` for
+`straw-protos`, `sdks/python` for `straw-sdk`) is the source of truth for
+that package, and `uv.lock` must be regenerated when either changes.
+Bump both together when a `proto/` contract change regenerates both
+bindings. `scripts/ci/release.sh` refuses a tag whose version differs
+from the package's `pyproject.toml`.
+
+Go releases publish in dependency order: `bindings/go` first, then
+`sdks/go`, then `server`. `sdks/go` and `server` require a tagged
+`bindings/go` release; the workspace overrides that pin with the local
+checkout for development and Docker builds, while a `GOWORK=off` build
+needs the published tag. `make published-deps-check` verifies the tags
+exist before a dependent module is published.
+
 Never edit generated files (`*.pb.go`, `*_pb2.py`, `*_pb2.pyi`) by hand —
 change `proto/` and run `make generate`. See [CONTRIBUTING.md](CONTRIBUTING.md)
 for the working agreement and [SECURITY.md](SECURITY.md) for reporting

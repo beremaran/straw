@@ -47,6 +47,8 @@ linters:
           - gosec
         text: "G115"
   settings:
+    exhaustive:
+      default-signifies-exhaustive: true
     revive:
       rules:
         - name: exported

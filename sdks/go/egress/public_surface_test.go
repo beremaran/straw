@@ -23,52 +23,61 @@ func TestPublicSurface(t *testing.T) {
 
 	fset := token.NewFileSet()
 
-	pkgs, err := parser.ParseDir(fset, dir, func(info os.FileInfo) bool {
-		return !strings.HasSuffix(info.Name(), "_test.go")
-	}, parser.SkipObjectResolution)
+	entries, err := os.ReadDir(dir)
 	if err != nil {
-		t.Fatalf("ParseDir: %v", err)
+		t.Fatalf("ReadDir: %v", err)
 	}
 
-	if len(pkgs) != 1 {
-		t.Fatalf("ParseDir returned %d packages, want 1", len(pkgs))
+	var files []*ast.File
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
+			continue
+		}
+		file, err := parser.ParseFile(fset, filepath.Join(dir, entry.Name()), nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatalf("ParseFile %s: %v", entry.Name(), err)
+		}
+		files = append(files, file)
+	}
+
+	if len(files) == 0 {
+		t.Fatal("no non-test Go files found")
 	}
 
 	var got []string
 
-	for _, pkg := range pkgs {
-		for _, file := range pkg.Files {
-			for _, decl := range file.Decls {
-				switch d := decl.(type) {
-				case *ast.FuncDecl:
-					if !ast.IsExported(d.Name.Name) {
-						continue
-					}
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			switch d := decl.(type) {
+			case *ast.FuncDecl:
+				if !ast.IsExported(d.Name.Name) {
+					continue
+				}
 
-					if d.Recv == nil || len(d.Recv.List) == 0 {
-						got = append(got, d.Name.Name)
-					} else {
-						got = append(got, publicSurfaceReceiver(d.Recv.List[0].Type)+"."+d.Name.Name)
-					}
-				case *ast.GenDecl:
-					switch d.Tok {
-					case token.TYPE:
-						for _, spec := range d.Specs {
-							if ts, ok := spec.(*ast.TypeSpec); ok && ast.IsExported(ts.Name.Name) {
-								got = append(got, ts.Name.Name)
-							}
+				if d.Recv == nil || len(d.Recv.List) == 0 {
+					got = append(got, d.Name.Name)
+				} else {
+					got = append(got, publicSurfaceReceiver(d.Recv.List[0].Type)+"."+d.Name.Name)
+				}
+			case *ast.GenDecl:
+				switch d.Tok {
+				case token.TYPE:
+					for _, spec := range d.Specs {
+						if ts, ok := spec.(*ast.TypeSpec); ok && ast.IsExported(ts.Name.Name) {
+							got = append(got, ts.Name.Name)
 						}
-					case token.VAR, token.CONST:
-						for _, spec := range d.Specs {
-							if vs, ok := spec.(*ast.ValueSpec); ok {
-								for _, name := range vs.Names {
-									if ast.IsExported(name.Name) {
-										got = append(got, name.Name)
-									}
+					}
+				case token.VAR, token.CONST:
+					for _, spec := range d.Specs {
+						if vs, ok := spec.(*ast.ValueSpec); ok {
+							for _, name := range vs.Names {
+								if ast.IsExported(name.Name) {
+									got = append(got, name.Name)
 								}
 							}
 						}
 					}
+				default:
 				}
 			}
 		}
