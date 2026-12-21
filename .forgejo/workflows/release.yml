@@ -5,7 +5,6 @@ on:
     tags:
       - server/v*
       - bindings/go/v*
-      - bindings/python/v*
       - sdks/go/v*
       - sdks/python/v*
 

@@ -12,6 +12,10 @@ numbers below are the components' own versions, not the repository's.
 
 ### Changed
 
+- Stopped publishing the Python bindings (`straw-protos`). They are now
+  generated in CI only to verify that the protos generate cleanly and to run
+  the Python contract and conformance tests; the generated files are not
+  committed, and no `bindings/python/v*` release is cut.
 - Aligned the Go version across `server`, `sdks/go`, and `bindings/go` on
   the single `golang` pin in `.tool-versions` (1.26.5), with a `make check`
   guard against drift. Documented Python package versioning and the

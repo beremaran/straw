@@ -35,7 +35,7 @@ bindings, and the client SDKs.
 | `server/`           | Control plane and egress worker (Go)                |
 | `proto/`            | Protocol definitions and conformance fixtures       |
 | `bindings/go/`      | Go bindings generated from `proto/`                 |
-| `bindings/python/`  | Python bindings (`straw-protos`)                    |
+| `bindings/python/`  | Python bindings, generated in CI only, not published |
 | `sdks/go/`          | Go client and egress SDK                            |
 | `sdks/python/`      | Python REST client (`straw-sdk`)                    |
 
@@ -145,13 +145,11 @@ Go has one toolchain pin: `golang` in `.tool-versions`. `go.work`, every
 `scripts/check-go-versions.py`, run by `make check`, fails on any drift.
 Bump all of them together.
 
-The Python packages are versioned independently of each other. The
-`version` in each package's own `pyproject.toml` (`bindings/python` for
-`straw-protos`, `sdks/python` for `straw-sdk`) is the source of truth for
-that package, and `uv.lock` must be regenerated when either changes.
-Bump both together when a `proto/` contract change regenerates both
-bindings. `scripts/ci/release.sh` refuses a tag whose version differs
-from the package's `pyproject.toml`.
+The Python SDK is versioned in `sdks/python/pyproject.toml`; that `version`
+is the source of truth for `straw-sdk`, and `uv.lock` must be regenerated
+when it changes. `bindings/python` is a CI-only workspace member
+(`package = false`), not a published package. `scripts/ci/release.sh`
+refuses a tag whose version differs from the package's `pyproject.toml`.
 
 Go releases publish in dependency order: `bindings/go` first, then
 `sdks/go`, then `server`. `sdks/go` and `server` require a tagged

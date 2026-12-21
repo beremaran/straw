@@ -6,6 +6,8 @@
 
 __pycache__/
 *.py[cod]
+bindings/python/**/*_pb2.py
+bindings/python/**/*_pb2.pyi
 .venv/
 dist/
 build/

@@ -25,9 +25,10 @@ Tracing, logging, metrics, and alerting are documented in
 ## Transport and wire contract
 
 Control and egress workers communicate over NATS request/reply using
-protobuf envelopes defined in `proto/straw/v1/`. The generated bindings live
-in `bindings/go/` and `bindings/python/`; change `proto/` and run
-`make generate` rather than editing generated files.
+protobuf envelopes defined in `proto/straw/v1/`. The Go bindings are committed
+in `bindings/go/`; the Python bindings are generated in CI only and are not
+published. Change `proto/` and run `make generate` rather than editing
+generated files.
 
 `nats-server.conf` must set `max_payload` to at least
 `control.transport.max_frame_data_bytes + 65536` (the protobuf Envelope

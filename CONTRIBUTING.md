@@ -22,7 +22,8 @@ its protocol, the generated bindings, and the Go and Python SDKs; the root
   guards, linting, and tests for every library and the server.
 - **Regenerate, do not hand-edit.** Never edit generated files (`*.pb.go`,
   `*_pb2.py`, `*_pb2.pyi`). Change `proto/` and run `make generate`; commit the
-  regenerated output with the change that required it.
+  regenerated Go output with the change that required it. Python bindings are
+  generated in CI only and are not committed or published.
 - **One concern per commit.** Small, focused commits keep the history readable
   and bisectable.
 - **Note public changes.** Add a `CHANGELOG.md` entry whenever public behavior,
