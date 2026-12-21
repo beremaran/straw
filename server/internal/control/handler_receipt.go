@@ -49,7 +49,7 @@ func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, re
 }
 
 func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {
-	return h.authenticator.Authenticate(r.Header.Get("Authorization"))
+	return h.authenticator.AuthenticateScoped(r.Header.Get("Authorization"), ScopeDeployment)
 }
 
 func (h *RequestHandler) effectiveMaxTimeout() uint64 {

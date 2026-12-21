@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"time"
 
@@ -58,12 +57,12 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 		sticky = control.NewSharedStickyBackend(state)
 	}
 
-	authToken := config.AuthToken()
-	if authToken == "" {
-		slog.Warn("STRAW_AUTH_TOKEN is empty: the request API is running WITHOUT authentication; set STRAW_AUTH_TOKEN to enable it")
+	authenticator, err := newControlAuthenticator(cfg)
+	if err != nil {
+		return fmt.Errorf("setup authentication: %w", err)
 	}
 
-	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts, authToken)
+	requestHandler, proxyHandler, err := newControlHandlers(cfg, natsConn, configCache, registry, sticky, inflight, metrics, receipts, authenticator)
 	if err != nil {
 		return fmt.Errorf("setup control handlers: %w", err)
 	}
@@ -71,12 +70,12 @@ func runDeploymentControl(ctx context.Context, cfg config.ControlConfig, natsCon
 	mux := http.NewServeMux()
 	mux.Handle("POST /api/v1/requests", requestHandler)
 
-	err = registerReceiptHandlers(mux, receipts, authToken)
+	err = registerReceiptHandlers(mux, receipts, authenticator)
 	if err != nil {
 		return err
 	}
 
-	err = setupConfiguredRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux)
+	err = setupConfiguredRuntimeAdmin(ctx, cfg, natsConn, configCache, registry, inflight, mux, authenticator)
 	if err != nil {
 		return err
 	}

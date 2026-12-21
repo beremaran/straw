@@ -3,7 +3,6 @@ package control
 import (
 	"errors"
 	"fmt"
-	"strings"
 	"sync"
 	"time"
 
@@ -27,7 +26,6 @@ var (
 	errWorkerIDRequired      = errors.New("worker id is required")
 	errWorkerAction          = errors.New("unsupported worker action")
 	errInvalidRolloutState   = errors.New("invalid rollout state")
-	errAdminTokenRequired    = errors.New("runtime administration requires a non-empty admin token")
 )
 
 type snapshotPublisher interface {
@@ -88,17 +86,4 @@ func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *Work
 	service.activate(prepared)
 
 	return service, nil
-}
-
-const adminIdentityID = "admin"
-
-func NewAdminAuthenticator(token string) (*Authenticator, error) {
-	if strings.TrimSpace(token) == "" {
-		return nil, errAdminTokenRequired
-	}
-
-	return newAuthenticator(token, Identity{
-		APIKeyID:  adminIdentityID,
-		ScopeType: ScopeDeployment,
-	}), nil
 }

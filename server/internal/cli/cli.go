@@ -17,7 +17,7 @@ Usage:
 
 Environment:
   STRAW_BASE_URL    Control base URL (default http://localhost:8080)
-  STRAW_AUTH_TOKEN deployment bearer token (optional for local development)
+  STRAW_AUTH_TOKEN deployment bearer token (required by Control)
 `
 )
 

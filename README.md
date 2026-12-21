@@ -49,10 +49,12 @@ Bring up a local stack — Control, an egress worker, and NATS — with:
 make -C server dev
 ```
 
-Send your first request through the REST API:
+Send your first request through the REST API. The local stack sets the
+development token `local-dev-token`, so send it as a bearer token:
 
 ```sh
 curl -sS -H "Content-Type: application/json" \
+  -H "Authorization: Bearer local-dev-token" \
   -d '{"method":"GET","url":"https://example.com"}' \
   http://localhost:8080/api/v1/requests
 ```
@@ -61,7 +63,7 @@ The same request from the bundled CLI:
 
 ```sh
 go build -o straw ./server/cmd/straw
-./straw request --url https://example.com --timeout-ms 15000
+STRAW_AUTH_TOKEN=local-dev-token ./straw request --url https://example.com --timeout-ms 15000
 ```
 
 Control listens on `:8080` for the request API and `:9090` for health,
@@ -70,9 +72,8 @@ takes the stack back down. The `server/deploy/` tree holds the local, CI,
 production, and monitoring configurations; `server/examples/` holds runnable
 curl, CLI, and Go examples.
 
-The local stack sets no `STRAW_AUTH_TOKEN`, so requests above are
-unauthenticated. Production requires the token; see
-[SECURITY.md](SECURITY.md).
+Control requires a deployment token at startup and has no unauthenticated
+mode. See [SECURITY.md](SECURITY.md) for the identity and scope model.
 
 ## Configuration
 
@@ -86,7 +87,8 @@ with `-config` and mounted at `/etc/straw/control.json` or
   `server/deploy/production/egress.json`.
 
 Secrets are referenced by environment variable name, never stored in the
-config file: `STRAW_AUTH_TOKEN` for the request API and
+config file: `STRAW_AUTH_TOKEN` for the request API, `STRAW_ADMIN_TOKEN`
+when runtime administration is enabled, and
 `STRAW_NATS_USER` / `STRAW_NATS_PASSWORD` for NATS. See
 [docs/architecture.md](docs/architecture.md) for what each section does,
 and the wire contract in [`proto/`](proto/).

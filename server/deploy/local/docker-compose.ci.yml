@@ -18,6 +18,8 @@ services:
     build:
       context: ../../..
       dockerfile: server/deploy/ci/Dockerfile.control
+    environment:
+      STRAW_AUTH_TOKEN: local-dev-token
     ports:
       - "${STRAW_CONTROL_API_PORT:-8080}:8080"
       - "${STRAW_CONTROL_METRICS_PORT:-9090}:9090"

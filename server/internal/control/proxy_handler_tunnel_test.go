@@ -38,7 +38,7 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 
 		return SuccessResponse{Status: http.StatusOK}, nil
 	}}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://"+proxyTestAuthority, nil)
 	req.Host = proxyTestAuthority
 	req.Header.Set("Proxy-Authorization", "Bearer secret")

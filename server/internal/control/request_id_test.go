@@ -16,9 +16,9 @@ func TestRequestIDsAreUnique128BitHexValuesAcrossHandlers(t *testing.T) {
 
 	pattern := regexp.MustCompile(`^req_[0-9a-f]{32}$`)
 	seen := make(map[string]struct{}, 128)
-	requestHandler := testRequestHandler(t, 1024, 1000, NewDeploymentAuthenticator("secret"), &receiptDispatcherStub{}, NewConfigCache(config.NewSnapshot(1)), nil)
+	requestHandler := testRequestHandler(t, 1024, 1000, mustDeploymentAuthenticator(t, "secret"), &receiptDispatcherStub{}, NewConfigCache(config.NewSnapshot(1)), nil)
 	proxyDispatcher := &proxyDispatcherStub{}
-	proxyHandler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), proxyDispatcher, proxyDispatcher)
+	proxyHandler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), proxyDispatcher, proxyDispatcher)
 
 	for range 64 {
 		apiRecorder := httptest.NewRecorder()

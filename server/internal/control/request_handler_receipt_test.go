@@ -41,8 +41,9 @@ func TestRequestHandlerPreparesAndConsumesReceipt(t *testing.T) {
 	t.Parallel()
 	preparer := &receiptPreparerStub{expectedSizeBytes: 9}
 	dispatcher := &receiptDispatcherStub{}
-	handler := testRequestHandler(t, 4, 5000, NewDeploymentAuthenticator(""), dispatcher, NewConfigCache(config.NewSnapshot(1)), preparer)
+	handler := testRequestHandler(t, 4, 5000, mustDeploymentAuthenticator(t, "secret"), dispatcher, NewConfigCache(config.NewSnapshot(1)), preparer)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/requests", strings.NewReader(`{"method":"POST","url":"https://example.com","body":{"mode":"receipt","receipt_id":"rcpt_1"}}`))
+	req.Header.Set("Authorization", "Bearer secret")
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK || !dispatcher.sawRef || !preparer.finished || !preparer.consumed {
@@ -64,7 +65,7 @@ func TestRequestHandlerReceiptSizeRange(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			request := &ValidatedRequest{BodyReceiptID: "rcpt_1"}
-			handler := testRequestHandler(t, 4, 5000, NewDeploymentAuthenticator(""), &receiptDispatcherStub{}, NewConfigCache(config.NewSnapshot(1)), &receiptPreparerStub{expectedSizeBytes: tt.size})
+			handler := testRequestHandler(t, 4, 5000, mustDeploymentAuthenticator(t, "secret"), &receiptDispatcherStub{}, NewConfigCache(config.NewSnapshot(1)), &receiptPreparerStub{expectedSizeBytes: tt.size})
 
 			pipelineError := handler.prepareReceipt(context.Background(), "req_1", request)
 			if tt.wantError {

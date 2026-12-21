@@ -55,6 +55,31 @@ func TestAdminHandlerRequiresDedicatedBearerAndIfMatch(t *testing.T) {
 	}
 }
 
+func TestAdminHandlerRejectsDeploymentScopeToken(t *testing.T) {
+	t.Parallel()
+	admin := newTestAdmin(t).admin
+	auth, err := NewDeploymentAndAdminAuthenticator("deployment-secret", "admin-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	NewAdminHandler(admin, auth).Register(mux)
+
+	for _, header := range []string{"Bearer deployment-secret", "Bearer admin-secret"} {
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/api/v1/admin/config", nil)
+		req.Header.Set("Authorization", header)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		want := http.StatusUnauthorized
+		if header == "Bearer admin-secret" {
+			want = http.StatusOK
+		}
+		if rec.Code != want {
+			t.Fatalf("Authorization %q: code = %d, want %d", header, rec.Code, want)
+		}
+	}
+}
+
 func TestAdminHandlerRejectsTrailingJSONWithCommonErrorEnvelope(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)

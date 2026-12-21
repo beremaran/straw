@@ -42,15 +42,26 @@ expose NATS or the metrics port publicly.
 
 ## Authentication
 
-The request API uses a single deployment bearer token, read from the
-`STRAW_AUTH_TOKEN` environment variable. Clients send it as
-`Authorization: Bearer <token>` (or `Proxy-Authorization` for the proxy
-ingress). Control compares the token in constant time against a stored
-hash. If `STRAW_AUTH_TOKEN` is unset, Control logs a warning and serves
-the request API without authentication; the local development stack relies
-on this, and the production Compose file requires the variable to be set.
-This is a deployment-wide credential, not a per-client identity. Scoped
-identities are tracked separately.
+Control uses two distinct bearer identities, each read from an environment
+variable and compared in constant time against a stored hash. The
+deployment identity (`STRAW_AUTH_TOKEN`) has the `deployment` scope and is
+the only identity accepted by the request API, the proxy ingress, and
+receipts. The admin identity (the variable named by
+`control.runtime_admin.token_env`, default `STRAW_ADMIN_TOKEN`) has the
+`admin` scope and is the only identity accepted by `/api/v1/admin/*`. A
+token presented outside its scope is rejected the same way as a wrong
+token. Startup fails when a required token is empty or blank, including
+when runtime administration is enabled and its admin token is missing, so
+there is no unauthenticated mode. The credential set is built once at
+startup, so rotating a token requires restarting Control. The local
+development stacks set the fixed development token `local-dev-token`; do
+not reuse it outside local development.
+
+Control does not rate-limit or enforce quotas. The recorded decision is
+that Control is trusted-network-only: bind it to loopback (as the
+production Compose file does) or place it behind a trusted reverse proxy
+that enforces rate limits. Do not expose Control directly to untrusted
+clients.
 
 ## Destination policy
 

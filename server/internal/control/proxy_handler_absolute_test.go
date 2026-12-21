@@ -12,7 +12,7 @@ func TestProxyHandlerDispatchesAbsoluteFormHTTP(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "http://example.com/path?q=1", bytes.NewBufferString("payload"))
 	req.Header.Set("Proxy-Authorization", "Bearer secret")
 	req.Header.Set("Authorization", "Bearer destination-token")

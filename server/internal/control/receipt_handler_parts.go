@@ -68,7 +68,7 @@ func (h *ReceiptHandler) assignedObject(w http.ResponseWriter, r *http.Request) 
 }
 
 func (h *ReceiptHandler) deployment(w http.ResponseWriter, r *http.Request) (string, bool) {
-	_, err := h.auth.Authenticate(r.Header.Get("Authorization"))
+	_, err := h.auth.AuthenticateScoped(r.Header.Get("Authorization"), ScopeDeployment)
 	if err != nil {
 		writeAPIError(w, http.StatusUnauthorized, "receipt_error", "invalid deployment token")
 

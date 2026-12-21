@@ -19,7 +19,7 @@ func TestProxyHandlerRejectsMalformedAndOversizedRoutingHintsAfterAuthentication
 	} {
 		t.Run(name, func(t *testing.T) {
 			dispatcher := &proxyDispatcherStub{}
-			handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+			handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 			req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 			req.Header.Set("Proxy-Authorization", "Bearer secret")
 			switch name {
@@ -46,7 +46,7 @@ func TestProxyHandlerRequiresProxyAuthorization(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	rec := httptest.NewRecorder()
 
 	handler.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil))
@@ -63,7 +63,7 @@ func TestProxyHandlerAuthenticatesBeforeParsingRoutingHints(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 	req.Header.Set("X-Straw-Route-Country", "not-a-country")
 	req.Header.Set("Proxy-Authorization", "Bearer wrong")
@@ -80,7 +80,7 @@ func TestProxyHandlerWrapSelectsIngressBeforeAPIPathRouting(t *testing.T) {
 	t.Parallel()
 
 	dispatcher := &proxyDispatcherStub{}
-	proxy := testProxyHandler(t, 1024, NewDeploymentAuthenticator(""), dispatcher, dispatcher)
+	proxy := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	apiCalled := false
 	wrapped := proxy.Wrap(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		apiCalled = true
@@ -88,6 +88,7 @@ func TestProxyHandlerWrapSelectsIngressBeforeAPIPathRouting(t *testing.T) {
 	}))
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "http://destination.test/api/v1/requests", nil)
+	req.Header.Set("Proxy-Authorization", "Bearer secret")
 
 	wrapped.ServeHTTP(rec, req)
 

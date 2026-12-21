@@ -26,7 +26,7 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
-	handler, err := NewReceiptHandler(service, NewDeploymentAuthenticator(""))
+	handler, err := NewReceiptHandler(service, mustDeploymentAuthenticator(t, "secret"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,6 +95,7 @@ func TestReceiptHandlerLifecycleAndSignedObjectBoundary(t *testing.T) {
 func performReceiptRequest(t *testing.T, handler http.Handler, method, target string, body io.Reader, size int64) *httptest.ResponseRecorder {
 	t.Helper()
 	req := httptest.NewRequestWithContext(context.Background(), method, target, body)
+	req.Header.Set("Authorization", "Bearer secret")
 	if size >= 0 {
 		req.ContentLength = size
 		req.Header.Set("Content-Length", strconv.FormatInt(size, 10))

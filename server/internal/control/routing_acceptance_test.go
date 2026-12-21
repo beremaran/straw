@@ -72,7 +72,7 @@ func TestIngressAdaptersProduceEquivalentAssignments(t *testing.T) {
 	workers := testRoutingCandidates{routingSharedPoolID: {candidate}}
 	routing := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 	dispatcher := &ingressRouteAcceptanceDispatcher{routing: routing, snapshot: snapshot}
-	auth := NewDeploymentAuthenticator("secret")
+	auth := mustDeploymentAuthenticator(t, "secret")
 
 	rest := testRequestHandler(t, 1<<20, 5000, auth, dispatcher, NewConfigCache(snapshot), nil)
 	restRequest := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/requests", bytes.NewBufferString(`{"method":"GET","url":"https://example.com/","routing":{"tags":["residential"],"country":"au","region":"ap-southeast-2","ip_type":"residential","sticky_session_id":"checkout-42"}}`))

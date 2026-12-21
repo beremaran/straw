@@ -89,9 +89,12 @@ metrics_url="http://${host_ip}:${STRAW_CONTROL_METRICS_PORT}"
 
 wait_for 60 "an egress worker to register with control" worker_available
 
+export STRAW_AUTH_TOKEN=local-dev-token
+
 rest=$(curl -sS --max-time 60 -w $'\n%{http_code}' \
   -X POST "$api_url/api/v1/requests" \
   -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer ${STRAW_AUTH_TOKEN}" \
   -d '{"method":"GET","url":"https://example.com"}') ||
   fail "REST request: curl failed against $api_url/api/v1/requests"
 code=${rest##*$'\n'}
@@ -103,13 +106,13 @@ status=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' <<<
 echo "REST request: 200 (destination status $status)"
 
 code=$(curl -sS --max-time 60 --proxy "http://${host_ip}:${STRAW_CONTROL_API_PORT}" \
+  -H "Proxy-Authorization: Bearer ${STRAW_AUTH_TOKEN}" \
   -o /dev/null -w '%{http_code}' https://example.com) ||
   fail "forward proxy: curl failed through $api_url"
 [[ $code == 200 ]] || fail "forward proxy (CONNECT): HTTP $code, want 200"
 echo "forward proxy: 200"
 
 export STRAW_BASE_URL="http://${host_ip}:${STRAW_CONTROL_API_PORT}"
-unset STRAW_AUTH_TOKEN
 server/examples/curl/request.sh || fail "curl example: server/examples/curl/request.sh"
 server/examples/cli/request.sh || fail "cli example: server/examples/cli/request.sh"
 echo "shipped examples: curl and cli passed"

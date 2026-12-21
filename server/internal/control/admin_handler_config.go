@@ -15,7 +15,7 @@ func (h *AdminHandler) authorized(w http.ResponseWriter, r *http.Request) (Ident
 		return Identity{}, false
 	}
 
-	identity, err := h.auth.Authenticate(r.Header.Get("Authorization"))
+	identity, err := h.auth.AuthenticateScoped(r.Header.Get("Authorization"), ScopeAdmin)
 	if err != nil {
 		writeAPIError(w, http.StatusUnauthorized, "admin_auth_required", "admin_auth_required")
 

@@ -79,15 +79,10 @@ func setupSharedRuntimeState(ctx context.Context, cfg config.ControlConfig, nats
 	return state, instanceID, nil
 }
 
-func setupRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, inflight *control.InFlightRegistry, mux *http.ServeMux) error {
+func setupRuntimeAdmin(ctx context.Context, cfg config.ControlConfig, natsConn *natsx.Connection, configCache *control.ConfigCache, registry *control.WorkerRegistry, inflight *control.InFlightRegistry, mux *http.ServeMux, adminAuth *control.Authenticator) error {
 	store, err := control.NewNATSConfigStore(natsConn.Conn, cfg.RuntimeAdmin.Bucket, cfg.RuntimeAdmin.HistoryLimit, configCache.Snapshot())
 	if err != nil {
 		return fmt.Errorf("setup runtime configuration: %w", err)
-	}
-
-	adminAuth, err := control.NewAdminAuthenticator(os.Getenv(cfg.RuntimeAdmin.TokenEnv))
-	if err != nil {
-		return fmt.Errorf("setup runtime administration authorization: %w", err)
 	}
 
 	admin, err := control.NewAdminService(store, configCache, registry, inflight, natsConn)

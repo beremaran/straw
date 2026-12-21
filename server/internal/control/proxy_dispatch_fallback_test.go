@@ -39,7 +39,7 @@ func TestProxyHTTPAssignmentFallbackPreservesHintsAndStickySelection(t *testing.
 	conn, dispatcher, attempts := newProxyDispatchE2E(t, false, IngressTypeHTTPProxy)
 	defer conn.Close()
 
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	request := func() *httptest.ResponseRecorder {
 		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 		req.Header.Set("Proxy-Authorization", "Bearer secret")
@@ -72,7 +72,7 @@ func TestProxyHTTPNeverFallsBackAfterResponseBytes(t *testing.T) {
 	conn, dispatcher, attempts := newProxyDispatchE2E(t, true, IngressTypeHTTPProxy)
 	defer conn.Close()
 
-	handler := testProxyHandler(t, 1024, NewDeploymentAuthenticator("secret"), dispatcher, dispatcher)
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
 	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "http://example.com/", nil)
 	req.Header.Set("Proxy-Authorization", "Bearer secret")
 	req.Header.Set("X-Straw-Route-Country", "AU")
