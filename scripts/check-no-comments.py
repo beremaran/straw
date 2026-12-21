@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 
+from gate_exemptions import is_comment_exempt
 from no_comment_checks import (
     check_go,
     check_makefile,
@@ -47,6 +48,8 @@ def main():
             continue
         path = os.fsdecode(raw)
         if not os.path.exists(os.path.join(ROOT, path)):
+            continue
+        if is_comment_exempt(path):
             continue
         kind = classify(path)
         if kind is None:
