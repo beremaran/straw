@@ -1,12 +1,20 @@
 BINDINGS := bindings/go bindings/python
 LIBRARIES := proto bindings/go bindings/python sdks/go sdks/python
 PROFILE_CATALOG := server/internal/egress/profilecatalog
+FIXTURE_COPIES := sdks/go/egress/testdata
 
-.PHONY: generate check-generated profilecatalog no-comments file-length shell-lint python-lint lock-check check-libraries published-deps-check check
+.PHONY: generate fixtures check-generated profilecatalog no-comments file-length shell-lint python-lint lock-check check-libraries published-deps-check check
 
 generate:
 	for b in $(BINDINGS); do $(MAKE) -C $$b generate || exit 1; done
+	$(MAKE) fixtures
 	$(MAKE) profilecatalog
+
+fixtures:
+	@mkdir -p bindings/go/straw/v1/testdata bindings/python/tests/fixtures sdks/go/egress/testdata
+	@cp proto/conformance/fixtures/v1/envelope.json proto/conformance/fixtures/v1/streaming.json bindings/go/straw/v1/testdata/
+	@cp proto/conformance/fixtures/v1/envelope.json proto/conformance/fixtures/v1/streaming.json bindings/python/tests/fixtures/
+	@cp proto/conformance/fixtures/v1/streaming.json sdks/go/egress/testdata/
 
 profilecatalog:
 	cd server && go run ./cmd/profilecatalog generate -data internal/egress/profilecatalog/data -out internal/egress/profilecatalog
@@ -14,10 +22,10 @@ profilecatalog:
 check-generated:
 	@before=$$(git stash create 2>/dev/null); \
 	before=$${before:-HEAD}; \
-	pre_untracked=$$(git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG)); \
+	pre_untracked=$$(git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG) $(FIXTURE_COPIES)); \
 	$(MAKE) generate || exit 1; \
-	drift=$$( { git diff --name-only "$$before" -- $(BINDINGS) $(PROFILE_CATALOG); \
-		git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG) | while IFS= read -r f; do \
+	drift=$$( { git diff --name-only "$$before" -- $(BINDINGS) $(PROFILE_CATALOG) $(FIXTURE_COPIES); \
+		git ls-files --others --exclude-standard -- $(BINDINGS) $(PROFILE_CATALOG) $(FIXTURE_COPIES) | while IFS= read -r f; do \
 			printf '%s\n' "$$pre_untracked" | grep -qxF -- "$$f" || printf '%s\n' "$$f"; \
 		done; } | LC_ALL=C sort -u | sed '/^$$/d'); \
 	if [ -n "$$drift" ]; then \

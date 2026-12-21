@@ -1,27 +1,87 @@
-"""Pins the reserved numbers and names in the straw.v1 proto files against the generated Python bindings.
+"""Pins the generated Python bindings against the straw.v1 contract.
 
-The expectations are parsed out of the proto sources, so adding or removing a ``reserved`` statement is
-covered without updating this module. The comparison is bidirectional: every reservation declared in the
-proto sources must appear in the generated descriptors, and every reservation carried by the generated
-descriptors must be declared in the proto sources.
+Reservation expectations are declared as data and compared with the
+reservations carried by the generated file descriptors. The proto sources
+are not parsed here: keeping the generated bindings fresh is the job of
+``make check-generated``, and comparing the proto sources with the
+generated descriptors is the job of the Go reservation check.
 """
 
 import unittest
-from pathlib import Path
 
 from google.protobuf import descriptor_pb2
 
 from straw_protos.straw.v1 import control_pb2, enums_pb2, straw_pb2
 
-from contract_proto_parser import parse_proto_reservations
-
-REPO_ROOT = Path(__file__).parents[3]
-PROTO_DIR = REPO_ROOT / "proto" / "straw" / "v1"
-GO_WORK = REPO_ROOT / "go.work"
-
-
-def proto_sources():
-    return sorted(path.read_text() for path in PROTO_DIR.glob("*.proto"))
+EXPECTED_RESERVATIONS = {
+    "AssignAck": {"numbers": {2}, "names": {"error"}},
+    "AssignAckCode": {"numbers": {5}, "names": {"ASSIGN_ACK_REJECTED_AUTH_SCOPE"}},
+    "AssignRequest": {
+        "numbers": {2, 4, 5, 6, 7, 8, 9, 10, 13, 14},
+        "names": {
+            "attempt",
+            "deadline_unix_ms",
+            "max_inflight_download_bytes",
+            "max_inflight_upload_bytes",
+            "policy_version",
+            "replayable",
+            "selected_executor_id",
+            "selected_pool_id",
+            "selected_route_id",
+            "stable_egress_identity",
+        },
+    },
+    "BodyRefFrame": {"numbers": {2}, "names": {"direct_stream"}},
+    "DestinationPolicy": {
+        "numbers": {10, 11, 12},
+        "names": {"policy_version", "redirect_policy", "sni_host_mismatch_policy"},
+    },
+    "DestinationResolutionMode": {"numbers": set(), "names": {"DESTINATION_RESOLUTION_PROVIDER_ADAPTER"}},
+    "EndFrame": {"numbers": {1}, "names": {"success"}},
+    "Envelope": {"numbers": {8, 27}, "names": {"log_event", "trace_context"}},
+    "ErrorCode": {
+        "numbers": {2, 3, 4, 5},
+        "names": {
+            "ERROR_CODE_INSUFFICIENT_PERMISSIONS",
+            "ERROR_CODE_QUOTA_EXHAUSTED",
+            "ERROR_CODE_RATE_LIMIT_EXCEEDED",
+            "ERROR_CODE_TENANT_NOT_FOUND",
+        },
+    },
+    "ErrorFrame": {"numbers": {2, 4, 5}, "names": {"category", "retry_after_ms", "retryable"}},
+    "HeartbeatAck": {"numbers": {1, 2}, "names": {"error", "ok"}},
+    "HeartbeatRequest": {"numbers": {4, 8, 10}, "names": {"queue_depth", "reason", "worker_timestamp_ms"}},
+    "OutboundStartFrame": {"numbers": {4, 5}, "names": {"attempt", "worker_timestamp_ms"}},
+    "RegisterAck": {"numbers": {1, 2, 3}, "names": {"error", "ok", "session_id"}},
+    "RegisterRequest": {
+        "numbers": {3, 4, 5, 6, 7, 14, 17, 18},
+        "names": {
+            "credential_id",
+            "issued_at_unix_ms",
+            "nonce",
+            "protocol_major",
+            "protocol_minor",
+            "signed_token",
+            "software_version",
+            "stable_egress_identity",
+        },
+    },
+    "RequestStart": {
+        "numbers": {1, 5, 6, 8, 10, 13, 15},
+        "names": {
+            "deadline_unix_ms",
+            "mode",
+            "payload_capture_decision",
+            "policy_version",
+            "redirect_policy",
+            "routing_metadata",
+            "selected_route_id",
+        },
+    },
+    "RuntimeConfigAck": {"numbers": {3}, "names": {"status"}},
+    "StreamFrame": {"numbers": {2}, "names": {"attempt"}},
+    "WorkerHealth": {"numbers": {2, 3}, "names": {"WORKER_HEALTH_DEGRADED", "WORKER_HEALTH_UNHEALTHY"}},
+}
 
 
 def descriptor_reservations():
@@ -58,42 +118,24 @@ def descriptor_reservations():
 
 
 class ReservationContractTests(unittest.TestCase):
-    def test_every_reservation_matches_generated_descriptor(self):
-        if not PROTO_DIR.is_dir():
-            if not GO_WORK.is_file():
-                self.skipTest("canonical proto sources are available only in the monorepo checkout")
-            self.fail("the proto directory is missing from the monorepo checkout")
-
-        wanted = {}
-        for source in proto_sources():
-            for path, entry in parse_proto_reservations(source).items():
-                merged = wanted.setdefault(path, {"numbers": set(), "names": set()})
-                merged["numbers"].update(entry["numbers"])
-                merged["names"].update(entry["names"])
+    def test_reservations_match_generated_descriptors(self):
         got = descriptor_reservations()
-        self.assertTrue(wanted, "parsed no reserved statements from the proto sources")
-
-        for path in sorted(wanted):
-            want_set = wanted[path]
-            got_set = got.get(path)
-            if got_set is None:
-                self.fail(
-                    f"{path} declares reservations in the proto sources that the generated descriptor does not carry"
-                )
-                continue
+        self.assertEqual(
+            set(got),
+            set(EXPECTED_RESERVATIONS),
+            "reservation scopes in the generated descriptors differ from the pinned set",
+        )
+        for path in sorted(EXPECTED_RESERVATIONS):
             self.assertEqual(
-                want_set["numbers"],
-                got_set["numbers"],
-                f"{path}: reserved numbers differ between the proto sources and the generated descriptor",
+                got[path]["numbers"],
+                EXPECTED_RESERVATIONS[path]["numbers"],
+                f"{path}: reserved numbers differ from the pinned set",
             )
             self.assertEqual(
-                want_set["names"],
-                got_set["names"],
-                f"{path}: reserved names differ between the proto sources and the generated descriptor",
+                got[path]["names"],
+                EXPECTED_RESERVATIONS[path]["names"],
+                f"{path}: reserved names differ from the pinned set",
             )
-
-        for path in sorted(set(got) - set(wanted)):
-            self.fail(f"{path} carries reservations in the generated descriptor that the proto sources do not declare")
 
     def test_consumed_field_numbers_are_pinned(self):
         assign_request = control_pb2.AssignRequest.DESCRIPTOR.fields_by_name
