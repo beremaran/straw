@@ -47,7 +47,7 @@ func BenchmarkDispatchToAssignment(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		route := dispatcher.route(context.Background(), in, cached)
+		route := dispatcher.route(context.Background(), in, cached, dispatcher.opts.Workers)
 		if !route.OK {
 			b.Fatalf("route() = %+v, want OK", route)
 		}

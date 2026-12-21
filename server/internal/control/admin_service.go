@@ -50,7 +50,7 @@ func (s *AdminService) Update(expectedRevision uint64, snapshot config.Snapshot,
 		return ConfigRecord{}, fmt.Errorf("save runtime configuration update: %w", err)
 	}
 
-	s.activatePreparedIfNewer(prepared)
+	s.activateIfNewer(prepared)
 
 	return record, nil
 }

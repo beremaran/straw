@@ -81,14 +81,6 @@ func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []straw
 	return operations
 }
 
-func (s *cachedSnapshot) Rules() []RoutingRule {
-	return s.routingRules
-}
-
-func (s *cachedSnapshot) PoolPolicy(poolID string) PoolPolicy {
-	return s.poolPolicies[poolID]
-}
-
 func matchFromSnapshot(m config.MatchConditions) MatchConditions {
 	return MatchConditions{
 		Tags:        append([]string(nil), m.Tags...),

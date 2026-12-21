@@ -163,7 +163,7 @@ func TestRouterEnforcesPoolEnabledTypeTagsAndCapabilities(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{tt.policy}), tt.candidates, NewStickyStore(nil), nil, nil)
+			router := NewRouter([]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{tt.policy}), tt.candidates, NewStickyStore(nil), nil, nil)
 			outcome := router.Evaluate(context.Background(), tt.request)
 			if tt.wantError != 0 {
 				if outcome.ErrorCode != tt.wantError {

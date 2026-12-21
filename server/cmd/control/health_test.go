@@ -11,6 +11,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/beremaran/straw/server/internal/cmdshared"
 	"github.com/beremaran/straw/server/internal/control"
 )
 
@@ -18,7 +19,7 @@ func TestHealthzAlwaysOK(t *testing.T) {
 	t.Parallel()
 
 	ready := &atomic.Bool{}
-	mux := newMetricsMux(ready, prometheus.NewRegistry())
+	mux := cmdshared.HealthMux(ready, prometheus.NewRegistry(), nil)
 
 	for _, r := range []bool{true, false} {
 		ready.Store(r)
@@ -36,7 +37,7 @@ func TestReadyzReflectsReadiness(t *testing.T) {
 	t.Parallel()
 
 	ready := &atomic.Bool{}
-	mux := newMetricsMux(ready, prometheus.NewRegistry())
+	mux := cmdshared.HealthMux(ready, prometheus.NewRegistry(), nil)
 
 	ready.Store(true)
 	rec := httptest.NewRecorder()
@@ -59,7 +60,7 @@ func TestReadyzReflectsSharedState(t *testing.T) {
 	ready.Store(true)
 	sharedReady := &atomic.Bool{}
 	sharedReady.Store(false)
-	mux := newMetricsMuxWithCheck(ready, prometheus.NewRegistry(), func(context.Context) bool { return sharedReady.Load() })
+	mux := cmdshared.HealthMux(ready, prometheus.NewRegistry(), func(context.Context) bool { return sharedReady.Load() })
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/readyz", nil))
 	if rec.Code != http.StatusServiceUnavailable {
@@ -81,7 +82,7 @@ func TestMetricsServesRegisteredSeries(t *testing.T) {
 
 	metrics.IncActiveRequests()
 
-	mux := newMetricsMux(&atomic.Bool{}, reg)
+	mux := cmdshared.HealthMux(&atomic.Bool{}, reg, nil)
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/metrics", nil))

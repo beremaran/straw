@@ -2,25 +2,14 @@ package control
 
 import (
 	"context"
-	"sync"
 	"testing"
 )
 
-type StaticRuleProvider struct {
-	mu    sync.Mutex
-	rules []RoutingRule
-}
-
-func NewStaticRuleProvider(rules []RoutingRule) *StaticRuleProvider {
-	return &StaticRuleProvider{rules: append([]RoutingRule(nil), rules...)}
-}
-
-func (p *StaticRuleProvider) Rules() []RoutingRule {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	out := make([]RoutingRule, len(p.rules))
-	copy(out, p.rules)
+func poolPolicyMap(policies []PoolPolicy) map[string]PoolPolicy {
+	out := make(map[string]PoolPolicy, len(policies))
+	for _, policy := range policies {
+		out[policy.PoolID] = policy
+	}
 
 	return out
 }
@@ -70,8 +59,8 @@ func testRouter(rules []RoutingRule, candidates testRoutingCandidates) *Router {
 	}
 
 	return NewRouter(
-		NewStaticRuleProvider(rules),
-		NewStaticPoolPolicyProvider(policies),
+		rules,
+		poolPolicyMap(policies),
 		candidates,
 		NewStickyStore(nil),
 		nil,

@@ -64,6 +64,7 @@ linters:
             - pkg: github.com/beremaran/straw/server/internal
               desc: follow the server package dependency direction
           allow:
+            - github.com/beremaran/straw/server/internal/cmdshared
             - github.com/beremaran/straw/server/internal/config
             - github.com/beremaran/straw/server/internal/control
             - github.com/beremaran/straw/server/internal/fingerprint
@@ -76,6 +77,7 @@ linters:
           files: ["**/server/cmd/egress/*.go", "!**/server/cmd/egress/*_test.go"]
           deny: *server-internal-deny
           allow:
+            - github.com/beremaran/straw/server/internal/cmdshared
             - github.com/beremaran/straw/server/internal/egress
             - github.com/beremaran/straw/server/internal/config
             - github.com/beremaran/straw/server/internal/logging

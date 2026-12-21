@@ -81,7 +81,7 @@ func TestRouterRoundRobinTieBreakerIsSharedAcrossRequests(t *testing.T) {
 	rule := RoutingRule{ID: "rr-route", Enabled: true, TargetPoolID: routingPoolID}
 	policy := PoolPolicy{PoolID: routingPoolID, Enabled: true}
 	candidates := testRoutingCandidates{routingPoolID: {routingCandidate(workerA), routingCandidate(workerB)}}
-	router := NewRouter(NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}), candidates, NewStickyStore(nil), nil, nil)
+	router := NewRouter([]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}), candidates, NewStickyStore(nil), nil, nil)
 
 	first := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	second := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})

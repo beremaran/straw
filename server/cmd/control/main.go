@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,22 +15,19 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/cmdshared"
 	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/logging"
 	"github.com/beremaran/straw/server/internal/natsx"
 )
 
 const (
-	readHeaderTimeout       = 5 * time.Second
-	shutdownGrace           = 5 * time.Second
-	healthcheckProbeTimeout = 2 * time.Second
-	serverCount             = 2
+	readHeaderTimeout = 5 * time.Second
+	shutdownGrace     = 5 * time.Second
+	serverCount       = 2
 )
 
-var (
-	errHealthcheckNotReady       = errors.New("healthcheck probe returned non-2xx status")
-	errShutdownTimeoutOutOfRange = errors.New("shutdown request timeout exceeds the time.Duration range")
-)
+var errShutdownTimeoutOutOfRange = errors.New("shutdown request timeout exceeds the time.Duration range")
 
 func main() {
 	slog.SetDefault(logging.New("control"))
@@ -50,7 +46,7 @@ func run() error {
 	}
 
 	if healthcheck {
-		return runHealthcheck(cfg)
+		return cmdshared.RunHealthcheck(cfg.Server.MetricsPort)
 	}
 
 	err = sdkegress.ValidateServers(cfg.NATS.Servers)
@@ -90,46 +86,18 @@ func run() error {
 }
 
 func loadControlConfig() (config.ControlConfig, bool, error) {
-	configPath := flag.String("config", "", "path to the control config file")
-	healthcheck := flag.Bool("healthcheck", false, "probe the local readiness endpoint")
+	configPath, healthcheck := cmdshared.ParseFlags()
 
-	flag.Parse()
-
-	if *configPath == "" {
-		return config.DefaultControl(), *healthcheck, nil
+	if configPath == "" {
+		return config.DefaultControl(), healthcheck, nil
 	}
 
-	cfg, err := config.LoadControl(*configPath)
+	cfg, err := config.LoadControl(configPath)
 	if err != nil {
-		return config.ControlConfig{}, false, fmt.Errorf("read %s: %w", *configPath, err)
+		return config.ControlConfig{}, false, fmt.Errorf("read %s: %w", configPath, err)
 	}
 
-	return cfg, *healthcheck, nil
-}
-
-func runHealthcheck(cfg config.ControlConfig) error {
-	url := fmt.Sprintf("http://127.0.0.1:%d/readyz", cfg.Server.MetricsPort)
-
-	ctx, cancel := context.WithTimeout(context.Background(), healthcheckProbeTimeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return fmt.Errorf("build healthcheck request: %w", err)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("healthcheck probe %s: %w", url, err)
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("%w: %s status %d", errHealthcheckNotReady, url, resp.StatusCode)
-	}
-
-	return nil
+	return cfg, healthcheck, nil
 }
 
 func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Handler, reg *prometheus.Registry, extraReady func(context.Context) bool) error {
@@ -143,7 +111,7 @@ func serveDeployment(ctx context.Context, cfg config.ControlConfig, api http.Han
 	}
 	metricsServer := &http.Server{
 		Addr:              fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.MetricsPort),
-		Handler:           newMetricsMuxWithCheck(ready, reg, extraReady),
+		Handler:           cmdshared.HealthMux(ready, reg, extraReady),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}
 

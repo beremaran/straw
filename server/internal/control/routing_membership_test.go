@@ -38,16 +38,16 @@ func TestRouterUsesRegisteredMembershipAcrossMultiplePools(t *testing.T) {
 	register("residential-worker", &strawpb.RegisterRequest_PoolRef{PoolId: routingIPType})
 	register("default-worker", &strawpb.RegisterRequest_PoolRef{PoolId: config.DefaultPoolID})
 
-	rules := NewStaticRuleProvider([]RoutingRule{
+	rules := []RoutingRule{
 		{ID: routingIPType, Enabled: true, TargetPoolID: routingIPType},
 		{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID},
-	})
-	router := NewRouter(rules, NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	}
+	router := NewRouter(rules, poolPolicyMap(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
 
 	if outcome := router.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); !outcome.OK || outcome.WorkerID != "residential-worker" {
 		t.Fatalf("residential route = %+v", outcome)
 	}
-	disabledRouter := NewRouter(NewStaticRuleProvider([]RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}), NewStaticPoolPolicyProvider(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
+	disabledRouter := NewRouter([]RoutingRule{{ID: disabledPoolID, Enabled: true, TargetPoolID: disabledPoolID}}, poolPolicyMap(poolPoliciesFromSnapshot(snapshot.ExecutorPools)), registry, NewStickyStore(nil), nil, nil)
 	if outcome := disabledRouter.Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST}); outcome.OK {
 		t.Fatalf("disabled route unexpectedly selected worker: %+v", outcome)
 	}
@@ -88,7 +88,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 			}
 		}
 		router := NewRouter(
-			NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
+			[]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}),
 			testRoutingCandidates{routingPoolID: {stale, old, matching}}, store, nil, nil,
 		)
 		outcome := router.Evaluate(context.Background(), request)
@@ -103,7 +103,7 @@ func TestRouterFiltersProxyClaimsBeforeStickyAndCapacitySelection(t *testing.T) 
 	stale.AvailableCap = 0
 	old.AvailableCap = 0
 	withoutMatching := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}), NewStaticPoolPolicyProvider([]PoolPolicy{policy}),
+		[]RoutingRule{rule}, poolPolicyMap([]PoolPolicy{policy}),
 		testRoutingCandidates{routingPoolID: {stale, old}}, NewStickyStore(nil), nil, nil,
 	).Evaluate(context.Background(), RouteRequest{IngressType: IngressTypeREST})
 	if withoutMatching.ErrorCode != RouteUnavailable {
@@ -143,7 +143,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: workers, Sticky: NewStickyStore(nil)})
 		counts := make(map[string]int)
 		for range 30 {
-			outcome := dispatcher.route(context.Background(), in, prepared)
+			outcome := dispatcher.route(context.Background(), in, prepared, workers)
 			if !outcome.OK {
 				t.Fatalf("route outcome = %+v, want OK", outcome)
 			}
@@ -165,7 +165,7 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 		for range 3 {
 			wg.Go(func() {
 				for range 10 {
-					outcome := dispatcher.route(context.Background(), in, prepared)
+					outcome := dispatcher.route(context.Background(), in, prepared, workers)
 					if !outcome.OK {
 						t.Errorf("route outcome = %+v, want OK", outcome)
 

@@ -28,7 +28,12 @@ func (s *AdminService) SetupConfigInvalidation(conn rolloutSubscriber) error {
 			return
 		}
 
-		s.activateIfNewer(snapshot)
+		prepared, err := config.PrepareInjectionValues(snapshot)
+		if err != nil {
+			return
+		}
+
+		s.activateIfNewer(prepared)
 	})
 	if err != nil {
 		return fmt.Errorf("subscribe runtime configuration invalidation: %w", err)

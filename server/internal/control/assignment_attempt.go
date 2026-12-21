@@ -38,7 +38,7 @@ func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context,
 
 	d.opts.Workers.RecordFailure(outcome.route.WorkerID)
 
-	fallback := d.routeWithWorkers(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: outcome.route.WorkerID})
+	fallback := d.route(ctx, in, snapshot, excludeWorkers{base: d.opts.Workers, workerID: outcome.route.WorkerID})
 	if !fallback.OK {
 		return outcome
 	}

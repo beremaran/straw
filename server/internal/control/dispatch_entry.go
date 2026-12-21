@@ -74,7 +74,7 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	}
 
 	routeStart := time.Now()
-	route := d.route(ctx, in, snapshot)
+	route := d.route(ctx, in, snapshot, d.opts.Workers)
 	routeEnd := time.Now()
 	routingMs := millisSince(routeStart, routeEnd)
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))

@@ -1,6 +1,7 @@
-package main
+package cmdshared
 
 import (
+	"context"
 	"net/http"
 	"sync/atomic"
 
@@ -8,7 +9,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-func newHealthMux(ready *atomic.Bool, reg *prometheus.Registry) *http.ServeMux {
+func HealthMux(ready *atomic.Bool, reg *prometheus.Registry, extraReady func(context.Context) bool) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, _ *http.Request) {
@@ -16,8 +17,8 @@ func newHealthMux(ready *atomic.Bool, reg *prometheus.Registry) *http.ServeMux {
 		_, _ = w.Write([]byte("ok"))
 	})
 
-	mux.HandleFunc("/readyz", func(w http.ResponseWriter, _ *http.Request) {
-		if !ready.Load() {
+	mux.HandleFunc("/readyz", func(w http.ResponseWriter, r *http.Request) {
+		if !ready.Load() || extraReady != nil && !extraReady(r.Context()) {
 			http.Error(w, "not ready", http.StatusServiceUnavailable)
 
 			return

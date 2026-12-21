@@ -108,14 +108,10 @@ func missingRequestDispatcherDependencies(opts RequestDispatcherOptions) bool {
 	return opts.ConfigCache == nil || opts.Workers == nil || opts.NATS == nil || opts.InFlight == nil || opts.Metrics == nil
 }
 
-func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot) RouteOutcome {
-	return d.routeWithWorkers(ctx, in, snapshot, d.opts.Workers)
-}
-
-func (d *DefaultRequestDispatcher) routeWithWorkers(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
+func (d *DefaultRequestDispatcher) route(ctx context.Context, in DispatchInput, snapshot *cachedSnapshot, workers CandidateSource) RouteOutcome {
 	router := NewRouter(
-		snapshot,
-		snapshot,
+		snapshot.routingRules,
+		snapshot.poolPolicies,
 		workers,
 		d.opts.Sticky,
 		d.cursor,

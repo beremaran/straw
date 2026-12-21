@@ -13,19 +13,12 @@ func (s *AdminService) activate(snapshot config.Snapshot) {
 	s.activationMu.Lock()
 	defer s.activationMu.Unlock()
 
-	s.activateLocked(snapshot)
+	s.cache.Replace(snapshot)
+	s.workers.ApplySnapshot(snapshot)
+	s.publishCurrent()
 }
 
 func (s *AdminService) activateIfNewer(snapshot config.Snapshot) {
-	prepared, err := config.PrepareInjectionValues(snapshot)
-	if err != nil {
-		return
-	}
-
-	s.activatePreparedIfNewer(prepared)
-}
-
-func (s *AdminService) activatePreparedIfNewer(snapshot config.Snapshot) {
 	s.activationMu.Lock()
 	defer s.activationMu.Unlock()
 
@@ -33,13 +26,8 @@ func (s *AdminService) activatePreparedIfNewer(snapshot config.Snapshot) {
 		return
 	}
 
-	s.activateLocked(snapshot)
-}
-
-func (s *AdminService) activateLocked(snapshot config.Snapshot) {
 	s.cache.Replace(snapshot)
 	s.workers.ApplySnapshot(snapshot)
-
 	s.publishCurrent()
 }
 

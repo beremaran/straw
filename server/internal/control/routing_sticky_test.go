@@ -15,8 +15,8 @@ func TestRouterStickySelection(t *testing.T) {
 	}
 	rule := RoutingRule{ID: "sticky", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60}
 	router := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]RoutingRule{rule},
+		poolPolicyMap([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
 		testRoutingCandidates{routingPoolID: {routingCandidate("worker-a"), routingCandidate(routingWorkerB)}},
 		sticky,
 		nil,
@@ -37,8 +37,8 @@ func TestRouterStickyFallback(t *testing.T) {
 	}
 	rule := RoutingRule{ID: "fallback", Priority: 1, Enabled: true, TargetPoolID: routingPoolID, StickySessionTTLSeconds: 60, AllowStickyFallback: true}
 	router := NewRouter(
-		NewStaticRuleProvider([]RoutingRule{rule}),
-		NewStaticPoolPolicyProvider([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
+		[]RoutingRule{rule},
+		poolPolicyMap([]PoolPolicy{{PoolID: routingPoolID, Enabled: true}}),
 		testRoutingCandidates{routingPoolID: {routingCandidate("available")}},
 		sticky,
 		nil,

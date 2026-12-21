@@ -1,9 +1,5 @@
 package control
 
-import (
-	"sync"
-)
-
 type MatchConditions struct {
 	Tags        []string
 	Country     string
@@ -59,33 +55,7 @@ type RouteOutcome struct {
 	StickySessionTTLSeconds uint32
 	ProtocolMinor           uint32
 }
-type RuleProvider interface {
-	Rules() []RoutingRule
-}
-type PoolPolicyProvider interface {
-	PoolPolicy(poolID string) PoolPolicy
-}
 type CandidateSource interface {
 	CandidatesForPool(poolID string) []PoolCandidate
 	RecordFailure(workerID string)
-}
-type StaticPoolPolicyProvider struct {
-	mu       sync.Mutex
-	policies map[string]PoolPolicy
-}
-
-func NewStaticPoolPolicyProvider(policies []PoolPolicy) *StaticPoolPolicyProvider {
-	p := &StaticPoolPolicyProvider{policies: make(map[string]PoolPolicy)}
-	for _, pol := range policies {
-		p.policies[pol.PoolID] = pol
-	}
-
-	return p
-}
-
-func (p *StaticPoolPolicyProvider) PoolPolicy(poolID string) PoolPolicy {
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	return p.policies[poolID]
 }

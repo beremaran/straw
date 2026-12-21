@@ -28,8 +28,8 @@ func (c *roundRobinCursor) next(key string, tiedCount int) int {
 }
 
 type Router struct {
-	rules      RuleProvider
-	policies   PoolPolicyProvider
+	rules      []RoutingRule
+	policies   map[string]PoolPolicy
 	candidates CandidateSource
 	sticky     StickyBackend
 	cursor     *roundRobinCursor
@@ -43,7 +43,7 @@ type ruleEvaluation struct {
 	capacityExhausted bool
 }
 
-func NewRouter(rules RuleProvider, policies PoolPolicyProvider, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
+func NewRouter(rules []RoutingRule, policies map[string]PoolPolicy, candidates CandidateSource, sticky StickyBackend, cursor *roundRobinCursor, now func() time.Time) *Router {
 	if now == nil {
 		now = time.Now
 	}
@@ -93,7 +93,7 @@ func (rt *Router) Evaluate(ctx context.Context, req RouteRequest) RouteOutcome {
 }
 
 func (rt *Router) evaluateRule(ctx context.Context, req RouteRequest, rule RoutingRule) ruleEvaluation {
-	policy := rt.policies.PoolPolicy(rule.TargetPoolID)
+	policy := rt.policies[rule.TargetPoolID]
 	ordinary, atCapacity := rt.eligibleCandidates(req, rule, policy)
 	candidates := filterFingerprintCandidates(ordinary, req.FingerprintProfile)
 

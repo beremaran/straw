@@ -102,7 +102,7 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 		wg.Go(func() {
 			for range 250 {
 				snapshot := cache.load()
-				outcome := dispatcher.route(context.Background(), in, snapshot)
+				outcome := dispatcher.route(context.Background(), in, snapshot, workers)
 				if !outcome.OK {
 					t.Errorf("route outcome = %+v, want a selected worker", outcome)
 

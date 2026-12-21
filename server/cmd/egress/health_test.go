@@ -12,6 +12,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/beremaran/straw/server/internal/cmdshared"
 	internalegress "github.com/beremaran/straw/server/internal/egress"
 )
 
@@ -19,7 +20,7 @@ func TestEgressHealthzAlwaysOK(t *testing.T) {
 	t.Parallel()
 
 	ready := &atomic.Bool{}
-	mux := newHealthMux(ready, prometheus.NewRegistry())
+	mux := cmdshared.HealthMux(ready, prometheus.NewRegistry(), nil)
 
 	for _, r := range []bool{true, false} {
 		ready.Store(r)
@@ -37,7 +38,7 @@ func TestEgressReadyzReflectsReadiness(t *testing.T) {
 	t.Parallel()
 
 	ready := &atomic.Bool{}
-	mux := newHealthMux(ready, prometheus.NewRegistry())
+	mux := cmdshared.HealthMux(ready, prometheus.NewRegistry(), nil)
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/readyz", nil))
@@ -71,7 +72,7 @@ func TestEgressMetricsServedOnHealthPort(t *testing.T) {
 	internalegress.RegisterReadinessCollector(reg, ready)
 	metrics.ObserveRequest("", time.Second)
 
-	mux := newHealthMux(ready, reg)
+	mux := cmdshared.HealthMux(ready, reg, nil)
 
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/metrics", nil))

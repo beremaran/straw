@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,6 +15,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/server/internal/cmdshared"
 	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/logging"
 	"github.com/beremaran/straw/server/internal/natsx"
@@ -23,12 +23,9 @@ import (
 )
 
 const (
-	readHeaderTimeout       = 5 * time.Second
-	healthShutdownTimeout   = 5 * time.Second
-	healthcheckProbeTimeout = 2 * time.Second
+	readHeaderTimeout     = 5 * time.Second
+	healthShutdownTimeout = 5 * time.Second
 )
-
-var errHealthcheckNotReady = errors.New("healthcheck probe returned non-2xx status")
 
 func main() {
 	slog.SetDefault(logging.New("egress"))
@@ -56,7 +53,7 @@ func run() error {
 	}
 
 	if healthcheck {
-		return runHealthcheck(egressConfig)
+		return cmdshared.RunHealthcheck(egressConfig.HealthPort)
 	}
 
 	err = sdkegress.ValidateServers(egressConfig.NATS.Servers)
@@ -93,51 +90,23 @@ func run() error {
 }
 
 func loadEgressConfig() (config.EgressConfig, bool, error) {
-	configPath := flag.String("config", "", "path to the egress config file")
-	healthcheck := flag.Bool("healthcheck", false, "probe the local /readyz endpoint and exit (for container healthchecks)")
+	configPath, healthcheck := cmdshared.ParseFlags()
 
-	flag.Parse()
-
-	if *configPath == "" {
-		return config.DefaultEgress(), *healthcheck, nil
+	if configPath == "" {
+		return config.DefaultEgress(), healthcheck, nil
 	}
 
-	egressConfig, err := config.LoadEgress(*configPath)
+	egressConfig, err := config.LoadEgress(configPath)
 	if err != nil {
 		return config.EgressConfig{}, false, fmt.Errorf("load egress config: %w", err)
 	}
 
-	return egressConfig, *healthcheck, nil
-}
-
-func runHealthcheck(cfg config.EgressConfig) error {
-	url := fmt.Sprintf("http://127.0.0.1:%d/readyz", cfg.HealthPort)
-
-	ctx, cancel := context.WithTimeout(context.Background(), healthcheckProbeTimeout)
-	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-	if err != nil {
-		return fmt.Errorf("build healthcheck request: %w", err)
-	}
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return fmt.Errorf("healthcheck probe %s: %w", url, err)
-	}
-
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return fmt.Errorf("%w: %s status %d", errHealthcheckNotReady, url, resp.StatusCode)
-	}
-
-	return nil
+	return egressConfig, healthcheck, nil
 }
 
 func serveHealthHTTP(ctx context.Context, cfg config.EgressConfig, ready *atomic.Bool, reg *prometheus.Registry) func() {
 	addr := fmt.Sprintf(":%d", cfg.HealthPort)
-	server := &http.Server{Addr: addr, Handler: newHealthMux(ready, reg), ReadHeaderTimeout: readHeaderTimeout}
+	server := &http.Server{Addr: addr, Handler: cmdshared.HealthMux(ready, reg, nil), ReadHeaderTimeout: readHeaderTimeout}
 
 	go func() {
 		serveErr := server.ListenAndServe()

@@ -25,10 +25,8 @@ func filterFingerprintCandidates(candidates []PoolCandidate, requested string) [
 }
 
 func (rt *Router) matchingRules(req RouteRequest) []RoutingRule {
-	all := rt.rules.Rules()
-
-	out := make([]RoutingRule, 0, len(all))
-	for _, r := range all {
+	out := make([]RoutingRule, 0, len(rt.rules))
+	for _, r := range rt.rules {
 		if !r.Enabled {
 			continue
 		}
