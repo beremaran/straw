@@ -10,6 +10,7 @@ services:
       NATS_PASSWORD: ${NATS_PASSWORD:?set NATS_PASSWORD}
     volumes:
       - ./nats-server.conf:/etc/nats/nats-server.conf:ro
+      - nats-data:/data
     networks: [backend]
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8222/healthz"]
@@ -74,3 +75,6 @@ networks:
   edge: {}
   backend:
     internal: true
+
+volumes:
+  nats-data: {}

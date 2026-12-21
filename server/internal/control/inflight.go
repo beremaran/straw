@@ -67,6 +67,9 @@ func (r *InFlightRegistry) Register(ctx context.Context, requestID string, cance
 		ok, err := r.shared.claimRequest(ctx, requestID, r.instanceID, r.ttl)
 		if err != nil || !ok {
 			cancelLocal(r, requestID)
+			r.mu.Lock()
+			delete(r.entries, requestID)
+			r.mu.Unlock()
 
 			return
 		}
