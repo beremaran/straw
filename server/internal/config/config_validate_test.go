@@ -70,6 +70,77 @@ func TestLoadRejectsNegativeNATSTuningNamingField(t *testing.T) {
 	}
 }
 
+func TestLoadRejectsNegativeEgressTuningNamingField(t *testing.T) {
+	t.Parallel()
+
+	for name, raw := range map[string]string{
+		"idle timeout":        `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true,"idle_timeout_ms":-1}}}`,
+		"max lifetime":        `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true,"max_lifetime_ms":-1}}}`,
+		"max idle conns":      `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true,"max_idle_conns_per_host":-1}}}`,
+		"fallback cache ttl":  `{"config_version":"v1","egress":{"http2":{"fallback_cache_ttl_ms":-1}}}`,
+		"lifetime below idle": `{"config_version":"v1","egress":{"upstream_connection_pool":{"enabled":true,"idle_timeout_ms":60000,"max_lifetime_ms":1000}}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, err := LoadEgress(writeConfig(t, raw))
+			if !errors.Is(err, errInvalidEgressTuning) {
+				t.Fatalf("LoadEgress() error = %v, want errInvalidEgressTuning", err)
+			}
+		})
+	}
+}
+
+func TestLoadEgressNormalizesAndValidatesCountries(t *testing.T) {
+	t.Parallel()
+
+	cfg, err := LoadEgress(writeConfig(t, `{"config_version":"v1","egress":{"capabilities":{"countries":["au","US"]}}}`))
+	if err != nil {
+		t.Fatalf("LoadEgress() error = %v", err)
+	}
+	if got := strings.Join(cfg.Capabilities.Countries, ","); got != "AU,US" {
+		t.Fatalf("countries = %q, want %q", got, "AU,US")
+	}
+
+	_, err = LoadEgress(writeConfig(t, `{"config_version":"v1","egress":{"capabilities":{"countries":["AUS"]}}}`))
+	if !errors.Is(err, errInvalidEgressCountry) {
+		t.Fatalf("LoadEgress() error = %v, want errInvalidEgressCountry", err)
+	}
+}
+
+func TestLoadControlRejectsPayloadLimitsExceedingNATSMaxPayload(t *testing.T) {
+	t.Parallel()
+
+	_, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"nats":{"max_payload_bytes":1048576}}}`))
+	if err == nil || !strings.Contains(err.Error(), "exceeds nats max payload") {
+		t.Fatalf("LoadControl() error = %v, want payload limit error", err)
+	}
+
+	_, err = LoadControl(writeConfig(t, `{"config_version":"v1","control":{"nats":{"max_payload_bytes":1048576},"transport":{"max_frame_data_bytes":2097152}}}`))
+	if err == nil || !strings.Contains(err.Error(), "exceeds nats max payload") {
+		t.Fatalf("LoadControl() error = %v, want payload limit error", err)
+	}
+
+	if _, err := LoadControl(writeConfig(t, `{"config_version":"v1","control":{"nats":{"max_payload_bytes":4194304}}}`)); err != nil {
+		t.Fatalf("LoadControl() error = %v, want nil", err)
+	}
+}
+
+func TestLoadControlRejectsZeroRequestLimits(t *testing.T) {
+	t.Parallel()
+
+	cfg := DefaultControl()
+	cfg.Request.MaxInlineRequestBodyBytes = 0
+	if err := cfg.validate(); !errors.Is(err, errInvalidRequestLimits) {
+		t.Fatalf("validate() error = %v, want errInvalidRequestLimits", err)
+	}
+
+	cfg = DefaultControl()
+	cfg.Transport.MaxFrameDataBytes = 0
+	if err := cfg.validate(); !errors.Is(err, errInvalidRequestLimits) {
+		t.Fatalf("validate() error = %v, want errInvalidRequestLimits", err)
+	}
+}
+
 func TestPrepareSnapshotRejectsBadCIDRNamingField(t *testing.T) {
 	t.Parallel()
 

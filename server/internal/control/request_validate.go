@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/beremaran/straw/server/internal/config"
 )
 
 func ValidateRequest(raw []byte, maxRequestBodyBytes, maxTimeoutMs uint64) (*ValidatedRequest, error) {
@@ -131,7 +133,7 @@ func validateRoutingCountry(country string) *ValidationError {
 		return nil
 	}
 
-	if len(country) != 2 || !isASCIIAlpha(country[0]) || !isASCIIAlpha(country[1]) {
+	if _, ok := config.NormalizeCountryCode(country); !ok {
 		return invalidRoutingError("routing.country must be a two-letter ISO country code")
 	}
 
@@ -139,7 +141,9 @@ func validateRoutingCountry(country string) *ValidationError {
 }
 
 func normalizedRoutingHints(hints RoutingHints) RoutingHints {
-	hints.Country = strings.ToUpper(hints.Country)
+	if normalized, ok := config.NormalizeCountryCode(hints.Country); ok {
+		hints.Country = normalized
+	}
 
 	return hints
 }
@@ -160,10 +164,6 @@ func validateRoutingValue(field, value string, maxBytes int) *ValidationError {
 	}
 
 	return nil
-}
-
-func isASCIIAlpha(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
 }
 
 func invalidRoutingError(message string) *ValidationError {

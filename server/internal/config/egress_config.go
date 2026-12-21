@@ -21,6 +21,11 @@ func (e *EgressConfig) applyDefaults() {
 	}
 
 	e.Capabilities.applyDefaults()
+	for i, country := range e.Capabilities.Countries {
+		if normalized, ok := NormalizeCountryCode(country); ok {
+			e.Capabilities.Countries[i] = normalized
+		}
+	}
 	e.UpstreamConnectionPool.applyDefaults()
 
 	if e.HTTP2.FallbackCacheTTLMS == 0 {
@@ -57,7 +62,18 @@ func (e EgressConfig) validate() error {
 		return errInvalidHeartbeat
 	}
 
-	err := e.NATS.validate()
+	err := e.validateTuning()
+	if err != nil {
+		return err
+	}
+
+	for _, country := range e.Capabilities.Countries {
+		if _, ok := NormalizeCountryCode(country); !ok {
+			return fmt.Errorf("%w: %q", errInvalidEgressCountry, country)
+		}
+	}
+
+	err = e.NATS.validate()
 	if err != nil {
 		return err
 	}

@@ -38,6 +38,47 @@ func TestPrepareSnapshotAcceptsDeploymentPolicy(t *testing.T) {
 	}
 }
 
+func TestPrepareSnapshotNormalizesCountryCodes(t *testing.T) {
+	t.Parallel()
+
+	s := validRuntimeSnapshot()
+	s.RoutingRules[0].Match.Country = "au"
+	s.ExecutorPools[0].AllowedCountries = []string{"au", "us"}
+
+	prepared, err := PrepareSnapshot(s)
+	if err != nil {
+		t.Fatalf("PrepareSnapshot() error = %v", err)
+	}
+	if got := prepared.RoutingRules[0].Match.Country; got != "AU" {
+		t.Fatalf("match country = %q, want %q", got, "AU")
+	}
+	if got := prepared.ExecutorPools[0].AllowedCountries; len(got) != 2 || got[0] != "AU" || got[1] != "US" {
+		t.Fatalf("allowed_countries = %v, want [AU US]", got)
+	}
+}
+
+func TestPrepareSnapshotRejectsInvalidCountryCodes(t *testing.T) {
+	t.Parallel()
+
+	for name, mutate := range map[string]func(*Snapshot){
+		"match country too long":   func(s *Snapshot) { s.RoutingRules[0].Match.Country = "AUS" },
+		"match country non-letter": func(s *Snapshot) { s.RoutingRules[0].Match.Country = "A1" },
+		"allowed country invalid":  func(s *Snapshot) { s.ExecutorPools[0].AllowedCountries = []string{"A1"} },
+		"allowed countries duplicate after normalization": func(s *Snapshot) {
+			s.ExecutorPools[0].AllowedCountries = []string{"au", "AU"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			s := validRuntimeSnapshot()
+			mutate(&s)
+			if _, err := PrepareSnapshot(s); !errors.Is(err, ErrInvalidSnapshot) {
+				t.Fatalf("PrepareSnapshot() error = %v, want ErrInvalidSnapshot", err)
+			}
+		})
+	}
+}
+
 func TestPrepareSnapshotRejectsMalformedRuntimePolicyRecords(t *testing.T) {
 	t.Parallel()
 

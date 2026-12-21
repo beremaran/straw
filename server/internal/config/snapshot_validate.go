@@ -40,12 +40,46 @@ func PrepareSnapshot(s Snapshot) (Snapshot, error) {
 		return Snapshot{}, err
 	}
 
+	err = normalizeSnapshotCountries(out)
+	if err != nil {
+		return Snapshot{}, err
+	}
+
 	err = validateSnapshot(out)
 	if err != nil {
 		return Snapshot{}, err
 	}
 
 	return out, nil
+}
+
+func normalizeSnapshotCountries(s Snapshot) error {
+	for i := range s.RoutingRules {
+		country := s.RoutingRules[i].Match.Country
+		if country == "" {
+			continue
+		}
+
+		normalized, ok := NormalizeCountryCode(country)
+		if !ok {
+			return fmt.Errorf("%w: route %q match country %q is not a two-letter code", ErrInvalidSnapshot, s.RoutingRules[i].ID, country)
+		}
+
+		s.RoutingRules[i].Match.Country = normalized
+	}
+
+	for i := range s.ExecutorPools {
+		for j, country := range s.ExecutorPools[i].AllowedCountries {
+			normalized, ok := NormalizeCountryCode(country)
+			if !ok {
+				return fmt.Errorf("%w: pool %q allowed_countries entry %q is not a two-letter code", ErrInvalidSnapshot, s.ExecutorPools[i].ID, country)
+			}
+
+			s.ExecutorPools[i].AllowedCountries[j] = normalized
+		}
+	}
+
+	return nil
 }
 
 func validateSnapshot(s Snapshot) error {

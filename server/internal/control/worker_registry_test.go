@@ -11,6 +11,19 @@ import (
 
 const localWorkerID = "local-worker"
 
+func TestNormalizedRegistrationCountries(t *testing.T) {
+	t.Parallel()
+
+	got, ok := normalizedRegistrationCountries([]string{"au", "US"})
+	if !ok || len(got) != 2 || got[0] != "AU" || got[1] != "US" {
+		t.Fatalf("normalizedRegistrationCountries() = %v, %v; want [AU US], true", got, ok)
+	}
+
+	if _, ok := normalizedRegistrationCountries([]string{"AUS"}); ok {
+		t.Fatal("normalizedRegistrationCountries() ok = true, want false for three-letter code")
+	}
+}
+
 func TestDeploymentWorkerRegistryRoutesUnprovisionedWorker(t *testing.T) {
 	t.Parallel()
 

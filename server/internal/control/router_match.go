@@ -50,7 +50,7 @@ func (rt *Router) matchingRules(req RouteRequest) []config.RoutingRule {
 func matches(m config.MatchConditions, req RouteRequest) bool {
 	return allTrue([]bool{
 		matchesTags(m.Tags, req.Tags),
-		matchesField(m.Country, req.Country),
+		matchesCountry(m.Country, req.Country),
 		matchesField(m.Region, req.Region),
 		matchesField(m.IPType, req.IPType),
 		matchesField(m.IngressType, req.IngressType),
@@ -128,7 +128,7 @@ func (rt *Router) eligibleCandidates(req RouteRequest, rule config.RoutingRule, 
 func capabilitySatisfies(c PoolCandidate, req RouteRequest) bool {
 	checks := []bool{
 		len(req.Tags) == 0 || subset(req.Tags, c.Tags),
-		req.Country == "" || (len(c.Countries) > 0 && slices.Contains(c.Countries, req.Country)),
+		req.Country == "" || (len(c.Countries) > 0 && containsFold(c.Countries, req.Country)),
 		req.Region == "" || (len(c.Regions) > 0 && slices.Contains(c.Regions, req.Region)),
 		req.IPType == "" || (len(c.IPTypes) > 0 && slices.Contains(c.IPTypes, req.IPType)),
 		req.IngressType == "" || (len(c.IngressModes) > 0 && slices.Contains(c.IngressModes, req.IngressType)),
@@ -143,7 +143,7 @@ func poolAllows(c PoolCandidate, policy config.ExecutorPool) bool {
 	}
 
 	checks := []bool{
-		len(policy.AllowedCountries) == 0 || subset(c.Countries, policy.AllowedCountries),
+		len(policy.AllowedCountries) == 0 || subsetFold(c.Countries, policy.AllowedCountries),
 		len(policy.AllowedRegions) == 0 || subset(c.Regions, policy.AllowedRegions),
 		len(policy.AllowedIPTypes) == 0 || subset(c.IPTypes, policy.AllowedIPTypes),
 	}

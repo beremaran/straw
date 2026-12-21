@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+
+	egress "github.com/beremaran/straw/sdks/go/egress"
 )
 
 func (c ControlConfig) validate() error {
@@ -15,15 +17,34 @@ func (c ControlConfig) validate() error {
 		return fmt.Errorf("%w: %d", errInvalidMetricsPort, c.Server.MetricsPort)
 	}
 
+	for _, check := range []struct {
+		path  string
+		value uint64
+	}{
+		{path: "request.max_inline_request_body_bytes", value: c.Request.MaxInlineRequestBodyBytes},
+		{path: "request.max_inline_response_body_bytes", value: c.Request.MaxInlineResponseBodyBytes},
+		{path: "request.max_timeout_ms", value: c.Request.MaxTimeoutMs},
+		{path: "transport.max_frame_data_bytes", value: c.Transport.MaxFrameDataBytes},
+	} {
+		if check.value < 1 {
+			return fmt.Errorf("%w: %s must be positive", errInvalidRequestLimits, check.path)
+		}
+	}
+
 	if c.Request.MaxTimeoutMs > MaxRequestTimeoutMS {
 		return errInvalidRequestTimeout
+	}
+
+	err := egress.ValidateMaxPayload(c.NATS.MaxPayloadBytes, c.Transport.MaxFrameDataBytes, c.Request.MaxInlineRequestBodyBytes, c.Request.MaxInlineResponseBodyBytes)
+	if err != nil {
+		return err
 	}
 
 	if c.RuntimeAdmin.Enabled && (c.RuntimeAdmin.HistoryLimit < 1 || c.RuntimeAdmin.HistoryLimit > 64) {
 		return fmt.Errorf("%w: %d", errInvalidRuntimeHistory, c.RuntimeAdmin.HistoryLimit)
 	}
 
-	err := c.NATS.validate()
+	err = c.NATS.validate()
 	if err != nil {
 		return err
 	}

@@ -73,6 +73,12 @@ func validatePoolRestrictions(pool ExecutorPool) error {
 		}
 	}
 
+	for _, country := range pool.AllowedCountries {
+		if _, ok := NormalizeCountryCode(country); !ok {
+			return fmt.Errorf("%w: pool %q allowed_countries entry %q is not a two-letter code", errSnapshotFieldInvalid, pool.ID, country)
+		}
+	}
+
 	return nil
 }
 

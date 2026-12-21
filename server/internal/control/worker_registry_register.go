@@ -7,6 +7,7 @@ import (
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	sdkegress "github.com/beremaran/straw/sdks/go/egress"
 	"github.com/beremaran/straw/sdks/go/egressproto"
+	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/fingerprint"
 )
 
@@ -19,7 +20,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
-	ingressModes, reason := validateRegistrationCapabilities(req, protocolMinor)
+	ingressModes, countries, reason := validateRegistrationCapabilities(req, protocolMinor)
 	if reason != "" {
 		return RegisterOutcome{Reason: reason}, nil
 	}
@@ -41,7 +42,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 	session := &workerSession{
 		SessionID: sessionID, ExecutorType: errorCategoryEgress,
 		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(egressproto.ProtocolMinor, protocolMinor),
-		Pools: pools, Tags: append([]string(nil), req.GetTags()...), Countries: append([]string(nil), req.GetCountries()...),
+		Pools: pools, Tags: append([]string(nil), req.GetTags()...), Countries: countries,
 		Regions: append([]string(nil), req.GetRegions()...), IPTypes: append([]string(nil), req.GetIpTypes()...),
 		IngressModes:                 ingressModes,
 		SupportedFingerprintProfiles: append([]string(nil), req.GetSupportedFingerprintProfiles()...),
@@ -57,21 +58,40 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 	return RegisterOutcome{OK: true, SessionID: sessionID}, nil
 }
 
-func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, string) {
+func validateRegistrationCapabilities(req *strawpb.RegisterRequest, protocolMinor uint32) ([]string, []string, string) {
 	if req.GetExecutorType() != strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS {
-		return nil, rejectCapabilityScope
+		return nil, nil, rejectCapabilityScope
 	}
 
 	ingressModes, ok := ingressModeNames(req.GetSupportedIngressModes())
 	if !ok {
-		return nil, rejectCapabilityScope
+		return nil, nil, rejectCapabilityScope
+	}
+
+	countries, ok := normalizedRegistrationCountries(req.GetCountries())
+	if !ok {
+		return nil, nil, rejectCapabilityScope
 	}
 
 	if reason := rejectFingerprintProfileCapabilities(req, protocolMinor); reason != "" {
-		return nil, reason
+		return nil, nil, reason
 	}
 
-	return ingressModes, ""
+	return ingressModes, countries, ""
+}
+
+func normalizedRegistrationCountries(values []string) ([]string, bool) {
+	out := make([]string, 0, len(values))
+	for _, value := range values {
+		normalized, ok := config.NormalizeCountryCode(value)
+		if !ok {
+			return nil, false
+		}
+
+		out = append(out, normalized)
+	}
+
+	return out, true
 }
 
 func ingressModeNames(values []strawpb.IngressMode) ([]string, bool) {

@@ -54,11 +54,6 @@ func run() error {
 		return fmt.Errorf("validate nats servers: %w", err)
 	}
 
-	err = sdkegress.ValidateMaxPayload(cfg.NATS.MaxPayloadBytes, cfg.Transport.MaxFrameDataBytes, cfg.Request.MaxInlineRequestBodyBytes, cfg.Request.MaxInlineResponseBodyBytes)
-	if err != nil {
-		return fmt.Errorf("validate payload limits: %w", err)
-	}
-
 	natsConn, err := natsx.Connect(natsx.ConnectOptions{
 		Servers:             cfg.NATS.Servers,
 		UserCredentialsFile: cfg.NATS.UserCredentialsFile,

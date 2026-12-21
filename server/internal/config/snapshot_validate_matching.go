@@ -48,8 +48,10 @@ func validateMatchConditions(match MatchConditions) error {
 }
 
 func validateMatchCountry(country string) error {
-	if country != "" && (len(country) != 2 || strings.ToUpper(country) != country || !asciiLetters(country)) {
-		return fmt.Errorf("%w: country must be an uppercase two-letter code", errSnapshotFieldInvalid)
+	if country != "" {
+		if _, ok := NormalizeCountryCode(country); !ok {
+			return fmt.Errorf("%w: country must be a two-letter code", errSnapshotFieldInvalid)
+		}
 	}
 
 	return nil

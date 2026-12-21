@@ -37,6 +37,7 @@ var (
 	errInvalidAPIPort         = errors.New("server.api_port must be between 1 and 65535")
 	errInvalidMetricsPort     = errors.New("server.metrics_port must be between 1 and 65535")
 	errInvalidRequestTimeout  = errors.New("request.max_timeout_ms exceeds the time.Duration range")
+	errInvalidRequestLimits   = errors.New("control request or transport limit is invalid")
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
@@ -46,6 +47,8 @@ var (
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")
 	errDuplicateEgressPool    = errors.New("egress capabilities contain a duplicate pool membership")
 	errInvalidUpstreamProxy   = errors.New("invalid egress upstream proxy configuration")
+	errInvalidEgressTuning    = errors.New("egress tuning value is invalid")
+	errInvalidEgressCountry   = errors.New("egress capabilities contain an invalid country code")
 )
 
 type File struct {
