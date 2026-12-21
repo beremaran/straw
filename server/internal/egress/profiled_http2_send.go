@@ -82,12 +82,7 @@ func initializeProfiledHTTP2(framer *http2.Framer, conn net.Conn, config profile
 }
 
 func sendProfiledHTTP2Body(framer *http2.Framer, streamID uint32, bodyReader io.Reader) (*http2.MetaHeadersFrame, error) {
-	body, err := io.ReadAll(bodyReader)
-	if err != nil {
-		return nil, fmt.Errorf("read profiled HTTP/2 request body: %w", err)
-	}
-
-	return writeProfiledHTTP2Data(framer, streamID, body)
+	return writeProfiledHTTP2Data(framer, streamID, bodyReader)
 }
 
 func encodeProfiledHTTP2Headers(req outboundRequest, pseudoHeaderOrder []string) ([]byte, error) {
@@ -132,7 +127,7 @@ func encodeProfiledHTTP2Headers(req outboundRequest, pseudoHeaderOrder []string)
 	return block.Bytes(), nil
 }
 
-func writeProfiledHTTP2Data(framer *http2.Framer, streamID uint32, body []byte) (*http2.MetaHeadersFrame, error) {
+func writeProfiledHTTP2Data(framer *http2.Framer, streamID uint32, body io.Reader) (*http2.MetaHeadersFrame, error) {
 	flow := profiledSendFlow{
 		connection:    profiledDefaultFlowWindow,
 		stream:        profiledDefaultFlowWindow,
@@ -147,8 +142,8 @@ func writeProfiledHTTP2Data(framer *http2.Framer, streamID uint32, body []byte) 
 		}
 	}
 
-	for len(body) > 0 {
-		available := min(flow.connection, flow.stream, flow.maxFrame, len(body))
+	for {
+		available := min(flow.connection, flow.stream, flow.maxFrame)
 		if available == 0 {
 			early, err := readProfiledSendControl(framer, streamID, &flow)
 			if err != nil || early != nil {
@@ -158,17 +153,24 @@ func writeProfiledHTTP2Data(framer *http2.Framer, streamID uint32, body []byte) 
 			continue
 		}
 
-		end := available == len(body)
+		chunk := make([]byte, available)
+		n, readErr := io.ReadFull(body, chunk)
+		if readErr != nil && readErr != io.EOF && readErr != io.ErrUnexpectedEOF {
+			return nil, fmt.Errorf("read profiled HTTP/2 request body: %w", readErr)
+		}
 
-		err := framer.WriteData(streamID, end, body[:available])
+		end := n < len(chunk)
+
+		err := framer.WriteData(streamID, end, chunk[:n])
 		if err != nil {
 			return nil, fmt.Errorf("write profiled HTTP/2 request body: %w", err)
 		}
 
-		flow.connection -= available
-		flow.stream -= available
-		body = body[available:]
-	}
+		flow.connection -= n
+		flow.stream -= n
 
-	return nil, nil
+		if end {
+			return nil, nil
+		}
+	}
 }

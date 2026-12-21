@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -18,7 +19,7 @@ import (
 
 func (e *Executor) doProfiledRoundTrip(
 	ctx context.Context,
-	dial func(context.Context, string, string) (net.Conn, error),
+	dials []profiledDialFunc,
 	target target,
 	profile profilecatalog.ClientProfile,
 	sessionCache utls.ClientSessionCache,
@@ -26,38 +27,58 @@ func (e *Executor) doProfiledRoundTrip(
 ) (*http.Response, net.Conn, error) {
 	address := net.JoinHostPort(target.host, strconv.FormatUint(uint64(target.port), 10))
 
-	conn, err := dial(ctx, "tcp", address)
-	if err != nil {
-		return nil, nil, fmt.Errorf("dial profiled target: %w", err)
-	}
+	var lastErr error
 
-	closeOnError := func(err error) (*http.Response, net.Conn, error) {
-		_ = conn.Close()
-
-		return nil, nil, err
-	}
-
-	if req.request.URL.Scheme == schemeHTTPS {
-		profiledConn, tlsErr := e.upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloID(), sessionCache)
-		if tlsErr != nil {
-			return closeOnError(tlsErr)
+	for _, dial := range dials {
+		if ctx.Err() != nil {
+			break
 		}
 
-		conn = profiledConn
+		conn, err := dial(ctx, "tcp", address)
+		if err != nil {
+			lastErr = fmt.Errorf("dial profiled target: %w", err)
+			if errors.Is(err, errProfiledDialTargetRejected) || ctx.Err() != nil {
+				break
+			}
+
+			continue
+		}
+
+		if req.request.URL.Scheme == schemeHTTPS {
+			profiledConn, tlsErr := e.upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloID(), sessionCache)
+			if tlsErr != nil {
+				_ = conn.Close()
+				lastErr = tlsErr
+				if ctx.Err() != nil {
+					break
+				}
+
+				continue
+			}
+
+			conn = profiledConn
+		}
+
+		stopCancellationWatch := watchProfiledCancellation(ctx, conn)
+
+		response, err := roundTripProfiledProtocol(req, conn, profile)
+		if err != nil {
+			stopCancellationWatch()
+			_ = conn.Close()
+
+			return nil, nil, err
+		}
+
+		response.Body = &profiledWatchedBody{ReadCloser: response.Body, stop: stopCancellationWatch}
+
+		return response, conn, nil
 	}
 
-	stopCancellationWatch := watchProfiledCancellation(ctx, conn)
-
-	response, err := roundTripProfiledProtocol(req, conn, profile)
-	if err != nil {
-		stopCancellationWatch()
-
-		return closeOnError(err)
+	if lastErr == nil {
+		lastErr = fmt.Errorf("dial profiled target: %w", ctx.Err())
 	}
 
-	response.Body = &profiledWatchedBody{ReadCloser: response.Body, stop: stopCancellationWatch}
-
-	return response, conn, nil
+	return nil, nil, lastErr
 }
 
 func (e *Executor) newUTLSConfig(host string, sessionCache utls.ClientSessionCache) *utls.Config {
@@ -92,51 +113,46 @@ func roundTripProfiledProtocol(req outboundRequest, conn net.Conn, profile profi
 }
 
 func doProfiledHTTP1(req outboundRequest, conn net.Conn) (*http.Response, error) {
-	wire, err := encodeProfiledHTTP1Request(req)
-	if err != nil {
+	if err := writeProfiledHTTP1Request(conn, req); err != nil {
 		return nil, err
-	}
-
-	_, err = conn.Write(wire)
-	if err != nil {
-		return nil, fmt.Errorf("write profiled HTTP/1.1 request: %w", err)
 	}
 
 	return readProfiledHTTP1Response(bufio.NewReader(conn), req.request)
 }
 
-func encodeProfiledHTTP1Request(req outboundRequest) ([]byte, error) {
-	var wire bytes.Buffer
+func writeProfiledHTTP1Request(w io.Writer, req outboundRequest) error {
+	var header bytes.Buffer
 
 	requestURI := req.request.URL.RequestURI()
 	if requestURI == "" {
 		requestURI = "/"
 	}
 
-	fmt.Fprintf(&wire, "%s %s HTTP/1.1\r\nHost: %s\r\n", req.request.Method, requestURI, req.request.URL.Host)
+	fmt.Fprintf(&header, "%s %s HTTP/1.1\r\nHost: %s\r\n", req.request.Method, requestURI, req.request.URL.Host)
 
 	for _, name := range req.headerOrder {
 		for _, value := range req.request.Header.Values(name) {
-			fmt.Fprintf(&wire, "%s: %s\r\n", http.CanonicalHeaderKey(name), value)
+			fmt.Fprintf(&header, "%s: %s\r\n", http.CanonicalHeaderKey(name), value)
 		}
 	}
 
 	if req.request.ContentLength > 0 {
-		fmt.Fprintf(&wire, "Content-Length: %d\r\n", req.request.ContentLength)
+		fmt.Fprintf(&header, "Content-Length: %d\r\n", req.request.ContentLength)
 	}
 
-	wire.WriteString("Connection: close\r\n\r\n")
+	header.WriteString("Connection: close\r\n\r\n")
+
+	if _, err := w.Write(header.Bytes()); err != nil {
+		return fmt.Errorf("write profiled HTTP/1.1 request headers: %w", err)
+	}
 
 	if req.request.Body != nil {
-		body, err := io.ReadAll(req.request.Body)
-		if err != nil {
-			return nil, fmt.Errorf("read profiled HTTP/1.1 request body: %w", err)
+		if _, err := io.Copy(w, req.request.Body); err != nil {
+			return fmt.Errorf("write profiled HTTP/1.1 request body: %w", err)
 		}
-
-		wire.Write(body)
 	}
 
-	return wire.Bytes(), nil
+	return nil
 }
 
 func readProfiledHTTP1Response(reader *bufio.Reader, request *http.Request) (*http.Response, error) {

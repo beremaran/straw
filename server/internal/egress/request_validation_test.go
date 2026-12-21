@@ -67,11 +67,12 @@ func TestOutboundRequestPreservesHeadersAndBody(t *testing.T) {
 		t.Fatalf("content lengths = %d and %d, want %d", ordinary.request.ContentLength, profiled.request.ContentLength, len(body))
 	}
 
-	wire, err := encodeProfiledHTTP1Request(profiled)
-	if err != nil {
+	var wire bytes.Buffer
+	if err := writeProfiledHTTP1Request(&wire, profiled); err != nil {
 		t.Fatalf("encode profiled request: %v", err)
 	}
-	_, profiledBody, hasBody := bytes.Cut(wire, []byte("\r\n\r\n"))
+	wireBytes := wire.Bytes()
+	_, profiledBody, hasBody := bytes.Cut(wireBytes, []byte("\r\n\r\n"))
 	if !hasBody || !bytes.Equal(profiledBody, body) {
 		t.Fatalf("profiled wire body = %q, want %q", profiledBody, body)
 	}
@@ -84,12 +85,12 @@ func TestOutboundRequestPreservesHeadersAndBody(t *testing.T) {
 		"X-Second: second\r\n",
 		"X-New: new header\r\n",
 	}
-	wireText := string(wire)
+	wireText := string(wireBytes)
 	previous := -1
 	for _, line := range wantHeaderLines {
 		index := strings.Index(wireText, line)
 		if index <= previous {
-			t.Fatalf("profiled wire headers do not preserve order at %q in %q", line, wire)
+			t.Fatalf("profiled wire headers do not preserve order at %q in %q", line, wireBytes)
 		}
 		previous = index
 	}

@@ -3,7 +3,6 @@ package egress
 import (
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"golang.org/x/net/http2"
 )
@@ -27,21 +26,17 @@ func readProfiledSendControl(framer *http2.Framer, streamID uint32, flow *profil
 
 func processProfiledSendControl(framer *http2.Framer, streamID uint32, flow *profiledSendFlow, incoming http2.Frame) (*http2.MetaHeadersFrame, error) {
 	switch frame := incoming.(type) {
-	case *http2.SettingsFrame:
-		return nil, applyProfiledPeerSettings(framer, flow, frame)
 	case *http2.WindowUpdateFrame:
 		applyProfiledWindowUpdate(streamID, flow, frame)
-	case *http2.PingFrame:
-		return nil, acknowledgeProfiledPing(framer, frame)
-	case *http2.RSTStreamFrame:
-		return nil, profiledResetError(streamID, frame)
-	case *http2.GoAwayFrame:
-		return nil, fmt.Errorf("%w: %s", errProfiledHTTP2GoAway, frame.ErrCode)
+
+		return nil, nil
 	case *http2.MetaHeadersFrame:
 		return finalProfiledResponseHeaders(streamID, frame)
+	default:
+		return nil, handleProfiledControlFrame(framer, streamID, frame, func(settings *http2.SettingsFrame) error {
+			return applyProfiledPeerSettings(framer, flow, settings)
+		})
 	}
-
-	return nil, nil
 }
 
 func finalProfiledResponseHeaders(streamID uint32, frame *http2.MetaHeadersFrame) (*http2.MetaHeadersFrame, error) {
@@ -49,9 +44,9 @@ func finalProfiledResponseHeaders(streamID uint32, frame *http2.MetaHeadersFrame
 		return nil, nil
 	}
 
-	status, err := strconv.Atoi(frame.PseudoValue("status"))
-	if err != nil || status < http.StatusContinue || status > 999 {
-		return nil, errProfiledHTTP2InvalidStatus
+	status, err := profiledResponseStatus(frame)
+	if err != nil {
+		return nil, err
 	}
 
 	if status < http.StatusOK {

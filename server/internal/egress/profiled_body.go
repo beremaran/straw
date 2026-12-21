@@ -52,9 +52,9 @@ func buildProfiledHTTP2Response(request *http.Request, framer *http2.Framer, con
 		return nil, nil
 	}
 
-	status, err := strconv.Atoi(frame.PseudoValue("status"))
-	if err != nil || status < http.StatusContinue || status > 999 {
-		return nil, errProfiledHTTP2InvalidStatus
+	status, err := profiledResponseStatus(frame)
+	if err != nil {
+		return nil, err
 	}
 
 	if status < http.StatusOK {
@@ -149,14 +149,8 @@ func (b *profiledHTTP2Body) processFrame(incoming http2.Frame) error {
 		b.acceptData(frame)
 	case *http2.MetaHeadersFrame:
 		b.acceptTrailers(frame)
-	case *http2.SettingsFrame:
-		return acknowledgeProfiledSettings(b.framer, frame)
-	case *http2.PingFrame:
-		return acknowledgeProfiledPing(b.framer, frame)
-	case *http2.RSTStreamFrame:
-		return profiledResetError(b.streamID, frame)
-	case *http2.GoAwayFrame:
-		return fmt.Errorf("%w: %s", errProfiledHTTP2GoAway, frame.ErrCode)
+	default:
+		return handleProfiledControlFrame(b.framer, b.streamID, incoming, nil)
 	}
 
 	return nil

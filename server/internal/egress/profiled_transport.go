@@ -22,9 +22,11 @@ type profiledResponse struct {
 
 var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
 
-func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) (func(context.Context, string, string) (net.Conn, error), *executionError) {
+type profiledDialFunc func(context.Context, string, string) (net.Conn, error)
+
+func (e *Executor) profiledDial(ctx context.Context, target target, start *strawpb.RequestStart) ([]profiledDialFunc, *executionError) {
 	if start.GetDestinationPolicy().GetResolutionMode() == strawpb.DestinationResolutionMode_DESTINATION_RESOLUTION_MODE_UPSTREAM_PROXY_REMOTE {
-		return e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy()), nil
+		return []profiledDialFunc{e.profiledProxyDialContext(ctx, target, start.GetUpstreamProxy())}, nil
 	}
 
 	ips, failure := e.validatedIPs(ctx, target.host, start.GetDestinationPolicy())
@@ -36,7 +38,12 @@ func (e *Executor) profiledDial(ctx context.Context, target target, start *straw
 		return nil, executorFailure(strawpb.ErrorCode_ERROR_CODE_UPSTREAM_DNS_FAILURE, dnsNoRecordsFact)
 	}
 
-	return e.profiledDialContext(ctx, target, ips[0]), nil
+	dials := make([]profiledDialFunc, 0, len(ips))
+	for _, ip := range ips {
+		dials = append(dials, e.profiledDialContext(ctx, target, ip))
+	}
+
+	return dials, nil
 }
 
 func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *strawpb.RequestStart, body []byte) (profiledResponse, func(), *executionError) {
@@ -47,7 +54,7 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 		return profiledResponse{}, func() {}, executorFailure(strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_FINGERPRINT, unsupportedFingerprint)
 	}
 
-	dial, dialFailure := e.profiledDial(ctx, target, start)
+	dials, dialFailure := e.profiledDial(ctx, target, start)
 	if dialFailure != nil {
 		return profiledResponse{}, func() {}, dialFailure
 	}
@@ -59,7 +66,7 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 
 	req.request.Close = true
 
-	resp, conn, err := e.doProfiledRoundTrip(ctx, dial, target, profile, e.profileSessionCaches[profileName], req)
+	resp, conn, err := e.doProfiledRoundTrip(ctx, dials, target, profile, e.profileSessionCaches[profileName], req)
 	if err != nil {
 		return profiledResponse{}, func() {}, mapHTTPError(ctx, err)
 	}

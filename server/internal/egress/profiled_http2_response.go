@@ -42,31 +42,9 @@ func nextProfiledHTTP2Frame(framer *http2.Framer, initial *http2.MetaHeadersFram
 }
 
 func processProfiledHTTP2ResponseFrame(request *http.Request, framer *http2.Framer, conn net.Conn, streamID uint32, incoming http2.Frame) (*http.Response, error) {
-	switch frame := incoming.(type) {
-	case *http2.SettingsFrame:
-		return nil, acknowledgeProfiledSettings(framer, frame)
-	case *http2.PingFrame:
-		return nil, acknowledgeProfiledPing(framer, frame)
-	case *http2.RSTStreamFrame:
-		return nil, profiledResetError(streamID, frame)
-	case *http2.GoAwayFrame:
-		return nil, fmt.Errorf("%w: %s", errProfiledHTTP2GoAway, frame.ErrCode)
-	case *http2.MetaHeadersFrame:
+	if frame, ok := incoming.(*http2.MetaHeadersFrame); ok {
 		return buildProfiledHTTP2Response(request, framer, conn, streamID, frame)
 	}
 
-	return nil, nil
-}
-
-func acknowledgeProfiledSettings(framer *http2.Framer, frame *http2.SettingsFrame) error {
-	if frame.IsAck() {
-		return nil
-	}
-
-	err := framer.WriteSettingsAck()
-	if err != nil {
-		return fmt.Errorf("acknowledge profiled HTTP/2 response settings: %w", err)
-	}
-
-	return nil
+	return nil, handleProfiledControlFrame(framer, streamID, incoming, nil)
 }
