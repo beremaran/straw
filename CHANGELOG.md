@@ -14,6 +14,9 @@ numbers below are the components' own versions, not the repository's.
 
 - Initial public release. The project was developed privately before this point;
   this is the first published snapshot of the monorepo.
+- Documentation baseline: `docs/architecture.md` (components, NATS and
+  JetStream, runtime state, receipts), trust-boundary and authentication
+  sections in `SECURITY.md`, and a Configuration section in `README.md`.
 
 ### Components at publication
 

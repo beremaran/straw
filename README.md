@@ -70,6 +70,27 @@ takes the stack back down. The `server/deploy/` tree holds the local, CI,
 production, and monitoring configurations; `server/examples/` holds runnable
 curl, CLI, and Go examples.
 
+The local stack sets no `STRAW_AUTH_TOKEN`, so requests above are
+unauthenticated. Production requires the token; see
+[SECURITY.md](SECURITY.md).
+
+## Configuration
+
+Each process reads one JSON config file (`config_version: "v1"`), passed
+with `-config` and mounted at `/etc/straw/control.json` or
+`/etc/straw/egress.json` in the Compose stacks:
+
+- Local: `server/deploy/local/control.json` and
+  `server/deploy/local/egress.json`.
+- Production: `server/deploy/production/control.json` and
+  `server/deploy/production/egress.json`.
+
+Secrets are referenced by environment variable name, never stored in the
+config file: `STRAW_AUTH_TOKEN` for the request API and
+`STRAW_NATS_USER` / `STRAW_NATS_PASSWORD` for NATS. See
+[docs/architecture.md](docs/architecture.md) for what each section does,
+and the wire contract in [`proto/`](proto/).
+
 ## Client SDKs
 
 ### Go
