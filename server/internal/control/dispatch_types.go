@@ -28,19 +28,24 @@ type cachedSnapshot struct {
 	injectionOperations []strawpb.InjectionOperation
 }
 
-func prepareCachedSnapshot(snapshot config.Snapshot) *cachedSnapshot {
+func prepareCachedSnapshot(snapshot config.Snapshot) (*cachedSnapshot, error) {
 	cloned := snapshot.Clone()
 	pools := make(map[string]config.ExecutorPool, len(cloned.ExecutorPools))
 	for _, pool := range cloned.ExecutorPools {
 		pools[pool.ID] = pool
 	}
 
+	destinationPolicy, err := compileDestinationRules(cloned.DestinationRules)
+	if err != nil {
+		return nil, err
+	}
+
 	return &cachedSnapshot{
 		config:              cloned,
 		poolPolicies:        pools,
-		destinationPolicy:   compileDestinationRules(cloned.DestinationRules),
+		destinationPolicy:   destinationPolicy,
 		injectionOperations: prepareCachedInjectionOperations(cloned.InjectionPolicies),
-	}
+	}, nil
 }
 
 func prepareCachedInjectionOperations(policies []config.InjectionPolicy) []strawpb.InjectionOperation {

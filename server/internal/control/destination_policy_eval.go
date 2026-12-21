@@ -1,6 +1,7 @@
 package control
 
 import (
+	"fmt"
 	"net/netip"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
@@ -50,9 +51,13 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Pr
 	return nil
 }
 
-func parseCIDRs(raw []string) []netip.Prefix {
-	prefixes, _ := netpolicy.ParsePrefixes(raw)
-	return prefixes
+func parseCIDRs(raw []string) ([]netip.Prefix, error) {
+	prefixes, err := netpolicy.ParsePrefixes(raw)
+	if err != nil {
+		return nil, fmt.Errorf("parse destination CIDRs: %w", err)
+	}
+
+	return prefixes, nil
 }
 
 func destinationDeniedError() *ValidationError {

@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
@@ -31,10 +32,12 @@ func (d *DefaultRequestDispatcher) commitResponseReceipt(ctx context.Context, re
 }
 
 func (d *DefaultRequestDispatcher) sendCancel(c2eSubject string, in DispatchInput, deadline time.Time, seq uint64, reason string) {
-	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
+	if err := d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
 		Payload:   &strawpb.StreamFrame_Cancel{Cancel: &strawpb.CancelFrame{Reason: reason}},
-	})
+	}); err != nil {
+		slog.Warn("publish cancel frame failed", "request_id", in.RequestID, "error", err)
+	}
 }
 
 func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in DispatchInput, deadline time.Time, seq, bytes uint64) uint64 {
@@ -42,11 +45,15 @@ func (d *DefaultRequestDispatcher) sendDownloadCredit(c2eSubject string, in Disp
 		return seq
 	}
 
-	_ = d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
+	if err := d.publishFrame(c2eSubject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
 		Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: bytes}},
-	})
-	_ = d.opts.NATS.Flush()
+	}); err != nil {
+		slog.Warn("publish download credit frame failed", "request_id", in.RequestID, "error", err)
+	}
+	if err := d.opts.NATS.Flush(); err != nil {
+		slog.Warn("flush download credit failed", "request_id", in.RequestID, "error", err)
+	}
 
 	return seq + 1
 }

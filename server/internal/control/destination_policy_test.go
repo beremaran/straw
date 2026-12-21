@@ -47,7 +47,10 @@ func preparedInjectionRequest(t *testing.T, policies []config.InjectionPolicy, m
 	if err != nil {
 		t.Fatalf("PrepareSnapshot() error = %v", err)
 	}
-	cached := prepareCachedSnapshot(prepared)
+	cached, err := prepareCachedSnapshot(prepared)
+	if err != nil {
+		t.Fatalf("prepareCachedSnapshot() error = %v", err)
+	}
 
 	return DestinationPolicyRequest{
 		Snapshot: prepared, injectionOperations: cached.injectionOperations,

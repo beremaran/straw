@@ -117,7 +117,10 @@ func TestDispatcherRotatesTiedWorkers(t *testing.T) {
 	snapshot := config.NewSnapshot(1)
 	snapshot.ExecutorPools = []config.ExecutorPool{{ID: poolID, ExecutorType: routingExecutorType, Enabled: true}}
 	snapshot.RoutingRules = []config.RoutingRule{{ID: "tie-rule", Enabled: true, TargetPoolID: poolID}}
-	prepared := prepareCachedSnapshot(snapshot)
+	prepared, err := prepareCachedSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("prepareCachedSnapshot() error = %v", err)
+	}
 	workers := testRoutingCandidates{poolID: {
 		routingCandidate("worker-a"),
 		routingCandidate("worker-b"),

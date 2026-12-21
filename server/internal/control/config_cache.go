@@ -1,6 +1,7 @@
 package control
 
 import (
+	"log/slog"
 	"sync/atomic"
 
 	"github.com/beremaran/straw/server/internal/config"
@@ -12,7 +13,9 @@ type ConfigCache struct {
 
 func NewConfigCache(snapshot config.Snapshot) *ConfigCache {
 	cache := &ConfigCache{}
-	cache.Replace(snapshot)
+	if err := cache.Replace(snapshot); err != nil {
+		slog.Warn("initial config cache rejected", "error", err)
+	}
 
 	return cache
 }
@@ -35,8 +38,15 @@ func (c *ConfigCache) Version() uint64 {
 	return snapshot.config.ConfigVersion
 }
 
-func (c *ConfigCache) Replace(snapshot config.Snapshot) {
-	c.snapshot.Store(prepareCachedSnapshot(snapshot))
+func (c *ConfigCache) Replace(snapshot config.Snapshot) error {
+	prepared, err := prepareCachedSnapshot(snapshot)
+	if err != nil {
+		return err
+	}
+
+	c.snapshot.Store(prepared)
+
+	return nil
 }
 
 func (c *ConfigCache) maxTimeout() uint64 {

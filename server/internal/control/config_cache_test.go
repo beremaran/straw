@@ -91,10 +91,16 @@ func TestConfigCacheReplacementPublishesCoherentRoutingState(t *testing.T) {
 	var wg sync.WaitGroup
 	wg.Go(func() {
 		for i := range 1000 {
+			var err error
 			if i%2 == 0 {
-				cache.Replace(second)
+				err = cache.Replace(second)
 			} else {
-				cache.Replace(first)
+				err = cache.Replace(first)
+			}
+			if err != nil {
+				t.Errorf("Replace() error = %v, want nil", err)
+
+				return
 			}
 		}
 	})

@@ -1,6 +1,7 @@
 package control
 
 import (
+	"fmt"
 	"net/netip"
 	"sort"
 
@@ -17,7 +18,7 @@ type compiledDestinationPolicy struct {
 	hostRules           []config.DestinationRule
 }
 
-func compileDestinationRules(rules []config.DestinationRule) compiledDestinationPolicy {
+func compileDestinationRules(rules []config.DestinationRule) (compiledDestinationPolicy, error) {
 	compiled := compiledDestinationPolicy{}
 
 	var deniedCidrs, allowedCidrs []string
@@ -31,7 +32,11 @@ func compileDestinationRules(rules []config.DestinationRule) compiledDestination
 
 		switch {
 		case destinationRuleCIDRTypes[r.RuleType]:
-			deniedCidrs, allowedCidrs = compileCIDRRule(r, deniedCidrs, allowedCidrs)
+			var err error
+			deniedCidrs, allowedCidrs, err = compileCIDRRule(r, deniedCidrs, allowedCidrs)
+			if err != nil {
+				return compiledDestinationPolicy{}, err
+			}
 		case destinationRuleHostTypes[r.RuleType]:
 			compiled.hostRules = append(compiled.hostRules, r)
 			if r.Action == destinationRuleActionAllowOverride {
@@ -58,10 +63,21 @@ func compileDestinationRules(rules []config.DestinationRule) compiledDestination
 
 	compiled.deniedCIDRs = deniedCidrs
 	compiled.allowedCIDRs = allowedCidrs
-	compiled.deniedCIDRPrefixes = parseCIDRs(deniedCidrs)
-	compiled.allowedCIDRPrefixes = parseCIDRs(allowedCidrs)
 
-	return compiled
+	deniedPrefixes, err := parseCIDRs(deniedCidrs)
+	if err != nil {
+		return compiledDestinationPolicy{}, err
+	}
+
+	allowedPrefixes, err := parseCIDRs(allowedCidrs)
+	if err != nil {
+		return compiledDestinationPolicy{}, err
+	}
+
+	compiled.deniedCIDRPrefixes = deniedPrefixes
+	compiled.allowedCIDRPrefixes = allowedPrefixes
+
+	return compiled, nil
 }
 
 func subtractOverrides(denied, allowed []string) []string {
@@ -85,24 +101,26 @@ func subtractOverrides(denied, allowed []string) []string {
 	return out
 }
 
-func compileCIDRRule(r config.DestinationRule, deniedCidrs, allowedCidrs []string) ([]string, []string) {
+func compileCIDRRule(r config.DestinationRule, deniedCidrs, allowedCidrs []string) ([]string, []string, error) {
 	value := r.Normalized
 	if value == "" {
-		return deniedCidrs, allowedCidrs
+		return deniedCidrs, allowedCidrs, fmt.Errorf("destination rule %q: normalized value is empty", r.ID)
 	}
 
-	if r.RuleType == destinationRuleTypeIP {
+	if r.RuleType == destinationRuleTypeIP || r.RuleType == destinationRuleTypeMetadataIP {
 		addr, err := netip.ParseAddr(value)
 		if err != nil {
-			return deniedCidrs, allowedCidrs
+			return deniedCidrs, allowedCidrs, fmt.Errorf("destination rule %q: %w", r.ID, err)
 		}
 
 		value = netip.PrefixFrom(addr, addr.BitLen()).String()
+	} else if _, err := netip.ParsePrefix(value); err != nil {
+		return deniedCidrs, allowedCidrs, fmt.Errorf("destination rule %q: %w", r.ID, err)
 	}
 
 	if r.Action == destinationRuleActionAllowOverride {
-		return deniedCidrs, append(allowedCidrs, value)
+		return deniedCidrs, append(allowedCidrs, value), nil
 	}
 
-	return append(deniedCidrs, value), allowedCidrs
+	return append(deniedCidrs, value), allowedCidrs, nil
 }

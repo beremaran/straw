@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"log/slog"
 	"math"
 	"net/http"
 
@@ -45,7 +46,9 @@ func (h *RequestHandler) finishReceipt(ctx context.Context, requestID string, re
 	finishCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), receiptFinishTimeout)
 	defer cancel()
 
-	_ = h.receipts.FinishRequest(finishCtx, config.DefaultDeploymentID, request.BodyReceiptID, requestID, consumed)
+	if err := h.receipts.FinishRequest(finishCtx, config.DefaultDeploymentID, request.BodyReceiptID, requestID, consumed); err != nil {
+		slog.Warn("finish request receipt failed", "request_id", requestID, "error", err)
+	}
 }
 
 func (h *RequestHandler) authenticate(r *http.Request) (Identity, error) {

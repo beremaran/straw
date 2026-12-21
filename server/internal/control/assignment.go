@@ -145,10 +145,15 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 }
 
 func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject string, in DispatchInput, route RouteOutcome, execution routeExecution, deadline time.Time) (uint64, error) {
+	headers, err := headersToProto(in.Request.Headers)
+	if err != nil {
+		return 0, fmt.Errorf("encode request headers: %w", err)
+	}
+
 	start := &strawpb.RequestStart{
 		Method:                 in.Request.Method,
 		Url:                    in.Request.URL.String(),
-		Headers:                headersToProto(in.Request.Headers),
+		Headers:                headers,
 		SelectedPoolId:         route.PoolID,
 		Replayable:             in.Request.Replayable,
 		FingerprintInstruction: &strawpb.FingerprintInstruction{ProfileName: wireFingerprint(execution.policy.FingerprintProfile)},
@@ -159,7 +164,7 @@ func (d *DefaultRequestDispatcher) sendRequestStart(_ context.Context, subject s
 
 	seq := uint64(1)
 
-	err := d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
+	err = d.publishFrame(subject, in, deadline, &strawpb.StreamFrame{
 		StreamSeq: seq,
 		Payload:   &strawpb.StreamFrame_RequestStart{RequestStart: start},
 	})

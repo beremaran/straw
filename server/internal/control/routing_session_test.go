@@ -16,7 +16,10 @@ func TestCachedSnapshotIndexesPoolsPreservingUpstreamProxy(t *testing.T) {
 		{ID: "direct", Enabled: true},
 		{ID: "proxy", Enabled: true, UpstreamProxy: &config.ExecutorPoolUpstreamProxy{ID: proxyID, TrustedRemoteResolution: true}},
 	}
-	cached := prepareCachedSnapshot(snapshot)
+	cached, err := prepareCachedSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("prepareCachedSnapshot() error = %v", err)
+	}
 	if len(cached.poolPolicies) != 2 {
 		t.Fatalf("pool policies = %+v", cached.poolPolicies)
 	}

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"log/slog"
 	"time"
 )
 
@@ -20,7 +21,11 @@ func NewRuntimeInstanceID() (string, error) {
 }
 
 func RunInstanceLease(ctx context.Context, state RuntimeState, instanceID string, ttl time.Duration) {
-	touch := func(ctx context.Context, status string) { _ = state.touchInstance(ctx, instanceID, status, ttl) }
+	touch := func(ctx context.Context, status string) {
+		if err := state.touchInstance(ctx, instanceID, status, ttl); err != nil {
+			slog.Warn("touch runtime instance lease failed", "instance_id", instanceID, "status", status, "error", err)
+		}
+	}
 	touch(ctx, "active")
 
 	interval := ttl / leaseRefreshDivisor

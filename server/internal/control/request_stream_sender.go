@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
 	"time"
 
@@ -55,7 +56,9 @@ func (s *c2eStreamSender) publish(build func(uint64) *strawpb.StreamFrame) {
 	defer s.mu.Unlock()
 
 	frame := build(s.seq)
-	_ = s.dispatcher.publishFrame(s.subject, s.in, s.deadline, frame)
+	if err := s.dispatcher.publishFrame(s.subject, s.in, s.deadline, frame); err != nil {
+		slog.Warn("publish stream frame failed", "request_id", s.in.RequestID, "error", err)
+	}
 	s.seq++
 }
 

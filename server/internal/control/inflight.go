@@ -3,7 +3,9 @@ package control
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -12,12 +14,13 @@ import (
 const leaseRefreshDivisor = 3
 
 type InFlightRegistry struct {
-	mu         sync.Mutex
-	entries    map[string]inFlightEntry
-	shared     RuntimeState
-	instanceID string
-	ttl        time.Duration
-	publisher  snapshotPublisher
+	mu             sync.Mutex
+	entries        map[string]inFlightEntry
+	shared         RuntimeState
+	instanceID     string
+	ttl            time.Duration
+	publisher      snapshotPublisher
+	sharedFailures atomic.Uint64
 }
 
 type inFlightEntry struct {
@@ -98,11 +101,13 @@ func (r *InFlightRegistry) Cancel(ctx context.Context, requestID string) bool {
 func (r *InFlightRegistry) Requests(ctx context.Context) []InFlightRequest {
 	if r.shared != nil {
 		out, err := r.shared.requests(ctx)
-		if err == nil {
-			return out
+		if err != nil {
+			r.recordSharedFailure("shared in-flight request list failed", err)
+
+			return nil
 		}
 
-		return nil
+		return out
 	}
 
 	r.mu.Lock()
@@ -122,8 +127,19 @@ func (r *InFlightRegistry) Deregister(ctx context.Context, requestID string) {
 	r.mu.Unlock()
 
 	if r.shared != nil {
-		_ = r.shared.releaseRequest(ctx, requestID, r.instanceID)
+		if err := r.shared.releaseRequest(ctx, requestID, r.instanceID); err != nil {
+			r.recordSharedFailure("release shared in-flight request failed", err)
+		}
 	}
+}
+
+func (r *InFlightRegistry) recordSharedFailure(message string, err error) {
+	r.sharedFailures.Add(1)
+	slog.Warn(message, "error", err)
+}
+
+func (r *InFlightRegistry) SharedStoreFailures() uint64 {
+	return r.sharedFailures.Load()
 }
 
 func renewInFlight(ctx context.Context, registry *InFlightRegistry, requestID string) {

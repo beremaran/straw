@@ -3,6 +3,7 @@ package control
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"maps"
 	"time"
 
@@ -54,7 +55,9 @@ func applyHeartbeat(session *workerSession, hb *strawpb.HeartbeatRequest, now ti
 }
 
 func (r *WorkerRegistry) RecordFailure(workerID string) {
-	_ = r.store.recordWorkerFailure(r.ctx, workerID, r.timings)
+	if err := r.store.recordWorkerFailure(r.ctx, workerID, r.timings); err != nil {
+		slog.Warn("record worker failure failed", "worker_id", workerID, "error", err)
+	}
 }
 
 type PoolCandidate struct {

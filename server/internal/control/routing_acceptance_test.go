@@ -50,7 +50,12 @@ func (d *ingressRouteAcceptanceDispatcher) DispatchTunnel(ctx context.Context, i
 
 func (d *ingressRouteAcceptanceDispatcher) decide(ctx context.Context, in DispatchInput) RouteOutcome {
 	d.ingresses = append(d.ingresses, in.Request.IngressType)
-	outcome := d.routing.route(ctx, in, prepareCachedSnapshot(d.snapshot), d.routing.opts.Workers)
+	prepared, err := prepareCachedSnapshot(d.snapshot)
+	if err != nil {
+		return RouteOutcome{ErrorCode: ControlInternalError}
+	}
+
+	outcome := d.routing.route(ctx, in, prepared, d.routing.opts.Workers)
 	d.decisions = append(d.decisions, outcome)
 
 	return outcome

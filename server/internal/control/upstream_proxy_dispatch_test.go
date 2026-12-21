@@ -28,7 +28,10 @@ func TestResolveRouteExecutionDirectAndProxy(t *testing.T) {
 	}
 	dispatcher := testDispatcher(t, RequestDispatcherOptions{Workers: testRoutingCandidates{}})
 	snapshot := config.NewSnapshot(1)
-	prepared := prepareCachedSnapshot(snapshot)
+	prepared, err := prepareCachedSnapshot(snapshot)
+	if err != nil {
+		t.Fatalf("prepareCachedSnapshot() error = %v", err)
+	}
 
 	direct, perr := dispatcher.resolveRouteExecution(in, prepared, RouteOutcome{PoolID: "direct"}, false)
 	if perr != nil {

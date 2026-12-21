@@ -63,7 +63,10 @@ func ResolveDestinationPolicy(req DestinationPolicyRequest) (*DestinationPolicyR
 		return nil, verr
 	}
 
-	compiled := destinationPolicyForRequest(req)
+	compiled, verr := destinationPolicyForRequest(req)
+	if verr != nil {
+		return nil, verr
+	}
 
 	verr = evaluateHostRules(host, compiled.hostRules)
 	if verr != nil {
@@ -118,14 +121,17 @@ func destinationRequestHost(req DestinationPolicyRequest) (string, netip.Addr, b
 	return req.normalizedTargetHost, addr, err == nil, nil
 }
 
-func destinationPolicyForRequest(req DestinationPolicyRequest) *compiledDestinationPolicy {
+func destinationPolicyForRequest(req DestinationPolicyRequest) (*compiledDestinationPolicy, *ValidationError) {
 	if req.compiledPolicy != nil {
-		return req.compiledPolicy
+		return req.compiledPolicy, nil
 	}
 
-	prepared := compileDestinationRules(req.Snapshot.DestinationRules)
+	prepared, err := compileDestinationRules(req.Snapshot.DestinationRules)
+	if err != nil {
+		return nil, &ValidationError{Code: ControlInternalError, Message: "destination policy compilation failed: " + err.Error()}
+	}
 
-	return &prepared
+	return &prepared, nil
 }
 
 func allowedPrefixesContain(prefixes []netip.Prefix, match func(netip.Addr) bool) bool {

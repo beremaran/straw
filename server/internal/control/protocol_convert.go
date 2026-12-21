@@ -2,6 +2,7 @@ package control
 
 import (
 	"encoding/base64"
+	"fmt"
 	"strings"
 	"time"
 
@@ -82,18 +83,18 @@ func wireFingerprint(profile string) string {
 	return profile
 }
 
-func headersToProto(headers []HeaderPair) []*strawpb.Header {
+func headersToProto(headers []HeaderPair) ([]*strawpb.Header, error) {
 	out := make([]*strawpb.Header, 0, len(headers))
 	for _, h := range headers {
 		value, err := base64.StdEncoding.DecodeString(h.Value)
 		if err != nil {
-			continue
+			return nil, fmt.Errorf("decode header %q value: %w", h.Name, err)
 		}
 
 		out = append(out, &strawpb.Header{Name: h.Name, Value: value})
 	}
 
-	return out
+	return out, nil
 }
 
 func headersFromProto(headers []*strawpb.Header) []HeaderPair {

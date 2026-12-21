@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -53,14 +54,15 @@ type WorkerRollout struct {
 	Status   RolloutState `json:"status"`
 }
 type AdminService struct {
-	store        RuntimeConfigStore
-	cache        *ConfigCache
-	workers      *WorkerRegistry
-	inflight     *InFlightRegistry
-	publisher    snapshotPublisher
-	mu           sync.Mutex
-	activationMu sync.Mutex
-	acked        map[string]uint64
+	store           RuntimeConfigStore
+	cache           *ConfigCache
+	workers         *WorkerRegistry
+	inflight        *InFlightRegistry
+	publisher       snapshotPublisher
+	mu              sync.Mutex
+	activationMu    sync.Mutex
+	acked           map[string]uint64
+	publishFailures atomic.Uint64
 }
 
 func NewAdminService(store RuntimeConfigStore, cache *ConfigCache, workers *WorkerRegistry, inflight *InFlightRegistry, publisher snapshotPublisher) (*AdminService, error) {

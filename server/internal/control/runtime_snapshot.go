@@ -33,6 +33,10 @@ func validateExecutableSnapshot(snapshot config.Snapshot) error {
 		return err
 	}
 
+	if _, err := compileDestinationRules(snapshot.DestinationRules); err != nil {
+		return fmt.Errorf("%w: %w", config.ErrInvalidSnapshot, err)
+	}
+
 	return validateExecutableProfiles(snapshot.FingerprintProfiles)
 }
 
