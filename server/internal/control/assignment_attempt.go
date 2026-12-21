@@ -2,9 +2,11 @@ package control
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/server/internal/logging"
 )
 
 type attemptOutcome struct {
@@ -22,6 +24,10 @@ type attemptStream struct {
 func (d *DefaultRequestDispatcher) executeAttemptOrFallback(ctx context.Context, in DispatchInput, route RouteOutcome, snapshot *cachedSnapshot, deadline time.Time, streamer responseStreamer) attemptOutcome {
 	execution, perr := d.resolveRouteExecution(in, snapshot, route, streamer.rawTunnel())
 	if perr != nil {
+		if perr.Code == DestinationDenied {
+			logging.WithIDs(slog.Default(), in.RequestID, in.TraceID).Warn("destination denied", "worker_id", route.WorkerID, "target_host", in.Request.URL.Hostname())
+		}
+
 		return attemptOutcome{perr: perr, route: route}
 	}
 

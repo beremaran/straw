@@ -10,6 +10,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/server/internal/logging"
 )
 
 const (
@@ -49,6 +50,7 @@ func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authentic
 
 func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	requestID := generateRequestID()
+	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)
 	if err != nil {
@@ -84,6 +86,7 @@ func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	response, dispatchErr := h.dispatcher.Dispatch(r.Context(), DispatchInput{
 		RequestID: requestID,
+		TraceID:   traceID,
 		Identity:  identity,
 		Request:   validated,
 	})

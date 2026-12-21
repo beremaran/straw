@@ -2,6 +2,7 @@ package egress
 
 import (
 	"context"
+	"log/slog"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	"github.com/beremaran/straw/sdks/go/egressproto"
@@ -22,6 +23,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	}
 
 	if failure != nil {
+		slog.Warn("egress request failed before execution", append(envelopeLogAttrs(env, w.id.WorkerID), "error_code", failure.GetCode().String(), "fact", failure.GetFact())...)
 		w.publish(e2cSubject, env, []*strawpb.StreamFrame{egressproto.ErrorFrame(1, failure)})
 
 		return
@@ -46,7 +48,19 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 		result = applyCancellation(result, reason)
 	}
 
+	if errFrame := terminalErrorFrame(result); errFrame != nil {
+		slog.Warn("egress execution failed", append(envelopeLogAttrs(env, w.id.WorkerID), "error_code", errFrame.GetCode().String(), "fact", errFrame.GetFact())...)
+	}
+
 	w.publish(e2cSubject, env, result)
+}
+
+func terminalErrorFrame(frames []*strawpb.StreamFrame) *strawpb.ErrorFrame {
+	if len(frames) == 0 {
+		return nil
+	}
+
+	return frames[len(frames)-1].GetError()
 }
 
 func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, body []byte, e2cSubject string) (<-chan []*strawpb.StreamFrame, *egressproto.CreditGate) {

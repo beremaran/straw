@@ -104,6 +104,7 @@ linters:
             - github.com/beremaran/straw/server/internal/config
             - github.com/beremaran/straw/server/internal/errorcode
             - github.com/beremaran/straw/server/internal/fingerprint
+            - github.com/beremaran/straw/server/internal/logging
             - github.com/beremaran/straw/server/internal/natsx
             - github.com/beremaran/straw/server/internal/netpolicy
             - github.com/beremaran/straw/server/internal/receipt

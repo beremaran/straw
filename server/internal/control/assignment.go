@@ -87,16 +87,21 @@ func (d *DefaultRequestDispatcher) resolveRouteExecution(in DispatchInput, snaps
 	return execution, nil
 }
 
-func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInput, assign *strawpb.AssignRequest, protocolMinor uint32, deadline time.Time) (*strawpb.AssignAck, *PipelineError) {
-	env := &strawpb.Envelope{
+func assignmentEnvelope(in DispatchInput, assign *strawpb.AssignRequest, protocolMinor uint32, deadline time.Time) *strawpb.Envelope {
+	return &strawpb.Envelope{
 		RequestId:      in.RequestID,
 		DeploymentId:   config.DefaultDeploymentID,
+		TraceId:        in.TraceID,
 		DeadlineUnixMs: deadline.UnixMilli(),
 		ProtocolMajor:  egressproto.ProtocolMajor,
 		ProtocolMinor:  protocolMinor,
 		Attempt:        defaultRequestAttempt,
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: assign},
 	}
+}
+
+func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInput, assign *strawpb.AssignRequest, protocolMinor uint32, deadline time.Time) (*strawpb.AssignAck, *PipelineError) {
+	env := assignmentEnvelope(in, assign, protocolMinor, deadline)
 
 	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {

@@ -74,16 +74,21 @@ func (g *tunnelUploadGate) close() {
 	}
 }
 
-func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput, deadline time.Time, frame *strawpb.StreamFrame) error {
-	env := &strawpb.Envelope{
+func streamFrameEnvelope(in DispatchInput, deadline time.Time, frame *strawpb.StreamFrame) *strawpb.Envelope {
+	return &strawpb.Envelope{
 		RequestId:      in.RequestID,
 		DeploymentId:   config.DefaultDeploymentID,
+		TraceId:        in.TraceID,
 		DeadlineUnixMs: deadline.UnixMilli(),
 		ProtocolMajor:  egressproto.ProtocolMajor,
 		ProtocolMinor:  in.ProtocolMinor,
 		Attempt:        defaultRequestAttempt,
 		Payload:        &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
+}
+
+func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput, deadline time.Time, frame *strawpb.StreamFrame) error {
+	env := streamFrameEnvelope(in, deadline, frame)
 
 	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {

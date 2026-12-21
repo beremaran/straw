@@ -8,6 +8,8 @@ worker makes the real call to the destination and returns the response.
 This document describes the components as they exist in this repository.
 Security properties are documented in [SECURITY.md](../SECURITY.md); the wire
 contract is the protobuf definitions under [`proto/`](../proto/).
+Tracing, logging, metrics, and alerting are documented in
+[`observability.md`](observability.md).
 
 ## Components
 

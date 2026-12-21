@@ -2,6 +2,7 @@ package egress
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	"github.com/nats-io/nats.go"
@@ -9,6 +10,19 @@ import (
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	"github.com/beremaran/straw/sdks/go/egressproto"
 )
+
+func envelopeLogAttrs(env *strawpb.Envelope, workerID string) []any {
+	attrs := []any{"worker_id", workerID}
+	if env.GetRequestId() != "" {
+		attrs = append(attrs, "request_id", env.GetRequestId())
+	}
+
+	if env.GetTraceId() != "" {
+		attrs = append(attrs, "trace_id", env.GetTraceId())
+	}
+
+	return attrs
+}
 
 func (w *Worker) handleAssign(msg *nats.Msg) {
 	env, decodeErr := UnmarshalEnvelope(msg.Data)
@@ -22,10 +36,13 @@ func (w *Worker) handleAssign(msg *nats.Msg) {
 
 	code := EvaluateAssignment(req, w.snapshotCapacity())
 	if code != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
+		slog.Warn("assignment rejected", append(envelopeLogAttrs(env, w.id.WorkerID), "ack_code", code.String())...)
 		w.reply(msg, env, &strawpb.AssignAck{Code: code})
 
 		return
 	}
+
+	slog.Info("assignment accepted", envelopeLogAttrs(env, w.id.WorkerID)...)
 
 	requestID := env.GetRequestId()
 

@@ -1,34 +1,96 @@
 groups:
-  - name: straw-example
+  - name: straw-control
     rules:
       - alert: StrawNoAvailableWorkers
         expr: straw_workers_available == 0
         for: 2m
         labels: {severity: critical}
-        annotations: {summary: No Straw worker can accept assignments}
-      - alert: StrawNATSErrors
+        annotations:
+          summary: No Straw worker can accept assignments
+          description: straw_workers_available has been 0 for 2 minutes.
+      - alert: StrawWorkerHeartbeatStale
+        expr: straw_worker_heartbeat_age_seconds > 30
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: A Straw worker heartbeat is stale
+          description: The stalest worker heartbeat is more than 30 seconds old, about six missed heartbeats at the default 5s interval.
+      - alert: StrawWorkerSessionsDropped
+        expr: decrease(straw_worker_sessions[5m]) > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: Straw worker sessions are dropping
+          description: straw_worker_sessions decreased within the last 5 minutes, indicating worker churn.
+      - alert: StrawAssignmentTimeouts
+        expr: sum(rate(straw_requests_total{error_code="assignment_timeout"}[5m])) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Control requests are timing out waiting for assignment
+          description: Requests completing with error_code="assignment_timeout" are being observed.
+      - alert: StrawDestinationDenials
+        expr: increase(straw_requests_total{error_code="destination_denied"}[15m]) > 5
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Destination policy is denying many requests
+          description: More than 5 requests completed with error_code="destination_denied" in 15 minutes.
+      - alert: StrawControlRequestErrors
+        expr: sum(rate(straw_requests_total{error_code!=""}[5m])) / sum(rate(straw_requests_total[5m])) > 0.25
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: A quarter of Control requests are failing
+          description: Requests completing with an error_code exceed 25 percent of all completed requests.
+      - alert: StrawControlNATSErrors
         expr: rate(straw_nats_errors_total[5m]) > 0
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: Straw is observing NATS transport errors}
+        annotations:
+          summary: Straw Control is observing NATS transport errors
+          description: straw_nats_errors_total is increasing.
       - alert: StrawReceiptRejections
         expr: increase(straw_receipts_rejected_total[15m]) > 0
+        for: 5m
         labels: {severity: warning}
-        annotations: {summary: Receipt size or checksum verification failed}
-  - name: straw-egress-example
+        annotations:
+          summary: Receipt verification is rejecting receipts
+          description: straw_receipts_rejected_total increased, meaning a receipt failed size or checksum verification.
+  - name: straw-egress
     rules:
       - alert: StrawEgressSaturated
         expr: straw_egress_active_requests / straw_egress_concurrency_limit > 0.9 and straw_egress_concurrency_limit > 0
         for: 5m
         labels: {severity: warning}
-        annotations: {summary: An Egress worker is running at its concurrency ceiling}
+        annotations:
+          summary: An Egress worker is running at its concurrency ceiling
+          description: straw_egress_active_requests exceeds 90 percent of straw_egress_concurrency_limit.
       - alert: StrawEgressUpstreamErrors
         expr: sum without (code) (rate(straw_egress_upstream_errors_total[5m])) / sum without (outcome) (rate(straw_egress_assignments_total[5m])) > 0.25
         for: 10m
         labels: {severity: warning}
-        annotations: {summary: A quarter of Egress assignments are failing upstream}
+        annotations:
+          summary: A quarter of Egress assignments are failing upstream
+          description: Upstream errors exceed 25 percent of completed Egress assignments.
+      - alert: StrawEgressDestinationDenials
+        expr: increase(straw_egress_upstream_errors_total{code="destination_denied"}[15m]) > 5
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Egress workers are denying many destinations
+          description: More than 5 Egress assignments failed with code="destination_denied" in 15 minutes.
       - alert: StrawEgressNotReady
         expr: straw_egress_ready == 0
         for: 5m
         labels: {severity: critical}
-        annotations: {summary: An Egress worker holds no registered session}
+        annotations:
+          summary: An Egress worker holds no registered session
+          description: straw_egress_ready is 0, so the worker is not accepting assignments.
+      - alert: StrawEgressNATSErrors
+        expr: rate(straw_egress_nats_errors_total[5m]) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: An Egress worker is observing NATS transport errors
+          description: straw_egress_nats_errors_total is increasing.

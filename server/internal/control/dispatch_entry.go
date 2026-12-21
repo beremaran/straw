@@ -3,8 +3,11 @@ package control
 import (
 	"context"
 	"io"
+	"log/slog"
 	"net/http"
 	"time"
+
+	"github.com/beremaran/straw/server/internal/logging"
 )
 
 func (d *DefaultRequestDispatcher) Dispatch(ctx context.Context, in DispatchInput) (SuccessResponse, *PipelineError) {
@@ -38,7 +41,18 @@ func (d *DefaultRequestDispatcher) dispatchMeasured(ctx context.Context, in Disp
 		code = perr.Code
 	}
 
-	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), time.Since(started))
+	duration := time.Since(started)
+	d.opts.Metrics.ObserveRequest(errorCodeLabel(code), duration)
+
+	log := logging.WithIDs(slog.Default(), in.RequestID, in.TraceID)
+	switch {
+	case perr != nil:
+		log.Warn("request dispatch failed", "error_code", errorCodeLabel(code), "duration", duration)
+	case resp.Status > 0:
+		log.Info("request dispatched", "status", resp.Status, "duration", duration)
+	default:
+		log.Info("request dispatched", "duration", duration)
+	}
 
 	return resp, perr, streamer.returnCommit(committed)
 }
@@ -66,6 +80,8 @@ func (d *DefaultRequestDispatcher) dispatch(ctx context.Context, in DispatchInpu
 	d.opts.Metrics.ObserveRouting(routeEnd.Sub(routeStart))
 
 	if !route.OK {
+		logging.WithIDs(slog.Default(), in.RequestID, in.TraceID).Warn("routing failed", "error_code", errorCodeLabel(route.ErrorCode), "routing_ms", routingMs)
+
 		return SuccessResponse{}, d.withTiming(routeError(route.ErrorCode), routingMs, 0, started), false
 	}
 

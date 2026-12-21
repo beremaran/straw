@@ -39,6 +39,7 @@ type TunnelDispatcher interface {
 }
 type DispatchInput struct {
 	RequestID string
+	TraceID   string
 	Identity  Identity
 	Request   *ValidatedRequest
 

@@ -2,11 +2,13 @@ package control
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
+	"github.com/beremaran/straw/server/internal/logging"
 )
 
 func poolPoliciesFromSnapshot(pools []config.ExecutorPool) []PoolPolicy {
@@ -56,6 +58,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 
 	ack, perr := d.requestAssign(route.AssignSubject, in, assign, route.ProtocolMinor, deadline)
 	if perr != nil {
+		logging.WithIDs(slog.Default(), in.RequestID, in.TraceID).Warn("assignment failed", "worker_id", route.WorkerID, "error_code", errorCodeLabel(perr.Code))
 		outcome.perr = perr
 		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
 
@@ -63,6 +66,7 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 	}
 
 	if ack.GetCode() != strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED {
+		logging.WithIDs(slog.Default(), in.RequestID, in.TraceID).Warn("assignment rejected", "worker_id", route.WorkerID, "ack_code", ack.GetCode().String())
 		outcome.perr = assignRejectError(ack.GetCode())
 		outcome.assignmentMs = millisSince(assignmentStarted, time.Now())
 

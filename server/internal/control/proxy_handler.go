@@ -3,6 +3,8 @@ package control
 import (
 	"errors"
 	"net/http"
+
+	"github.com/beremaran/straw/server/internal/logging"
 )
 
 type ProxyHandler struct {
@@ -57,6 +59,7 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	requestID := generateRequestID()
+	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)
 	if err != nil {
@@ -74,6 +77,7 @@ func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 	_, dispatchErr, wroteHeader := h.rawDispatcher.DispatchRaw(r.Context(), DispatchInput{
 		RequestID: requestID,
+		TraceID:   traceID,
 		Identity:  identity,
 		Request:   validated,
 	}, w)
@@ -84,6 +88,7 @@ func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (h *ProxyHandler) serveConnect(w http.ResponseWriter, r *http.Request) {
 	requestID := generateRequestID()
+	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)
 	if err != nil {
@@ -111,6 +116,7 @@ func (h *ProxyHandler) serveConnect(w http.ResponseWriter, r *http.Request) {
 
 	response, dispatchErr := h.tunnelDispatcher.DispatchTunnel(r.Context(), DispatchInput{
 		RequestID: requestID,
+		TraceID:   traceID,
 		Identity:  identity,
 		Request:   validated,
 	}, client)
