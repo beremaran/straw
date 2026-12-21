@@ -1,5 +1,4 @@
 import json
-import socket
 import threading
 import time
 import unittest
@@ -141,10 +140,12 @@ class ClientRequestTests(unittest.TestCase):
         server = _Server(handler)
         self.addCleanup(server.close)
         start = time.monotonic()
-        with self.assertRaises(OSError) as error:
+        with self.assertRaises(APIError) as error:
             Client(server.url, timeout=0.2).do(Request(method="GET", url="https://example.com"))
 
-        self.assertIsInstance(error.exception, (socket.timeout, TimeoutError))
+        self.assertEqual(error.exception.http_status, 0)
+        self.assertEqual(error.exception.response.category, "transport")
+        self.assertEqual(error.exception.response.code, "transport_error")
         self.assertLess(time.monotonic() - start, 0.9, "client waited out the handler instead of timing out")
 
 
