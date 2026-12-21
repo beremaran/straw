@@ -24,7 +24,7 @@ type S3 struct {
 }
 
 func (s S3) Put(ctx context.Context, key string, body io.Reader, size int64, metadata map[string]string) error {
-	req, err := s.request(ctx, http.MethodPut, key, nil, body)
+	req, now, err := s.buildRequest(ctx, http.MethodPut, key, nil, body)
 	if err != nil {
 		return err
 	}
@@ -45,7 +45,7 @@ func (s S3) Put(ctx context.Context, key string, body io.Reader, size int64, met
 		req.Header.Set("x-amz-server-side-encryption-aws-kms-key-id", s.KMSKeyID)
 	}
 
-	s.sign(req, s.now())
+	s.sign(req, now)
 
 	return s.doNoBody(req)
 }

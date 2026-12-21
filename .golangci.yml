@@ -46,6 +46,10 @@ linters:
         linters:
           - gosec
         text: "G115"
+      - path: server/internal/objectstore/sigv4_test.go
+        linters:
+          - gosec
+        text: "G101"
   settings:
     exhaustive:
       default-signifies-exhaustive: true

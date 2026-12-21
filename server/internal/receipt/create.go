@@ -1,6 +1,7 @@
 package receipt
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -113,20 +114,26 @@ func (s *Service) PutPart(ctx context.Context, deploymentID, id string, number i
 		return Record{}, ErrConflict
 	}
 
-	hash := sha256.New()
+	data, err := io.ReadAll(io.LimitReader(body, size+1))
+	if err != nil {
+		return Record{}, fmt.Errorf("read receipt part: %w", err)
+	}
+
+	if int64(len(data)) != size {
+		return Record{}, fmt.Errorf("%w: part size mismatch", ErrInvalid)
+	}
+
+	sum := sha256.Sum256(data)
+	actual := hex.EncodeToString(sum[:])
+	if checksum != "" && !strings.EqualFold(checksum, actual) {
+		return Record{}, fmt.Errorf("%w: part checksum mismatch", ErrInvalid)
+	}
 
 	key := partKey(deploymentID, id, number)
 
-	err = s.store.Put(ctx, key, io.TeeReader(body, hash), size, nil)
+	err = s.store.Put(ctx, key, bytes.NewReader(data), size, nil)
 	if err != nil {
 		return Record{}, fmt.Errorf("store receipt part: %w", err)
-	}
-
-	actual := hex.EncodeToString(hash.Sum(nil))
-	if checksum != "" && !strings.EqualFold(checksum, actual) {
-		_ = s.store.Delete(ctx, key)
-
-		return Record{}, fmt.Errorf("%w: part checksum mismatch", ErrInvalid)
 	}
 
 	upsertPart(&record, Part{Number: number, SizeBytes: size, SHA256Hex: actual})

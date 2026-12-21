@@ -16,14 +16,25 @@ import (
 )
 
 func (s S3) request(ctx context.Context, method, key string, query url.Values, body io.Reader) (*http.Request, error) {
-	objectURL, err := s.objectURL(key, query)
+	req, now, err := s.buildRequest(ctx, method, key, query, body)
 	if err != nil {
 		return nil, err
 	}
 
+	s.sign(req, now)
+
+	return req, nil
+}
+
+func (s S3) buildRequest(ctx context.Context, method, key string, query url.Values, body io.Reader) (*http.Request, time.Time, error) {
+	objectURL, err := s.objectURL(key, query)
+	if err != nil {
+		return nil, time.Time{}, err
+	}
+
 	req, err := http.NewRequestWithContext(ctx, method, objectURL.String(), body)
 	if err != nil {
-		return nil, fmt.Errorf("build S3 request: %w", err)
+		return nil, time.Time{}, fmt.Errorf("build S3 request: %w", err)
 	}
 
 	now := s.now()
@@ -35,9 +46,7 @@ func (s S3) request(ctx context.Context, method, key string, query url.Values, b
 		req.Header.Set("x-amz-security-token", s.SessionToken)
 	}
 
-	s.sign(req, now)
-
-	return req, nil
+	return req, now, nil
 }
 
 func (s S3) objectURL(key string, query url.Values) (*url.URL, error) {
@@ -50,9 +59,12 @@ func (s S3) objectURL(key string, query url.Values) (*url.URL, error) {
 		return nil, errors.New("invalid S3 endpoint")
 	}
 
-	base.Path = strings.TrimRight(base.Path, "/") + "/" + pathEscape(s.Bucket)
+	prefix := strings.TrimRight(base.Path, "/")
+	base.Path = prefix + "/" + s.Bucket
+	base.RawPath = prefix + "/" + pathEscape(s.Bucket)
 	if key != "" {
-		base.Path += "/" + pathEscape(key)
+		base.Path += "/" + key
+		base.RawPath += "/" + pathEscape(key)
 	}
 
 	base.RawQuery = query.Encode()
