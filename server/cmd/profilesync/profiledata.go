@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -27,6 +28,31 @@ func readCheckedInProfiles(dataDir string) (map[string]catalog.Profile, error) {
 		}
 	}
 	return profiles, nil
+}
+
+func readExpandedFamilies(dataDir string) (map[string][]catalog.Profile, error) {
+	files, err := readJSONDir(dataDir)
+	if err != nil {
+		return nil, err
+	}
+	families := make(map[string][]catalog.Profile)
+	for _, name := range sortedKeys(files) {
+		var profiles []catalog.Profile
+		if err := json.Unmarshal(files[name], &profiles); err != nil {
+			return nil, err
+		}
+		profiles, err = catalog.ExpandProfiles(profiles)
+		if err != nil {
+			return nil, fmt.Errorf("expand %s: %w", name, err)
+		}
+		for _, p := range profiles {
+			families[p.Client] = append(families[p.Client], p)
+		}
+	}
+	for client := range families {
+		slices.SortFunc(families[client], func(a, b catalog.Profile) int { return strings.Compare(a.Name, b.Name) })
+	}
+	return families, nil
 }
 
 func checkedInNames(dataDir string) (map[string]bool, error) {

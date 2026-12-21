@@ -39,7 +39,19 @@ func main() {
 		fatal(err)
 	}
 
-	added, removed, changed, err := Compare(outDir, *data)
+	expanded, err := readExpandedFamilies(*data)
+	if err != nil {
+		fatal(err)
+	}
+	expandedDir, err := os.MkdirTemp("", "profilesync-checkedin-")
+	if err != nil {
+		fatal(err)
+	}
+	if err := catalog.WriteFamilies(expandedDir, expanded); err != nil {
+		fatal(err)
+	}
+
+	added, removed, changed, err := Compare(outDir, expandedDir)
 	if err != nil {
 		fatal(err)
 	}
@@ -58,6 +70,7 @@ func main() {
 	}
 
 	if len(added) == 0 && len(removed) == 0 && len(changed) == 0 {
+		_ = os.RemoveAll(expandedDir)
 		fmt.Println("in sync with the checked-in catalogue")
 		if temp {
 			if err := os.RemoveAll(outDir); err != nil {
@@ -77,6 +90,7 @@ func main() {
 		fmt.Printf("  changed family: %s\n", name)
 	}
 	fmt.Printf("review the differences:\n  git diff --no-index %s %s\n", *data, outDir)
+	_ = os.RemoveAll(expandedDir)
 	os.Exit(1)
 }
 

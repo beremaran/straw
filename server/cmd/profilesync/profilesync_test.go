@@ -20,21 +20,27 @@ func checkedInDataDir(t *testing.T) string {
 
 func TestPinnedUpstreamMatchesCheckedInData(t *testing.T) {
 	dir := checkedInDataDir(t)
-	checkedIn, err := readCheckedInProfiles(dir)
+	families, err := readExpandedFamilies(dir)
 	if err != nil {
 		t.Fatalf("read checked-in data: %v", err)
+	}
+	checkedIn := make(map[string]catalog.Profile)
+	for _, profiles := range families {
+		for _, p := range profiles {
+			checkedIn[p.Name] = p
+		}
 	}
 	names := make(map[string]bool, len(checkedIn))
 	for name := range checkedIn {
 		names[name] = true
 	}
 
-	families, _, err := ExtractUpstream(names)
+	upstreamFamilies, _, err := ExtractUpstream(names)
 	if err != nil {
 		t.Fatalf("extract pinned upstream: %v", err)
 	}
 	byName := make(map[string]catalog.Profile, len(checkedIn))
-	for _, ps := range families {
+	for _, ps := range upstreamFamilies {
 		for _, p := range ps {
 			byName[p.Name] = p
 		}
