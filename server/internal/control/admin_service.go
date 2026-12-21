@@ -123,6 +123,10 @@ func (s *AdminService) Rollout() RolloutStatus {
 			status = RolloutApplied
 		}
 
+		if status != RolloutApplied {
+			out.Control = RolloutPending
+		}
+
 		out.Workers = append(out.Workers, WorkerRollout{WorkerID: worker.WorkerID, Status: status})
 	}
 

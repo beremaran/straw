@@ -6,7 +6,6 @@ import (
 	"strings"
 	"time"
 
-	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -82,36 +81,4 @@ func sessionPool(session *workerSession, poolID string) (AllowedPool, bool) {
 	}
 
 	return AllowedPool{}, false
-}
-
-func runtimeStateForSession(timings WorkerTimings, session *workerSession, now time.Time) WorkerRuntimeState {
-	staleness := now.Sub(session.lastSeen())
-	if staleness > timings.DeadTimeout {
-		return RuntimeDead
-	}
-
-	if staleness > timings.AvailabilityTimeout {
-		return RuntimeUnavailable
-	}
-
-	if !session.HasHeartbeat {
-		return RuntimeRegistered
-	}
-
-	if session.Draining {
-		return RuntimeDraining
-	}
-
-	return healthRuntimeState(session.Health)
-}
-
-func healthRuntimeState(health strawpb.WorkerHealth) WorkerRuntimeState {
-	switch health {
-	case strawpb.WorkerHealth_WORKER_HEALTH_UNSPECIFIED:
-		return RuntimeRegistered
-	case strawpb.WorkerHealth_WORKER_HEALTH_READY:
-		return RuntimeReady
-	default:
-		return RuntimeRegistered
-	}
 }

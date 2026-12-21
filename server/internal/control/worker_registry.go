@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	workerDegradedTimeout      = 10 * time.Second
 	workerAvailabilityTimeout  = 15 * time.Second
 	workerDeadTimeout          = 30 * time.Second
 	workerCooldownFailureCount = 3
@@ -39,6 +40,7 @@ const (
 )
 
 type WorkerTimings struct {
+	DegradedTimeout      time.Duration
 	AvailabilityTimeout  time.Duration
 	DeadTimeout          time.Duration
 	CooldownFailureCount int
@@ -48,6 +50,7 @@ type WorkerTimings struct {
 
 func DefaultWorkerTimings() WorkerTimings {
 	return WorkerTimings{
+		DegradedTimeout:      workerDegradedTimeout,
 		AvailabilityTimeout:  workerAvailabilityTimeout,
 		DeadTimeout:          workerDeadTimeout,
 		CooldownFailureCount: workerCooldownFailureCount,

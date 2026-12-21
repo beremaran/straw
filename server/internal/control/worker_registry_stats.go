@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"maps"
-	"time"
 
 	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
@@ -49,38 +48,6 @@ func (r *WorkerRegistry) Stats() WorkerRegistryStats {
 	}
 
 	return stats
-}
-
-func (r *WorkerRegistry) storedRuntimeState(settings map[string]config.WorkerSetting, workerID string, session *workerSession, now time.Time) (WorkerRuntimeState, error) {
-	state := runtimeStateWithSettings(r.timings, settings, workerID, session, now)
-	if state != RuntimeReady && state != RuntimeDegraded {
-		return state, nil
-	}
-
-	coolingDown, err := r.store.workerCoolingDown(r.ctx, workerID, session.SessionID)
-	if err != nil {
-		return state, err
-	}
-
-	if coolingDown {
-		return RuntimeCooldown, nil
-	}
-
-	return state, nil
-}
-
-func runtimeStateWithSettings(timings WorkerTimings, settings map[string]config.WorkerSetting, workerID string, session *workerSession, now time.Time) WorkerRuntimeState {
-	if setting, ok := settings[workerID]; ok {
-		if !setting.Enabled {
-			return RuntimeDisabled
-		}
-
-		if setting.Draining {
-			return RuntimeDraining
-		}
-	}
-
-	return runtimeStateForSession(timings, session, now)
 }
 
 func newWorkerSessionID() (string, error) {

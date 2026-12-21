@@ -96,6 +96,54 @@ func TestSetupRolloutAcksReadsGeneratedRuntimeConfigAck(t *testing.T) {
 	}
 }
 
+func TestRolloutControlFollowsWorkerAcks(t *testing.T) {
+	t.Parallel()
+	fixture := newTestAdmin(t)
+	admin, workers := fixture.admin, fixture.workers
+
+	if rollout := admin.Rollout(); rollout.Control != RolloutApplied {
+		t.Fatalf("Rollout() with no workers = %+v, want control applied", rollout)
+	}
+
+	registered, err := workers.Register(context.Background(), &strawpb.RegisterRequest{
+		WorkerId: sharedTestWorkerID, ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 1,
+	})
+	if err != nil || !registered.OK {
+		t.Fatalf("register = %+v, %v", registered, err)
+	}
+
+	current, err := fixture.store.Current()
+	if err != nil {
+		t.Fatalf("Current() error = %v", err)
+	}
+	next := current.Snapshot.Clone()
+	_, err = admin.Update(current.Revision, next, "operator", ConfigAction{Kind: ConfigActionUpdate})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	rollout := admin.Rollout()
+	if rollout.ConfigVersion != 2 || rollout.Control != RolloutPending || len(rollout.Workers) != 1 || rollout.Workers[0].Status != RolloutPending {
+		t.Fatalf("Rollout() before ack = %+v, want pending control and worker at version 2", rollout)
+	}
+
+	subscriber := &testRolloutSubscriber{}
+	if err := admin.SetupRolloutAcks(subscriber); err != nil {
+		t.Fatalf("SetupRolloutAcks() error = %v", err)
+	}
+	data, err := (protojson.MarshalOptions{UseProtoNames: true}).Marshal(&strawpb.RuntimeConfigAck{
+		WorkerId: sharedTestWorkerID, ConfigVersion: 2, AckStatus: strawpb.RuntimeConfigAckStatus_RUNTIME_CONFIG_ACK_STATUS_APPLIED,
+	})
+	if err != nil {
+		t.Fatalf("marshal RuntimeConfigAck: %v", err)
+	}
+	subscriber.handler(&nats.Msg{Data: data})
+
+	if rollout := admin.Rollout(); rollout.Control != RolloutApplied || len(rollout.Workers) != 1 || rollout.Workers[0].Status != RolloutApplied {
+		t.Fatalf("Rollout() after ack = %+v, want applied control and worker", rollout)
+	}
+}
+
 func TestPublishCurrentSeparatesWorkerSnapshotFromControlInvalidation(t *testing.T) {
 	t.Parallel()
 	fixture := newTestAdmin(t)
