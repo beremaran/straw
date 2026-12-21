@@ -29,6 +29,10 @@ func Generate(dataDir, outDir string) error {
 		if err := json.Unmarshal(raw, &profiles); err != nil {
 			return fmt.Errorf("parse %s: %w", file, err)
 		}
+		profiles, err = ExpandProfiles(profiles)
+		if err != nil {
+			return fmt.Errorf("expand %s: %w", file, err)
+		}
 		for _, p := range profiles {
 			byFamily[p.Client] = append(byFamily[p.Client], p)
 		}
@@ -46,8 +50,7 @@ func Generate(dataDir, outDir string) error {
 
 	var all []Profile
 	for _, client := range clients {
-		profiles := byFamily[client]
-		src, err := renderFamily(client, profiles)
+		src, err := renderFamily(client, byFamily[client])
 		if err != nil {
 			return fmt.Errorf("render %s: %w", client, err)
 		}
@@ -59,8 +62,8 @@ func Generate(dataDir, outDir string) error {
 		if err := os.WriteFile(out, formatted, 0o600); err != nil {
 			return err
 		}
-		fmt.Fprintf(os.Stderr, "generated %s (%d profiles)\n", out, len(profiles))
-		all = append(all, profiles...)
+		fmt.Fprintf(os.Stderr, "generated %s (%d profiles)\n", out, len(byFamily[client]))
+		all = append(all, byFamily[client]...)
 	}
 
 	registry, err := renderRegistry(all)

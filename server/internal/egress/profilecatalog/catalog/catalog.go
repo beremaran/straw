@@ -10,6 +10,12 @@ type Profile struct {
 	Version     string `json:"version"`
 	RandomOrder bool   `json:"random_extension_order,omitempty"`
 
+	DeriveFrom         string      `json:"derive_from,omitempty"`
+	ExtensionOrder     []string    `json:"extension_order,omitempty"`
+	AppendExtensions   []Extension `json:"append_extensions,omitempty"`
+	DropExtensionTypes []string    `json:"drop_extension_types,omitempty"`
+	ReplaceExtensions  []Extension `json:"replace_extensions,omitempty"`
+
 	Seed []byte `json:"seed,omitempty"`
 
 	StreamID uint32 `json:"stream_id,omitempty"`
