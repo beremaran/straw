@@ -5,26 +5,25 @@ import (
 	"crypto/tls"
 	"fmt"
 	"net"
+	"strconv"
 	"testing"
 	"time"
 
 	"golang.org/x/net/http2"
 )
 
-func (o *Observer) Port() int {
+func (o *Observer) Port() (int, error) {
 	_, port, err := net.SplitHostPort(o.listener.Addr().String())
 	if err != nil {
-		panic(err)
+		return 0, err
 	}
 
-	var value int
-
-	_, err = fmt.Sscanf(port, "%d", &value)
+	value, err := strconv.Atoi(port)
 	if err != nil {
-		panic(err)
+		return 0, fmt.Errorf("parse observer port %q: %w", port, err)
 	}
 
-	return value
+	return value, nil
 }
 
 func (o *Observer) Wait(t testing.TB) Observation {

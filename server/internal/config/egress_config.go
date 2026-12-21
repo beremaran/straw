@@ -57,6 +57,11 @@ func (e EgressConfig) validate() error {
 		return errInvalidHeartbeat
 	}
 
+	err := e.NATS.validate()
+	if err != nil {
+		return err
+	}
+
 	profileIDs := make(map[string]struct{}, len(e.UpstreamProxies))
 	for _, profile := range e.UpstreamProxies {
 		profileIDs[profile.ID] = struct{}{}
@@ -75,8 +80,12 @@ func (e EgressConfig) validateAllowedPools(profileIDs map[string]struct{}) (map[
 	usedProfiles := make(map[string]struct{}, len(profileIDs))
 
 	for _, pool := range e.Capabilities.AllowedPools {
-		if pool.DeploymentID != DefaultDeploymentID || pool.PoolID == "" {
-			return nil, errInvalidEgressPoolRef
+		if pool.PoolID == "" {
+			return nil, fmt.Errorf("%w: capabilities.allowed_pools entry is missing pool_id", errInvalidEgressPoolRef)
+		}
+
+		if pool.DeploymentID != DefaultDeploymentID {
+			return nil, fmt.Errorf("%w: capabilities.allowed_pools entry %q has unsupported deployment_id %q", errInvalidEgressPoolRef, pool.PoolID, pool.DeploymentID)
 		}
 
 		if _, duplicate := seenPools[pool.PoolID]; duplicate {

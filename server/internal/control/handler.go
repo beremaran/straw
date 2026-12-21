@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -49,7 +50,13 @@ func NewRequestHandler(maxRequestBodyBytes, maxTimeoutMs uint64, auth *Authentic
 }
 
 func (h *RequestHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	requestID := generateRequestID()
+	requestID, err := generateRequestID()
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, ErrorResponseFromCode(ControlInternalError, "", nil))
+
+		return
+	}
+
 	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)
@@ -126,13 +133,17 @@ type RequestTiming struct {
 	TotalMs      int64 `json:"total_ms"`
 }
 
-func generateRequestID() string {
+func generateRequestID() (string, error) {
+	return generateRequestIDFrom(rand.Reader)
+}
+
+func generateRequestIDFrom(reader io.Reader) (string, error) {
 	var value [16]byte
 
-	_, err := rand.Read(value[:])
+	_, err := io.ReadFull(reader, value[:])
 	if err != nil {
-		panic(fmt.Errorf("generate request ID: %w", err))
+		return "", fmt.Errorf("generate request ID: %w", err)
 	}
 
-	return "req_" + hex.EncodeToString(value[:])
+	return "req_" + hex.EncodeToString(value[:]), nil
 }

@@ -58,7 +58,13 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
-	requestID := generateRequestID()
+	requestID, err := generateRequestID()
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, ErrorResponseFromCode(ControlInternalError, "", nil))
+
+		return
+	}
+
 	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)
@@ -87,7 +93,13 @@ func (h *ProxyHandler) serveHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *ProxyHandler) serveConnect(w http.ResponseWriter, r *http.Request) {
-	requestID := generateRequestID()
+	requestID, err := generateRequestID()
+	if err != nil {
+		WriteError(w, http.StatusInternalServerError, ErrorResponseFromCode(ControlInternalError, "", nil))
+
+		return
+	}
+
 	traceID, _ := logging.NewTraceID()
 
 	identity, err := h.authenticate(r)

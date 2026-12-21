@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net/netip"
 	"strings"
 
@@ -33,7 +34,7 @@ func normalizeRawSuffix(rule *DestinationRule, raw string) error {
 func normalizeRawCIDR(rule *DestinationRule, raw string) error {
 	prefix, err := netip.ParsePrefix(raw)
 	if err != nil {
-		return wrapSnapshotError(err)
+		return snapshotError(fmt.Sprintf("raw_pattern %q is not a valid CIDR: %v", raw, err))
 	}
 
 	prefix = prefix.Masked()
@@ -106,7 +107,7 @@ func validateNormalizedHost(value string, rejectIP bool) error {
 func validateNormalizedCIDR(value, ruleType string) error {
 	prefix, err := netip.ParsePrefix(value)
 	if err != nil || prefix.String() != value {
-		return snapshotError("CIDR normalization is invalid")
+		return snapshotError(fmt.Sprintf("normalized %q is not a valid masked CIDR", value))
 	}
 
 	if ruleType == destinationRuleTypePrivateRange && !prefix.Addr().IsPrivate() {

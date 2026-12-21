@@ -40,7 +40,7 @@ var (
 	errInvalidHealthPort      = errors.New("health_port must be between 1 and 65535")
 	errInvalidHeartbeat       = errors.New("heartbeat_interval_ms must be positive")
 	errInvalidRuntimeHistory  = errors.New("runtime_admin.history_limit must be between 1 and 64")
-	errInvalidRuntimeState    = errors.New("runtime_state backend must be memory or jetstream")
+	errInvalidRuntimeState    = errors.New("runtime_state.backend must be memory or jetstream")
 	errInvalidRuntimeStateTTL = errors.New("runtime_state TTLs must be positive and request_ttl_ms must exceed max_timeout_ms")
 	errInvalidObjectStorage   = errors.New("object_storage configuration is invalid")
 	errInvalidEgressPoolRef   = errors.New("egress capabilities contain an invalid pool reference")

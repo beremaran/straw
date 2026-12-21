@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "control.schema.json",
+  "title": "Straw control config",
+  "description": "Control plane config file. Omitted fields take defaults at load time. Validation in Go (server/internal/config) is authoritative; this schema mirrors its field names, types, and enums for editors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config_version", "control"],
+  "properties": {
+    "config_version": { "const": "v1" },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "host": { "type": "string" },
+            "api_port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+            "metrics_port": { "type": "integer", "minimum": 1, "maximum": 65535 }
+          }
+        },
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_inline_request_body_bytes": { "type": "integer", "minimum": 0 },
+            "max_inline_response_body_bytes": { "type": "integer", "minimum": 0 },
+            "max_timeout_ms": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "transport": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max_frame_data_bytes": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "nats": { "$ref": "#/$defs/nats" },
+        "runtime_admin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "token_env": { "type": "string" },
+            "bucket": { "type": "string" },
+            "history_limit": { "type": "integer", "minimum": 0, "maximum": 255 }
+          }
+        },
+        "runtime_state": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "backend": { "type": "string", "enum": ["memory", "jetstream"] },
+            "bucket": { "type": "string" },
+            "prefix": { "type": "string" },
+            "instance_id_env": { "type": "string" },
+            "worker_ttl_ms": { "type": "integer", "minimum": 0 },
+            "request_ttl_ms": { "type": "integer", "minimum": 0 },
+            "instance_ttl_ms": { "type": "integer", "minimum": 0 },
+            "operation_timeout_ms": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "object_storage": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "backend": { "type": "string", "enum": ["", "local", "s3"] },
+            "local_directory": { "type": "string" },
+            "endpoint": { "type": "string" },
+            "bucket": { "type": "string" },
+            "region": { "type": "string" },
+            "access_key_env": { "type": "string" },
+            "secret_key_env": { "type": "string" },
+            "session_token_env": { "type": "string" },
+            "signing_key_env": { "type": "string" },
+            "download_base_url": { "type": "string" },
+            "max_object_bytes": { "type": "integer", "minimum": 0 },
+            "max_part_bytes": { "type": "integer", "minimum": 0 },
+            "retention_seconds": { "type": "integer", "minimum": 0 },
+            "assignment_ttl_seconds": { "type": "integer", "minimum": 0 },
+            "cleanup_interval_seconds": { "type": "integer", "minimum": 0 },
+            "server_side_encryption": { "type": "string", "enum": ["", "AES256", "aws:kms"] },
+            "kms_key_id": { "type": "string" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "servers": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "user_credentials_file": { "type": "string" },
+        "username_env": { "type": "string" },
+        "password_env": { "type": "string" },
+        "reconnect_attempts": { "type": "integer" },
+        "reconnect_wait_ms": { "type": "integer" },
+        "ping_interval_ms": { "type": "integer" },
+        "max_ping_failures": { "type": "integer" },
+        "max_payload_bytes": { "type": "integer", "minimum": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "username_env": { "minLength": 1 } }, "required": ["username_env"] },
+          "then": { "required": ["password_env"] }
+        },
+        {
+          "if": { "properties": { "password_env": { "minLength": 1 } }, "required": ["password_env"] },
+          "then": { "required": ["username_env"] }
+        },
+        {
+          "if": { "properties": { "user_credentials_file": { "minLength": 1 } }, "required": ["user_credentials_file"] },
+          "then": { "not": { "anyOf": [{ "required": ["username_env"] }, { "required": ["password_env"] }] } }
+        }
+      ]
+    }
+  }
+}

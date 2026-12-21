@@ -36,11 +36,22 @@ func runProfileObservation(t *testing.T, fingerprint string) observedConformance
 	return executeProfileObservation(t, exec, observer, fingerprint)
 }
 
+func mustObserverPort(t *testing.T, observer *wiretest.Observer) int {
+	t.Helper()
+
+	port, err := observer.Port()
+	if err != nil {
+		t.Fatalf("observer.Port() error = %v", err)
+	}
+
+	return port
+}
+
 func executeProfileObservation(t *testing.T, exec *Executor, observer *wiretest.Observer, fingerprint string) observedConformance {
 	t.Helper()
 
 	start := requestStart(
-		fmt.Sprintf("https://%s:%d/", profileObserverHost, observer.Port()),
+		fmt.Sprintf("https://%s:%d/", profileObserverHost, mustObserverPort(t, observer)),
 		directPolicy(true),
 	)
 	start.Method = http.MethodGet

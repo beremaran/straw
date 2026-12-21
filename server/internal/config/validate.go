@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"net/url"
 )
 
@@ -22,7 +23,12 @@ func (c ControlConfig) validate() error {
 		return fmt.Errorf("%w: %d", errInvalidRuntimeHistory, c.RuntimeAdmin.HistoryLimit)
 	}
 
-	err := c.RuntimeState.validate(c.Request.MaxTimeoutMs)
+	err := c.NATS.validate()
+	if err != nil {
+		return err
+	}
+
+	err = c.RuntimeState.validate(c.Request.MaxTimeoutMs)
 	if err != nil {
 		return err
 	}
@@ -55,15 +61,19 @@ func (o ObjectStorageConfig) validate() error {
 
 func (o ObjectStorageConfig) validateBackend() error {
 	if o.Backend != objectStorageBackendLocal && o.Backend != objectStorageBackendS3 {
-		return fmt.Errorf("%w: backend must be local or s3", errInvalidObjectStorage)
+		return fmt.Errorf("%w: object_storage.backend must be local or s3, got %q", errInvalidObjectStorage, o.Backend)
 	}
 
 	if o.Backend == objectStorageBackendLocal && o.LocalDirectory == "" {
-		return fmt.Errorf("%w: local_directory is required", errInvalidObjectStorage)
+		return fmt.Errorf("%w: object_storage.local_directory is required", errInvalidObjectStorage)
 	}
 
-	if o.Backend == objectStorageBackendS3 && (o.Endpoint == "" || o.Bucket == "") {
-		return fmt.Errorf("%w: S3 endpoint and bucket are required", errInvalidObjectStorage)
+	if o.Backend == objectStorageBackendS3 && o.Endpoint == "" {
+		return fmt.Errorf("%w: object_storage.endpoint is required for backend s3", errInvalidObjectStorage)
+	}
+
+	if o.Backend == objectStorageBackendS3 && o.Bucket == "" {
+		return fmt.Errorf("%w: object_storage.bucket is required for backend s3", errInvalidObjectStorage)
 	}
 
 	return nil
@@ -72,13 +82,13 @@ func (o ObjectStorageConfig) validateBackend() error {
 func (o ObjectStorageConfig) validateURLs() error {
 	parsed, err := url.Parse(o.DownloadBaseURL)
 	if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-		return fmt.Errorf("%w: download_base_url must be absolute", errInvalidObjectStorage)
+		return fmt.Errorf("%w: object_storage.download_base_url must be absolute", errInvalidObjectStorage)
 	}
 
 	if o.Backend == objectStorageBackendS3 {
 		parsed, err = url.Parse(o.Endpoint)
 		if err != nil || parsed.Scheme == "" || parsed.Host == "" {
-			return fmt.Errorf("%w: endpoint must be absolute", errInvalidObjectStorage)
+			return fmt.Errorf("%w: object_storage.endpoint must be absolute", errInvalidObjectStorage)
 		}
 	}
 
@@ -86,12 +96,25 @@ func (o ObjectStorageConfig) validateURLs() error {
 }
 
 func (o ObjectStorageConfig) validateLimits() error {
-	if o.MaxObjectBytes < 1 || o.MaxPartBytes < 1 || o.MaxPartBytes > o.MaxObjectBytes {
-		return errInvalidObjectStorage
+	if o.MaxObjectBytes < 1 {
+		return fmt.Errorf("%w: object_storage.max_object_bytes must be positive", errInvalidObjectStorage)
 	}
 
-	if o.RetentionSeconds < 1 || o.AssignmentTTLSeconds < 1 || o.CleanupIntervalSeconds < 1 {
-		return errInvalidObjectStorage
+	if o.MaxPartBytes < 1 || o.MaxPartBytes > o.MaxObjectBytes {
+		return fmt.Errorf("%w: object_storage.max_part_bytes must be positive and not exceed object_storage.max_object_bytes", errInvalidObjectStorage)
+	}
+
+	for _, check := range []struct {
+		path  string
+		value int64
+	}{
+		{path: "object_storage.retention_seconds", value: o.RetentionSeconds},
+		{path: "object_storage.assignment_ttl_seconds", value: o.AssignmentTTLSeconds},
+		{path: "object_storage.cleanup_interval_seconds", value: o.CleanupIntervalSeconds},
+	} {
+		if check.value < 1 {
+			return fmt.Errorf("%w: %s must be positive", errInvalidObjectStorage, check.path)
+		}
 	}
 
 	return nil
@@ -99,11 +122,11 @@ func (o ObjectStorageConfig) validateLimits() error {
 
 func (o ObjectStorageConfig) validateEncryption() error {
 	if o.ServerSideEncryption != "" && o.ServerSideEncryption != "AES256" && o.ServerSideEncryption != "aws:kms" {
-		return fmt.Errorf("%w: server_side_encryption must be AES256 or aws:kms", errInvalidObjectStorage)
+		return fmt.Errorf("%w: object_storage.server_side_encryption must be AES256 or aws:kms", errInvalidObjectStorage)
 	}
 
 	if o.ServerSideEncryption == "aws:kms" && o.KMSKeyID == "" {
-		return fmt.Errorf("%w: kms_key_id is required for aws:kms", errInvalidObjectStorage)
+		return fmt.Errorf("%w: object_storage.kms_key_id is required for server_side_encryption aws:kms", errInvalidObjectStorage)
 	}
 
 	return nil
@@ -118,16 +141,35 @@ func (r RuntimeStateConfig) validate(maxTimeoutMS uint64) error {
 }
 
 func (r RuntimeStateConfig) validateTTLs(maxTimeoutMS uint64) error {
-	if r.WorkerTTLMS < 1 || r.RequestTTLMS < 1 || r.InstanceTTLMS < 1 || r.OperationTimeoutMS < 1 {
-		return errInvalidRuntimeStateTTL
+	for _, check := range []struct {
+		path  string
+		value int
+	}{
+		{path: "runtime_state.worker_ttl_ms", value: r.WorkerTTLMS},
+		{path: "runtime_state.request_ttl_ms", value: r.RequestTTLMS},
+		{path: "runtime_state.instance_ttl_ms", value: r.InstanceTTLMS},
+		{path: "runtime_state.operation_timeout_ms", value: r.OperationTimeoutMS},
+	} {
+		if check.value < 1 {
+			return fmt.Errorf("%w: %s must be positive", errInvalidRuntimeStateTTL, check.path)
+		}
 	}
 
-	if uint64(r.RequestTTLMS) <= maxTimeoutMS {
-		return errInvalidRuntimeStateTTL
+	if maxTimeoutMS > uint64(math.MaxInt64) || r.RequestTTLMS <= int(maxTimeoutMS) {
+		return fmt.Errorf("%w: runtime_state.request_ttl_ms must exceed request.max_timeout_ms", errInvalidRuntimeStateTTL)
 	}
 
-	if r.WorkerTTLMS < 1000 || r.RequestTTLMS < 1000 || r.InstanceTTLMS < 1000 {
-		return fmt.Errorf("%w: JetStream key TTLs must be at least 1000 ms", errInvalidRuntimeStateTTL)
+	for _, check := range []struct {
+		path  string
+		value int
+	}{
+		{path: "runtime_state.worker_ttl_ms", value: r.WorkerTTLMS},
+		{path: "runtime_state.request_ttl_ms", value: r.RequestTTLMS},
+		{path: "runtime_state.instance_ttl_ms", value: r.InstanceTTLMS},
+	} {
+		if check.value < 1000 {
+			return fmt.Errorf("%w: %s must be at least 1000 ms", errInvalidRuntimeStateTTL, check.path)
+		}
 	}
 
 	return nil

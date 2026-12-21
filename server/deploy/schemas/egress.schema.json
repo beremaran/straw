@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "egress.schema.json",
+  "title": "Straw egress config",
+  "description": "Egress worker config file. Omitted fields take defaults at load time. Validation in Go (server/internal/config) is authoritative; this schema mirrors its field names, types, and enums for editors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["config_version", "egress"],
+  "properties": {
+    "config_version": { "const": "v1" },
+    "egress": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "worker_id": { "type": "string" },
+        "heartbeat_interval_ms": { "type": "integer", "minimum": 0 },
+        "health_port": { "type": "integer", "minimum": 0, "maximum": 65535 },
+        "nats": { "$ref": "#/$defs/nats" },
+        "capabilities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowed_pools": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["pool_id"],
+                "properties": {
+                  "deployment_id": { "type": "string" },
+                  "pool_id": { "type": "string", "minLength": 1 },
+                  "upstream_proxy_id": { "type": "string" }
+                }
+              }
+            },
+            "tags": { "type": "array", "items": { "type": "string" } },
+            "countries": { "type": "array", "items": { "type": "string" } },
+            "regions": { "type": "array", "items": { "type": "string" } },
+            "ip_types": { "type": "array", "items": { "type": "string" } },
+            "supported_ingress_modes": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["rest", "http_proxy", "connect"] }
+            },
+            "max_concurrency": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "upstream_proxies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "endpoint", "auth"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "endpoint": { "type": "string", "minLength": 1 },
+              "auth": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["type"],
+                "properties": {
+                  "type": { "type": "string", "enum": ["none", "basic"] },
+                  "username_env": { "type": "string" },
+                  "password_env": { "type": "string" },
+                  "username_template": { "type": "string" }
+                }
+              },
+              "defaults": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "country": { "type": "string" },
+                  "region": { "type": "string" },
+                  "ip_type": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "upstream_connection_pool": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "max_idle_conns_per_host": { "type": "integer", "minimum": 0 },
+            "idle_timeout_ms": { "type": "integer", "minimum": 0 },
+            "max_lifetime_ms": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "http2": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "fallback_cache_ttl_ms": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "nats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "servers": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "user_credentials_file": { "type": "string" },
+        "username_env": { "type": "string" },
+        "password_env": { "type": "string" },
+        "reconnect_attempts": { "type": "integer" },
+        "reconnect_wait_ms": { "type": "integer" },
+        "ping_interval_ms": { "type": "integer" },
+        "max_ping_failures": { "type": "integer" },
+        "max_payload_bytes": { "type": "integer", "minimum": 0 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "username_env": { "minLength": 1 } }, "required": ["username_env"] },
+          "then": { "required": ["password_env"] }
+        },
+        {
+          "if": { "properties": { "password_env": { "minLength": 1 } }, "required": ["password_env"] },
+          "then": { "required": ["username_env"] }
+        },
+        {
+          "if": { "properties": { "user_credentials_file": { "minLength": 1 } }, "required": ["user_credentials_file"] },
+          "then": { "not": { "anyOf": [{ "required": ["username_env"] }, { "required": ["password_env"] }] } }
+        }
+      ]
+    }
+  }
+}

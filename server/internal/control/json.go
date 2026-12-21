@@ -40,7 +40,8 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 
 		body.Reset()
 
-		fallbackErr := json.NewEncoder(&body).Encode(ErrorResponseFromCode(ControlInternalError, generateRequestID(), nil))
+		fallbackRequestID, _ := generateRequestID()
+		fallbackErr := json.NewEncoder(&body).Encode(ErrorResponseFromCode(ControlInternalError, fallbackRequestID, nil))
 		if fallbackErr != nil {
 			slog.Debug("encode JSON error response failed", "error", fallbackErr)
 		}

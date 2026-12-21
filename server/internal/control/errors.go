@@ -168,11 +168,13 @@ func WriteError(w http.ResponseWriter, status int, err ErrorResponse) {
 }
 
 func writeAPIError(w http.ResponseWriter, status int, code, message string) {
+	requestID, _ := generateRequestID()
+
 	WriteError(w, status, ErrorResponse{
 		Category:  errorCategoryControl,
 		Code:      code,
 		Message:   message,
-		RequestID: generateRequestID(),
+		RequestID: requestID,
 	})
 }
 
