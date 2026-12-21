@@ -59,3 +59,8 @@ published-deps-check:
 
 check: check-libraries
 	$(MAKE) -C server check
+	$(MAKE) -C server race
+	$(MAKE) -C sdks/go race
+	$(MAKE) -C server fuzz-smoke
+	$(MAKE) -C sdks/go fuzz-smoke
+	$(MAKE) -C server production-deploy-check

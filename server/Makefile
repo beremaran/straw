@@ -1,3 +1,5 @@
+FUZZTIME ?= 30s
+
 .PHONY: help check diagnostic-bundle-external examples-check fuzz-smoke race scripts-check test lint production-deploy-check dev down
 
 help:
@@ -27,11 +29,11 @@ race:
 	go test -race ./...
 
 fuzz-smoke:
-	go test ./internal/config -run '^$$' -fuzz FuzzConfigJSON -fuzztime=3s
-	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=3s
-	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=3s
-	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=3s
-	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=3s
+	go test ./internal/config -run '^$$' -fuzz FuzzConfigJSON -fuzztime=$(FUZZTIME)
+	go test ./internal/control -run '^$$' -fuzz FuzzValidateRequest -fuzztime=$(FUZZTIME)
+	go test ./internal/egress -run '^$$' -fuzz FuzzDestinationParsers -fuzztime=$(FUZZTIME)
+	go test ./internal/objectstore -run '^$$' -fuzz FuzzDecodeS3List -fuzztime=$(FUZZTIME)
+	go test ./internal/receipt -run '^$$' -fuzz FuzzDecodeReceiptRecord -fuzztime=$(FUZZTIME)
 
 diagnostic-bundle:
 	./scripts/collect-diagnostics.sh

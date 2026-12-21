@@ -103,6 +103,8 @@ jobs:
           phase: go
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - run: make -C server check
+      - run: make -C server race
+      - run: make -C sdks/go race
       - run: make -C server fuzz-smoke
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
@@ -132,7 +134,7 @@ jobs:
       - run: scripts/ci/stack-smoke.sh
 
   ok:
-    needs: [libraries, server]
+    needs: [libraries, server, stack]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -141,8 +143,9 @@ jobs:
         env:
           LIBRARIES_RESULT: ${{ needs.libraries.result }}
           SERVER_RESULT: ${{ needs.server.result }}
+          STACK_RESULT: ${{ needs.stack.result }}
         run: |
-          echo "libraries=$LIBRARIES_RESULT server=$SERVER_RESULT"
-          case " $LIBRARIES_RESULT $SERVER_RESULT " in
-            *" failure "* | *" cancelled "*) exit 1 ;;
+          echo "libraries=$LIBRARIES_RESULT server=$SERVER_RESULT stack=$STACK_RESULT"
+          case " $LIBRARIES_RESULT $SERVER_RESULT $STACK_RESULT " in
+            *" failure "* | *" cancelled "* | *" skipped "*) exit 1 ;;
           esac
