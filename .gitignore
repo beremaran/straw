@@ -16,12 +16,8 @@ build/
 .coverage
 htmlcov/
 
-node_modules/
-*.tsbuildinfo
 coverage/
 test-results/
-playwright-report/
-playwright/.cache/
 
 .env
 .env.*
@@ -35,6 +31,3 @@ playwright/.cache/
 *.swp
 .DS_Store
 Thumbs.db
-.claude/settings.local.json
-
-.audit/
