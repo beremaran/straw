@@ -16,12 +16,12 @@ import (
 	"github.com/beremaran/straw/server/internal/egress/profilecatalog"
 )
 
-func doProfiledRoundTrip(
+func (e *Executor) doProfiledRoundTrip(
 	ctx context.Context,
 	dial func(context.Context, string, string) (net.Conn, error),
 	target target,
 	profile profilecatalog.ClientProfile,
-	tlsConfig profiledTLSConfig,
+	sessionCache utls.ClientSessionCache,
 	req outboundRequest,
 ) (*http.Response, net.Conn, error) {
 	address := net.JoinHostPort(target.host, strconv.FormatUint(uint64(target.port), 10))
@@ -38,7 +38,7 @@ func doProfiledRoundTrip(
 	}
 
 	if req.request.URL.Scheme == schemeHTTPS {
-		profiledConn, tlsErr := upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloID(), tlsConfig)
+		profiledConn, tlsErr := e.upgradeProfiledTLS(ctx, conn, target.host, profile.GetClientHelloID(), sessionCache)
 		if tlsErr != nil {
 			return closeOnError(tlsErr)
 		}
@@ -60,14 +60,20 @@ func doProfiledRoundTrip(
 	return response, conn, nil
 }
 
-func upgradeProfiledTLS(ctx context.Context, conn net.Conn, host string, profile utls.ClientHelloID, config profiledTLSConfig) (*utls.UConn, error) {
-	profiledConn := utls.UClient(conn, &utls.Config{
-		ServerName:         host,
-		RootCAs:            config.rootCAs,
-		InsecureSkipVerify: config.insecureSkipVerify,
-		ClientSessionCache: config.sessionCache,
+func (e *Executor) newUTLSConfig(host string, sessionCache utls.ClientSessionCache) *utls.Config {
+	base := e.tlsClientConfig(host, nil)
+
+	return &utls.Config{
+		ServerName:         base.ServerName,
+		RootCAs:            base.RootCAs,
+		InsecureSkipVerify: base.InsecureSkipVerify,
+		ClientSessionCache: sessionCache,
 		OmitEmptyPsk:       true,
-	}, profile, true, false, true)
+	}
+}
+
+func (e *Executor) upgradeProfiledTLS(ctx context.Context, conn net.Conn, host string, profile utls.ClientHelloID, sessionCache utls.ClientSessionCache) (*utls.UConn, error) {
+	profiledConn := utls.UClient(conn, e.newUTLSConfig(host, sessionCache), profile, true, false, true)
 
 	err := profiledConn.HandshakeContext(ctx)
 	if err != nil {

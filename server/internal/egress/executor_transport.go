@@ -79,24 +79,17 @@ func (e *Executor) configureHTTP2(tr *http.Transport, useHTTP2 bool, host string
 	tr.DialTLSContext = e.makeDialTLSContext(host, onFallback, dialContext)
 }
 
-func (e *Executor) setupTLSClientConfig(tr *http.Transport, host string) {
-	if tr.TLSClientConfig == nil {
-		tr.TLSClientConfig = &tls.Config{
-			ServerName: host,
-			RootCAs:    e.rootCAs,
-		}
-
-		if e.insecureSkipVerify {
-			tr.TLSClientConfig.InsecureSkipVerify = true
-		}
-	} else {
-		tr.TLSClientConfig.ServerName = host
-		tr.TLSClientConfig.RootCAs = e.rootCAs
-
-		if e.insecureSkipVerify {
-			tr.TLSClientConfig.InsecureSkipVerify = true
-		}
+func (e *Executor) tlsClientConfig(host string, nextProtos []string) *tls.Config {
+	return &tls.Config{
+		ServerName:         host,
+		RootCAs:            e.rootCAs,
+		NextProtos:         nextProtos,
+		InsecureSkipVerify: e.insecureSkipVerify,
 	}
+}
+
+func (e *Executor) setupTLSClientConfig(tr *http.Transport, host string) {
+	tr.TLSClientConfig = e.tlsClientConfig(host, nil)
 }
 
 func (e *Executor) makeDialTLSContext(host string, onFallback func(), dialContext func(context.Context, string, string) (net.Conn, error)) func(context.Context, string, string) (net.Conn, error) {
@@ -106,15 +99,7 @@ func (e *Executor) makeDialTLSContext(host string, onFallback func(), dialContex
 			return nil, err
 		}
 
-		tlsConfig := &tls.Config{
-			ServerName: host,
-			NextProtos: []string{"h2", profileHTTP11},
-			RootCAs:    e.rootCAs,
-		}
-
-		if e.insecureSkipVerify {
-			tlsConfig.InsecureSkipVerify = true
-		}
+		tlsConfig := e.tlsClientConfig(host, []string{"h2", profileHTTP11})
 
 		tlsConn := tls.Client(rawConn, tlsConfig)
 

@@ -34,6 +34,44 @@ in `bindings/go/` and `bindings/python/`; change `proto/` and run
 overhead budget), or Control fails startup validation. The shipped configs
 use `2MB` against the default 1 MiB frame size.
 
+## Profiled egress
+
+Fingerprint profiles need byte-level control over the TLS ClientHello and
+the HTTP/2 wire format that a stock client does not expose, so the
+profiled HTTP/2 transport is hand-rolled on `http2.Framer`
+(`server/internal/egress/profiled_http2*.go`) and kept for that reason.
+Its invariants are:
+
+- Wire order at connection start: client preface, then SETTINGS in the
+  profile's `SettingsOrder` (values from the profile's settings map, looked
+  up by ID), then the connection `WINDOW_UPDATE` carrying the profile's
+  `ConnectionFlow`, then PRIORITY frames in profile order, and only then
+  the request HEADERS.
+- Pseudo-headers come first, in the profile's `PseudoHeaderOrder`, then
+  regular headers in the request's header order (lowercased), then
+  `Content-Length` last when the body length is positive. The request uses
+  a single stream whose ID derives from the last priority, or 1 when the
+  profile has none.
+- Flow control: no DATA is sent before the peer's first SETTINGS.
+  Connection and stream windows start at 65535; a peer
+  `INITIAL_WINDOW_SIZE` adjusts the stream window by delta, `MAX_FRAME_SIZE`
+  caps frame size, and each DATA frame is capped at the minimum of
+  connection window, stream window, max frame size, and remaining body.
+  `WINDOW_UPDATE` applies only to stream 0 (connection) or the request
+  stream.
+- Peer control frames: non-ACK SETTINGS are applied and ACKed, PINGs are
+  ACKed, GOAWAY and a RST for the request stream are terminal errors, and
+  response HEADERS with a final status (>= 200) end the header phase.
+  Informational statuses are skipped.
+
+TLS verification for the egress worker has one constructor for
+`crypto/tls` (`Executor.tlsClientConfig` in
+`server/internal/egress/executor_transport.go`). The profiled `utls`
+config is derived from it, so the unexported, test-only
+`insecureSkipVerify` flag is read in exactly one place and verification is
+on by default in both stacks. The upstream-proxy tunnel TLS config never
+skips verification.
+
 ## Configuration
 
 Each process reads a single JSON file (`config_version: "v1"`):
@@ -91,6 +129,16 @@ are stored in the configured backend (local directory or S3) under a signed
 receipt record, with assignment TTLs, retention (24 hours by default), and
 periodic cleanup. See `server/internal/receipt` and the
 `control.object_storage` fields in `server/internal/config/config.go`.
+
+The S3 backend is hand-rolled SigV4, not an AWS SDK. The surface is only
+`Put`, `Open`, `Delete`, and `List` against S3-compatible endpoints (the
+endpoint, bucket, and region are all configured, and the transport is
+injectable). An SDK would add the aws-sdk-v2 and smithy dependency trees
+to change signing that already uses `UNSIGNED-PAYLOAD`, so request bodies
+are never hashed or buffered for the signature. List decoding is bounded
+and fuzz-covered (`FuzzDecodeS3List`), and error and metadata mapping is
+receipt-specific. Revisit an SDK only if multipart upload, presigned URLs,
+or a second object operation is needed.
 
 ## Deployment shapes
 

@@ -2,7 +2,6 @@ package egress
 
 import (
 	"context"
-	"crypto/x509"
 	"errors"
 	"io"
 	"net"
@@ -10,8 +9,6 @@ import (
 	"net/netip"
 	"strconv"
 	"strings"
-
-	utls "github.com/bogdanfinn/utls"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
@@ -21,12 +18,6 @@ type profiledResponse struct {
 	header     http.Header
 	trailer    http.Header
 	body       io.ReadCloser
-}
-
-type profiledTLSConfig struct {
-	rootCAs            *x509.CertPool
-	insecureSkipVerify bool
-	sessionCache       utls.ClientSessionCache
 }
 
 var errProfiledDialTargetRejected = errors.New("profiled dial target rejected")
@@ -68,11 +59,7 @@ func (e *Executor) doProfiledRequest(ctx context.Context, target target, start *
 
 	req.request.Close = true
 
-	resp, conn, err := doProfiledRoundTrip(ctx, dial, target, profile, profiledTLSConfig{
-		rootCAs:            e.rootCAs,
-		insecureSkipVerify: e.insecureSkipVerify,
-		sessionCache:       e.profileSessionCaches[profileName],
-	}, req)
+	resp, conn, err := e.doProfiledRoundTrip(ctx, dial, target, profile, e.profileSessionCaches[profileName], req)
 	if err != nil {
 		return profiledResponse{}, func() {}, mapHTTPError(ctx, err)
 	}
