@@ -51,17 +51,7 @@ func evaluateLiteralIPDeny(addr netip.Addr, deniedCidrs, allowedCidrs []netip.Pr
 }
 
 func parseCIDRs(raw []string) []netip.Prefix {
-	prefixes := make([]netip.Prefix, 0, len(raw))
-
-	for _, s := range raw {
-		prefix, err := netip.ParsePrefix(s)
-		if err != nil {
-			continue
-		}
-
-		prefixes = append(prefixes, prefix)
-	}
-
+	prefixes, _ := netpolicy.ParsePrefixes(raw)
 	return prefixes
 }
 

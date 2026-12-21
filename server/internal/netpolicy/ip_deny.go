@@ -17,11 +17,11 @@ func IPDenyChainDenied(addr netip.Addr, input IPDenyChainInput) bool {
 		return true
 	}
 
-	if containsAnyPrefix(input.Allowed, addr) {
+	if ContainsPrefix(input.Allowed, addr) {
 		return false
 	}
 
-	if containsAnyPrefix(input.Denied, addr) {
+	if ContainsPrefix(input.Denied, addr) {
 		return true
 	}
 
@@ -46,14 +46,4 @@ func IPDenyChainDenied(addr netip.Addr, input IPDenyChainInput) bool {
 	}
 
 	return IsInDefaultDeniedPrefix(addr)
-}
-
-func containsAnyPrefix(prefixes []netip.Prefix, addr netip.Addr) bool {
-	for _, prefix := range prefixes {
-		if prefix.Contains(addr) {
-			return true
-		}
-	}
-
-	return false
 }

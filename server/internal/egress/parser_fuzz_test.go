@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
 func FuzzDestinationParsers(f *testing.F) {
@@ -15,7 +16,7 @@ func FuzzDestinationParsers(f *testing.F) {
 			t.Skip()
 		}
 		_, _ = parseRequestURL(rawURL)
-		_, _ = parsePrefixes([]string{string(rawPrefix)})
+		_, _ = netpolicy.ParsePrefixes([]string{string(rawPrefix)})
 
 		destination, destinationErr := parseTarget(&strawpb.RequestStart{Url: rawURL})
 		if destinationErr == nil && (destination.host == "" || destination.port == 0 || destination.port > 65535) {

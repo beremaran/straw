@@ -62,3 +62,13 @@ func HostMatchesSuffix(host, suffix string) bool {
 
 	return host[len(host)-len(suffix)-1] == '.' && host[len(host)-len(suffix):] == suffix
 }
+
+func MatchesAnySuffix(host string, suffixes []string) bool {
+	for _, suffix := range suffixes {
+		if HostMatchesSuffix(host, suffix) {
+			return true
+		}
+	}
+
+	return false
+}
