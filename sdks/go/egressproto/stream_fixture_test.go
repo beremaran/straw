@@ -1,7 +1,8 @@
-package egress
+package egressproto
 
 import (
 	"encoding/json"
+	"os"
 	"testing"
 	"time"
 
@@ -53,6 +54,19 @@ func newFixtureValidator(t *testing.T, initialCredit uint64) *StreamValidator {
 	now := time.Unix(100, 0)
 
 	return NewStreamValidator(initialCredit, time.Minute, func() time.Time { return now })
+}
+
+func readStreamingFixture(t *testing.T, target any) {
+	t.Helper()
+
+	data, err := os.ReadFile("../../../proto/conformance/fixtures/v1/streaming.json")
+	if err != nil {
+		t.Fatalf("read streaming fixture: %v", err)
+	}
+
+	if err := json.Unmarshal(data, target); err != nil {
+		t.Fatalf("decode streaming fixture: %v", err)
+	}
 }
 
 func TestStreamValidatorAcceptsFixtureStream(t *testing.T) {

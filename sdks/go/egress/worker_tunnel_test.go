@@ -8,6 +8,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestSDKRawTunnelRuntimeDataFlowAndUploadCredit(t *testing.T) {
@@ -140,7 +141,7 @@ func TestSDKRawTunnelWriteFailureUsesSafeFact(t *testing.T) {
 		env:     assignmentEnvelope(&strawpb.AssignRequest{}),
 		subject: "e2c",
 		conn:    local,
-		builder: newTunnelFrameBuilder(),
+		builder: egressproto.NewFrameBuilder(),
 	}
 	if !stream.handleData(context.Background(), &strawpb.DataFrame{Data: []byte("write")}) {
 		t.Fatal("write failure did not terminate the stream")

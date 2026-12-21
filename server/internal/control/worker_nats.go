@@ -9,7 +9,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/natsx"
 )
 
@@ -31,14 +31,14 @@ func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connecti
 
 	var err error
 
-	_, err = conn.QueueSubscribe(sdkegress.RegistrationSubject(), "control", func(msg *nats.Msg) {
+	_, err = conn.QueueSubscribe(egressproto.RegistrationSubject(), "control", func(msg *nats.Msg) {
 		replyWorkerRegister(ctx, reg, msg)
 	})
 	if err != nil {
 		return fmt.Errorf("subscribe register: %w", err)
 	}
 
-	_, err = conn.QueueSubscribe(sdkegress.HeartbeatSubject(), "control", func(msg *nats.Msg) {
+	_, err = conn.QueueSubscribe(egressproto.HeartbeatSubject(), "control", func(msg *nats.Msg) {
 		replyWorkerHeartbeat(ctx, reg, msg)
 	})
 	if err != nil {
@@ -56,13 +56,13 @@ func SetupWorkerDiscoverySubscriptions(ctx context.Context, conn *natsx.Connecti
 func replyWorkerRegister(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
 	ack := &strawpb.RegisterAck{Result: &strawpb.RegisterAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
-	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
+	env, err := egressproto.UnmarshalEnvelope(msg.Data)
 	if err == nil {
 		handleRegister(ctx, reg, ack, env)
 	}
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
-		ProtocolMajor: ProtocolMajor,
+		ProtocolMajor: egressproto.ProtocolMajor,
 		Payload:       &strawpb.Envelope_RegisterAck{RegisterAck: ack},
 	})
 
@@ -92,13 +92,13 @@ func handleRegister(ctx context.Context, reg *WorkerRegistry, ack *strawpb.Regis
 func replyWorkerHeartbeat(ctx context.Context, reg *WorkerRegistry, msg *nats.Msg) {
 	ack := &strawpb.HeartbeatAck{Result: &strawpb.HeartbeatAck_ErrorMessage{ErrorMessage: workerNATSInvalidMessage}}
 
-	env, err := sdkegress.UnmarshalEnvelope(msg.Data)
+	env, err := egressproto.UnmarshalEnvelope(msg.Data)
 	if err == nil {
 		handleHeartbeat(ctx, reg, ack, env)
 	}
 
 	reply := buildReplyEnvelope(env, &strawpb.Envelope{
-		ProtocolMajor: ProtocolMajor,
+		ProtocolMajor: egressproto.ProtocolMajor,
 		Payload:       &strawpb.Envelope_HeartbeatAck{HeartbeatAck: ack},
 	})
 
@@ -144,7 +144,7 @@ func buildReplyEnvelope(env *strawpb.Envelope, reply *strawpb.Envelope) *strawpb
 }
 
 func replyEnvelope(msg *nats.Msg, env *strawpb.Envelope) {
-	raw, err := sdkegress.MarshalEnvelope(env)
+	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {
 		return
 	}

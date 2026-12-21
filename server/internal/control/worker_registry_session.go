@@ -7,7 +7,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -105,7 +105,7 @@ func (r *WorkerRegistry) CandidatesForPool(poolID string) []PoolCandidate {
 			continue
 		}
 
-		subject, err := sdkegress.AssignmentSubject(workerID, session.SessionID)
+		subject, err := egressproto.AssignmentSubject(workerID, session.SessionID)
 		if err == nil {
 			out = append(out, candidateFromSession(workerID, subject, &session, pool, state == RuntimeDegraded))
 		}

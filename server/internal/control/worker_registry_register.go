@@ -6,6 +6,7 @@ import (
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/fingerprint"
 )
 
@@ -14,7 +15,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 		return RegisterOutcome{Reason: rejectInvalidWorkerID}, nil
 	}
 
-	if protocolMajor != ProtocolMajor || protocolMinor > sdkegress.ProtocolMinor {
+	if protocolMajor != egressproto.ProtocolMajor || protocolMinor > egressproto.ProtocolMinor {
 		return RegisterOutcome{Reason: rejectIncompatibleProto}, nil
 	}
 
@@ -39,7 +40,7 @@ func registerWithProtocol(ctx context.Context, r *WorkerRegistry, req *strawpb.R
 
 	session := &workerSession{
 		SessionID: sessionID, ExecutorType: errorCategoryEgress,
-		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(sdkegress.ProtocolMinor, protocolMinor),
+		SupportedProtocolMinor: protocolMinor, ProtocolMinor: min(egressproto.ProtocolMinor, protocolMinor),
 		Pools: pools, Tags: append([]string(nil), req.GetTags()...), Countries: append([]string(nil), req.GetCountries()...),
 		Regions: append([]string(nil), req.GetRegions()...), IPTypes: append([]string(nil), req.GetIpTypes()...),
 		IngressModes:                 ingressModes,

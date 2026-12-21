@@ -2,23 +2,23 @@ package egress
 
 import (
 	"context"
-	"sync"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
-func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *StreamValidator, cancel context.CancelFunc, downloadCredit *responseCreditGate) ([]*strawpb.StreamFrame, bool, string) {
+func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawpb.StreamFrame, validator *egressproto.StreamValidator, cancel context.CancelFunc, downloadCredit *egressproto.CreditGate) ([]*strawpb.StreamFrame, bool, string) {
 	for {
 		select {
 		case result := <-resultCh:
 			return result, false, ""
 		case frame := <-frames:
-			if validator.Accept(frame) != FrameAccepted {
+			if validator.Accept(frame) != egressproto.FrameAccepted {
 				continue
 			}
 
 			if credit := frame.GetCredit(); credit != nil {
-				downloadCredit.grant(credit.GetDownloadCreditBytes())
+				downloadCredit.Grant(credit.GetDownloadCreditBytes())
 
 				continue
 			}
@@ -31,63 +31,6 @@ func waitForResult(resultCh <-chan []*strawpb.StreamFrame, frames <-chan *strawp
 			cancel()
 
 			return <-resultCh, true, cancelFrame.Cancel.GetReason()
-		}
-	}
-}
-
-type responseCreditGate struct {
-	mu     sync.Mutex
-	credit uint64
-	wake   chan struct{}
-}
-
-func newResponseCreditGate(initial uint64) *responseCreditGate {
-	if initial == 0 {
-		return nil
-	}
-
-	return &responseCreditGate{credit: initial, wake: make(chan struct{}, 1)}
-}
-
-func (g *responseCreditGate) grant(bytes uint64) {
-	if g == nil || bytes == 0 {
-		return
-	}
-
-	g.mu.Lock()
-	g.credit += bytes
-	g.mu.Unlock()
-
-	select {
-	case g.wake <- struct{}{}:
-	default:
-	}
-}
-
-func (g *responseCreditGate) takeAvailable(ctx context.Context, limit int) (int, bool) {
-	if g == nil {
-		return limit, true
-	}
-
-	want := uint64FromInt(limit)
-
-	for {
-		g.mu.Lock()
-
-		if g.credit > 0 {
-			taken := min(g.credit, want)
-			g.credit -= taken
-			g.mu.Unlock()
-
-			return intFromUint64(taken), true
-		}
-
-		g.mu.Unlock()
-
-		select {
-		case <-ctx.Done():
-			return 0, false
-		case <-g.wake:
 		}
 	}
 }

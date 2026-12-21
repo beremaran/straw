@@ -12,7 +12,7 @@ import (
 	utls "github.com/bogdanfinn/utls"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/upstreamproxy"
 )
 
@@ -40,7 +40,6 @@ const (
 	opRemove                = strawpb.InjectionOperationType_INJECTION_OPERATION_TYPE_REMOVE
 	defaultHTTPPort         = "80"
 	defaultHTTPSPort        = "443"
-	responseFrameDataBytes  = sdkegress.ResponseFrameDataBytes
 	profileHTTP11           = "http/1.1"
 	httpProtocol11          = "HTTP/1.1"
 	httpProtocol20          = "HTTP/2.0"
@@ -170,7 +169,7 @@ func (e *Executor) ExecuteWithDeployment(ctx context.Context, deploymentID strin
 	started := e.now()
 	frames := e.executeWithDeployment(ctx, deploymentID, start, body, send)
 
-	e.metrics.AddRequestBytes(uint64FromInt(len(body)))
+	e.metrics.AddRequestBytes(egressproto.Uint64FromInt(len(body)))
 	e.metrics.ObserveRequest(terminalErrorCode(frames), e.now().Sub(started))
 
 	return frames

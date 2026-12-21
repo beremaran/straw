@@ -1,4 +1,4 @@
-package egress
+package egressproto
 
 import (
 	"testing"
@@ -6,10 +6,6 @@ import (
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
-
-func (v *StreamValidator) ExpectedSeq() uint64 { return v.expectedSeq }
-
-func (v *StreamValidator) RemainingCredit() uint64 { return v.credit }
 
 func TestStreamValidatorRules(t *testing.T) {
 	t.Parallel()

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -79,13 +79,13 @@ func (d *DefaultRequestDispatcher) publishFrame(subject string, in DispatchInput
 		RequestId:      in.RequestID,
 		DeploymentId:   config.DefaultDeploymentID,
 		DeadlineUnixMs: deadline.UnixMilli(),
-		ProtocolMajor:  ProtocolMajor,
+		ProtocolMajor:  egressproto.ProtocolMajor,
 		ProtocolMinor:  in.ProtocolMinor,
 		Attempt:        defaultRequestAttempt,
 		Payload:        &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
 
-	raw, err := sdkegress.MarshalEnvelope(env)
+	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {
 		return fmt.Errorf("marshal stream frame: %w", err)
 	}

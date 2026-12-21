@@ -7,6 +7,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (d *DefaultRequestDispatcher) streamTunnel(ctx context.Context, frames <-chan *strawpb.StreamFrame, route RouteOutcome, deadline time.Time, c2eSubject string, in DispatchInput, c2eSeq uint64, upload *requestBodyUpload, rw io.Writer) (dispatchResult, *PipelineError, bool) {
@@ -55,7 +56,7 @@ func (s *tunnelResponseSink) onData(state *responseStreamState, data *strawpb.Da
 		return 0, &PipelineError{Code: Cancelled}
 	}
 
-	return uint64FromInt(n), nil
+	return egressproto.Uint64FromInt(n), nil
 }
 
 func (s *tunnelResponseSink) onTrailers(state *responseStreamState, _ *strawpb.TrailersFrame) *PipelineError {

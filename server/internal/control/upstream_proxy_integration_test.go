@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 	internalegress "github.com/beremaran/straw/server/internal/egress"
 	"github.com/beremaran/straw/server/internal/natsx"
@@ -83,7 +83,7 @@ func TestUpstreamProxyControlToOfficialEgressIntegration(t *testing.T) {
 	})
 	time.Sleep(10 * time.Millisecond)
 
-	assignSubject, err := sdkegress.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
+	assignSubject, err := egressproto.AssignmentSubject(integrationProxyWorkerID, integrationProxySessionID)
 	if err != nil {
 		t.Fatal(err)
 	}

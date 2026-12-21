@@ -6,13 +6,11 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
 const (
-	ProtocolMajor uint32 = 1
-
 	workerAvailabilityTimeout  = 15 * time.Second
 	workerDeadTimeout          = 30 * time.Second
 	workerCooldownFailureCount = 3
@@ -138,5 +136,5 @@ func NewSharedWorkerRegistry(ctx context.Context, timings WorkerTimings, now fun
 }
 
 func (r *WorkerRegistry) Register(ctx context.Context, req *strawpb.RegisterRequest) (RegisterOutcome, error) {
-	return registerWithProtocol(ctx, r, req, ProtocolMajor, sdkegress.ProtocolMinor)
+	return registerWithProtocol(ctx, r, req, egressproto.ProtocolMajor, egressproto.ProtocolMinor)
 }

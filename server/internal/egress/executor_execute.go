@@ -5,14 +5,15 @@ import (
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID string, start *strawpb.RequestStart, body []byte, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
-	frames := newFrameBuilder()
+	frames := egressproto.NewFrameBuilder()
 
 	target, upstreamProxyID, executedProfile, failure := e.validateExecutionStart(start)
 	if failure != nil {
-		return []*strawpb.StreamFrame{frames.error(failure)}
+		return []*strawpb.StreamFrame{frames.Error(errorFrameFor(failure))}
 	}
 
 	reqCtx, cancel := context.WithCancel(ctx)
@@ -20,10 +21,10 @@ func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID strin
 
 	err := reqCtx.Err()
 	if err != nil {
-		return []*strawpb.StreamFrame{frames.error(mapHTTPError(reqCtx, err))}
+		return []*strawpb.StreamFrame{frames.Error(errorFrameFor(mapHTTPError(reqCtx, err)))}
 	}
 
-	emit := emitOrBatch(frames.outboundStart(target.host, target.port, executedProfile, upstreamProxyID), send)
+	emit := emitOrBatch(frames.OutboundStart(target.host, target.port, executedProfile, upstreamProxyID), send)
 
 	if start.GetFingerprintInstruction().GetProfileName() != "" {
 		return e.executeProfiled(reqCtx, target, start, body, frames, emit, send)
@@ -31,26 +32,26 @@ func (e *Executor) executeWithDeployment(ctx context.Context, deploymentID strin
 
 	resp, failure := e.doRequestWithRetry(reqCtx, deploymentID, target, start, body)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 
 	defer func() { _ = resp.Body.Close() }()
 
 	status, failure := responseStatus(resp.StatusCode)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 
-	emit = emitOrAppend(emit, frames.responseStart(status, responseHeaders(resp.Header)), send)
+	emit = emitOrAppend(emit, frames.ResponseStart(status, responseHeaders(resp.Header)), send)
 
 	emit, failure = e.streamResponseBody(reqCtx, resp.Body, func() []*strawpb.Header {
 		return responseHeaders(resp.Trailer)
 	}, frames, emit, send)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 
-	return append(emit, frames.end())
+	return append(emit, frames.End())
 }
 
 func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, string, string, *executionError) {
@@ -84,28 +85,28 @@ func (e *Executor) validateExecutionStart(start *strawpb.RequestStart) (target, 
 	return target, upstreamProxyID, executedProfile, failure
 }
 
-func (e *Executor) executeProfiled(ctx context.Context, target target, start *strawpb.RequestStart, body []byte, frames *frameBuilder, emit []*strawpb.StreamFrame, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
+func (e *Executor) executeProfiled(ctx context.Context, target target, start *strawpb.RequestStart, body []byte, frames *egressproto.FrameBuilder, emit []*strawpb.StreamFrame, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	resp, closeResponse, failure := e.doProfiledRequest(ctx, target, start, body)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 	defer closeResponse()
 
 	status, failure := responseStatus(resp.statusCode)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 
-	emit = emitOrAppend(emit, frames.responseStart(status, responseHeaders(resp.header)), send)
+	emit = emitOrAppend(emit, frames.ResponseStart(status, responseHeaders(resp.header)), send)
 
 	emit, failure = e.streamResponseBody(ctx, resp.body, func() []*strawpb.Header {
 		return responseHeaders(resp.trailer)
 	}, frames, emit, send)
 	if failure != nil {
-		return append(emit, frames.error(failure))
+		return append(emit, frames.Error(errorFrameFor(failure)))
 	}
 
-	return append(emit, frames.end())
+	return append(emit, frames.End())
 }
 
 func (e *Executor) downloadBodyRef(ctx context.Context, frame *strawpb.BodyRefFrame) ([]byte, *executionError) {

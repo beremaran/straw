@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -76,7 +76,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 		{name: "minor-1-direct", minor: 1, poolID: directPoolID, wantOK: true},
 		{name: "minor-1-proxy", minor: 1, poolID: proxyPoolID, upstreamProxyID: proxyID, wantReason: rejectIncompatibleProto},
 		{name: "minor-2-proxy", minor: 2, poolID: proxyPoolID, upstreamProxyID: proxyID, wantOK: true},
-		{name: "future-minor", minor: sdkegress.ProtocolMinor + 1, poolID: directPoolID, wantReason: rejectIncompatibleProto},
+		{name: "future-minor", minor: egressproto.ProtocolMinor + 1, poolID: directPoolID, wantReason: rejectIncompatibleProto},
 		{name: "direct-with-proxy-claim", minor: 2, poolID: directPoolID, upstreamProxyID: proxyID, wantReason: rejectInvalidPool},
 		{name: "proxy-with-empty-claim", minor: 2, poolID: proxyPoolID, wantReason: rejectInvalidPool},
 		{name: "proxy-with-wrong-claim", minor: 2, poolID: proxyPoolID, upstreamProxyID: "stale-profile", wantReason: rejectInvalidPool},
@@ -87,7 +87,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 			WorkerId: "protocol-worker-" + string(rune('a'+i)), ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, MaxConcurrency: 1,
 			AllowedPools: []*strawpb.RegisterRequest_PoolRef{{PoolId: test.poolID, UpstreamProxyId: test.upstreamProxyID}},
 		}
-		outcome, err := registerWithProtocol(context.Background(), registry, request, ProtocolMajor, test.minor)
+		outcome, err := registerWithProtocol(context.Background(), registry, request, egressproto.ProtocolMajor, test.minor)
 		if err != nil || outcome.OK != test.wantOK || outcome.Reason != test.wantReason {
 			t.Errorf("%s registration = %+v, %v; want ok=%v reason=%q", test.name, outcome, err, test.wantOK, test.wantReason)
 		}
@@ -96,7 +96,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 		}
 
 		session, exists, sessionErr := registry.store.worker(context.Background(), request.WorkerId)
-		if sessionErr != nil || !exists || session.SupportedProtocolMinor != test.minor || session.ProtocolMinor != min(sdkegress.ProtocolMinor, test.minor) {
+		if sessionErr != nil || !exists || session.SupportedProtocolMinor != test.minor || session.ProtocolMinor != min(egressproto.ProtocolMinor, test.minor) {
 			t.Errorf("%s session minors = supported %d negotiated %d, exists=%v, err=%v", test.name, session.SupportedProtocolMinor, session.ProtocolMinor, exists, sessionErr)
 		}
 
@@ -115,7 +115,7 @@ func TestWorkerRegistrationNegotiatesMinorAndValidatesProxyClaims(t *testing.T) 
 				break
 			}
 		}
-		if candidate == nil || candidate.UpstreamProxyID != test.upstreamProxyID || candidate.SupportedProtocolMinor != test.minor || candidate.ProtocolMinor != min(sdkegress.ProtocolMinor, test.minor) {
+		if candidate == nil || candidate.UpstreamProxyID != test.upstreamProxyID || candidate.SupportedProtocolMinor != test.minor || candidate.ProtocolMinor != min(egressproto.ProtocolMinor, test.minor) {
 			t.Fatalf("%s candidate = %+v", test.name, candidate)
 		}
 	}

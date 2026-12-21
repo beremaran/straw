@@ -8,6 +8,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 type rawTunnelStream struct {
@@ -15,9 +16,9 @@ type rawTunnelStream struct {
 	env       *strawpb.Envelope
 	subject   string
 	conn      net.Conn
-	builder   *tunnelFrameBuilder
-	validator *StreamValidator
-	credit    *responseCreditGate
+	builder   *egressproto.FrameBuilder
+	validator *egressproto.StreamValidator
+	credit    *egressproto.CreditGate
 }
 
 func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamFrame) {
@@ -35,7 +36,7 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 			return
 		case <-ctx.Done():
-			s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Fact: "request_cancelled"}))
+			s.publishOne(s.builder.Error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_TIMEOUT_EXCEEDED, Fact: "request_cancelled"}))
 
 			return
 		case <-ticker.C:
@@ -52,16 +53,16 @@ func (s rawTunnelStream) run(ctx context.Context, frames <-chan *strawpb.StreamF
 
 func (s rawTunnelStream) handleDone(err error) {
 	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, net.ErrClosed) {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
+		s.publishOne(s.builder.Error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return
 	}
 
-	s.publishOne(s.builder.end())
+	s.publishOne(s.builder.End())
 }
 
 func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamFrame) bool {
-	if s.validator.Accept(frame) != FrameAccepted {
+	if s.validator.Accept(frame) != egressproto.FrameAccepted {
 		return false
 	}
 
@@ -70,13 +71,13 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 	}
 
 	if credit := frame.GetCredit(); credit != nil {
-		s.credit.grant(credit.GetDownloadCreditBytes())
+		s.credit.Grant(credit.GetDownloadCreditBytes())
 
 		return false
 	}
 
 	if cancelFrame := frame.GetCancel(); cancelFrame != nil {
-		s.publishOne(s.builder.cancelled(cancelFrame.GetReason()))
+		s.publishOne(s.builder.Cancelled(cancelFrame.GetReason()))
 
 		return true
 	}
@@ -87,12 +88,12 @@ func (s rawTunnelStream) handleFrame(ctx context.Context, frame *strawpb.StreamF
 func (s rawTunnelStream) handleData(_ context.Context, data *strawpb.DataFrame) bool {
 	_, err := s.conn.Write(data.GetData())
 	if err != nil {
-		s.publishOne(s.builder.error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
+		s.publishOne(s.builder.Error(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UPSTREAM_RESET, Fact: upstreamResetBeforeHeaders}))
 
 		return true
 	}
 
-	s.publishOne(s.builder.uploadCredit(uint64FromInt(len(data.GetData()))))
+	s.publishOne(s.builder.CreditUpload(egressproto.Uint64FromInt(len(data.GetData()))))
 
 	return false
 }
@@ -105,7 +106,7 @@ func (s rawTunnelStream) publishOne(frame *strawpb.StreamFrame) {
 	s.publish(frame)
 }
 
-func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCreditGate, builder *tunnelFrameBuilder, publish func(*strawpb.StreamFrame), done chan<- error) {
+func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *egressproto.CreditGate, builder *egressproto.FrameBuilder, publish func(*strawpb.StreamFrame), done chan<- error) {
 	buf := make([]byte, ResponseFrameDataBytes)
 	offset := uint64(0)
 
@@ -114,7 +115,7 @@ func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCr
 		if n > 0 {
 			remaining := buf[:n]
 			for len(remaining) > 0 {
-				taken, ok := credit.takeAvailable(ctx, len(remaining))
+				taken, ok := credit.TakeAvailable(ctx, len(remaining))
 				if !ok {
 					done <- ctx.Err()
 
@@ -122,8 +123,8 @@ func streamTunnelDownload(ctx context.Context, conn net.Conn, credit *responseCr
 				}
 
 				chunk := append([]byte(nil), remaining[:taken]...)
-				publish(builder.data(offset, chunk))
-				offset += uint64FromInt(taken)
+				publish(builder.Data(offset, chunk))
+				offset += egressproto.Uint64FromInt(taken)
 				remaining = remaining[taken:]
 			}
 		}

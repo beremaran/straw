@@ -8,6 +8,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestPrepareRequestStreamCallbackStopsAfterReaderStops(t *testing.T) {
@@ -119,7 +120,7 @@ func TestSDKAssignmentResponsesPreserveNegotiatedMinor(t *testing.T) {
 		if got := published.GetProtocolMinor(); got != minor {
 			t.Fatalf("stream envelope minor = %d, want %d", got, minor)
 		}
-		if got := assignmentAckEnvelope(env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED}).GetProtocolMinor(); got != minor {
+		if got := egressproto.AssignmentAckEnvelope(env, &strawpb.AssignAck{Code: strawpb.AssignAckCode_ASSIGN_ACK_CODE_ACCEPTED}).GetProtocolMinor(); got != minor {
 			t.Fatalf("assignment ack minor = %d, want %d", got, minor)
 		}
 	}

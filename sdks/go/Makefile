@@ -6,5 +6,5 @@ check:
 	go test ./...
 
 fuzz-smoke:
-	go test ./egress -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
-	go test ./egress -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s
+	go test ./egressproto -run '^$$' -fuzz FuzzUnmarshalEnvelope -fuzztime=3s
+	go test ./egressproto -run '^$$' -fuzz FuzzStreamFrameSequences -fuzztime=3s

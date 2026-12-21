@@ -7,6 +7,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (w *Worker) handleAssign(msg *nats.Msg) {
@@ -66,7 +67,7 @@ func (w *Worker) prepareRequestStream(ctx context.Context, cancel context.Cancel
 
 	c2eSub, err := w.conn.Subscribe(c2eSubject, func(m *nats.Msg) {
 		select {
-		case frames <- decodeStreamFrame(m.Data, env.GetAttempt()):
+		case frames <- egressproto.DecodeStreamFrame(m.Data, env.GetAttempt()):
 		case <-ctx.Done():
 		}
 	})

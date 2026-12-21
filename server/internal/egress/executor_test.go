@@ -14,6 +14,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestExecutorEmitsSuccessfulHTTPFramesAndAppliesInjection(t *testing.T) {
@@ -100,7 +101,7 @@ func TestExecutorStreamsResponseFramesBeforeUpstreamCompletes(t *testing.T) {
 
 	release := make(chan struct{})
 	firstData := make(chan struct{})
-	body := bytes.Repeat([]byte("x"), responseFrameDataBytes+1)
+	body := bytes.Repeat([]byte("x"), egressproto.ResponseFrameDataBytes+1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(body)

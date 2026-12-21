@@ -4,7 +4,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, message string) *PipelineError {
@@ -13,12 +13,12 @@ func (d *DefaultRequestDispatcher) routeProtocolFailure(route RouteOutcome, mess
 	return &PipelineError{Code: ProtocolError, Message: message}
 }
 
-func acceptedResponseFrame(outcome sdkegress.FrameOutcome) (bool, bool, *PipelineError) {
-	if outcome == sdkegress.FrameDuplicate || outcome == sdkegress.FrameAfterTerminal {
+func acceptedResponseFrame(outcome egressproto.FrameOutcome) (bool, bool, *PipelineError) {
+	if outcome == egressproto.FrameDuplicate || outcome == egressproto.FrameAfterTerminal {
 		return false, false, nil
 	}
 
-	if outcome != sdkegress.FrameAccepted {
+	if outcome != egressproto.FrameAccepted {
 		return false, true, &PipelineError{Code: ProtocolError}
 	}
 

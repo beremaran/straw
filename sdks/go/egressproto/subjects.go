@@ -1,8 +1,23 @@
-package egress
+package egressproto
 
 import (
+	"errors"
 	"fmt"
 	"unicode"
+)
+
+var (
+	errSubjectTokenRequired       = errors.New("subject token is required")
+	errSubjectTokenUnsafe         = errors.New("subject token contains unsafe character")
+	errUnsupportedStreamDirection = errors.New("unsupported stream direction")
+)
+
+type StreamDirection string
+
+const (
+	DirectionControlToExecutor StreamDirection = "c2e"
+
+	DirectionExecutorToControl StreamDirection = "e2c"
 )
 
 func RegistrationSubject() string { return "straw.v1.control.register" }

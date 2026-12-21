@@ -5,17 +5,17 @@ import (
 	"testing"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	t.Parallel()
 
 	env := &strawpb.Envelope{
-		ProtocolMajor: ProtocolMajor, ProtocolMinor: 1, Attempt: defaultRequestAttempt,
+		ProtocolMajor: egressproto.ProtocolMajor, ProtocolMinor: 1, Attempt: defaultRequestAttempt,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: &strawpb.StreamFrame{StreamSeq: 1, Payload: &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}}}},
 	}
-	raw, err := sdkegress.MarshalEnvelope(env)
+	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	}
 
 	env.Attempt++
-	raw, err = sdkegress.MarshalEnvelope(env)
+	raw, err = egressproto.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestDispatchEnvelopeMinorValidation(t *testing.T) {
 	env.Attempt = defaultRequestAttempt
 
 	env.ProtocolMinor = 0
-	raw, err = sdkegress.MarshalEnvelope(env)
+	raw, err = egressproto.MarshalEnvelope(env)
 	if err != nil {
 		t.Fatal(err)
 	}

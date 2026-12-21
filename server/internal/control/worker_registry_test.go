@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/fingerprint"
 )
 
@@ -45,7 +45,7 @@ func TestWorkerRegistrationRejectsUnknownTypedCapabilities(t *testing.T) {
 		{WorkerId: "unknown-ingress", ExecutorType: strawpb.ExecutorType_EXECUTOR_TYPE_EGRESS, SupportedIngressModes: []strawpb.IngressMode{strawpb.IngressMode(99)}},
 	}
 	for _, request := range requests {
-		outcome, err := registerWithProtocol(context.Background(), registry, request, ProtocolMajor, sdkegress.ProtocolMinor)
+		outcome, err := registerWithProtocol(context.Background(), registry, request, egressproto.ProtocolMajor, egressproto.ProtocolMinor)
 		if err != nil || outcome.OK || outcome.Reason != rejectCapabilityScope {
 			t.Errorf("Register(%s) = %+v, %v; want capability rejection", request.GetWorkerId(), outcome, err)
 		}

@@ -7,7 +7,7 @@ import (
 	"maps"
 	"time"
 
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -95,5 +95,5 @@ func newWorkerSessionID() (string, error) {
 }
 
 func validWorkerID(workerID string) bool {
-	return sdkegress.ValidateSubjectToken(workerID) == nil
+	return egressproto.ValidateSubjectToken(workerID) == nil
 }

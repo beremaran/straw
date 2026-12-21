@@ -6,7 +6,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (d *DefaultRequestDispatcher) assignRequest(in DispatchInput) *strawpb.AssignRequest {
@@ -106,8 +106,8 @@ func headersFromProto(headers []*strawpb.Header) []HeaderPair {
 }
 
 func decodeDispatchFrame(raw []byte, protocolMinor uint32) *strawpb.StreamFrame {
-	env, err := sdkegress.UnmarshalEnvelope(raw)
-	if err != nil || env.GetProtocolMajor() != ProtocolMajor || env.GetAttempt() != defaultRequestAttempt || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
+	env, err := egressproto.UnmarshalEnvelope(raw)
+	if err != nil || env.GetProtocolMajor() != egressproto.ProtocolMajor || env.GetAttempt() != defaultRequestAttempt || !dispatchEnvelopeMinorCompatible(env.GetProtocolMinor(), protocolMinor) {
 		return nil
 	}
 
@@ -120,12 +120,4 @@ func dispatchEnvelopeMinorCompatible(actual, negotiated uint32) bool {
 
 func millisSince(start, end time.Time) int64 {
 	return end.Sub(start).Milliseconds()
-}
-
-func uint64FromInt(v int) uint64 {
-	if v <= 0 {
-		return 0
-	}
-
-	return uint64(v)
 }

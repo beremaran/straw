@@ -12,7 +12,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
@@ -92,7 +92,7 @@ func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	dispatcher := testDispatcher(t, RequestDispatcherOptions{})
 	var client bytes.Buffer
 	state := newResponseStreamState(dispatcher, RouteOutcome{}, time.Now().Add(time.Minute), "", DispatchInput{}, 1, nil)
-	state.validator = sdkegress.NewStreamValidator(16, time.Second, time.Now)
+	state.validator = egressproto.NewStreamValidator(16, time.Second, time.Now)
 	state.result.status = http.StatusOK
 	sink := tunnelResponseSink{rw: &client}
 	state.sink = &sink

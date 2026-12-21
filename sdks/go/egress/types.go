@@ -9,25 +9,13 @@ import (
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
-const (
-	payloadSafetyMargin = 64 * 1024
-
-	ProtocolMajor uint32 = 1
-
-	ProtocolMinor uint32 = 2
-)
-
 var (
-	errNilEnvelope                = errors.New("marshal envelope: nil")
-	errSubjectTokenRequired       = errors.New("subject token is required")
-	errSubjectTokenUnsafe         = errors.New("subject token contains unsafe character")
-	errUnsupportedStreamDirection = errors.New("unsupported stream direction")
-	errMaxPayloadTooSmall         = errors.New("nats max payload must exceed safety margin")
-	errFrameBodyLimitTooLarge     = errors.New("configured frame/body limit exceeds nats max payload")
-	errNATSServersRequired        = errors.New("nats servers are required")
-	errNATSServerEmpty            = errors.New("nats server is empty")
-	errUnsupportedExecutorType    = errors.New("unsupported executor type")
-	errUnsupportedIngressMode     = errors.New("unsupported ingress mode")
+	errMaxPayloadTooSmall      = errors.New("nats max payload must exceed safety margin")
+	errFrameBodyLimitTooLarge  = errors.New("configured frame/body limit exceeds nats max payload")
+	errNATSServersRequired     = errors.New("nats servers are required")
+	errNATSServerEmpty         = errors.New("nats server is empty")
+	errUnsupportedExecutorType = errors.New("unsupported executor type")
+	errUnsupportedIngressMode  = errors.New("unsupported ingress mode")
 )
 
 type Executor interface {
@@ -78,13 +66,6 @@ type HeartbeatArgs struct {
 	MaxConcurrency    uint32
 	Draining          bool
 }
-type StreamDirection string
-
-const (
-	DirectionControlToExecutor StreamDirection = "c2e"
-
-	DirectionExecutorToControl StreamDirection = "e2c"
-)
 
 func (id Identity) InboxPrefix() (string, error) {
 	return WorkerInboxPrefix(id.WorkerID)

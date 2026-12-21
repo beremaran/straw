@@ -4,28 +4,6 @@ import (
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
 )
 
-type frameBuilder struct {
-	seq uint64
-}
-
-func newFrameBuilder() *frameBuilder {
-	return &frameBuilder{}
-}
-
-func (b *frameBuilder) outboundStart(host string, port uint32, executedProfile, upstreamProxyID string) *strawpb.StreamFrame {
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload: &strawpb.StreamFrame_OutboundStart{OutboundStart: &strawpb.OutboundStartFrame{
-			TargetHost:                 host,
-			TargetPort:                 port,
-			ExecutedFingerprintProfile: executedProfile,
-			UpstreamProxyId:            upstreamProxyID,
-		}},
-	}
-}
-
 func emitOrBatch(frame *strawpb.StreamFrame, send func(*strawpb.StreamFrame)) []*strawpb.StreamFrame {
 	if send != nil {
 		send(frame)
@@ -54,46 +32,7 @@ func responseStatus(status int) (uint32, *executionError) {
 	return uint32(status), nil
 }
 
-func (b *frameBuilder) responseStart(status uint32, headers []*strawpb.Header) *strawpb.StreamFrame {
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload: &strawpb.StreamFrame_ResponseStart{ResponseStart: &strawpb.ResponseStart{
-			Status:  status,
-			Headers: headers,
-		}},
-	}
-}
-
-func (b *frameBuilder) data(offset uint64, data []byte) *strawpb.StreamFrame {
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload:   &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: data}},
-	}
-}
-
-func (b *frameBuilder) trailers(headers []*strawpb.Header) *strawpb.StreamFrame {
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload:   &strawpb.StreamFrame_Trailers{Trailers: &strawpb.TrailersFrame{Headers: headers}},
-	}
-}
-
-func (b *frameBuilder) end() *strawpb.StreamFrame {
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload:   &strawpb.StreamFrame_End{End: &strawpb.EndFrame{}},
-	}
-}
-
-func (b *frameBuilder) error(failure *executionError) *strawpb.StreamFrame {
+func errorFrameFor(failure *executionError) *strawpb.ErrorFrame {
 	errFrame := &strawpb.ErrorFrame{
 		Code: failure.code,
 		Fact: failure.fact,
@@ -107,18 +46,5 @@ func (b *frameBuilder) error(failure *executionError) *strawpb.StreamFrame {
 		errFrame.UpstreamStatus = &status
 	}
 
-	b.seq++
-
-	return &strawpb.StreamFrame{
-		StreamSeq: b.seq,
-		Payload:   &strawpb.StreamFrame_Error{Error: errFrame},
-	}
-}
-
-func uint64FromInt(v int) uint64 {
-	if v <= 0 {
-		return 0
-	}
-
-	return uint64(v)
+	return errFrame
 }

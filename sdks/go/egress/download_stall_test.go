@@ -6,6 +6,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 type bodyStreamExecutor struct {
@@ -21,7 +22,7 @@ func (e *bodyStreamExecutor) Execute(_ context.Context, _ *strawpb.RequestStart,
 	for remaining := e.size; remaining > 0; {
 		n := min(remaining, e.chunk)
 		send(&strawpb.StreamFrame{Payload: &strawpb.StreamFrame_Data{Data: &strawpb.DataFrame{Offset: offset, Data: make([]byte, n)}}})
-		offset += uint64FromInt(n)
+		offset += egressproto.Uint64FromInt(n)
 		remaining -= n
 	}
 
@@ -73,7 +74,7 @@ func TestSDKDecodedRuntimeStreamsLargeResponseUnderPerFrameCredit(t *testing.T) 
 				c2eSeq++
 				credit := &strawpb.StreamFrame{
 					StreamSeq: c2eSeq,
-					Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: uint64FromInt(len(data.GetData()))}},
+					Payload:   &strawpb.StreamFrame_Credit{Credit: &strawpb.CreditFrame{DownloadCreditBytes: egressproto.Uint64FromInt(len(data.GetData()))}},
 				}
 
 				select {

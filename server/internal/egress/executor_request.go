@@ -9,6 +9,7 @@ import (
 	"strconv"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (e *Executor) doRequestWithRetry(ctx context.Context, deploymentID string, target target, start *strawpb.RequestStart, body []byte) (*http.Response, *executionError) {
@@ -126,18 +127,18 @@ func (e *Executor) openTunnel(ctx context.Context, start *strawpb.RequestStart) 
 	return conn, target, "", nil
 }
 
-func (e *Executor) streamResponseBody(ctx context.Context, body io.Reader, trailers func() []*strawpb.Header, frames *frameBuilder, emit []*strawpb.StreamFrame, send func(*strawpb.StreamFrame)) ([]*strawpb.StreamFrame, *executionError) {
-	buf := make([]byte, responseFrameDataBytes)
+func (e *Executor) streamResponseBody(ctx context.Context, body io.Reader, trailers func() []*strawpb.Header, frames *egressproto.FrameBuilder, emit []*strawpb.StreamFrame, send func(*strawpb.StreamFrame)) ([]*strawpb.StreamFrame, *executionError) {
+	buf := make([]byte, egressproto.ResponseFrameDataBytes)
 	offset := uint64(0)
 
 	for {
 		n, err := body.Read(buf)
 		if n > 0 {
 			chunk := append([]byte(nil), buf[:n]...)
-			emit = emitOrAppend(emit, frames.data(offset, chunk), send)
-			offset += uint64FromInt(n)
+			emit = emitOrAppend(emit, frames.Data(offset, chunk), send)
+			offset += egressproto.Uint64FromInt(n)
 
-			e.metrics.AddResponseBytes(uint64FromInt(n))
+			e.metrics.AddResponseBytes(egressproto.Uint64FromInt(n))
 		}
 
 		if errors.Is(err, io.EOF) {
@@ -152,7 +153,7 @@ func (e *Executor) streamResponseBody(ctx context.Context, body io.Reader, trail
 	if trailers != nil {
 		trailerHeaders := trailers()
 		if len(trailerHeaders) > 0 {
-			emit = emitOrAppend(emit, frames.trailers(trailerHeaders), send)
+			emit = emitOrAppend(emit, frames.Trailers(trailerHeaders), send)
 		}
 	}
 

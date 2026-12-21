@@ -7,6 +7,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 type c2eStreamSender struct {
@@ -99,11 +100,11 @@ func (d *DefaultRequestDispatcher) streamRequestBody(ctx context.Context, in Dis
 		if n > 0 {
 			chunk := append([]byte(nil), buf[:n]...)
 			upload.c2e.data(offset, chunk)
-			offset += uint64FromInt(n)
+			offset += egressproto.Uint64FromInt(n)
 		}
 
-		if uint64FromInt(n) < credit {
-			upload.gate.grant(credit - uint64FromInt(n))
+		if egressproto.Uint64FromInt(n) < credit {
+			upload.gate.grant(credit - egressproto.Uint64FromInt(n))
 		}
 
 		perr := streamingRequestBodyReadError(err)

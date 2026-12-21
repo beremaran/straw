@@ -8,7 +8,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/natsx"
 	"github.com/beremaran/straw/server/internal/testutil"
@@ -72,7 +72,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 	attempts := make(chan string, 8)
 	for _, worker := range []struct{ id, session string }{{proxyTestWorkerA, "session-a"}, {proxyTestWorkerB, "session-b"}} {
 		_, err := conn.Subscribe("assign."+worker.id, func(msg *nats.Msg) {
-			env, err := sdkegress.UnmarshalEnvelope(msg.Data)
+			env, err := egressproto.UnmarshalEnvelope(msg.Data)
 			if err != nil || env.GetAssignRequest() == nil {
 				return
 			}
@@ -83,10 +83,10 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 				code = strawpb.AssignAckCode_ASSIGN_ACK_CODE_REJECTED_CAPACITY
 			}
 			ack := &strawpb.Envelope{
-				RequestId: env.GetRequestId(), ProtocolMajor: ProtocolMajor, Attempt: env.GetAttempt(),
+				RequestId: env.GetRequestId(), ProtocolMajor: egressproto.ProtocolMajor, Attempt: env.GetAttempt(),
 				Payload: &strawpb.Envelope_AssignAck{AssignAck: &strawpb.AssignAck{Code: code}},
 			}
-			raw, err := sdkegress.MarshalEnvelope(ack)
+			raw, err := egressproto.MarshalEnvelope(ack)
 			if err != nil {
 				return
 			}
@@ -125,7 +125,7 @@ func subscribeProxyAssignments(t *testing.T, conn *natsx.Connection, committedFa
 }
 
 func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string, seq uint64, payload any) {
-	subject, err := sdkegress.StreamSubject(requestID, worker, session, sdkegress.DirectionExecutorToControl)
+	subject, err := egressproto.StreamSubject(requestID, worker, session, egressproto.DirectionExecutorToControl)
 	if err != nil {
 		return
 	}
@@ -145,10 +145,10 @@ func publishProxyFrame(conn *natsx.Connection, requestID, worker, session string
 		return
 	}
 	env := &strawpb.Envelope{
-		RequestId: requestID, DeploymentId: config.DefaultDeploymentID, ProtocolMajor: ProtocolMajor, Attempt: 1,
+		RequestId: requestID, DeploymentId: config.DefaultDeploymentID, ProtocolMajor: egressproto.ProtocolMajor, Attempt: 1,
 		Payload: &strawpb.Envelope_StreamFrame{StreamFrame: frame},
 	}
-	raw, err := sdkegress.MarshalEnvelope(env)
+	raw, err := egressproto.MarshalEnvelope(env)
 	if err == nil {
 		_ = conn.Publish(subject, raw)
 	}

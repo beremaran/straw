@@ -3,7 +3,7 @@ package control
 import (
 	"fmt"
 
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/fingerprint"
 )
@@ -48,7 +48,7 @@ func validateExecutablePools(pools []config.ExecutorPool) error {
 
 func validateExecutableWorkerSettings(settings []config.WorkerSetting) error {
 	for _, setting := range settings {
-		if sdkegress.ValidateSubjectToken(setting.WorkerID) != nil {
+		if egressproto.ValidateSubjectToken(setting.WorkerID) != nil {
 			return fmt.Errorf("%w: worker setting %q has an invalid worker_id", config.ErrInvalidSnapshot, setting.WorkerID)
 		}
 	}

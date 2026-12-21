@@ -13,13 +13,14 @@ import (
 	"golang.org/x/net/http2"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func TestProfileConformanceStreamsBodyAndLateTrailers(t *testing.T) {
 	t.Parallel()
 
 	release := make(chan struct{})
-	body := bytes.Repeat([]byte("x"), responseFrameDataBytes+1)
+	body := bytes.Repeat([]byte("x"), egressproto.ResponseFrameDataBytes+1)
 	server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Add("Trailer", "X-Late")
 		w.WriteHeader(http.StatusOK)

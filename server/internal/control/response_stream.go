@@ -6,7 +6,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 	"github.com/beremaran/straw/server/internal/receipt"
 )
@@ -56,7 +56,7 @@ type responseStreamSink interface {
 }
 type responseStreamState struct {
 	dispatcher          *DefaultRequestDispatcher
-	validator           *sdkegress.StreamValidator
+	validator           *egressproto.StreamValidator
 	route               RouteOutcome
 	deadline            time.Time
 	c2eSubject          string
@@ -80,7 +80,7 @@ func newResponseStreamState(d *DefaultRequestDispatcher, route RouteOutcome, dea
 
 	return responseStreamState{
 		dispatcher: d,
-		validator:  sdkegress.NewStreamValidator(d.initialDownloadCredit(), sdkegress.FrameIdleTimeout, time.Now),
+		validator:  egressproto.NewStreamValidator(d.initialDownloadCredit(), egressproto.FrameIdleTimeout, time.Now),
 		route:      route,
 		deadline:   deadline,
 		c2eSubject: c2eSubject,
@@ -108,12 +108,12 @@ func (s *decodedResponseSink) onData(_ *responseStreamState, data *strawpb.DataF
 		}
 	} else {
 		s.result.body = append(s.result.body, data.GetData()...)
-		if uint64FromInt(len(s.result.body)) > s.dispatcher.opts.MaxInlineResponseBodyBytes {
+		if egressproto.Uint64FromInt(len(s.result.body)) > s.dispatcher.opts.MaxInlineResponseBodyBytes {
 			return 0, &PipelineError{Code: BodyTooLarge}
 		}
 	}
 
-	return uint64FromInt(len(data.GetData())), nil
+	return egressproto.Uint64FromInt(len(data.GetData())), nil
 }
 
 func (s *decodedResponseSink) onTrailers(_ *responseStreamState, _ *strawpb.TrailersFrame) *PipelineError {

@@ -4,6 +4,7 @@ import (
 	"context"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 )
 
 func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFunc, req *strawpb.AssignRequest, env *strawpb.Envelope, frames <-chan *strawpb.StreamFrame, e2cSubject string) {
@@ -21,7 +22,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	}
 
 	if failure != nil {
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(failure)})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{egressproto.ErrorFrame(1, failure)})
 
 		return
 	}
@@ -33,7 +34,7 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 			return
 		}
 
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{errorFrame(&strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{egressproto.ErrorFrame(1, &strawpb.ErrorFrame{Code: strawpb.ErrorCode_ERROR_CODE_UNSUPPORTED_INGRESS_MODE, Fact: "unsupported_request_mode"})})
 
 		return
 	}
@@ -48,9 +49,9 @@ func (w *Worker) runDecodedRequest(ctx context.Context, cancel context.CancelFun
 	w.publish(e2cSubject, env, result)
 }
 
-func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, body []byte, e2cSubject string) (<-chan []*strawpb.StreamFrame, *responseCreditGate) {
+func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignRequest, env *strawpb.Envelope, start *strawpb.RequestStart, body []byte, e2cSubject string) (<-chan []*strawpb.StreamFrame, *egressproto.CreditGate) {
 	resultCh := make(chan []*strawpb.StreamFrame, 1)
-	downloadCredit := newResponseCreditGate(req.GetInitialDownloadCreditBytes())
+	downloadCredit := egressproto.NewCreditGate(req.GetInitialDownloadCreditBytes())
 
 	go func() {
 		seq := uint64(0)
@@ -71,7 +72,7 @@ func (w *Worker) startDecodedExecution(ctx context.Context, req *strawpb.AssignR
 	return resultCh, downloadCredit
 }
 
-func (w *Worker) publishResponseProgress(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, frame *strawpb.StreamFrame) uint64 {
+func (w *Worker) publishResponseProgress(ctx context.Context, subject string, env *strawpb.Envelope, credit *egressproto.CreditGate, seq uint64, frame *strawpb.StreamFrame) uint64 {
 	if data := frame.GetData(); data != nil {
 		return w.publishResponseData(ctx, subject, env, credit, seq, data)
 	}
@@ -83,12 +84,12 @@ func (w *Worker) publishResponseProgress(ctx context.Context, subject string, en
 	return seq
 }
 
-func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *responseCreditGate, seq uint64, data *strawpb.DataFrame) uint64 {
+func (w *Worker) publishResponseData(ctx context.Context, subject string, env *strawpb.Envelope, credit *egressproto.CreditGate, seq uint64, data *strawpb.DataFrame) uint64 {
 	offset := data.GetOffset()
 	remaining := data.GetData()
 
 	for len(remaining) > 0 {
-		n, ok := credit.takeAvailable(ctx, min(len(remaining), ResponseFrameDataBytes))
+		n, ok := credit.TakeAvailable(ctx, min(len(remaining), ResponseFrameDataBytes))
 		if !ok {
 			return seq
 		}
@@ -110,10 +111,10 @@ func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, re
 	defer cancel()
 
 	conn, target, failure := w.tunnels.OpenTunnel(ctx, start)
-	builder := newTunnelFrameBuilder()
+	builder := egressproto.NewFrameBuilder()
 
 	if failure != nil {
-		w.publish(e2cSubject, env, []*strawpb.StreamFrame{builder.outboundStart(target), builder.error(failure)})
+		w.publish(e2cSubject, env, []*strawpb.StreamFrame{builder.OutboundStart(target.Host, target.Port, "", target.UpstreamProxyID), builder.Error(failure)})
 
 		return
 	}
@@ -127,8 +128,8 @@ func (w *Worker) runRawTunnel(ctx context.Context, cancel context.CancelFunc, re
 		conn:      conn,
 		builder:   builder,
 		validator: validator,
-		credit:    newResponseCreditGate(req.GetInitialDownloadCreditBytes()),
+		credit:    egressproto.NewCreditGate(req.GetInitialDownloadCreditBytes()),
 	}
-	stream.publish(builder.outboundStart(target), builder.responseStart())
+	stream.publish(builder.OutboundStart(target.Host, target.Port, "", target.UpstreamProxyID), builder.ResponseStart(egressproto.RawTunnelEstablishedStatus, nil))
 	stream.run(ctx, frames)
 }

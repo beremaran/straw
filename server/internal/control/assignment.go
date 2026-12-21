@@ -9,7 +9,7 @@ import (
 	"github.com/nats-io/nats.go"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -92,13 +92,13 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		RequestId:      in.RequestID,
 		DeploymentId:   config.DefaultDeploymentID,
 		DeadlineUnixMs: deadline.UnixMilli(),
-		ProtocolMajor:  ProtocolMajor,
+		ProtocolMajor:  egressproto.ProtocolMajor,
 		ProtocolMinor:  protocolMinor,
 		Attempt:        defaultRequestAttempt,
 		Payload:        &strawpb.Envelope_AssignRequest{AssignRequest: assign},
 	}
 
-	raw, err := sdkegress.MarshalEnvelope(env)
+	raw, err := egressproto.MarshalEnvelope(env)
 	if err != nil {
 		return nil, &PipelineError{Code: ControlInternalError}
 	}
@@ -129,8 +129,8 @@ func (d *DefaultRequestDispatcher) requestAssign(subject string, in DispatchInpu
 		return nil, &PipelineError{Code: TransportUnavailable}
 	}
 
-	reply, err := sdkegress.UnmarshalEnvelope(msg.Data)
-	if err != nil || reply.GetAssignAck() == nil || reply.GetProtocolMajor() != ProtocolMajor || !dispatchEnvelopeMinorCompatible(reply.GetProtocolMinor(), protocolMinor) {
+	reply, err := egressproto.UnmarshalEnvelope(msg.Data)
+	if err != nil || reply.GetAssignAck() == nil || reply.GetProtocolMajor() != egressproto.ProtocolMajor || !dispatchEnvelopeMinorCompatible(reply.GetProtocolMinor(), protocolMinor) {
 		d.opts.Metrics.IncNATSError(errorCodeLabel(ProtocolError))
 
 		return nil, &PipelineError{Code: ProtocolError}

@@ -1,4 +1,4 @@
-package egress
+package egressproto
 
 import (
 	"time"
@@ -74,6 +74,10 @@ func (v *StreamValidator) GrantCredit(bytes uint64) { v.credit += bytes }
 
 func (v *StreamValidator) Terminated() bool { return v.terminal }
 
+func (v *StreamValidator) ExpectedSeq() uint64 { return v.expectedSeq }
+
+func (v *StreamValidator) RemainingCredit() uint64 { return v.credit }
+
 func (v *StreamValidator) Accept(f *strawpb.StreamFrame) FrameOutcome {
 	if outcome := v.validateFrameShell(f); outcome != FrameAccepted {
 		return outcome
@@ -98,7 +102,7 @@ func (v *StreamValidator) Accept(f *strawpb.StreamFrame) FrameOutcome {
 	v.expectedSeq++
 	v.lastActivity = v.now()
 
-	if isTerminalFrame(f) {
+	if IsTerminalFrame(f) {
 		v.terminal = true
 	}
 
@@ -145,7 +149,7 @@ func (v *StreamValidator) acceptData(data *strawpb.DataFrame) FrameOutcome {
 	return FrameAccepted
 }
 
-func isTerminalFrame(f *strawpb.StreamFrame) bool {
+func IsTerminalFrame(f *strawpb.StreamFrame) bool {
 	switch f.GetPayload().(type) {
 	case *strawpb.StreamFrame_End, *strawpb.StreamFrame_Error, *strawpb.StreamFrame_Cancelled:
 		return true

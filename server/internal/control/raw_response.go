@@ -7,6 +7,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/netpolicy"
 )
 
@@ -52,7 +53,7 @@ func (s *rawResponseSink) onData(state *responseStreamState, data *strawpb.DataF
 
 	flushRawResponse(s.w)
 
-	return uint64FromInt(n), nil
+	return egressproto.Uint64FromInt(n), nil
 }
 
 func (s *rawResponseSink) onTrailers(_ *responseStreamState, trailers *strawpb.TrailersFrame) *PipelineError {

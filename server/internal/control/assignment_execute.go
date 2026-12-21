@@ -5,7 +5,7 @@ import (
 	"time"
 
 	strawpb "github.com/beremaran/straw/bindings/go/straw/v1"
-	sdkegress "github.com/beremaran/straw/sdks/go/egress"
+	"github.com/beremaran/straw/sdks/go/egressproto"
 	"github.com/beremaran/straw/server/internal/config"
 )
 
@@ -89,12 +89,12 @@ func (d *DefaultRequestDispatcher) executeAttempt(ctx context.Context, in Dispat
 }
 
 func (d *DefaultRequestDispatcher) setupAttemptStream(ctx context.Context, in DispatchInput, route RouteOutcome) (attemptStream, func(), *PipelineError) {
-	c2eSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionControlToExecutor)
+	c2eSubject, err := egressproto.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, egressproto.DirectionControlToExecutor)
 	if err != nil {
 		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}
 
-	e2cSubject, err := sdkegress.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, sdkegress.DirectionExecutorToControl)
+	e2cSubject, err := egressproto.StreamSubject(in.RequestID, route.WorkerID, route.SessionID, egressproto.DirectionExecutorToControl)
 	if err != nil {
 		return attemptStream{}, nil, &PipelineError{Code: ControlInternalError}
 	}

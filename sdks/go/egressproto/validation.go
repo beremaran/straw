@@ -1,4 +1,4 @@
-package egress
+package egressproto
 
 import (
 	"errors"
