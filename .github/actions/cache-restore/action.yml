@@ -1,0 +1,41 @@
+name: Restore a CI cache
+description: Restore one CI cache phase (tools, go, or uv).
+inputs:
+  phase:
+    description: tools, go, or uv
+    required: true
+  restore-action:
+    description: Cache restore action ref, for example actions/cache/restore@v6
+    required: true
+runs:
+  using: composite
+  steps:
+    - if: inputs.phase == 'tools'
+      uses: ${{ inputs.restore-action }}
+      with:
+        path: |
+          ~/.local/bin
+          ~/.local/share/toolchains
+        key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
+        restore-keys: tools2-${{ runner.os }}-
+    - if: inputs.phase == 'go'
+      shell: bash
+      run: |
+        echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
+        echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+    - if: inputs.phase == 'go'
+      uses: ${{ inputs.restore-action }}
+      with:
+        path: |
+          ${{ env.GOCACHE }}
+          ${{ env.GOMODCACHE }}
+        key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
+        restore-keys: go-${{ github.job }}-${{ runner.os }}-
+    - if: inputs.phase == 'uv'
+      uses: ${{ inputs.restore-action }}
+      with:
+        path: |
+          ~/.cache/uv
+          ~/.local/share/uv/python
+        key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}
+        restore-keys: uv-${{ runner.os }}-

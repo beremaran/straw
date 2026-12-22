@@ -22,15 +22,13 @@ jobs:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
           fetch-depth: 2
-      - uses: ./.github/actions/cache
+      - uses: ./.github/actions/cache-restore
         with:
-          mode: restore
           phase: tools
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - run: scripts/ci/install-tools.sh
-      - uses: ./.github/actions/cache
+      - uses: ./.github/actions/cache-restore
         with:
-          mode: restore
           phase: go
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - name: Proto FILE breaking gate
@@ -53,9 +51,8 @@ jobs:
           else
             echo "proto: no base ref available (first push?) — skipping breaking gate"
           fi
-      - uses: ./.github/actions/cache
+      - uses: ./.github/actions/cache-restore
         with:
-          mode: restore
           phase: uv
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - run: make check-libraries
@@ -69,21 +66,18 @@ jobs:
             done
           done
       - if: github.event_name == 'push'
-        uses: ./.github/actions/cache
+        uses: ./.github/actions/cache-save
         with:
-          mode: save
           phase: go
           save-action: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - if: github.event_name == 'push'
-        uses: ./.github/actions/cache
+        uses: ./.github/actions/cache-save
         with:
-          mode: save
           phase: tools
           save-action: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - if: github.event_name == 'push'
-        uses: ./.github/actions/cache
+        uses: ./.github/actions/cache-save
         with:
-          mode: save
           phase: uv
           save-action: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
 
@@ -92,15 +86,13 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: https://github.com/actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-      - uses: ./.github/actions/cache
+      - uses: ./.github/actions/cache-restore
         with:
-          mode: restore
           phase: tools
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - run: scripts/ci/install-tools.sh
-      - uses: ./.github/actions/cache
+      - uses: ./.github/actions/cache-restore
         with:
-          mode: restore
           phase: go
           restore-action: https://github.com/actions/cache/restore@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - run: make -C server check
@@ -110,15 +102,13 @@ jobs:
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
       - if: github.event_name == 'push'
-        uses: ./.github/actions/cache
+        uses: ./.github/actions/cache-save
         with:
-          mode: save
           phase: go
           save-action: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
       - if: github.event_name == 'push'
-        uses: ./.github/actions/cache
+        uses: ./.github/actions/cache-save
         with:
-          mode: save
           phase: tools
           save-action: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
 

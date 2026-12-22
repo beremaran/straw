@@ -105,11 +105,20 @@ status=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' <<<
 [[ $status == 200 ]] || fail "REST request: destination status $status, want 200"
 echo "REST request: 200 (destination status $status)"
 
-code=$(curl -sS --max-time 60 --proxy "http://${host_ip}:${STRAW_CONTROL_API_PORT}" \
-  -H "Proxy-Authorization: Bearer ${STRAW_AUTH_TOKEN}" \
-  -o /dev/null -w '%{http_code}' https://example.com) ||
-  fail "forward proxy: curl failed through $api_url"
-[[ $code == 200 ]] || fail "forward proxy (CONNECT): HTTP $code, want 200"
+python3 - "$host_ip" "$STRAW_CONTROL_API_PORT" "$STRAW_AUTH_TOKEN" <<'PY' || fail "forward proxy: CONNECT through $api_url failed"
+import socket, ssl, sys
+host, port, token = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+sock = socket.create_connection((host, port), timeout=60)
+sock.sendall(f"CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\nProxy-Authorization: Bearer {token}\r\n\r\n".encode())
+status = sock.recv(4096).split(b"\r\n", 1)[0].decode(errors="replace")
+if " 200 " not in status:
+    raise SystemExit(f"CONNECT rejected: {status}")
+tls = ssl.create_default_context().wrap_socket(sock, server_hostname="example.com")
+tls.sendall(b"GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")
+status = tls.recv(4096).split(b"\r\n", 1)[0].decode(errors="replace")
+if " 200 " not in status:
+    raise SystemExit(f"tunnelled request failed: {status}")
+PY
 echo "forward proxy: 200"
 
 export STRAW_BASE_URL="http://${host_ip}:${STRAW_CONTROL_API_PORT}"
