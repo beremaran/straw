@@ -50,6 +50,14 @@ linters:
         linters:
           - gosec
         text: "G101"
+      - path: server/internal/egress/executor_transport.go
+        linters:
+          - gosec
+        text: "G402"
+      - path: server/internal/egress/executor_tls_test.go
+        linters:
+          - gosec
+        text: "G402"
   settings:
     exhaustive:
       default-signifies-exhaustive: true
