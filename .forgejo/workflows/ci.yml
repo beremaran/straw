@@ -78,27 +78,6 @@ jobs:
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
           done
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: |
-            ~/.cache/uv
-            ~/.local/share/uv/python
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}
 
   server:
     runs-on: ubuntu-latest
@@ -130,20 +109,6 @@ jobs:
       - run: make -C server fuzz-smoke
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-      - if: github.event_name == 'push'
-        uses: https://github.com/actions/cache/save@2f8e54208210a422b2efd51efaa6bd6d7ca8920f
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   stack:
     runs-on: docker
