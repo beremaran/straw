@@ -20,11 +20,13 @@ See [docs/upgrade.md](docs/upgrade.md) for upgrade and rollback steps.
 
 ## [Unreleased]
 
-Changes on `main` since the latest tags (`server/v0.4.0`, 2026-12-03, and
-`bindings/go/v0.7.0`, 2026-12-14). No new component tag has been cut for
-these changes yet.
+No changes yet.
 
-### Breaking
+## Tagged releases
+
+### [server/v0.5.0] - 2026-12-22
+
+Breaking changes since `server/v0.4.0` (2026-12-03):
 
 - Control now requires scoped deployment and admin tokens and fails startup
   on an empty or blank required token. The previous mode that accepted
@@ -37,34 +39,47 @@ these changes yet.
 - Config loading now rejects invalid tuning and payload limits, and
   normalizes country codes once at load. Configs that loaded before may
   now fail with an error naming the offending field.
-- The Python packages require Python 3.10 or newer. Python 3.9 support is
-  dropped.
-- The Python bindings (`bindings/python`) are no longer published. They
-  are generated in CI only; use `sdks/python` for the Python client.
 
-### Added
+Added and changed:
 
 - Observability: `trace_id` propagation and structured logging for
   dispatch, assignment, and egress events.
 - Config JSON schemas under `server/deploy/schemas/` and named field paths
   in config errors.
 - End-to-end coverage and hot-path benchmarks.
-- Python SDK transport, cancellation, and streaming upload support with
-  error parity with the Go SDK.
-
-### Changed
-
-- `sdks/python` is versioned `0.3.0` in its package metadata; no
-  `sdks/python/v0.3.0` tag has been cut yet.
-- Go toolchain aligned on the single `golang` pin in `.tool-versions`
-  (1.26.5), guarded by `make check`.
 - Egress profiled address fallback, streaming response bodies, and shared
   HTTP/2 control handling; single TLS config constructor; control routing
   and worker runtime state derived from one model and one transition table.
+- Go toolchain aligned on the single `golang` pin in `.tool-versions`
+  (1.26.5), guarded by `make check`.
 - Release checksums are written inside the per-run build directory, not a
   shared `/tmp` file.
 
-## Tagged releases
+### [sdks/go/v0.6.0] - 2026-12-22
+
+Breaking changes since `sdks/go/v0.5.0` (2026-10-30):
+
+- REST enum fields are typed (`BodyMode`, `ReceiptDirection`,
+  `ReceiptState`, and related types) instead of `string`.
+- `Request.Replayable` is `*bool`; the `ReplayableOverride` field is
+  removed. Use `BoolPtr(false)` to disable replayability explicitly.
+
+Added and changed:
+
+- New exported `egressproto` package shared by the egress worker and
+  server, with stream validation, envelope helpers, and credit handling.
+- Pins `bindings/go/v0.7.0` and the `RuntimeConfigAckStatus` enum.
+- Public surface pinned by `public_surface_test.go`.
+
+### [sdks/python/v0.3.0] - 2026-12-22
+
+- Transport, cancellation, and streaming upload support with error parity
+  with the Go SDK.
+- The Python packages require Python 3.14 or newer. Python 3.10 through
+  3.13 support is dropped.
+- Negative read sizes are not forwarded to the response body.
+- The Python bindings (`bindings/python`) are no longer published. They
+  are generated in CI only; use `sdks/python` for the Python client.
 
 ### [server/v0.4.0] - 2026-12-03
 
@@ -110,6 +125,9 @@ First Python SDK release in this repository layout.
 Last published Python bindings release. Superseded by the decision to
 generate the bindings in CI only; do not cut new `bindings/python` tags.
 
-[Unreleased]: https://git.kwilabs.net/straw/straw-monorepo/compare/bindings/go/v0.7.0...HEAD
+[Unreleased]: https://git.kwilabs.net/straw/straw-monorepo/compare/server/v0.5.0...HEAD
+[server/v0.5.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/server%2Fv0.5.0
+[sdks/go/v0.6.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/sdks%2Fgo%2Fv0.6.0
+[sdks/python/v0.3.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/sdks%2Fpython%2Fv0.3.0
 [server/v0.4.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/server%2Fv0.4.0
 [bindings/go/v0.7.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/bindings%2Fgo%2Fv0.7.0
