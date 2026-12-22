@@ -23,7 +23,7 @@ check_python() {
   work=$(mktemp -d)
   cp -R "$dir/tests" "$work/tests"
   uv build --quiet --no-sources --directory "$dir" --out-dir "$work/dist" &&
-    (cd "$work" && uv run --quiet --isolated --no-project --index "$pypi" \
+    (cd "$work" && uv run --quiet --isolated --no-project --python "$(cat "$root/.python-version")" --index "$pypi" \
       --with "$(ls dist/*.whl)" python -m unittest discover -s tests) || status=$?
   rm -rf "$work"
   return "$status"

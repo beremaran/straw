@@ -56,11 +56,11 @@ publish_python() {
   dist=$(mktemp -d)
   uv build --no-sources --directory "$project" --out-dir "$dist"
   if [[ "$backend" == forgejo ]]; then
-    uv run --isolated --no-project --index "$registry/pypi/simple" --with "$(ls "$dist"/*.whl)" \
+    uv run --isolated --no-project --python "$(cat "$root/.python-version")" --index "$registry/pypi/simple" --with "$(ls "$dist"/*.whl)" \
       python -c "import $import_name"
     uv publish --publish-url "$registry/pypi" -u "$PACKAGES_USER" -p "$PACKAGES_TOKEN" "$dist"/*
   else
-    uv run --isolated --no-project --index "$pypi" --with "$(ls "$dist"/*.whl)" \
+    uv run --isolated --no-project --python "$(cat "$root/.python-version")" --index "$pypi" --with "$(ls "$dist"/*.whl)" \
       python -c "import $import_name"
     uv publish "$dist"/*
   fi
