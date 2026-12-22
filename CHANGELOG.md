@@ -20,15 +20,17 @@ See [docs/upgrade.md](docs/upgrade.md) for upgrade and rollback steps.
 
 ## [Unreleased]
 
-### server
+No changes yet.
+
+## Tagged releases
+
+### [server/v0.6.0] - 2026-12-22
 
 - The proxy ingress accepts Basic proxy authentication
   (`curl --proxy http://user:token@...`), where the password is the
   deployment token and the username is ignored. Bearer proxy
   authentication is unchanged, and the request API, receipts, and admin
   API remain Bearer-only.
-
-## Tagged releases
 
 ### [server/v0.5.0] - 2026-12-22
 
@@ -131,7 +133,8 @@ First Python SDK release in this repository layout.
 Last published Python bindings release. Superseded by the decision to
 generate the bindings in CI only; do not cut new `bindings/python` tags.
 
-[Unreleased]: https://git.kwilabs.net/straw/straw-monorepo/compare/server/v0.5.0...HEAD
+[Unreleased]: https://git.kwilabs.net/straw/straw-monorepo/compare/server/v0.6.0...HEAD
+[server/v0.6.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/server%2Fv0.6.0
 [server/v0.5.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/server%2Fv0.5.0
 [sdks/go/v0.6.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/sdks%2Fgo%2Fv0.6.0
 [sdks/python/v0.3.0]: https://git.kwilabs.net/straw/straw-monorepo/releases/tag/sdks%2Fpython%2Fv0.3.0
