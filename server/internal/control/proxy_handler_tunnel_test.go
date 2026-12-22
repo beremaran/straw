@@ -86,6 +86,56 @@ func TestProxyHandlerEstablishesConnectTunnel(t *testing.T) {
 	}
 }
 
+func TestProxyHandlerEstablishesConnectTunnelWithBasicAuth(t *testing.T) {
+	t.Parallel()
+
+	server, client := net.Pipe()
+	defer func() { _ = client.Close() }()
+
+	dispatcher := &proxyDispatcherStub{tunnelFn: func(_ context.Context, _ DispatchInput, rw io.ReadWriter) (SuccessResponse, *PipelineError) {
+		buf := make([]byte, 4)
+		if _, err := io.ReadFull(rw, buf); err != nil {
+			t.Errorf("read tunneled request: %v", err)
+			return SuccessResponse{}, &PipelineError{Code: Cancelled}
+		}
+		if _, err := rw.Write([]byte("pong")); err != nil {
+			t.Errorf("write tunneled response: %v", err)
+		}
+		return SuccessResponse{Status: http.StatusOK}, nil
+	}}
+	handler := testProxyHandler(t, 1024, mustDeploymentAuthenticator(t, "secret"), dispatcher, dispatcher)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodConnect, "http://"+proxyTestAuthority, nil)
+	req.Host = proxyTestAuthority
+	req.Header.Set("Proxy-Authorization", basicProxyHeader("anyuser", "secret"))
+
+	w := &hijackResponseWriter{conn: server, header: make(http.Header)}
+	done := make(chan struct{})
+	go func() {
+		handler.ServeHTTP(w, req)
+		close(done)
+	}()
+
+	if _, err := client.Write([]byte("ping")); err != nil {
+		t.Fatal(err)
+	}
+	response := make([]byte, 4)
+	if _, err := io.ReadFull(client, response); err != nil {
+		t.Fatal(err)
+	}
+	if string(response) != "pong" {
+		t.Fatalf("tunnel response = %q, want pong", response)
+	}
+
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("CONNECT handler did not return")
+	}
+	if dispatcher.tunnel.Request.IngressType != IngressTypeConnect || dispatcher.tunnel.Request.URL.String() != "connect://example.com:443" {
+		t.Fatalf("tunnel request = %#v", dispatcher.tunnel.Request)
+	}
+}
+
 func TestTunnelStreamWritesHandshakeAndCreditsDeliveredBytes(t *testing.T) {
 	t.Parallel()
 

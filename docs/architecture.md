@@ -85,8 +85,8 @@ Each process reads a single JSON file (`config_version: "v1"`):
   `server/deploy/production/egress.json`.
 
 Secrets are referenced by environment variable name, not stored in the
-config file: `STRAW_AUTH_TOKEN` for the request API (the `deployment`
-scope, required at startup), the variable named by
+config file: `STRAW_AUTH_TOKEN` for the request API and proxy ingress
+(the `deployment` scope, required at startup), the variable named by
 `control.runtime_admin.token_env` for the admin API when runtime
 administration is enabled, `STRAW_NATS_USER` and
 `STRAW_NATS_PASSWORD` for NATS, and the `*_env` fields under

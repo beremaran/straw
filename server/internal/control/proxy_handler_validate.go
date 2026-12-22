@@ -8,7 +8,7 @@ import (
 )
 
 func (h *ProxyHandler) authenticate(r *http.Request) (Identity, error) {
-	return h.authenticator.AuthenticateScoped(r.Header.Get("Proxy-Authorization"), ScopeDeployment)
+	return h.authenticator.AuthenticateProxy(r.Header.Get("Proxy-Authorization"))
 }
 
 func (h *ProxyHandler) validateHTTPProxyRequest(r *http.Request) (*ValidatedRequest, *ValidationError) {

@@ -46,7 +46,7 @@ func asValidationError(err error) *ValidationError {
 }
 
 func writeProxyAuthFailure(w http.ResponseWriter, requestID string) {
-	w.Header().Set("Proxy-Authenticate", `Bearer realm="straw"`)
+	w.Header().Set("Proxy-Authenticate", `Bearer realm="straw", Basic realm="straw"`)
 	WriteError(w, http.StatusProxyAuthRequired, ErrorResponseFromCode(AuthFailure, requestID, nil))
 }
 

@@ -66,6 +66,14 @@ go build -o straw ./server/cmd/straw
 STRAW_AUTH_TOKEN=local-dev-token ./straw request --url https://example.com --timeout-ms 15000
 ```
 
+The same request through the forward proxy with `curl`, using the
+proxy userinfo form. The username is ignored; the password is the
+deployment token:
+
+```sh
+curl -sS --proxy "http://user:local-dev-token@localhost:8080" https://example.com/
+```
+
 Control listens on `:8080` for the request API and `:9090` for health,
 readiness, and Prometheus metrics. When you are done, `make -C server down`
 takes the stack back down. The `server/deploy/` tree holds the local, CI,
@@ -87,8 +95,8 @@ with `-config` and mounted at `/etc/straw/control.json` or
   `server/deploy/production/egress.json`.
 
 Secrets are referenced by environment variable name, never stored in the
-config file: `STRAW_AUTH_TOKEN` for the request API, `STRAW_ADMIN_TOKEN`
-when runtime administration is enabled, and
+config file: `STRAW_AUTH_TOKEN` for the request API and proxy ingress,
+`STRAW_ADMIN_TOKEN` when runtime administration is enabled, and
 `STRAW_NATS_USER` / `STRAW_NATS_PASSWORD` for NATS. See
 [docs/architecture.md](docs/architecture.md) for what each section does,
 and the wire contract in [`proto/`](proto/).

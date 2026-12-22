@@ -3,6 +3,7 @@ package control
 import (
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/base64"
 	"errors"
 	"strings"
 )
@@ -114,6 +115,40 @@ func NewDeploymentAndAdminAuthenticator(deploymentToken, adminToken string) (*Au
 
 func (a *Authenticator) Authenticate(authorizationHeader string) (Identity, error) {
 	return a.AuthenticateScoped(authorizationHeader, "")
+}
+
+func (a *Authenticator) AuthenticateProxy(authorizationHeader string) (Identity, error) {
+	const bearerPrefix = "Bearer "
+	if strings.HasPrefix(authorizationHeader, bearerPrefix) {
+		return a.AuthenticateScoped(authorizationHeader, ScopeDeployment)
+	}
+
+	const basicPrefix = "Basic "
+	if !strings.HasPrefix(authorizationHeader, basicPrefix) {
+		return Identity{}, ErrAuthFailure
+	}
+
+	decoded, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(authorizationHeader, basicPrefix))
+	if err != nil {
+		return Identity{}, ErrAuthFailure
+	}
+
+	_, password, ok := strings.Cut(string(decoded), ":")
+	if !ok || password == "" {
+		return Identity{}, ErrAuthFailure
+	}
+
+	providedHash := sha256.Sum256([]byte(password))
+	for _, credential := range a.credentials {
+		if credential.identity.ScopeType != ScopeDeployment {
+			continue
+		}
+		if subtle.ConstantTimeCompare(providedHash[:], credential.tokenHash[:]) == 1 {
+			return credential.identity, nil
+		}
+	}
+
+	return Identity{}, ErrAuthFailure
 }
 
 func (a *Authenticator) AuthenticateScoped(authorizationHeader string, scope ScopeType) (Identity, error) {

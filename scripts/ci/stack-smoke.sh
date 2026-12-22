@@ -105,6 +105,12 @@ status=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])' <<<
 [[ $status == 200 ]] || fail "REST request: destination status $status, want 200"
 echo "REST request: 200 (destination status $status)"
 
+curl -sS --fail --max-time 60 \
+  --proxy "http://user:${STRAW_AUTH_TOKEN}@${host_ip}:${STRAW_CONTROL_API_PORT}" \
+  https://example.com/ >/dev/null ||
+  fail "forward proxy (Basic): curl with userinfo through $api_url failed"
+echo "forward proxy (Basic): 200"
+
 python3 - "$host_ip" "$STRAW_CONTROL_API_PORT" "$STRAW_AUTH_TOKEN" <<'PY' || fail "forward proxy: CONNECT through $api_url failed"
 import socket, ssl, sys
 host, port, token = sys.argv[1], int(sys.argv[2]), sys.argv[3]

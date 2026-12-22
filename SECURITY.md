@@ -57,6 +57,10 @@ startup, so rotating a token requires restarting Control. The local
 development stacks set the fixed development token `local-dev-token`; do
 not reuse it outside local development.
 
+The proxy ingress accepts either Bearer or Basic proxy authentication.
+For Basic, the password is the deployment token and the username is
+ignored. The request API, receipts, and admin API remain Bearer-only.
+
 Control does not rate-limit or enforce quotas. The recorded decision is
 that Control is trusted-network-only: bind it to loopback (as the
 production Compose file does) or place it behind a trusted reverse proxy

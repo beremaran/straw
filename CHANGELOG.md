@@ -20,7 +20,13 @@ See [docs/upgrade.md](docs/upgrade.md) for upgrade and rollback steps.
 
 ## [Unreleased]
 
-No changes yet.
+### server
+
+- The proxy ingress accepts Basic proxy authentication
+  (`curl --proxy http://user:token@...`), where the password is the
+  deployment token and the username is ignored. Bearer proxy
+  authentication is unchanged, and the request API, receipts, and admin
+  API remain Bearer-only.
 
 ## Tagged releases
 

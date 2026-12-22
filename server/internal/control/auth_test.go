@@ -1,6 +1,7 @@
 package control
 
 import (
+	"encoding/base64"
 	"errors"
 	"testing"
 )
@@ -126,5 +127,61 @@ func TestCombinedAuthenticatorEnforcesScope(t *testing.T) {
 	}
 	if _, err := NewAuthenticator(Credential{ID: "x", Scope: "unknown", Token: "secret"}); !errors.Is(err, errCredentialInvalid) {
 		t.Fatalf("unknown scope error = %v, want errCredentialInvalid", err)
+	}
+}
+
+func basicProxyHeader(username, password string) string {
+	return "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"+password))
+}
+
+func TestProxyAuthenticatorAcceptsBearerAndBasicDeploymentCredentials(t *testing.T) {
+	t.Parallel()
+
+	auth, err := NewDeploymentAndAdminAuthenticator("deployment-secret", "admin-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, header := range []string{
+		"Bearer deployment-secret",
+		basicProxyHeader("anyuser", "deployment-secret"),
+		basicProxyHeader("admin", "deployment-secret"),
+	} {
+		identity, err := auth.AuthenticateProxy(header)
+		if err != nil || identity.APIKeyID != deploymentIdentityID || identity.ScopeType != ScopeDeployment {
+			t.Fatalf("AuthenticateProxy(%q) = %+v, %v; want deployment identity", header, identity, err)
+		}
+	}
+
+	for _, header := range []string{
+		"Bearer admin-secret",
+		basicProxyHeader("admin", "admin-secret"),
+		basicProxyHeader("anyuser", "wrong"),
+		basicProxyHeader("anyuser", ""),
+		"Basic " + base64.StdEncoding.EncodeToString([]byte("nocolon")),
+		"Basic !!!",
+		"basic " + base64.StdEncoding.EncodeToString([]byte("anyuser:deployment-secret")),
+		"",
+	} {
+		if _, err := auth.AuthenticateProxy(header); !errors.Is(err, ErrAuthFailure) {
+			t.Fatalf("AuthenticateProxy(%q) error = %v, want ErrAuthFailure", header, err)
+		}
+	}
+
+	if _, err := auth.AuthenticateScoped(basicProxyHeader("anyuser", "deployment-secret"), ScopeDeployment); !errors.Is(err, ErrAuthFailure) {
+		t.Fatalf("AuthenticateScoped(Basic) error = %v, want ErrAuthFailure", err)
+	}
+	if _, err := auth.Authenticate(basicProxyHeader("anyuser", "deployment-secret")); !errors.Is(err, ErrAuthFailure) {
+		t.Fatalf("Authenticate(Basic) error = %v, want ErrAuthFailure", err)
+	}
+}
+
+func TestProxyAuthenticatorBasicSplitsAtFirstColon(t *testing.T) {
+	t.Parallel()
+
+	auth := mustDeploymentAuthenticator(t, "p:a:ss")
+	identity, err := auth.AuthenticateProxy(basicProxyHeader("user", "p:a:ss"))
+	if err != nil || identity.APIKeyID != deploymentIdentityID {
+		t.Fatalf("AuthenticateProxy() = %+v, %v; want deployment identity", identity, err)
 	}
 }
