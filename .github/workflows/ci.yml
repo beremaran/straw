@@ -22,25 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-          restore-keys: tools2-${{ runner.os }}-
       - run: scripts/ci/install-tools.sh
-      - shell: bash
-        run: |
-          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
-          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-          restore-keys: go-${{ github.job }}-${{ runner.os }}-
       - name: Proto FILE breaking gate
         run: |
           base=""
@@ -61,13 +43,6 @@ jobs:
           else
             echo "proto: no base ref available (first push?) — skipping breaking gate"
           fi
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.cache/uv
-            ~/.local/share/uv/python
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}
-          restore-keys: uv-${{ runner.os }}-
       - run: make check-libraries
       - run: make published-deps-check
       - name: Python bounds the SDK supports
@@ -78,72 +53,19 @@ jobs:
               uv run --frozen --isolated --python "$python" --directory "$project" python -m unittest discover tests
             done
           done
-      - if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-      - if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-      - if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.cache/uv
-            ~/.local/share/uv/python
-          key: uv-${{ runner.os }}-${{ hashFiles('uv.lock', '**/pyproject.toml', '.python-version', '.tool-versions') }}
 
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
-          restore-keys: tools2-${{ runner.os }}-
       - run: scripts/ci/install-tools.sh
-      - shell: bash
-        run: |
-          echo "GOCACHE=$(go env GOCACHE)" >> "$GITHUB_ENV"
-          echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-          restore-keys: go-${{ github.job }}-${{ runner.os }}-
       - run: make -C server check
       - run: make -C server race
       - run: make -C sdks/go race
       - run: make -C server fuzz-smoke
       - run: make -C sdks/go fuzz-smoke
       - run: make -C server production-deploy-check
-      - if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ${{ env.GOCACHE }}
-            ${{ env.GOMODCACHE }}
-          key: go-${{ github.job }}-${{ runner.os }}-${{ hashFiles('go.work.sum', '**/go.sum', '.tool-versions') }}
-      - if: github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.local/bin
-            ~/.local/share/toolchains
-          key: tools2-${{ runner.os }}-${{ hashFiles('.tool-versions', 'scripts/ci/install-tools.sh') }}
 
   stack:
     runs-on: ubuntu-latest
