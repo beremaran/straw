@@ -100,6 +100,8 @@ class _ResponseAdapter:
         self._response = response
 
     def read(self, size: int = -1) -> bytes:
+        if size is None or size < 0:
+            return self._response.read()
         return self._response.read(size)
 
     def close(self) -> None:
